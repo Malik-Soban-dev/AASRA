@@ -79,6 +79,7 @@ product.images.forEach((src) => addPhoto(src, ''));
               );
             })}
           </div>
+          <p class="as-stock-note" id="as-stock-note" aria-live="polite" hidden></p>
           <p class="as-muted" style="margin-top:var(--as-s3);font-size:.8rem">
             True to size. Between sizes? Take the larger. <a href="/size-guide" style="text-decoration:underline">Size guide</a>
           </p>
@@ -179,9 +180,24 @@ product.images.forEach((src) => addPhoto(src, ''));
 
     let color = productData.colors[0].name;
     let size = null;
+    let stockMap = null;
     const addBtn = document.getElementById('as-add-btn');
     const stickyAdd = document.getElementById('as-sticky-add');
+    const colorNameEl = document.getElementById('as-color-name');
+    const stockNoteEl = document.getElementById('as-stock-note');
     const skuFor = () => productData.variants.find((v) => v.size === size && v.color === color)?.sku;
+
+    const statusForSku = (sku) => {
+      if (!stockMap || !sku) return null;
+      if (Object.prototype.hasOwnProperty.call(stockMap, sku)) return stockMap[sku];
+      return Object.keys(stockMap).length > 0 ? 'out' : null;
+    };
+
+    const isColorAllOut = (colorName) => {
+      if (!stockMap || Object.keys(stockMap).length === 0) return false;
+      const variants = productData.variants.filter((v) => v.color === colorName);
+      return variants.length > 0 && variants.every((v) => statusForSku(v.sku) === 'out');
+    };
 
     // The bag is the source of truth: if this SKU is already in it (from this
     // visit, an earlier visit, or another tab), say so and never add it again.
@@ -194,8 +210,96 @@ product.images.forEach((src) => addPhoto(src, ''));
       }
     };
 
+    const syncSwatches = () => {
+      document.querySelectorAll('.as-swatch').forEach((sw) => {
+        const swColor = sw.dataset.color;
+        const allOut = isColorAllOut(swColor);
+        sw.classList.toggle('is-active', swColor === color);
+        sw.classList.toggle('is-unavailable', allOut);
+        sw.disabled = allOut;
+        if (allOut) {
+          sw.setAttribute('aria-disabled', 'true');
+          sw.title = 'Currently unavailable';
+          sw.setAttribute('aria-label', `Colour: ${swColor} — Currently unavailable`);
+        } else {
+          sw.removeAttribute('aria-disabled');
+          sw.removeAttribute('title');
+          sw.setAttribute('aria-label', `Colour: ${swColor}`);
+        }
+      });
+    };
+
     const refresh = () => {
+      const colorAllOut = isColorAllOut(color);
+      if (colorNameEl) {
+        colorNameEl.textContent = colorAllOut ? `${color} — Currently unavailable` : color;
+      }
+
+      let anyOut = false;
+      const availableStatuses = [];
+      document.querySelectorAll('#as-size-row .as-size').forEach((btn) => {
+        const variant = productData.variants.find((v) => v.size === btn.dataset.size && v.color === color);
+        const vSku = variant?.sku || '';
+        btn.dataset.sku = vSku;
+        const st = statusForSku(vSku);
+        if (st === 'out') {
+          anyOut = true;
+          btn.classList.add('is-unavailable');
+          btn.classList.remove('is-active', 'is-low');
+          btn.disabled = true;
+          btn.setAttribute('aria-disabled', 'true');
+          btn.title = 'Currently unavailable';
+          btn.setAttribute('aria-label', `${btn.dataset.size} — Currently unavailable`);
+          if (size === btn.dataset.size) size = null;
+        } else {
+          if (st) availableStatuses.push(st);
+          btn.classList.remove('is-unavailable');
+          btn.disabled = false;
+          btn.removeAttribute('aria-disabled');
+          if (st === 'low') {
+            btn.classList.add('is-low');
+            btn.title = 'Only a few left, order soon.';
+            btn.setAttribute('aria-label', `${btn.dataset.size} — Only a few left, order soon.`);
+          } else {
+            btn.classList.remove('is-low');
+            btn.removeAttribute('title');
+            btn.setAttribute('aria-label', btn.dataset.size);
+          }
+        }
+      });
+
       const sku = skuFor();
+      const selectedStatus = sku ? statusForSku(sku) : null;
+      const allAvailableLow = availableStatuses.length > 0 && availableStatuses.every((st) => st === 'low');
+
+      if (stockNoteEl) {
+        if (colorAllOut) {
+          stockNoteEl.textContent = 'Currently unavailable.';
+          stockNoteEl.className = 'as-stock-note is-out';
+          stockNoteEl.hidden = false;
+        } else if (selectedStatus === 'low' || (!size && allAvailableLow)) {
+          stockNoteEl.textContent = 'Only a few left, order soon.';
+          stockNoteEl.className = 'as-stock-note is-low';
+          stockNoteEl.hidden = false;
+        } else if (!size && anyOut) {
+          stockNoteEl.textContent = 'Greyed-out sizes are currently unavailable.';
+          stockNoteEl.className = 'as-stock-note is-out';
+          stockNoteEl.hidden = false;
+        } else {
+          stockNoteEl.textContent = '';
+          stockNoteEl.className = 'as-stock-note';
+          stockNoteEl.hidden = true;
+        }
+      }
+
+      if (colorAllOut) {
+        addBtn.textContent = 'Currently unavailable';
+        stickyAdd.textContent = 'Currently unavailable';
+        addBtn.disabled = true;
+        stickyAdd.disabled = true;
+        return;
+      }
+
       const isInBag = !!sku && inBag(sku);
       addBtn.textContent = !size ? 'Select a size' : isInBag ? 'Already in your bag — view bag' : `Add to bag — ${size}`;
       stickyAdd.textContent = !size ? 'Select a size' : isInBag ? 'In your bag' : 'Add to bag';
@@ -203,28 +307,30 @@ product.images.forEach((src) => addPhoto(src, ''));
       stickyAdd.disabled = !size;
     };
 
+    const selectColor = (nextColor) => {
+      color = nextColor;
+      syncSwatches();
+      showColourPhoto(color);
+      refresh();
+    };
+
     document.querySelectorAll('.as-swatch').forEach((sw) => {
       sw.addEventListener('click', () => {
-        color = sw.dataset.color;
-        document.getElementById('as-color-name').textContent = color;
-        document.querySelectorAll('.as-swatch').forEach((s) => s.classList.remove('is-active'));
-        sw.classList.add('is-active');
-        showColourPhoto(color);
-        // Refresh SKU mapping for the new colour.
-        document.querySelectorAll('#as-size-row .as-size').forEach((btn) => {
-          const variant = productData.variants.find((v) => v.size === btn.dataset.size && v.color === color);
-          btn.dataset.sku = variant?.sku;
-        });
-        refresh();
+        if (sw.disabled || sw.classList.contains('is-unavailable')) return;
+        selectColor(sw.dataset.color);
       });
     });
 
     // Colour chosen on a card (?colour=Clay) opens with that colour preselected.
     const presetColour = new URLSearchParams(location.search).get('colour');
-    if (presetColour) document.querySelector(`.as-swatch[data-color="${CSS.escape(presetColour)}"]`)?.click();
+    if (presetColour) {
+      const targetSw = document.querySelector(`.as-swatch[data-color="${CSS.escape(presetColour)}"]`);
+      if (targetSw) selectColor(targetSw.dataset.color);
+    }
 
     document.querySelectorAll('#as-size-row .as-size').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (btn.disabled || btn.classList.contains('is-unavailable')) return;
         size = btn.dataset.size;
         document.querySelectorAll('#as-size-row .as-size').forEach((b) => b.classList.remove('is-active'));
         btn.classList.add('is-active');
@@ -234,7 +340,7 @@ product.images.forEach((src) => addPhoto(src, ''));
 
     const addToBag = () => {
       const sku = skuFor();
-      if (!sku) return;
+      if (!sku || statusForSku(sku) === 'out') return;
       if (inBag(sku)) {
         window.location.href = '/cart';
         return;
@@ -244,11 +350,46 @@ product.images.forEach((src) => addPhoto(src, ''));
     };
     addBtn.addEventListener('click', addToBag);
     stickyAdd.addEventListener('click', addToBag);
+
+    // Fetch live stock status (in_stock | low | out) without ever exposing counts.
+    const loadStock = async () => {
+      const skus = [...new Set(productData.variants.map((v) => v.sku).filter(Boolean))];
+      if (!skus.length) return;
+      try {
+        const merged = {};
+        let anyStockObj = false;
+        for (let i = 0; i < skus.length; i += 50) {
+          const chunk = skus.slice(i, i + 50);
+          const res = await fetch(`/api/stock?skus=${encodeURIComponent(chunk.join(','))}`, {
+            credentials: 'same-origin',
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data || !data.ok || !data.stock || typeof data.stock !== 'object') return;
+          anyStockObj = true;
+          Object.assign(merged, data.stock);
+        }
+        if (!anyStockObj || !gallery.isConnected) return;
+        stockMap = merged;
+        if (!presetColour && isColorAllOut(color)) {
+          const availableColor = productData.colors.find((c) => !isColorAllOut(c.name));
+          if (availableColor) color = availableColor.name;
+        }
+        syncSwatches();
+        showColourPhoto(color);
+        refresh();
+      } catch {
+        // Degrade gracefully when /api/stock is unavailable.
+      }
+    };
+
     // Keep the label honest when the bag changes elsewhere or the page is restored from history.
     window.addEventListener('storage', refresh);
     window.addEventListener('aasra:cart', refresh);
     window.addEventListener('pageshow', refresh);
+    syncSwatches();
     refresh();
+    loadStock();
     window.__pdpCleanup = () => {
       window.removeEventListener('storage', refresh);
       window.removeEventListener('aasra:cart', refresh);

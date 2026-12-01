@@ -450,14 +450,30 @@ html.hdr-hidden .as-filterbar { top: 0; }
 .as-pdp-attr > .as-kicker { display: block; margin-bottom: var(--as-s3); }
 .as-swatches { display: flex; gap: var(--as-s3); }
 .as-swatch {
+  position: relative;
   width: 44px; height: 44px; border-radius: 50%; padding: 3px;
   border: 1px solid transparent; background-clip: content-box !important;
 }
 .as-swatch.is-active { border-color: var(--as-ink); }
+.as-swatch.is-unavailable { opacity: 0.35; cursor: not-allowed; }
+.as-swatch.is-unavailable::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  background: linear-gradient(
+    to bottom right,
+    transparent calc(50% - 1px),
+    var(--as-ink) calc(50% - 0.5px),
+    var(--as-ink) calc(50% + 0.5px),
+    transparent calc(50% + 1px)
+  );
+  border-radius: 50%;
+  pointer-events: none;
+}
 .as-sizes { display: flex; flex-wrap: wrap; gap: var(--as-s2); }
 /* Quick-add sizes sit over the photo: give them a solid paper ground so they stay legible. */
 .as-card-quick .as-size { background: var(--as-paper); border-color: var(--as-paper); color: var(--as-ink); }
-.as-card-quick .as-size:hover { background: var(--as-ink); border-color: var(--as-ink); color: var(--as-paper); }
+.as-card-quick .as-size:not(:disabled):not(.is-unavailable):hover { background: var(--as-ink); border-color: var(--as-ink); color: var(--as-paper); }
 .as-size {
   min-width: 48px; min-height: 48px; padding: 0 0.85em;
   border: 1px solid var(--as-line); border-radius: var(--as-radius);
@@ -465,9 +481,13 @@ html.hdr-hidden .as-filterbar { top: 0; }
   letter-spacing: var(--as-track-micro); text-transform: uppercase;
   transition: all var(--as-fast) var(--as-ease);
 }
-.as-size:hover { border-color: var(--as-ink); }
+.as-size:not(:disabled):not(.is-unavailable):hover { border-color: var(--as-ink); }
 .as-size.is-active { background: var(--as-ink); color: var(--as-paper); border-color: var(--as-ink); }
 .as-size.is-unavailable { opacity: 0.35; text-decoration: line-through; cursor: not-allowed; }
+.as-stock-note { margin-top: var(--as-s3); font-size: 0.85rem; font-weight: 500; color: var(--as-graphite); }
+.as-stock-note.is-low { color: var(--as-clay); }
+.as-stock-note.is-out { color: var(--as-graphite); }
+.as-stock-note[hidden] { display: none; }
 .as-pdp-actions { margin: var(--as-s6) 0 var(--as-s4); display: grid; gap: var(--as-s3); }
 /* Cost and returns sit next to the buy button: hidden fees and unclear returns are top abandonment reasons. */
 .as-pdp-reassure { list-style: none; margin: 0; padding: var(--as-s3) 0 0; border-top: 1px solid var(--as-line); display: grid; gap: 0.45rem; font-size: 0.82rem; color: var(--as-graphite); }
