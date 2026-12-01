@@ -36,8 +36,12 @@
   min-width: 48px; min-height: 48px; background: transparent; border: 0;
   font: inherit; font-size: 1.1rem; color: var(--as-ink); cursor: pointer;
 }
-.as-stepper button:hover { background: var(--as-ink); color: var(--as-paper); }
+.as-stepper button:not(:disabled):hover { background: var(--as-ink); color: var(--as-paper); }
+.as-stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
 .as-stepper output { min-width: 40px; text-align: center; font-family: var(--as-ui); font-size: 0.95rem; }
+.as-line-note { font-size: 0.82rem; font-weight: 500; margin: 0.5rem 0 0; color: var(--as-clay); }
+.as-line-note.is-error { color: #9b2b1f; }
+.as-btn.is-disabled { opacity: 0.45; pointer-events: none; cursor: not-allowed; }
 
 .as-linkbtn {
   background: none; border: 0; padding: 12px 0; min-height: 48px;
