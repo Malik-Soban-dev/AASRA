@@ -26,6 +26,7 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
               type="button"
               class="as-size"
               data-quick-add
+              data-size={size}
               data-sku={variant?.sku}
               data-name={product.name}
               data-price={product.price_pkr}
@@ -48,7 +49,61 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
 </article>
 
 <script>
-  // Quick-add: reveal size row, add chosen size to the existing cart API.
+  // Quick-add: reveal size row, check stock via /api/stock, add chosen size to the existing cart API.
+  const stockCache = (window.__aasra_stockCache = window.__aasra_stockCache || {});
+
+  const applyCardStock = (card) => {
+    if (!card) return;
+    const hasCache = Object.keys(stockCache).length > 0;
+    card.querySelectorAll('[data-quick-add]').forEach((btn) => {
+      const sku = btn.dataset.sku;
+      const size = btn.dataset.size || btn.textContent.trim();
+      const hasStatus = sku && Object.prototype.hasOwnProperty.call(stockCache, sku);
+      const st = hasStatus ? stockCache[sku] : hasCache && sku ? 'out' : null;
+      if (st === 'out') {
+        btn.classList.add('is-unavailable');
+        btn.disabled = true;
+        btn.setAttribute('aria-disabled', 'true');
+        btn.title = 'Currently unavailable';
+        btn.setAttribute('aria-label', `${size} — Currently unavailable`);
+      } else {
+        btn.classList.remove('is-unavailable');
+        btn.disabled = false;
+        btn.removeAttribute('aria-disabled');
+        if (st === 'low') {
+          btn.title = 'Only a few left, order soon.';
+          btn.setAttribute('aria-label', `${size} — Only a few left, order soon.`);
+        } else {
+          btn.removeAttribute('title');
+          btn.setAttribute('aria-label', size);
+        }
+      }
+    });
+  };
+  window.__aasra_applyCardStock = applyCardStock;
+
+  const ensureCardStock = async (card) => {
+    const map = card && card.dataset.colourSkus ? JSON.parse(card.dataset.colourSkus) : null;
+    if (!map) return;
+    const allSkus = [...new Set(Object.values(map).flatMap((bySize) => Object.values(bySize || {})).filter(Boolean))];
+    const missing = allSkus.filter((s) => !Object.prototype.hasOwnProperty.call(stockCache, s));
+    if (missing.length) {
+      try {
+        for (let i = 0; i < missing.length; i += 50) {
+          const chunk = missing.slice(i, i + 50);
+          const res = await fetch(`/api/stock?skus=${encodeURIComponent(chunk.join(','))}`, { credentials: 'same-origin' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data || !data.ok || !data.stock || typeof data.stock !== 'object') return;
+          Object.assign(stockCache, data.stock);
+        }
+      } catch {
+        return;
+      }
+    }
+    applyCardStock(card);
+  };
+
   document.addEventListener('click', (e) => {
     const open = e.target.closest('[data-quick-open]');
     if (open) {
@@ -56,14 +111,16 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
       const wrap = open.closest('.as-card-quick');
       open.hidden = true;
       wrap.querySelector('[data-quick-sizes]').hidden = false;
+      ensureCardStock(open.closest('.as-card'));
       return;
     }
     const add = e.target.closest('[data-quick-add]');
     if (add) {
       e.preventDefault();
+      if (add.disabled || add.classList.contains('is-unavailable')) return;
       const { sku, name, price, image } = add.dataset;
       if (window.__aasra_addToCart) window.__aasra_addToCart(sku, name, Number(price), 1, image);
-      const original = add.textContent;
+      const original = add.dataset.size || add.textContent;
       add.textContent = 'Added';
       setTimeout(() => { add.textContent = original; }, 1200);
     }

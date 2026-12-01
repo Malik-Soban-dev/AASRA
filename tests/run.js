@@ -39,6 +39,7 @@ import { isSettlementEvent } from '../functions/api/webhook.js';
 import { stockStatus, onRequestGet as stockGet } from '../functions/api/stock.js';
 import { onRequestScheduled } from '../functions/scheduled.js';
 import { onRequestGet as invoiceGet } from '../functions/api/invoice.js';
+import { onRequestPost as checkoutPost } from '../functions/api/checkout.js';
 
 // ---- Load sample products ----
 const productsData = JSON.parse(
@@ -1022,6 +1023,98 @@ t('holds: expired holds are released on every 15-minute run, not only the daily 
   const body = await res.json();
   assert.ok(body.results.some((r) => r.released_reservations === 1), 'hold released');
   assert.strictEqual(batches.length, 1, 'stock restored in one batch');
+});
+
+t('checkout: unpaid checkout sends no customer email', async () => {
+  const checkoutSrc = src('functions/api/checkout.js');
+  assert.ok(!checkoutSrc.includes('sendEmail') && !checkoutSrc.includes('orderReceivedEmail'), 'checkout must not import or send customer emails');
+
+  const emailCalls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('siteverify')) return new Response(JSON.stringify({ success: true }), { status: 200 });
+    if (u.includes('/order/payments/v3/')) return new Response(JSON.stringify({ data: { tracker: { token: 'track_test_1' } } }), { status: 200 });
+    if (u.includes('/client/passport/v1/token')) return new Response(JSON.stringify({ data: 'tbt_test_1' }), { status: 200 });
+    if (u.includes('resend.com')) {
+      emailCalls.push(u);
+      return new Response(JSON.stringify({ id: 'em_1' }), { status: 200 });
+    }
+    throw new Error('Unexpected fetch: ' + u);
+  };
+
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            sql,
+            args,
+            async first() { return null; },
+            async all() { return { results: [] }; },
+            async run() { return { success: true, meta: { changes: 1 } }; },
+          };
+        },
+      };
+    },
+    async batch(stmts) {
+      return stmts.map((st) => (/SELECT quantity_available FROM stock/.test(st.sql)
+        ? { results: [{ quantity_available: 5 }] }
+        : { success: true, results: [] }));
+    },
+  };
+
+  try {
+    const req = new Request('https://aasra.shop/api/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cart: [{ sku: 'AS-W102-BLA-S', qty: 1 }],
+        payment_type: 'full',
+        turnstile_token: 'tok',
+        customer: {
+          name: 'Test Buyer',
+          phone: '03001234567',
+          email: 'buyer@example.com',
+          city: 'Lahore',
+          address: '12 Main Gulberg',
+        },
+      }),
+    });
+    const res = await checkoutPost({
+      request: req,
+      env: {
+        DB: db,
+        TURNSTILE_SECRET_KEY: 'ts_secret',
+        SAFEPAY_ENABLED: 'true',
+        SAFEPAY_SECRET_KEY: 'sf_secret',
+        SAFEPAY_API_KEY: 'sec_pub',
+        SAFEPAY_PROTOCOL_VERIFIED: 'true',
+        EMAIL_PROVIDER: 'resend',
+        EMAIL_PROVIDER_API_KEY: 're_key',
+        EMAIL_FROM: 'orders@aasra.shop',
+      },
+    });
+    const body = await res.json();
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(body.ok, true);
+    assert.ok(body.checkout_url);
+    assert.strictEqual(emailCalls.length, 0, 'no customer email may be sent before payment');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+t('product page and quick-add card wire up /api/stock with required labels', () => {
+  const pdp = src('src/pages/product/[slug].astro');
+  const card = src('src/components/store/ProductCard.astro');
+  assert.ok(pdp.includes('/api/stock?skus='), 'PDP fetches /api/stock');
+  assert.ok(pdp.includes('is-unavailable') && pdp.includes('Currently unavailable'), 'PDP marks out-of-stock as unavailable');
+  assert.ok(pdp.includes('Only a few left, order soon.'), 'PDP shows low-stock message');
+  assert.ok(!/restocking soon/i.test(pdp), 'PDP does not claim restocking soon');
+  assert.ok(!/notify me/i.test(pdp), 'PDP has no notify-me feature');
+  assert.ok(card.includes('/api/stock?skus='), 'ProductCard fetches /api/stock on quick add');
+  assert.ok(card.includes('Currently unavailable') && card.includes('Only a few left, order soon.'), 'ProductCard uses required stock labels');
 });
 
 // ============================================================

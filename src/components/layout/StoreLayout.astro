@@ -109,7 +109,10 @@ const {
         });
         const map = card && card.dataset.colourSkus ? JSON.parse(card.dataset.colourSkus) : null;
         const skus = map && map[dot.dataset.colour];
-        if (skus) card.querySelectorAll('[data-quick-add]').forEach((b) => { b.dataset.sku = skus[b.textContent.trim()] || ''; });
+        if (skus) {
+          card.querySelectorAll('[data-quick-add]').forEach((b) => { b.dataset.sku = skus[b.dataset.size || b.textContent.trim()] || ''; });
+          window.__aasra_applyCardStock?.(card);
+        }
       };
       document.addEventListener('click', (e) => {
         const dot = e.target.closest('[data-colour-image]');
