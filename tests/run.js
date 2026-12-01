@@ -990,10 +990,11 @@ t('stock endpoint: shows status, never the count (KNOWN #22)', async () => {
   assert.strictEqual(stockStatus(3), 'low');
   assert.strictEqual(stockStatus(0), 'out');
   const db = { prepare: () => ({ bind: () => ({ all: async () => ({ results: [{ sku: 'A', quantity_available: 12 }, { sku: 'B', quantity_available: 2 }] }) }) }) };
-  const res = await stockGet({ env: { DB: db }, request: new Request('https://x.test/api/stock?skus=A,B') });
+  const res = await stockGet({ env: { DB: db }, request: new Request('https://x.test/api/stock?skus=A,B,MISSING') });
   const body = await res.json();
   assert.strictEqual(body.stock.A, 'in_stock');
   assert.strictEqual(body.stock.B, 'low');
+  assert.strictEqual(body.stock.MISSING, 'out');
   assert.ok(!JSON.stringify(body).includes('12'), 'no count in the response');
 });
 

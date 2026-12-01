@@ -62,7 +62,7 @@ export async function onRequestGet(context) {
     ).bind(...skus);
     const { results } = await stmt.all();
 
-    const stock = {};
+    const stock = Object.fromEntries(skus.map((sku) => [sku, 'out']));
     for (const row of results || []) {
       stock[row.sku] = stockStatus(row.quantity_available);
     }
