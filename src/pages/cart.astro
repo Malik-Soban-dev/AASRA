@@ -34,7 +34,8 @@ const maxFee = Math.max(...fees);
             <div class="as-sumrow as-sumrow--total"><dt>Estimated total</dt><dd id="summary-total">PKR 0</dd></div>
           </dl>
 
-          <a class="as-btn as-btn--solid" href="/checkout">Checkout</a>
+          <a class="as-btn as-btn--solid" id="checkout-link" href="/checkout">Checkout</a>
+          <p class="as-line-note is-error" id="cart-block-note" hidden>Please resolve the stock notices before checking out.</p>
 
           <ul class="as-assure">
             <li>Guest checkout. No account needed.</li>
@@ -48,6 +49,7 @@ const maxFee = Math.max(...fees);
 
   <script>
     const CART_KEY = 'aasra_cart_v1';
+    const MAX_QTY = 10;
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const fmt = (n) => 'PKR ' + Math.round(n).toLocaleString('en-PK');
     const read = () => { try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch { return []; } };
@@ -55,9 +57,14 @@ const maxFee = Math.max(...fees);
 
     const content = document.getElementById('cart-content');
     const summary = document.getElementById('cart-summary');
+    const checkoutLink = document.getElementById('checkout-link');
+    const blockNote = document.getElementById('cart-block-note');
     const threshold = Number(summary.dataset.threshold);
     const minFee = Number(summary.dataset.minFee);
     const maxFee = Number(summary.dataset.maxFee);
+
+    let stockState = { stock: {}, availability: {} };
+    let checking = false;
 
     function renderMeter(subtotal) {
       const text = document.getElementById('ship-text');
@@ -74,6 +81,56 @@ const maxFee = Math.max(...fees);
       }
     }
 
+    function lineNotice(sku, qty) {
+      const st = stockState.stock?.[sku] || null;
+      const av = stockState.availability?.[sku] || null;
+      if (st === 'out' || av === 'out') {
+        return { text: 'Currently unavailable — please remove this item to check out.', isError: true, blockCheckout: true, blockInc: true };
+      }
+      if (av === 'exceeds') {
+        return { text: 'Not enough stock available for this quantity — please reduce the quantity.', isError: true, blockCheckout: true, blockInc: true };
+      }
+      if (qty > MAX_QTY) {
+        return { text: `Maximum ${MAX_QTY} per order — please reduce the quantity.`, isError: true, blockCheckout: true, blockInc: true };
+      }
+      if (av === 'at_limit') {
+        return { text: 'This is the last one we had in stock — all available units are in your bag.', isError: false, blockCheckout: false, blockInc: true };
+      }
+      if (qty >= MAX_QTY) {
+        return { text: `Maximum ${MAX_QTY} per order reached.`, isError: false, blockCheckout: false, blockInc: true };
+      }
+      if (st === 'low') {
+        return { text: 'Only a few left, order soon.', isError: false, blockCheckout: false, blockInc: false };
+      }
+      return { text: '', isError: false, blockCheckout: false, blockInc: false };
+    }
+
+    async function refreshCartStock() {
+      const cart = read();
+      if (!cart.length) {
+        stockState = { stock: {}, availability: {} };
+        return;
+      }
+      const skus = cart.map((i) => i.sku).filter(Boolean);
+      const qtys = cart.map((i) => Math.max(1, Number(i.qty) || 1));
+      try {
+        const res = await fetch(`/api/stock?skus=${encodeURIComponent(skus.join(','))}&qtys=${encodeURIComponent(qtys.join(','))}`, {
+          credentials: 'same-origin',
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.ok && data.stock && typeof data.stock === 'object') {
+          stockState = {
+            stock: data.stock,
+            availability: data.availability || {},
+          };
+          render();
+        }
+      } catch {
+        // Degrade gracefully if /api/stock is unavailable.
+      }
+    }
+
     function render() {
       const cart = read();
       if (cart.length === 0) {
@@ -83,11 +140,14 @@ const maxFee = Math.max(...fees);
       }
       summary.hidden = false;
       let subtotal = 0;
+      let anyBlocked = false;
       content.innerHTML = cart.map((item, i) => {
         const qty = Math.max(1, Number(item.qty) || 1);
         const price = Number(item.price) || 0;
         const line = price * qty;
         subtotal += line;
+        const notice = lineNotice(item.sku, qty);
+        if (notice.blockCheckout) anyBlocked = true;
         return `
           <article class="as-line">
             <img class="as-line-img" src="${esc(item.image || '/images/placeholder.svg')}" alt="" loading="lazy" width="96" height="120" />
@@ -96,12 +156,13 @@ const maxFee = Math.max(...fees);
               <p class="as-line-meta">SKU ${esc(item.sku)} · ${fmt(price)} each</p>
               <div class="as-line-foot">
                 <div class="as-stepper" role="group" aria-label="Quantity for ${esc(item.name)}">
-                  <button type="button" data-act="dec" data-i="${i}" aria-label="Decrease quantity">−</button>
+                  <button type="button" data-act="dec" data-i="${i}" aria-label="Decrease quantity"${qty <= 1 ? ' disabled' : ''}>−</button>
                   <output aria-live="polite">${qty}</output>
-                  <button type="button" data-act="inc" data-i="${i}" aria-label="Increase quantity">+</button>
+                  <button type="button" data-act="inc" data-i="${i}" aria-label="Increase quantity"${notice.blockInc ? ' disabled' : ''}>+</button>
                 </div>
                 <span class="as-line-total">${fmt(line)}</span>
               </div>
+              ${notice.text ? `<p class="as-line-note${notice.isError ? ' is-error' : ''}" role="status">${esc(notice.text)}</p>` : ''}
               <button type="button" class="as-linkbtn" data-act="rm" data-i="${i}">Remove ${esc(item.name)}</button>
             </div>
           </article>`;
@@ -111,26 +172,81 @@ const maxFee = Math.max(...fees);
       document.getElementById('summary-shipping').textContent =
         subtotal >= threshold ? 'Free' : `PKR ${minFee.toLocaleString('en-PK')}–${maxFee.toLocaleString('en-PK')} by city`;
       renderMeter(subtotal);
+      if (checkoutLink) {
+        checkoutLink.classList.toggle('is-disabled', anyBlocked);
+        if (anyBlocked) {
+          checkoutLink.setAttribute('aria-disabled', 'true');
+          checkoutLink.setAttribute('tabindex', '-1');
+        } else {
+          checkoutLink.removeAttribute('aria-disabled');
+          checkoutLink.removeAttribute('tabindex');
+        }
+      }
+      if (blockNote) blockNote.hidden = !anyBlocked;
     }
 
-    content.addEventListener('click', (e) => {
+    checkoutLink?.addEventListener('click', (e) => {
+      if (checkoutLink.getAttribute('aria-disabled') === 'true') e.preventDefault();
+    });
+
+    content.addEventListener('click', async (e) => {
       const btn = e.target.closest('button[data-act]');
-      if (!btn) return;
+      if (!btn || btn.disabled || checking) return;
       const cart = read();
       const i = Number(btn.dataset.i);
       if (!cart[i]) return;
-      if (btn.dataset.act === 'inc') cart[i].qty = (Number(cart[i].qty) || 1) + 1;
-      if (btn.dataset.act === 'dec') cart[i].qty = Math.max(1, (Number(cart[i].qty) || 1) - 1);
+      const sku = cart[i].sku;
+      const currQty = Math.max(1, Number(cart[i].qty) || 1);
+
+      if (btn.dataset.act === 'inc') {
+        const nextQty = currQty + 1;
+        if (nextQty > MAX_QTY) return;
+        checking = true;
+        btn.disabled = true;
+        try {
+          const res = await fetch(`/api/stock?skus=${encodeURIComponent(sku)}&qtys=${encodeURIComponent(String(nextQty))}`, {
+            credentials: 'same-origin',
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.ok && data.stock) {
+              stockState.stock[sku] = data.stock[sku];
+              const nextAv = data.availability?.[sku];
+              if (nextAv === 'out') {
+                stockState.availability[sku] = 'out';
+                render();
+                return;
+              }
+              if (nextAv === 'exceeds') {
+                stockState.availability[sku] = 'at_limit';
+                render();
+                return;
+              }
+              stockState.availability[sku] = nextAv || 'ok';
+            }
+          }
+        } catch {
+          // Degrade gracefully when /api/stock is unavailable.
+        } finally {
+          checking = false;
+        }
+        cart[i].qty = nextQty;
+      }
+      if (btn.dataset.act === 'dec') {
+        cart[i].qty = Math.max(1, currQty - 1);
+      }
       if (btn.dataset.act === 'rm') cart.splice(i, 1);
       write(cart);
       render();
+      if (btn.dataset.act === 'dec') refreshCartStock();
       // Keep focus on a sensible control after re-render.
-      const next = content.querySelector(`button[data-act="${btn.dataset.act === 'rm' ? 'rm' : 'inc'}"][data-i="${Math.min(i, cart.length - 1)}"]`);
-      if (next && btn.dataset.act !== 'rm') next.focus();
+      const next = content.querySelector(`button[data-act="${btn.dataset.act === 'rm' ? 'rm' : btn.dataset.act}"][data-i="${Math.min(i, cart.length - 1)}"]`);
+      if (next && !next.disabled && btn.dataset.act !== 'rm') next.focus();
     });
 
-    window.addEventListener('storage', render);
+    window.addEventListener('storage', () => { render(); refreshCartStock(); });
     window.addEventListener('aasra:cart', render);
     render();
+    refreshCartStock();
   </script>
 </StoreLayout>

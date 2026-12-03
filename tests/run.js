@@ -36,7 +36,7 @@ import {
 import { onRequestPost as newsletterPost } from '../functions/api/newsletter.js';
 import { onRequest as apiMiddleware } from '../functions/api/_middleware.js';
 import { isSettlementEvent } from '../functions/api/webhook.js';
-import { stockStatus, onRequestGet as stockGet } from '../functions/api/stock.js';
+import { stockStatus, availabilityStatus, onRequestGet as stockGet } from '../functions/api/stock.js';
 import { onRequestScheduled } from '../functions/scheduled.js';
 import { onRequestGet as invoiceGet } from '../functions/api/invoice.js';
 import { onRequestPost as checkoutPost } from '../functions/api/checkout.js';
@@ -990,10 +990,11 @@ t('stock endpoint: shows status, never the count (KNOWN #22)', async () => {
   assert.strictEqual(stockStatus(3), 'low');
   assert.strictEqual(stockStatus(0), 'out');
   const db = { prepare: () => ({ bind: () => ({ all: async () => ({ results: [{ sku: 'A', quantity_available: 12 }, { sku: 'B', quantity_available: 2 }] }) }) }) };
-  const res = await stockGet({ env: { DB: db }, request: new Request('https://x.test/api/stock?skus=A,B') });
+  const res = await stockGet({ env: { DB: db }, request: new Request('https://x.test/api/stock?skus=A,B,MISSING') });
   const body = await res.json();
   assert.strictEqual(body.stock.A, 'in_stock');
   assert.strictEqual(body.stock.B, 'low');
+  assert.strictEqual(body.stock.MISSING, 'out');
   assert.ok(!JSON.stringify(body).includes('12'), 'no count in the response');
 });
 
@@ -1115,6 +1116,48 @@ t('product page and quick-add card wire up /api/stock with required labels', () 
   assert.ok(!/notify me/i.test(pdp), 'PDP has no notify-me feature');
   assert.ok(card.includes('/api/stock?skus='), 'ProductCard fetches /api/stock on quick add');
   assert.ok(card.includes('Currently unavailable') && card.includes('Only a few left, order soon.'), 'ProductCard uses required stock labels');
+});
+
+t('stock endpoint: checks bag quantities without exposing counts', async () => {
+  assert.strictEqual(availabilityStatus(0, 1), 'out');
+  assert.strictEqual(availabilityStatus(2, 1), 'ok');
+  assert.strictEqual(availabilityStatus(2, 2), 'at_limit');
+  assert.strictEqual(availabilityStatus(2, 3), 'exceeds');
+  assert.strictEqual(availabilityStatus(100, 10), 'ok');
+
+  const db = {
+    prepare: () => ({
+      bind: () => ({
+        all: async () => ({
+          results: [
+            { sku: 'A', quantity_available: 100 },
+            { sku: 'B', quantity_available: 2 },
+            { sku: 'C', quantity_available: 2 },
+          ],
+        }),
+      }),
+    }),
+  };
+  const res = await stockGet({
+    env: { DB: db },
+    request: new Request('https://x.test/api/stock?skus=A,B,C,D&qtys=10,2,3,1'),
+  });
+  const body = await res.json();
+  assert.strictEqual(body.availability.A, 'ok');
+  assert.strictEqual(body.availability.B, 'at_limit');
+  assert.strictEqual(body.availability.C, 'exceeds');
+  assert.strictEqual(body.availability.D, 'out');
+  assert.ok(!JSON.stringify(body).includes('100'), 'no exact count in the response');
+  assert.ok(!JSON.stringify(body).includes('"2"'), 'no exact count in the response');
+});
+
+t('cart and add-to-bag enforce stock limits and notify on last item', () => {
+  const layout = src('src/components/layout/StoreLayout.astro');
+  const cartPage = src('src/pages/cart.astro');
+  assert.ok(layout.includes('/api/stock?skus=') && layout.includes('qtys='), 'StoreLayout checks stock when adding to bag');
+  assert.ok(layout.includes('at_limit') && layout.includes('last one we had in stock'), 'StoreLayout notifies when last stock unit is added');
+  assert.ok(cartPage.includes('/api/stock?skus=') && cartPage.includes('qtys='), 'Cart page checks stock for quantities');
+  assert.ok(cartPage.includes('at_limit') && cartPage.includes('last one we had in stock'), 'Cart page notifies when last stock unit is in bag');
 });
 
 // ============================================================

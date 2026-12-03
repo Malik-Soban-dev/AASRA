@@ -104,7 +104,7 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
     applyCardStock(card);
   };
 
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     const open = e.target.closest('[data-quick-open]');
     if (open) {
       e.preventDefault();
@@ -119,10 +119,19 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
       e.preventDefault();
       if (add.disabled || add.classList.contains('is-unavailable')) return;
       const { sku, name, price, image } = add.dataset;
-      if (window.__aasra_addToCart) window.__aasra_addToCart(sku, name, Number(price), 1, image);
-      const original = add.dataset.size || add.textContent;
-      add.textContent = 'Added';
-      setTimeout(() => { add.textContent = original; }, 1200);
+      const res = window.__aasra_addToCart
+        ? await window.__aasra_addToCart(sku, name, Number(price), 1, image)
+        : null;
+      if (res && res.status === 'out' && sku) {
+        stockCache[sku] = 'out';
+        applyCardStock(add.closest('.as-card'));
+        return;
+      }
+      if (!res || res.ok !== false) {
+        const original = add.dataset.size || add.textContent;
+        add.textContent = 'Added';
+        setTimeout(() => { add.textContent = original; }, 1200);
+      }
     }
   });
 </script>

@@ -876,6 +876,9 @@ main table { display: block; max-width: 100%; overflow-x: auto; }
 .as-added-item img { width: 96px; height: 120px; object-fit: cover; background: #ebebeb; }
 .as-added-name { font-size: 0.95rem; font-weight: 500; margin: 0 0 0.35rem; }
 .as-added-meta { font-size: 0.85rem; color: #666666; margin: 0; }
+.as-added-note { font-size: 0.82rem; font-weight: 500; color: var(--as-clay); margin: 0.5rem 0 0; }
+.as-added-note.is-error { color: #9b2b1f; }
+.as-added-note[hidden] { display: none; }
 .as-added-actions { display: flex; flex-direction: column; gap: 0.75rem; }
 .as-added-actions .as-btn { width: 100%; }
 .as-added-continue {

@@ -23,6 +23,28 @@ export function parseSkus(raw) {
   )].slice(0, MAX_SKUS);
 }
 
+/** Parse parallel comma-separated skus and optional qtys. Exported for tests. */
+export function parseSkuQtys(rawSkus, rawQtys) {
+  if (!rawSkus) return { skus: [], qtys: {}, hasQtys: false };
+  const skuList = rawSkus.split(',').map((s) => s.trim());
+  const hasQtys = typeof rawQtys === 'string' && rawQtys.trim().length > 0;
+  const qtyList = hasQtys ? rawQtys.split(',').map((q) => Number.parseInt(q.trim(), 10)) : [];
+  const skus = [];
+  const qtys = {};
+  const seen = new Set();
+  for (let i = 0; i < skuList.length && skus.length < MAX_SKUS; i++) {
+    const sku = skuList[i];
+    if (!sku || sku.length > 64 || seen.has(sku)) continue;
+    seen.add(sku);
+    skus.push(sku);
+    if (hasQtys) {
+      const q = qtyList[i];
+      qtys[sku] = Number.isInteger(q) && q >= 1 ? q : 1;
+    }
+  }
+  return { skus, qtys, hasQtys };
+}
+
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -41,18 +63,31 @@ export function stockStatus(quantity) {
   return 'in_stock';
 }
 
+/**
+ * Check whether a requested bag quantity fits available stock without exposing the count.
+ * Returns 'out' | 'exceeds' | 'at_limit' | 'ok'.
+ */
+export function availabilityStatus(quantity, requestedQty) {
+  const avail = Number(quantity) || 0;
+  const req = Number(requestedQty) || 1;
+  if (avail <= 0) return 'out';
+  if (req > avail) return 'exceeds';
+  if (req === avail) return 'at_limit';
+  return 'ok';
+}
+
 export async function onRequestGet(context) {
   const { env } = context;
   const url = context.url || new URL(context.request.url);
 
-  const skus = parseSkus(url.searchParams.get('skus'));
+  const { skus, qtys, hasQtys } = parseSkuQtys(url.searchParams.get('skus'), url.searchParams.get('qtys'));
   if (skus.length === 0) {
     return jsonResponse({ ok: false, error: 'skus parameter is required', code: 'missing_skus' }, 400);
   }
 
   // D1 not bound yet (see wrangler.toml) — tell the client to fall back.
   if (!env || !env.DB) {
-    return jsonResponse({ ok: true, stock: null, reason: 'stock_unavailable' });
+    return jsonResponse({ ok: true, stock: null, availability: null, reason: 'stock_unavailable' });
   }
 
   try {
@@ -62,13 +97,27 @@ export async function onRequestGet(context) {
     ).bind(...skus);
     const { results } = await stmt.all();
 
-    const stock = {};
+    const quantities = Object.fromEntries(skus.map((sku) => [sku, 0]));
     for (const row of results || []) {
-      stock[row.sku] = stockStatus(row.quantity_available);
+      quantities[row.sku] = Number(row.quantity_available) || 0;
     }
-    return jsonResponse({ ok: true, stock });
+
+    const stock = {};
+    for (const sku of skus) {
+      stock[sku] = stockStatus(quantities[sku]);
+    }
+
+    if (!hasQtys) {
+      return jsonResponse({ ok: true, stock });
+    }
+
+    const availability = {};
+    for (const sku of skus) {
+      availability[sku] = availabilityStatus(quantities[sku], qtys[sku]);
+    }
+    return jsonResponse({ ok: true, stock, availability });
   } catch (err) {
     // Missing table or transient DB error — degrade gracefully.
-    return jsonResponse({ ok: true, stock: null, reason: 'stock_unavailable' });
+    return jsonResponse({ ok: true, stock: null, availability: null, reason: 'stock_unavailable' });
   }
 }

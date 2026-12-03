@@ -54,6 +54,7 @@ const {
         <div>
           <p class="as-added-name" id="as-added-name"></p>
           <p class="as-added-meta" id="as-added-meta"></p>
+          <p class="as-added-note" id="as-added-note" hidden></p>
         </div>
       </div>
       <div class="as-added-actions">
@@ -134,16 +135,25 @@ const {
       // localStorage aasra_cart_v1 = [{ sku, name, price, qty, image }]
       (() => {
         const KEY = 'aasra_cart_v1';
+        const MAX_QTY = 10;
         const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
         const write = (cart) => {
           localStorage.setItem(KEY, JSON.stringify(cart));
           window.dispatchEvent(new Event('aasra:cart'));
         };
         const panel = document.getElementById('as-added');
-        const showAdded = (name, price, image) => {
+        const showAdded = (name, price, image, { title = 'Item added to your cart', qty = 1, note = '', isError = false } = {}) => {
           if (!panel) return;
+          const titleEl = document.getElementById('as-added-title');
+          if (titleEl) titleEl.textContent = title;
           document.getElementById('as-added-name').textContent = name;
-          document.getElementById('as-added-meta').textContent = `PKR ${Number(price).toLocaleString('en-PK')} · 1 in your bag`;
+          document.getElementById('as-added-meta').textContent = `PKR ${Number(price).toLocaleString('en-PK')} · ${qty} in your bag`;
+          const noteEl = document.getElementById('as-added-note');
+          if (noteEl) {
+            noteEl.textContent = note;
+            noteEl.classList.toggle('is-error', !!isError);
+            noteEl.hidden = !note;
+          }
           const img = document.getElementById('as-added-img');
           img.src = image || '/images/placeholder.svg';
           img.alt = name;
@@ -161,12 +171,59 @@ const {
         document.getElementById('as-added-close')?.addEventListener('click', hideAdded);
         document.getElementById('as-added-continue')?.addEventListener('click', hideAdded);
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideAdded(); });
-        window.__aasra_addToCart = (sku, name, price, qty = 1, image = '') => {
+        window.__aasra_addToCart = async (sku, name, price, qty = 1, image = '') => {
           const cart = read();
           const hit = cart.find((i) => i.sku === sku);
-          if (hit) hit.qty += qty; else cart.push({ sku, name, price, qty, image });
+          const currentQty = hit ? Math.max(1, Number(hit.qty) || 1) : 0;
+          const desiredQty = currentQty + qty;
+          if (desiredQty > MAX_QTY) {
+            showAdded(name, price, image, {
+              title: 'Order limit reached',
+              qty: currentQty,
+              note: `Maximum ${MAX_QTY} per order — you already have ${currentQty} in your bag.`,
+              isError: true,
+            });
+            return { ok: false, status: 'max_order', qty: currentQty };
+          }
+          let availStatus = null;
+          try {
+            const res = await fetch(`/api/stock?skus=${encodeURIComponent(sku)}&qtys=${encodeURIComponent(String(desiredQty))}`, {
+              credentials: 'same-origin',
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.ok && data.availability && typeof data.availability === 'object') {
+                availStatus = data.availability[sku] || null;
+              }
+            }
+          } catch {
+            // Degrade gracefully when stock endpoint is unreachable.
+          }
+          if (availStatus === 'out') {
+            showAdded(name, price, image, {
+              title: 'Currently unavailable',
+              qty: currentQty,
+              note: 'Currently unavailable — this item is out of stock.',
+              isError: true,
+            });
+            return { ok: false, status: 'out', qty: currentQty };
+          }
+          if (availStatus === 'exceeds') {
+            showAdded(name, price, image, {
+              title: 'Stock limit reached',
+              qty: currentQty,
+              note: 'This is the last one we had in stock — all available units are already in your bag.',
+              isError: false,
+            });
+            return { ok: false, status: 'exceeds', qty: currentQty };
+          }
+          if (hit) hit.qty = desiredQty; else cart.push({ sku, name, price, qty: desiredQty, image });
           write(cart);
-          showAdded(name, price, image);
+          const note = availStatus === 'at_limit'
+            ? 'This is the last one we had in stock — all available units are in your bag.'
+            : '';
+          showAdded(name, price, image, { title: 'Item added to your cart', qty: desiredQty, note, isError: false });
+          return { ok: true, status: availStatus || 'ok', qty: desiredQty };
         };
         window.addEventListener('aasra:cart:clear', () => write([]));
         // Same contract as the legacy CartDrawer, so bag pages work on the store layout.
@@ -174,7 +231,7 @@ const {
         window.__aasra_updateQty = (index, delta) => {
           const cart = read();
           if (!cart[index]) return;
-          cart[index].qty = Math.max(1, (cart[index].qty || 1) + delta);
+          cart[index].qty = Math.min(MAX_QTY, Math.max(1, (cart[index].qty || 1) + delta));
           write(cart);
         };
         window.__aasra_remove = (index) => {
