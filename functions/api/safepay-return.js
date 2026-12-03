@@ -13,6 +13,7 @@
  */
 
 import { verifyRedirectSignature, confirmPaidWithSafepay } from '../lib/gateway.js';
+import { reconcilePayment } from '../lib/reconcile.js';
 import { processPayment } from './webhook.js';
 
 function jsonResponse(data, status = 200) {
@@ -88,18 +89,23 @@ async function isOrderPaid(env, orderId) {
 
 export async function onRequestGet(context) {
   const url = new URL(context.request.url);
-  let order = (url.searchParams.get('order') || '').slice(0, 64);
+  let order = (url.searchParams.get('order') || url.searchParams.get('order_id') || '').slice(0, 64);
   // Safepay appends ?tracker=... to redirect_url. Use it to find the order when
-  // the URL has no order number (read-only lookup; the order page only displays).
+  // the URL has no order number, and reconcile server-to-server if still pending.
   const tracker = (url.searchParams.get('tracker') || '').slice(0, 128);
-  if (!order && tracker && context.env.DB) {
+  if (tracker && context.env.DB) {
     try {
-      const row = await context.env.DB.prepare('SELECT order_id FROM payments WHERE tracker_token = ? LIMIT 1')
+      const row = await context.env.DB.prepare('SELECT * FROM payments WHERE tracker_token = ? LIMIT 1')
         .bind(tracker)
         .first();
-      if (row && row.order_id) order = String(row.order_id).slice(0, 64);
+      if (row) {
+        if (!order && row.order_id) order = String(row.order_id).slice(0, 64);
+        if (row.status === 'pending') {
+          await reconcilePayment(context.env, context.env.DB, row);
+        }
+      }
     } catch (e) {
-      // Fall through: the order page still shows without an order number.
+      console.warn('[SAFEPAY_RETURN] reconcile failed', e && e.message);
     }
   }
   const confirmed = await isOrderPaid(context.env, order);
