@@ -204,11 +204,28 @@ export async function refundPayment(env, { trackerToken, amountPkr, reason }) {
   throw new Error('refund_payment_not_implemented');
 }
 
+function readMoneyField(value) {
+  if (value == null) return { amount: null, currency: null };
+  if (typeof value === 'object') {
+    return {
+      amount: value.amount == null ? null : value.amount,
+      currency: typeof value.currency === 'string' ? value.currency : null,
+    };
+  }
+  return { amount: value, currency: null };
+}
+
 /**
  * Read a payment's state straight from Safepay. Used when a webhook never
  * arrives. Same endpoint and header as the Safepay SDK's fetch_payment:
  * GET /reporter/api/v1/payments/{tracker}, authenticated with the merchant secret.
  * Returns { state, amount }. amount is null when Safepay does not report one.
+ *
+ * Safepay's /reporter/api/v1/payments/{tracker} returns `state` at the top of
+ * `data` (not inside `data.tracker`) and puts the paisa amount in
+ * `charge.capture.totals`, `charge.amount`, or `purchase_totals.quote_amount`.
+ * Both that real shape and the legacy/SDK `data.tracker.{state,amount}` shape
+ * are accepted here.
  */
 export async function fetchTrackerState(env, trackerToken) {
   const cfg = gatewayConfig(env);
@@ -225,9 +242,43 @@ export async function fetchTrackerState(env, trackerToken) {
   const json = await response.json();
   const root = json && typeof json === 'object' ? (json.data && typeof json.data === 'object' ? json.data : json) : {};
   const tracker = root.tracker && typeof root.tracker === 'object' ? root.tracker : {};
-  const state = typeof tracker.state === 'string' ? tracker.state : null;
-  const rawAmount = tracker.amount ?? root.amount ?? null;
-  return { state, amount: rawAmount == null ? null : Number(rawAmount) };
+  const state =
+    typeof tracker.state === 'string'
+      ? tracker.state
+      : typeof root.state === 'string'
+        ? root.state
+        : null;
+
+  const candidates = [
+    tracker.amount,
+    root.amount,
+    root.charge && root.charge.capture && root.charge.capture.totals,
+    root.charge && root.charge.amount,
+    root.purchase_totals && root.purchase_totals.quote_amount,
+    root.purchase_totals && root.purchase_totals.base_amount,
+  ];
+
+  let rawAmount = null;
+  let reportedCurrency = typeof tracker.currency === 'string'
+    ? tracker.currency
+    : typeof root.currency === 'string'
+      ? root.currency
+      : null;
+
+  for (const candidate of candidates) {
+    const parsed = readMoneyField(candidate);
+    if (parsed.amount != null) {
+      rawAmount = parsed.amount;
+      if (parsed.currency) reportedCurrency = parsed.currency;
+      break;
+    }
+  }
+
+  if (reportedCurrency && reportedCurrency !== 'PKR') {
+    return { state, amount: null };
+  }
+  const numericAmount = rawAmount == null ? null : Number(rawAmount);
+  return { state, amount: numericAmount != null && Number.isFinite(numericAmount) ? numericAmount : null };
 }
 
 /**

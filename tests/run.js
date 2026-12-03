@@ -514,6 +514,7 @@ import { processPayment } from '../functions/api/webhook.js';
 import { fetchTrackerState } from '../functions/lib/gateway.js';
 import { reconcilePayment } from '../functions/lib/reconcile.js';
 import { onRequestPost as payOrderPost } from '../functions/api/pay-order.js';
+import { onRequestGet as safepayReturnGet } from '../functions/api/safepay-return.js';
 
 t('webhook signature: HMAC-SHA512 over raw body verifies', async () => {
   const env = { SAFEPAY_WEBHOOK_SECRET: 'whsec_test_123' };
@@ -749,6 +750,129 @@ t('reconcile refuses to settle when the amount does not match our record', async
     assert.strictEqual(out.status, 'rejected');
     assert.strictEqual(out.error, 'amount_mismatch');
     assert.ok(!db.writes.some((w) => w.sql.startsWith('UPDATE orders')), 'order must not be settled');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+t('fetchTrackerState parses Safepay reporter v1 data.state and nested paisa totals', async () => {
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({
+        ok: true,
+        data: {
+          token: 'track_74ec3a86',
+          state: 'TRACKER_ENDED',
+          purchase_totals: { quote_amount: { currency: 'PKR', amount: 5850000 } },
+          charge: {
+            amount: { currency: 'PKR', amount: 5850000 },
+            capture: { totals: { currency: 'PKR', amount: 5850000 } },
+          },
+        },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+    const out = await fetchTrackerState(SAFEPAY_TEST_ENV, 'track_74ec3a86');
+    assert.deepStrictEqual(out, { state: 'TRACKER_ENDED', amount: 5850000 });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+t('fetchTrackerState rejects non-PKR amounts (fail closed)', async () => {
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({
+        ok: true,
+        data: {
+          token: 'track_usd',
+          state: 'TRACKER_ENDED',
+          purchase_totals: { quote_amount: { currency: 'USD', amount: 5850000 } },
+        },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+    const out = await fetchTrackerState(SAFEPAY_TEST_ENV, 'track_usd');
+    assert.deepStrictEqual(out, { state: 'TRACKER_ENDED', amount: null });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+t('reconcile settles a pending PKR payment using Safepay reporter v1 data.state + paisa amount', async () => {
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({
+        ok: true,
+        data: {
+          token: 'track_rec_v3',
+          state: 'TRACKER_ENDED',
+          purchase_totals: { quote_amount: { currency: 'PKR', amount: 5850000 } },
+        },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const payment = { id: 'pay-rec-4', order_id: 'AAS-REC-4', kind: 'full', status: 'pending', amount: 58500, tracker_token: 'track_rec_v3' };
+    const order = { id: 'AAS-REC-4', status: 'pending-payment', payment_type: 'full', total: 58500, email: 'c@example.com', customer_name: 'Test' };
+    const db = fakeDb([
+      ['FROM payments WHERE raw_event_id', null],
+      ['FROM payments WHERE tracker_token = ? AND status = ?', payment],
+      ['FROM orders WHERE id = ?', order],
+    ]);
+    const out = await reconcilePayment(SAFEPAY_TEST_ENV, db, payment);
+    assert.strictEqual(out.status, 'settled');
+    assert.ok(db.writes.some((w) => w.sql.startsWith('UPDATE orders') && w.args.includes('paid')), 'order marked paid');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+t('GET /api/safepay-return reconciles a pending tracker with Safepay and shows Payment received', async () => {
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({
+        ok: true,
+        data: {
+          token: 'track_ret_1',
+          state: 'TRACKER_ENDED',
+          charge: { capture: { totals: { currency: 'PKR', amount: 5850000 } } },
+        },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const payment = { id: 'pay-ret-1', order_id: 'AAS-RET-1', kind: 'full', status: 'pending', amount: 58500, tracker_token: 'track_ret_1' };
+    const order = { id: 'AAS-RET-1', status: 'pending-payment', payment_type: 'full', total: 58500, email: 'c@example.com', customer_name: 'Test' };
+    let settled = false;
+    const db = {
+      prepare(sql) {
+        return {
+          bind(...args) {
+            return {
+              async first() {
+                if (/FROM payments WHERE tracker_token = \? LIMIT 1/.test(sql)) return payment;
+                if (/FROM payments WHERE raw_event_id/.test(sql)) return null;
+                if (/FROM payments WHERE tracker_token = \? AND status = \?/.test(sql)) return args[1] === 'pending' ? payment : null;
+                if (/SELECT status FROM orders WHERE id = \?/.test(sql)) return { status: settled ? 'paid' : 'pending-payment' };
+                if (/FROM orders WHERE id = \?/.test(sql)) return order;
+                return null;
+              },
+              async all() { return { results: [] }; },
+              async run() {
+                if (/UPDATE orders SET/.test(sql) && args[0] === 'paid') settled = true;
+                return { success: true, meta: { changes: 1 } };
+              },
+            };
+          },
+        };
+      },
+    };
+    const res = await safepayReturnGet({
+      request: new Request('https://aasra.shop/api/safepay-return?order_id=AAS-RET-1&tracker=track_ret_1'),
+      env: { ...SAFEPAY_TEST_ENV, DB: db },
+    });
+    assert.strictEqual(res.status, 200);
+    const html = await res.text();
+    assert.strictEqual(settled, true, 'order settled during GET return');
+    assert.ok(html.includes('Payment received'), 'shows Payment received once settled');
+    assert.ok(html.includes('/order-success?order=AAS-RET-1'), 'redirects to order-success with order id');
   } finally {
     globalThis.fetch = realFetch;
   }
