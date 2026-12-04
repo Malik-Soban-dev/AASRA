@@ -62,8 +62,8 @@ export async function onRequestGet(context) {
   if (!order.balance_token || token !== order.balance_token) {
     return errorResponse('invalid token', 403, 'invalid_token');
   }
-  // Only paid orders get a receipt (KNOWN_ISSUES #6).
-  if (!['paid', 'packed', 'shipped'].includes(order.status)) {
+  // Only paid/fulfilled orders get a receipt (KNOWN_ISSUES #6).
+  if (!['paid', 'packed', 'shipped', 'delivered'].includes(order.status)) {
     return errorResponse('invoice not found', 404, 'not_found');
   }
 
@@ -94,6 +94,7 @@ export async function onRequestGet(context) {
     payment,
     baseUrl: env.PUBLIC_BASE_URL || 'https://aasra.shop',
     generatedAt: new Date().toISOString(),
+    env,
   });
 
   return htmlResponse(html);

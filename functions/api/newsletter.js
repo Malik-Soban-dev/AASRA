@@ -5,7 +5,8 @@
  * Rate-limited via WAF.
  */
 
-import { isValidEmail, sanitizeString } from '../lib/validation.js';
+import { isValidEmail } from '../lib/validation.js';
+import { verifyTurnstile } from '../lib/turnstile.js';
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -32,13 +33,18 @@ export async function onRequestPost(context) {
     return errorResponse('invalid_json', 400, 'invalid_json');
   }
 
-  const { email, consent } = body;
+  const { email, consent, turnstile_token } = body;
 
   if (!isValidEmail(email)) {
     return errorResponse('invalid email address', 400, 'invalid_email');
   }
   if (consent !== true) {
     return errorResponse('consent required', 400, 'consent_required');
+  }
+
+  const ts = await verifyTurnstile(env, turnstile_token);
+  if (!ts.ok) {
+    return errorResponse(ts.error, ts.status, ts.code);
   }
 
   const normalizedEmail = String(email).trim().toLowerCase();

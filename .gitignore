@@ -10,6 +10,10 @@ build/
 .astro/
 .wrangler/
 
+# Generated catalog (built from data/catalog/ by scripts/build-catalog.js)
+data/products.json
+public/data/products.json
+
 # Environment / secrets (NEVER commit real values)
 .env
 .env.local

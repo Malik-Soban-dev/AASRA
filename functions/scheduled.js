@@ -186,7 +186,7 @@ async function sendBalanceReminder(env, order) {
 
 function wrapEmail(env, subject, bodyHtml, intro, outro) {
   const b = env.PUBLIC_BASE_URL || 'https://aasra.shop';
-  const from = env.EMAIL_FROM || 'orders@example.com';
+  const from = env.EMAIL_FROM || 'orders@aasra.shop';
   const sender = env.EMAIL_FROM_NAME || 'AASRA';
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${subject}</title>

@@ -12,16 +12,33 @@
  * placeholders and must be replaced with real values.
  */
 
-// ---- Tax configuration (VERIFY before launch) ----
-// Default 0% — replace with the actual sales-tax rate applicable to your goods.
-export const TAX_RATE_PCT = Number(process.env.TAX_RATE_PCT || 0);
-// Your business tax / GST registration number (shown on invoices).
-const TAX_REGISTRATION_NO = process.env.TAX_REGISTRATION_NO || '';
-// Business name / address shown on invoices — replace with real details.
-const BUSINESS_NAME = process.env.BUSINESS_NAME || 'AASRA';
-const BUSINESS_ADDRESS = process.env.BUSINESS_ADDRESS || '';
-const BUSINESS_PHONE = process.env.BUSINESS_PHONE || '';
-const BUSINESS_EMAIL = process.env.BUSINESS_EMAIL || 'orders@aasra.shop';
+// ---- Tax & business configuration ----
+// Reads from Worker `env` at request time (with process.env fallback for tests/Node).
+function readEnvVar(env, key, fallback = '') {
+  if (env && env[key] !== undefined && env[key] !== null && String(env[key]) !== '') {
+    return String(env[key]);
+  }
+  if (typeof process !== 'undefined' && process.env && process.env[key]) {
+    return String(process.env[key]);
+  }
+  return fallback;
+}
+
+export function invoiceConfig(env = {}) {
+  const rawRate = Number(readEnvVar(env, 'TAX_RATE_PCT', '0'));
+  const taxRatePct = Number.isFinite(rawRate) && rawRate >= 0 ? rawRate : 0;
+  return {
+    taxRatePct,
+    taxRegistrationNo: readEnvVar(env, 'TAX_REGISTRATION_NO', ''),
+    businessName: readEnvVar(env, 'BUSINESS_NAME', 'AASRA'),
+    businessAddress: readEnvVar(env, 'BUSINESS_ADDRESS', ''),
+    businessPhone: readEnvVar(env, 'BUSINESS_PHONE', ''),
+    businessEmail: readEnvVar(env, 'BUSINESS_EMAIL', '') || readEnvVar(env, 'EMAIL_FROM', 'orders@aasra.shop'),
+  };
+}
+
+// Legacy module-level defaults (kept for callers that do not pass `env`).
+export const TAX_RATE_PCT = invoiceConfig().taxRatePct;
 
 /**
  * Money formatting for invoices (whole PKR).
@@ -47,8 +64,8 @@ function moneyPlain(amount) {
 /**
  * Compute tax from an amount (integer PKR, floored).
  */
-export function taxAmount(amount) {
-  return Math.floor((amount * TAX_RATE_PCT) / 100);
+export function taxAmount(amount, taxRatePct = TAX_RATE_PCT) {
+  return Math.floor((amount * taxRatePct) / 100);
 }
 
 /**
@@ -61,6 +78,7 @@ export function taxAmount(amount) {
  * @param {object} opts.payment - the payment record for this receipt (optional)
  * @param {string} opts.baseUrl - public site URL
  * @param {string} opts.generatedAt - ISO timestamp
+ * @param {object} opts.env - Worker environment bindings
  * @returns {string} HTML document
  */
 export function buildInvoiceHtml(opts) {
@@ -71,14 +89,16 @@ export function buildInvoiceHtml(opts) {
     payment,
     baseUrl = 'https://aasra.shop',
     generatedAt = new Date().toISOString(),
+    env = {},
   } = opts;
 
+  const cfg = invoiceConfig(env);
   const subtotal = order.subtotal;
   const discount = order.discount || 0;
   const shipping = order.shipping_fee || 0;
   const subtotalAfterDiscount = Math.max(0, subtotal - discount);
   const taxableAmount = subtotalAfterDiscount; // VERIFY: whether shipping is taxable
-  const tax = taxAmount(taxableAmount);
+  const tax = taxAmount(taxableAmount, cfg.taxRatePct);
   const total = order.total;
 
   // Payment breakdown per type
@@ -128,7 +148,7 @@ export function buildInvoiceHtml(opts) {
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>${receiptTitle} — ${order.id} — ${BUSINESS_NAME}</title>
+<title>${receiptTitle} — ${escapeHtml(order.id)} — ${escapeHtml(cfg.businessName)}</title>
 <style>
   @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
   * { box-sizing: border-box; }
@@ -189,17 +209,17 @@ export function buildInvoiceHtml(opts) {
 </head>
 <body>
   <div class="invoice">
-    <div class="brand">${escapeHtml(BUSINESS_NAME)}</div>
+    <div class="brand">${escapeHtml(cfg.businessName)}</div>
     <div class="doc-title">${docTitle}</div>
 
     <div class="header-block">
       <div class="business">
         <div class="label">From</div>
-        <p>${escapeHtml(BUSINESS_NAME)}</p>
-        ${BUSINESS_ADDRESS ? `<p>${escapeHtml(BUSINESS_ADDRESS)}</p>` : ''}
-        ${BUSINESS_PHONE ? `<p>${escapeHtml(BUSINESS_PHONE)}</p>` : ''}
-        <p>${escapeHtml(BUSINESS_EMAIL)}</p>
-        ${TAX_REGISTRATION_NO ? `<p><span class="label">Tax registration:</span> ${escapeHtml(TAX_REGISTRATION_NO)}</p>` : ''}
+        <p>${escapeHtml(cfg.businessName)}</p>
+        ${cfg.businessAddress ? `<p>${escapeHtml(cfg.businessAddress)}</p>` : ''}
+        ${cfg.businessPhone ? `<p>${escapeHtml(cfg.businessPhone)}</p>` : ''}
+        <p>${escapeHtml(cfg.businessEmail)}</p>
+        ${cfg.taxRegistrationNo ? `<p><span class="label">Tax registration:</span> ${escapeHtml(cfg.taxRegistrationNo)}</p>` : ''}
       </div>
       <div class="customer">
         <div class="label">Customer</div>
@@ -244,14 +264,14 @@ export function buildInvoiceHtml(opts) {
       <tr><td class="label">Subtotal</td><td class="val">${moneyPlain(subtotal)}</td></tr>
       ${discount > 0 ? `<tr><td class="label">Discount</td><td class="val">- ${moneyPlain(discount)}</td></tr>` : ''}
       <tr><td class="label">Shipping</td><td class="val">${moneyPlain(shipping)}</td></tr>
-      ${TAX_RATE_PCT > 0 ? `<tr><td class="label">Sales tax (${TAX_RATE_PCT}%)</td><td class="val">${moneyPlain(tax)}</td></tr>` : ''}
+      ${cfg.taxRatePct > 0 ? `<tr><td class="label">Sales tax (${cfg.taxRatePct}%)</td><td class="val">${moneyPlain(tax)}</td></tr>` : ''}
       <tr class="grand"><td class="label">Total ${type === 'final' ? '(incl. tax)' : ''}</td><td class="val">${moneyPlain(total)}</td></tr>
       <tr><td class="label">${paidLabel}</td><td class="val">${moneyPlain(paidAmount)}</td></tr>
       <tr><td class="label">${remainingLabel}</td><td class="val">${moneyPlain(remainingAmount)}</td></tr>
     </table>
 
     <div class="footer">
-      <p><strong>Payment method:</strong> Online payment via hosted gateway (card data never stored by ${escapeHtml(BUSINESS_NAME)}).</p>
+      <p><strong>Payment method:</strong> Online payment via hosted gateway (card data never stored by ${escapeHtml(cfg.businessName)}).</p>
       <p><strong>Currency:</strong> PKR. All amounts are in whole Pakistani Rupees.</p>
       <p>This is a computer-generated document. No signature required.</p>
       <p style="margin-top:4mm;">Track this order: <a href="${baseUrl}/order-lookup">${baseUrl}/order-lookup</a></p>
