@@ -30,7 +30,11 @@ export async function onRequest(context) {
   const isWebhook = path === '/api/webhook';
   const isSafepayReturn = path === '/api/safepay-return';
   const isGatewayCallback = isWebhook || isSafepayReturn;
-  const isAdminBearer = path === '/api/admin/fulfill';
+  // Server-to-server admin requests authenticated with Bearer token carry no
+  // browser Origin/CSRF cookie. Browser /admin requests use session cookies and
+  // still undergo full Origin + CSRF protection.
+  const hasBearerAuth = /^Bearer\s+\S+/i.test(request.headers.get('Authorization') || '');
+  const isAdminBearer = path.startsWith('/api/admin/') && hasBearerAuth;
 
   // Fail closed: an unset or wildcard ALLOWED_ORIGIN is a misconfiguration.
   // Refuse every browser-facing API call until it is fixed (KNOWN_ISSUES #31).
@@ -57,7 +61,7 @@ export async function onRequest(context) {
       headers: {
         'Access-Control-Allow-Origin': corsOrigin,
         'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, X-CSRF-Token, X-SFPY-SIGNATURE',
+        'Access-Control-Allow-Headers': 'Content-Type, X-CSRF-Token, X-SFPY-SIGNATURE, Authorization',
         'Access-Control-Max-Age': '86400',
       },
     });
