@@ -1,0 +1,967 @@
+---
+// Private Store Operations Console — protected by ADMIN_API_KEY (+ optional Cloudflare Access).
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>AASRA — Store Admin</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --ink: #181615;
+      --muted: #6e675f;
+      --line: #e4dfd5;
+      --accent: #181615;
+      --ok-bg: #e7f4ea;
+      --ok-fg: #1b6532;
+      --warn-bg: #fdf3dc;
+      --warn-fg: #875500;
+      --bad-bg: #fdeaea;
+      --bad-fg: #9c2222;
+      --info-bg: #e8f0fa;
+      --info-fg: #1d4e89;
+      --radius: 8px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 20px; }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { font-family: Georgia, serif; font-size: 20px; letter-spacing: 0.14em; font-weight: 600; }
+    .brand small { font-family: sans-serif; font-size: 11px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; margin-left: 8px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 7px 13px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .tab-btn:hover { background: var(--bg); color: var(--ink); }
+    .tab-btn.active { background: var(--ink); color: #fff; }
+    .btn {
+      background: var(--ink);
+      color: #fff;
+      border: 1px solid var(--ink);
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 13px;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+    .btn-ghost:hover { border-color: var(--ink); }
+    .btn-danger { background: var(--bad-fg); border-color: var(--bad-fg); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .login-shell {
+      max-width: 420px;
+      margin: 90px auto;
+      padding: 0 16px;
+    }
+    .grid-kpi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .kpi-val { font-size: 24px; font-weight: 600; margin-top: 4px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .banner {
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .banner-warn { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid #eed7a1; }
+    .banner-bad { background: var(--bad-bg); color: var(--bad-fg); border: 1px solid #f0bebe; }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .toolbar-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input[type="text"], input[type="password"], input[type="number"], input[type="date"], select, textarea {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #18161522; border-color: var(--ink); }
+    .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); background: #faf8f4; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr.clickable:hover { background: #faf8f4; cursor: pointer; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .b-paid, .b-delivered { background: var(--ok-bg); color: var(--ok-fg); }
+    .b-packed, .b-shipped { background: var(--info-bg); color: var(--info-fg); }
+    .b-pending-payment, .b-pending-deposit, .b-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .b-paid-stock-short, .b-refunded, .b-cancelled, .b-bad { background: var(--bad-bg); color: var(--bad-fg); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .dirty-row { background: #fffbef; }
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 22, 21, 0.45);
+      z-index: 40;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .drawer {
+      width: min(640px, 100vw);
+      height: 100%;
+      background: var(--surface);
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: -8px 0 30px rgba(0, 0, 0, 0.14);
+    }
+    .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 16px; }
+    .section-h { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 18px 0 8px; font-weight: 600; }
+    .action-box { background: #faf8f4; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-top: 10px; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 6px;
+      z-index: 60;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Login screen -->
+  <div id="login-view" class="login-shell" hidden>
+    <div class="card">
+      <div class="brand" style="margin-bottom:4px;">AASRA <small>Admin</small></div>
+      <p class="muted" style="margin:0 0 18px;">Sign in with your store <code>ADMIN_API_KEY</code>.</p>
+      <form id="login-form">
+        <label for="admin-key-input" style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Admin Password / Key</label>
+        <input id="admin-key-input" type="password" autocomplete="current-password" required style="width:100%; margin-bottom:12px;" />
+        <button id="login-btn" type="submit" class="btn" style="width:100%;">Sign in</button>
+        <p id="login-err" class="muted" style="color:var(--bad-fg); margin:10px 0 0;" hidden></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Authenticated console -->
+  <div id="app-view" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">AASRA <small>Store Console</small></div>
+        <nav class="tabs" id="nav-tabs">
+          <button class="tab-btn active" data-tab="overview">Overview</button>
+          <button class="tab-btn" data-tab="orders">Orders</button>
+          <button class="tab-btn" data-tab="stock">Inventory (256)</button>
+          <button class="tab-btn" data-tab="coupons">Coupons</button>
+          <button class="tab-btn" data-tab="newsletter">Newsletter</button>
+        </nav>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <a href="/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">View Store</a>
+          <button id="logout-btn" class="btn btn-ghost btn-sm">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- OVERVIEW -->
+      <section id="tab-overview">
+        <div id="ov-alerts"></div>
+        <div id="ov-kpis" class="grid-kpi"></div>
+        <div class="card">
+          <div class="toolbar" style="margin-bottom:8px;">
+            <strong>Recent Orders</strong>
+            <button id="ov-refresh" class="btn btn-ghost btn-sm">Refresh</button>
+          </div>
+          <div id="ov-recent"></div>
+        </div>
+      </section>
+
+      <!-- ORDERS -->
+      <section id="tab-orders" hidden>
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <select id="ord-status">
+              <option value="all">All statuses</option>
+              <option value="paid">Paid (ready to pack)</option>
+              <option value="packed">Packed (ready to ship)</option>
+              <option value="shipped">Shipped</option>
+              <option value="delivered">Delivered</option>
+              <option value="paid-stock-short">Paid — Stock Short (refund needed)</option>
+              <option value="pending-payment">Pending payment</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="refunded">Refunded</option>
+            </select>
+            <input id="ord-search" type="text" placeholder="Search order ID, name, phone, city, tracking…" style="min-width:260px;" />
+            <button id="ord-search-btn" class="btn btn-sm">Search</button>
+          </div>
+          <button id="ord-refresh" class="btn btn-ghost btn-sm">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Status</th>
+                <th>Customer</th>
+                <th>City</th>
+                <th>Total</th>
+                <th>Tracking</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="ord-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- STOCK -->
+      <section id="tab-stock" hidden>
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <select id="stk-filter">
+              <option value="all">All 256 SKUs</option>
+              <option value="missing">Missing in D1</option>
+              <option value="zero">Out of stock (0)</option>
+              <option value="low">Low stock (1–3)</option>
+            </select>
+            <input id="stk-search" type="text" placeholder="Filter by SKU or product name…" style="min-width:240px;" />
+          </div>
+          <div class="toolbar-group">
+            <button id="stk-seed-btn" class="btn btn-ghost btn-sm">Seed Missing SKUs (0)</button>
+            <button id="stk-save-btn" class="btn btn-sm" disabled>Save Changes (0)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Product</th>
+                <th>Variant</th>
+                <th>Price</th>
+                <th>Held</th>
+                <th>D1 Status</th>
+                <th style="width:120px;">Available Qty</th>
+              </tr>
+            </thead>
+            <tbody id="stk-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- COUPONS -->
+      <section id="tab-coupons" hidden>
+        <div class="card" style="margin-bottom:16px;">
+          <strong style="display:block; margin-bottom:10px;">Create or Update Coupon</strong>
+          <form id="cpn-form">
+            <div class="form-row">
+              <div>
+                <label class="muted">Code</label>
+                <input id="cpn-code" type="text" placeholder="EID15" required style="width:100%;" />
+              </div>
+              <div>
+                <label class="muted">Type</label>
+                <select id="cpn-type" style="width:100%;">
+                  <option value="percentage">Percentage (%)</option>
+                  <option value="fixed">Fixed (PKR)</option>
+                </select>
+              </div>
+              <div>
+                <label class="muted">Value</label>
+                <input id="cpn-value" type="number" min="1" required style="width:100%;" />
+              </div>
+              <div>
+                <label class="muted">Min Order (PKR)</label>
+                <input id="cpn-min" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+              <div>
+                <label class="muted">Usage Limit (optional)</label>
+                <input id="cpn-limit" type="number" min="1" placeholder="Unlimited" style="width:100%;" />
+              </div>
+              <div>
+                <label class="muted">Expires (optional)</label>
+                <input id="cpn-exp" type="date" style="width:100%;" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-sm">Save Coupon</button>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Discount</th>
+                <th>Min Order</th>
+                <th>Usage</th>
+                <th>Expires</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="cpn-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- NEWSLETTER -->
+      <section id="tab-newsletter" hidden>
+        <div class="toolbar">
+          <div><strong id="nl-count">Subscribers</strong></div>
+          <div class="toolbar-group">
+            <button id="nl-refresh" class="btn btn-ghost btn-sm">Refresh</button>
+            <a href="/api/admin/newsletter?format=csv" class="btn btn-sm" style="text-decoration:none;">Download CSV</a>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Consent</th>
+                <th>Subscribed</th>
+              </tr>
+            </thead>
+            <tbody id="nl-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Order Detail Drawer -->
+  <div id="ord-drawer-bg" class="drawer-backdrop" hidden>
+    <div class="drawer" role="dialog" aria-modal="true">
+      <div class="drawer-head">
+        <div>
+          <div class="mono" id="drw-id" style="font-size:16px; font-weight:700;"></div>
+          <div id="drw-status-wrap" style="margin-top:4px;"></div>
+        </div>
+        <button id="drw-close" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <div id="drw-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script>
+    // @ts-nocheck
+    const fmtPKR = (n) => 'PKR ' + (Number(n) || 0).toLocaleString('en-PK');
+    const fmtDate = (iso) => iso ? new Date(iso).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.hidden = false;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
+    }
+
+    async function ensureCsrf() {
+      const read = () => {
+        const m = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+        return m ? m[1] : '';
+      };
+      let tok = read();
+      if (!tok) {
+        const r = await fetch('/api/csrf-token', { credentials: 'same-origin' });
+        if (r.ok) {
+          const d = await r.json();
+          if (d.csrf_token) {
+            tok = d.csrf_token;
+            document.cookie = 'csrf_token=' + tok + '; Path=/; SameSite=Strict; Secure';
+          }
+        }
+      }
+      return tok;
+    }
+
+    async function api(url, opts = {}) {
+      const method = (opts.method || 'GET').toUpperCase();
+      const headers = { ...(opts.headers || {}) };
+      if (method !== 'GET' && method !== 'HEAD') {
+        const csrf = await ensureCsrf();
+        if (csrf) headers['X-CSRF-Token'] = csrf;
+        if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(url, { ...opts, credentials: 'same-origin', headers });
+      const data = await res.json().catch(() => ({ ok: false, error: 'HTTP ' + res.status }));
+      if (res.status === 401 && !url.includes('/api/admin/login')) {
+        showLogin('Session expired. Please sign in again.');
+        throw new Error('unauthorized');
+      }
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || ('Request failed (' + res.status + ')'));
+      }
+      return data;
+    }
+
+    function showLogin(msg = '') {
+      document.getElementById('app-view').hidden = true;
+      document.getElementById('login-view').hidden = false;
+      const err = document.getElementById('login-err');
+      if (msg) { err.textContent = msg; err.hidden = false; } else { err.hidden = true; }
+    }
+
+    function showApp() {
+      document.getElementById('login-view').hidden = true;
+      document.getElementById('app-view').hidden = false;
+      loadOverview();
+    }
+
+    // ---- Auth ----
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('login-btn');
+      const err = document.getElementById('login-err');
+      const key = document.getElementById('admin-key-input').value;
+      err.hidden = true;
+      btn.disabled = true;
+      btn.textContent = 'Signing in…';
+      try {
+        await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ api_key: key }) });
+        document.getElementById('admin-key-input').value = '';
+        showApp();
+      } catch (e2) {
+        err.textContent = e2.message;
+        err.hidden = false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign in';
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await api('/api/admin/logout', { method: 'POST', body: '{}' }).catch(() => {});
+      showLogin();
+    });
+
+    // ---- Tabs ----
+    let currentTab = 'overview';
+    document.getElementById('nav-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab-btn');
+      if (!btn) return;
+      const tab = btn.dataset.tab;
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      ['overview', 'orders', 'stock', 'coupons', 'newsletter'].forEach((t) => {
+        document.getElementById('tab-' + t).hidden = t !== tab;
+      });
+      if (tab === 'overview') loadOverview();
+      if (tab === 'orders') loadOrders();
+      if (tab === 'stock') loadStock();
+      if (tab === 'coupons') loadCoupons();
+      if (tab === 'newsletter') loadNewsletter();
+    });
+
+    // ---- Overview ----
+    async function loadOverview() {
+      try {
+        const [dash, ordRes] = await Promise.all([
+          api('/api/admin/dashboard'),
+          api('/api/admin/orders?limit=8'),
+        ]);
+        const alerts = [];
+        if (dash.orders.stock_short > 0) {
+          alerts.push(`<div class="banner banner-bad"><span><strong>Action needed:</strong> ${dash.orders.stock_short} order(s) are marked <code>paid-stock-short</code> and require a refund.</span><button class="btn btn-danger btn-sm" data-jump-status="paid-stock-short">Review</button></div>`);
+        }
+        if (dash.stock.missing_skus > 0) {
+          alerts.push(`<div class="banner banner-warn"><span><strong>Inventory incomplete:</strong> ${dash.stock.missing_skus} of ${dash.stock.catalog_variants} catalog SKUs are missing from D1 (showing as unavailable on the storefront).</span><button class="btn btn-sm" data-jump-tab="stock">Manage Inventory</button></div>`);
+        }
+        if (dash.email_failed_7d > 0) {
+          alerts.push(`<div class="banner banner-warn"><span><strong>Email warning:</strong> ${dash.email_failed_7d} customer email(s) failed in the last 7 days. Check order timelines or Resend logs.</span></div>`);
+        }
+        document.getElementById('ov-alerts').innerHTML = alerts.join('');
+
+        document.getElementById('ov-kpis').innerHTML = `
+          <div class="card"><div class="kpi-label">Revenue (30d)</div><div class="kpi-val">${esc(fmtPKR(dash.orders.paid_30d_pkr))}</div><div class="kpi-sub">${dash.orders.paid_30d_count} paid orders</div></div>
+          <div class="card"><div class="kpi-label">Revenue (All time)</div><div class="kpi-val">${esc(fmtPKR(dash.orders.paid_all_time_pkr))}</div><div class="kpi-sub">${dash.orders.paid_all_time_count} paid orders</div></div>
+          <div class="card"><div class="kpi-label">Needs Shipping</div><div class="kpi-val">${dash.orders.needs_fulfilment}</div><div class="kpi-sub">${dash.orders.pending_payment} pending payment</div></div>
+          <div class="card"><div class="kpi-label">Inventory SKUs</div><div class="kpi-val">${dash.stock.d1_rows} / ${dash.stock.catalog_variants}</div><div class="kpi-sub">${dash.stock.zero_skus} zero · ${dash.stock.low_skus} low</div></div>
+          <div class="card"><div class="kpi-label">Newsletter</div><div class="kpi-val">${dash.newsletter_count}</div><div class="kpi-sub">subscribers</div></div>
+        `;
+
+        const rows = ordRes.orders || [];
+        document.getElementById('ov-recent').innerHTML = rows.length
+          ? `<div class="table-wrap" style="border:none;"><table><thead><tr><th>Order</th><th>Status</th><th>Customer</th><th>Total</th><th>Date</th></tr></thead><tbody>${rows.map((o) => `
+              <tr class="clickable" data-open-order="${esc(o.id)}">
+                <td class="mono">${esc(o.id)}</td>
+                <td><span class="badge b-${esc(o.status)}">${esc(o.status)}</span></td>
+                <td>${esc(o.customer_name)} <span class="muted">${esc(o.city)}</span></td>
+                <td>${esc(fmtPKR(o.total))}</td>
+                <td class="muted">${esc(fmtDate(o.created_at))}</td>
+              </tr>`).join('')}</tbody></table></div>`
+          : '<p class="muted">No orders yet.</p>';
+      } catch (e) {
+        if (e.message !== 'unauthorized') showToast(e.message);
+      }
+    }
+
+    window.jumpToTab = (tab) => {
+      document.querySelector(`.tab-btn[data-tab="${tab}"]`)?.click();
+    };
+    window.jumpToStatus = (st) => {
+      document.getElementById('ord-status').value = st;
+      window.jumpToTab('orders');
+    };
+    document.getElementById('ov-refresh').addEventListener('click', loadOverview);
+
+    // ---- Orders ----
+    async function loadOrders() {
+      const status = document.getElementById('ord-status').value;
+      const q = document.getElementById('ord-search').value.trim();
+      const params = new URLSearchParams({ status, q, limit: '75' });
+      try {
+        const data = await api('/api/admin/orders?' + params.toString());
+        const tb = document.getElementById('ord-tbody');
+        const orders = data.orders || [];
+        tb.innerHTML = orders.length ? orders.map((o) => `
+          <tr class="clickable" data-open-order="${esc(o.id)}">
+            <td class="mono">${esc(o.id)}</td>
+            <td><span class="badge b-${esc(o.status)}">${esc(o.status)}</span></td>
+            <td>${esc(o.customer_name)}<br><span class="muted">${esc(o.phone)}</span></td>
+            <td>${esc(o.city)}</td>
+            <td>${esc(fmtPKR(o.total))}</td>
+            <td class="mono">${o.tracking_number ? esc((o.courier || '') + ' ' + o.tracking_number) : '—'}</td>
+            <td class="muted">${esc(fmtDate(o.created_at))}</td>
+          </tr>
+        `).join('') : '<tr><td colspan="7" class="muted">No matching orders.</td></tr>';
+      } catch (e) {
+        if (e.message !== 'unauthorized') showToast(e.message);
+      }
+    }
+    document.getElementById('ord-status').addEventListener('change', loadOrders);
+    document.getElementById('ord-search-btn').addEventListener('click', loadOrders);
+    document.getElementById('ord-refresh').addEventListener('click', loadOrders);
+    document.getElementById('ord-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadOrders(); });
+
+    // ---- Order Detail Drawer ----
+    window.openOrder = async (orderId) => {
+      const bg = document.getElementById('ord-drawer-bg');
+      const body = document.getElementById('drw-body');
+      document.getElementById('drw-id').textContent = orderId;
+      document.getElementById('drw-status-wrap').innerHTML = '';
+      body.innerHTML = '<p class="muted">Loading…</p>';
+      bg.hidden = false;
+
+      try {
+        const { order, payments, events } = await api('/api/admin/orders?id=' + encodeURIComponent(orderId));
+        document.getElementById('drw-status-wrap').innerHTML = `<span class="badge b-${esc(order.status)}">${esc(order.status)}</span> <span class="muted">${esc(fmtDate(order.created_at))}</span>`;
+
+        const canInvoice = ['paid', 'packed', 'shipped', 'delivered'].includes(order.status) && order.balance_token;
+        const canPack = order.status === 'paid';
+        const canShip = ['paid', 'packed'].includes(order.status);
+        const canDeliver = order.status === 'shipped';
+        const canRefund = ['paid', 'paid-stock-short', 'packed', 'shipped', 'delivered'].includes(order.status);
+        const canCancel = ['pending-payment', 'pending-deposit'].includes(order.status);
+
+        body.innerHTML = `
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            ${canInvoice ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none;" target="_blank" rel="noopener" href="/api/invoice?order_id=${encodeURIComponent(order.id)}&token=${encodeURIComponent(order.balance_token)}">Open Printable Invoice</a>` : ''}
+            ${canPack ? `<button class="btn btn-sm" data-ord-act="pack" data-ord-id="${esc(order.id)}">Mark Packed</button>` : ''}
+            ${canDeliver ? `<button class="btn btn-sm" data-ord-act="deliver" data-ord-id="${esc(order.id)}">Mark Delivered + Email</button>` : ''}
+          </div>
+
+          <div class="section-h">Customer &amp; Delivery</div>
+          <div class="card" style="padding:12px;">
+            <div><strong>${esc(order.customer_name)}</strong> · <span class="mono">${esc(order.phone)}</span> · ${esc(order.email)}</div>
+            <div style="margin-top:4px;">${esc(order.address)}, ${esc(order.city)}</div>
+            ${order.notes ? `<div class="muted" style="margin-top:4px;">Customer note: ${esc(order.notes)}</div>` : ''}
+            ${order.tracking_number ? `<div style="margin-top:6px;"><strong>Courier:</strong> ${esc(order.courier)} · <span class="mono">${esc(order.tracking_number)}</span></div>` : ''}
+          </div>
+
+          <div class="section-h">Items</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Item</th><th>SKU</th><th>Qty</th><th>Total</th></tr></thead>
+              <tbody>
+                ${(order.parsed_items || []).map((it) => `
+                  <tr>
+                    <td>${esc(it.name)}</td>
+                    <td class="mono">${esc(it.sku)}</td>
+                    <td>${esc(it.qty)}</td>
+                    <td>${esc(fmtPKR(it.line_total_pkr || (it.unit_price_pkr * it.qty)))}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="muted" style="margin-top:8px; text-align:right;">
+            Subtotal ${esc(fmtPKR(order.subtotal))} · Shipping ${esc(fmtPKR(order.shipping_fee))} · Discount ${esc(fmtPKR(order.discount))} ${order.coupon_code ? '(' + esc(order.coupon_code) + ')' : ''} · <strong>Total ${esc(fmtPKR(order.total))}</strong>
+          </div>
+
+          ${canShip ? `
+            <div class="action-box">
+              <strong>Ship Order &amp; Email Tracking</strong>
+              <div class="form-row" style="margin-top:8px;">
+                <input id="ship-courier" type="text" value="${esc(order.courier || 'TCS')}" placeholder="Courier (TCS)" />
+                <input id="ship-tracking" type="text" placeholder="Tracking number" />
+              </div>
+              <button class="btn btn-sm" data-ord-act="ship" data-ord-id="${esc(order.id)}">Mark Shipped + Send Email</button>
+            </div>
+          ` : ''}
+
+          ${canRefund ? `
+            <div class="action-box">
+              <strong>Record Refund &amp; Email Customer</strong>
+              <p class="muted" style="margin:4px 0 8px;">Issue the refund in Safepay dashboard first, then record it here.</p>
+              <div class="form-row">
+                <input id="ref-amount" type="number" min="1" max="${esc(order.total)}" value="${esc(order.total)}" />
+                <input id="ref-reason" type="text" placeholder="Reason (optional)" />
+              </div>
+              <button class="btn btn-danger btn-sm" data-ord-act="refund" data-ord-id="${esc(order.id)}">Mark Refunded + Send Email</button>
+            </div>
+          ` : ''}
+
+          ${canCancel ? `
+            <div class="action-box">
+              <strong>Cancel Unpaid Order</strong>
+              <div class="form-row" style="margin-top:8px;">
+                <input id="can-reason" type="text" placeholder="Reason (optional)" />
+              </div>
+              <button class="btn btn-danger btn-sm" data-ord-act="cancel" data-ord-id="${esc(order.id)}">Cancel &amp; Release Stock</button>
+            </div>
+          ` : ''}
+
+          <div class="action-box">
+            <strong>Add Internal Note</strong>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <input id="adm-note" type="text" placeholder="Internal note…" style="flex:1;" />
+              <button class="btn btn-ghost btn-sm" data-ord-act="note" data-ord-id="${esc(order.id)}">Save Note</button>
+            </div>
+          </div>
+
+          <div class="section-h">Payments</div>
+          ${payments.length ? payments.map((p) => `<div class="muted mono">${esc(p.status)} · ${esc(fmtPKR(p.amount))} · ${esc(p.tracker_token)} · ${esc(fmtDate(p.created_at))}</div>`).join('') : '<div class="muted">No payment records.</div>'}
+
+          <div class="section-h">Timeline</div>
+          ${events.length ? events.map((ev) => `<div class="muted" style="margin-bottom:4px;"><strong>${esc(ev.type)}</strong> · ${esc(fmtDate(ev.created_at))} ${ev.details ? '<span class="mono">' + esc(ev.details) + '</span>' : ''}</div>`).join('') : '<div class="muted">No events.</div>'}
+        `;
+      } catch (e) {
+        body.innerHTML = `<p class="muted" style="color:var(--bad-fg);">${esc(e.message)}</p>`;
+      }
+    };
+
+    document.getElementById('drw-close').addEventListener('click', () => { document.getElementById('ord-drawer-bg').hidden = true; });
+    document.getElementById('ord-drawer-bg').addEventListener('click', (e) => {
+      if (e.target.id === 'ord-drawer-bg') document.getElementById('ord-drawer-bg').hidden = true;
+    });
+
+    window.doOrderAction = async (orderId, action) => {
+      try {
+        await api('/api/admin/orders', { method: 'POST', body: JSON.stringify({ order_id: orderId, action }) });
+        showToast('Order updated to ' + action);
+        await window.openOrder(orderId);
+        if (currentTab === 'orders') loadOrders();
+      } catch (e) { showToast(e.message); }
+    };
+
+    window.doFulfill = async (orderId, action, extra = {}) => {
+      try {
+        const res = await api('/api/admin/fulfill', { method: 'POST', body: JSON.stringify({ order_id: orderId, action, ...extra }) });
+        showToast(`Order ${res.status}${res.email_sent ? ' — customer emailed' : ' (email skipped/failed)'}`);
+        await window.openOrder(orderId);
+        if (currentTab === 'orders') loadOrders();
+      } catch (e) { showToast(e.message); }
+    };
+
+    window.doShip = (orderId) => {
+      const courier = document.getElementById('ship-courier').value.trim() || 'TCS';
+      const tracking = document.getElementById('ship-tracking').value.trim();
+      if (!tracking) return showToast('Enter tracking number first.');
+      window.doFulfill(orderId, 'ship', { courier, tracking_number: tracking });
+    };
+
+    window.doRefund = (orderId) => {
+      const amount = Number(document.getElementById('ref-amount').value);
+      const reason = document.getElementById('ref-reason').value.trim();
+      if (!confirm(`Mark order ${orderId} refunded for PKR ${amount}?`)) return;
+      window.doFulfill(orderId, 'refund', { amount, reason });
+    };
+
+    window.doCancel = async (orderId) => {
+      const reason = document.getElementById('can-reason').value.trim();
+      if (!confirm(`Cancel unpaid order ${orderId} and release stock holds?`)) return;
+      try {
+        await api('/api/admin/orders', { method: 'POST', body: JSON.stringify({ order_id: orderId, action: 'cancel', reason }) });
+        showToast('Order cancelled and stock released');
+        await window.openOrder(orderId);
+        if (currentTab === 'orders') loadOrders();
+      } catch (e) { showToast(e.message); }
+    };
+
+    window.doAddNote = async (orderId) => {
+      const note = document.getElementById('adm-note').value.trim();
+      if (!note) return;
+      try {
+        await api('/api/admin/orders', { method: 'POST', body: JSON.stringify({ order_id: orderId, action: 'note', note }) });
+        showToast('Note saved');
+        await window.openOrder(orderId);
+      } catch (e) { showToast(e.message); }
+    };
+
+    // ---- Stock ----
+    let stockItems = [];
+    const dirtyStock = new Map();
+
+    function refreshSaveBtn() {
+      const btn = document.getElementById('stk-save-btn');
+      btn.textContent = `Save Changes (${dirtyStock.size})`;
+      btn.disabled = dirtyStock.size === 0;
+    }
+
+    function renderStock() {
+      const filter = document.getElementById('stk-filter').value;
+      const q = document.getElementById('stk-search').value.trim().toLowerCase();
+      const rows = stockItems.filter((it) => {
+        if (filter === 'missing' && !it.missing_in_d1) return false;
+        if (filter === 'zero' && (it.missing_in_d1 || it.quantity_available !== 0)) return false;
+        if (filter === 'low' && (it.missing_in_d1 || it.quantity_available < 1 || it.quantity_available > 3)) return false;
+        if (q && !it.sku.toLowerCase().includes(q) && !it.product_name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const tb = document.getElementById('stk-tbody');
+      tb.innerHTML = rows.length ? rows.map((it) => {
+        const val = dirtyStock.has(it.sku) ? dirtyStock.get(it.sku) : it.quantity_available;
+        const isDirty = dirtyStock.has(it.sku);
+        const statusBadge = it.missing_in_d1
+          ? '<span class="badge b-bad">Missing in D1</span>'
+          : it.quantity_available === 0
+            ? '<span class="badge b-warn">Out</span>'
+            : '<span class="badge b-paid">Active</span>';
+        return `
+          <tr class="${isDirty ? 'dirty-row' : ''}">
+            <td class="mono">${esc(it.sku)}</td>
+            <td>${esc(it.product_name)}</td>
+            <td class="muted">${esc([it.colour, it.size].filter(Boolean).join(' / '))}</td>
+            <td>${esc(fmtPKR(it.price_pkr))}</td>
+            <td>${it.reserved > 0 ? esc(it.reserved) : '0'}</td>
+            <td>${statusBadge}</td>
+            <td>
+              <input type="number" min="0" max="100000" value="${esc(val)}"
+                data-sku="${esc(it.sku)}" data-orig="${esc(it.quantity_available)}"
+                class="stk-qty-input" style="width:90px;" />
+            </td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="7" class="muted">No SKUs match filter.</td></tr>';
+      refreshSaveBtn();
+    }
+
+    document.getElementById('stk-tbody').addEventListener('input', (e) => {
+      const inp = e.target.closest('.stk-qty-input');
+      if (!inp) return;
+      const sku = inp.dataset.sku;
+      const orig = Number(inp.dataset.orig);
+      const next = Number(inp.value);
+      const row = inp.closest('tr');
+      if (Number.isInteger(next) && next >= 0 && next !== orig) {
+        dirtyStock.set(sku, next);
+        row?.classList.add('dirty-row');
+      } else {
+        dirtyStock.delete(sku);
+        row?.classList.remove('dirty-row');
+      }
+      refreshSaveBtn();
+    });
+
+    async function loadStock() {
+      try {
+        const data = await api('/api/admin/stock');
+        stockItems = data.items || [];
+        dirtyStock.clear();
+        renderStock();
+      } catch (e) { if (e.message !== 'unauthorized') showToast(e.message); }
+    }
+    document.getElementById('stk-filter').addEventListener('change', renderStock);
+    document.getElementById('stk-search').addEventListener('input', renderStock);
+
+    document.getElementById('stk-save-btn').addEventListener('click', async () => {
+      if (dirtyStock.size === 0) return;
+      const updates = [...dirtyStock.entries()].map(([sku, quantity_available]) => ({ sku, quantity_available }));
+      const btn = document.getElementById('stk-save-btn');
+      btn.disabled = true;
+      try {
+        const res = await api('/api/admin/stock', { method: 'POST', body: JSON.stringify({ updates }) });
+        showToast(`Saved ${res.updated} SKU(s)`);
+        await loadStock();
+      } catch (e) {
+        showToast(e.message);
+        refreshSaveBtn();
+      }
+    });
+
+    document.getElementById('stk-seed-btn').addEventListener('click', async () => {
+      if (!confirm('Insert any missing catalog SKUs into D1 with quantity 0? Existing stock counts will not be changed.')) return;
+      try {
+        const res = await api('/api/admin/stock', { method: 'POST', body: JSON.stringify({ action: 'seed_missing', default_qty: 0 }) });
+        showToast(`Seeded ${res.seeded} missing SKU(s)`);
+        await loadStock();
+      } catch (e) { showToast(e.message); }
+    });
+
+    // ---- Coupons ----
+    async function loadCoupons() {
+      try {
+        const data = await api('/api/admin/coupons');
+        const list = data.coupons || [];
+        document.getElementById('cpn-tbody').innerHTML = list.length ? list.map((c) => `
+          <tr>
+            <td class="mono"><strong>${esc(c.code)}</strong></td>
+            <td>${c.type === 'percentage' ? esc(c.value + '%') : esc(fmtPKR(c.value))}</td>
+            <td>${esc(fmtPKR(c.min_order))}</td>
+            <td>${esc(c.used_count)} / ${c.usage_limit != null ? esc(c.usage_limit) : '∞'}</td>
+            <td class="muted">${c.expires_at ? esc(fmtDate(c.expires_at)) : 'No expiry'}</td>
+            <td style="text-align:right;"><button class="btn btn-ghost btn-sm" data-del-coupon="${esc(c.code)}">Delete</button></td>
+          </tr>
+        `).join('') : '<tr><td colspan="6" class="muted">No coupons created.</td></tr>';
+      } catch (e) { if (e.message !== 'unauthorized') showToast(e.message); }
+    }
+
+    document.getElementById('cpn-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        action: 'upsert',
+        code: document.getElementById('cpn-code').value.trim(),
+        type: document.getElementById('cpn-type').value,
+        value: Number(document.getElementById('cpn-value').value),
+        min_order: Number(document.getElementById('cpn-min').value || 0),
+        usage_limit: document.getElementById('cpn-limit').value ? Number(document.getElementById('cpn-limit').value) : null,
+        expires_at: document.getElementById('cpn-exp').value ? document.getElementById('cpn-exp').value + 'T23:59:59Z' : null,
+      };
+      try {
+        await api('/api/admin/coupons', { method: 'POST', body: JSON.stringify(payload) });
+        showToast('Coupon saved');
+        e.target.reset();
+        loadCoupons();
+      } catch (err) { showToast(err.message); }
+    });
+
+    window.delCoupon = async (code) => {
+      if (!confirm(`Delete coupon ${code}?`)) return;
+      try {
+        await api('/api/admin/coupons', { method: 'POST', body: JSON.stringify({ action: 'delete', code }) });
+        showToast('Deleted ' + code);
+        loadCoupons();
+      } catch (e) { showToast(e.message); }
+    };
+
+    // ---- Newsletter ----
+    async function loadNewsletter() {
+      try {
+        const data = await api('/api/admin/newsletter');
+        document.getElementById('nl-count').textContent = `Subscribers (${data.count})`;
+        const subs = data.subscribers || [];
+        document.getElementById('nl-tbody').innerHTML = subs.length ? subs.map((s) => `
+          <tr>
+            <td>${esc(s.email)}</td>
+            <td>${s.consent ? 'Yes' : 'No'}</td>
+            <td class="muted">${esc(fmtDate(s.created_at))}</td>
+          </tr>
+        `).join('') : '<tr><td colspan="3" class="muted">No subscribers yet.</td></tr>';
+      } catch (e) { if (e.message !== 'unauthorized') showToast(e.message); }
+    }
+    document.getElementById('nl-refresh').addEventListener('click', loadNewsletter);
+
+    // Delegated click handlers (no inline onclick string interpolation)
+    document.addEventListener('click', (e) => {
+      const openRow = e.target.closest('[data-open-order]');
+      if (openRow) return window.openOrder(openRow.dataset.openOrder);
+
+      const jumpTabBtn = e.target.closest('[data-jump-tab]');
+      if (jumpTabBtn) return window.jumpToTab(jumpTabBtn.dataset.jumpTab);
+
+      const jumpStatusBtn = e.target.closest('[data-jump-status]');
+      if (jumpStatusBtn) return window.jumpToStatus(jumpStatusBtn.dataset.jumpStatus);
+
+      const delCpnBtn = e.target.closest('[data-del-coupon]');
+      if (delCpnBtn) return window.delCoupon(delCpnBtn.dataset.delCoupon);
+
+      const actBtn = e.target.closest('[data-ord-act]');
+      if (actBtn) {
+        const act = actBtn.dataset.ordAct;
+        const oid = actBtn.dataset.ordId;
+        if (act === 'pack') return window.doOrderAction(oid, 'pack');
+        if (act === 'deliver') return window.doFulfill(oid, 'deliver');
+        if (act === 'ship') return window.doShip(oid);
+        if (act === 'refund') return window.doRefund(oid);
+        if (act === 'cancel') return window.doCancel(oid);
+        if (act === 'note') return window.doAddNote(oid);
+      }
+    });
+
+    // ---- Boot ----
+    (async () => {
+      try {
+        const st = await api('/api/admin/login');
+        if (st.authenticated) showApp();
+        else showLogin();
+      } catch (e) {
+        showLogin(e.message === 'admin_not_configured' ? 'ADMIN_API_KEY is not configured in Cloudflare Worker Secrets yet.' : '');
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -42,6 +42,14 @@ import { onRequestScheduled } from '../functions/scheduled.js';
 import { onRequestGet as invoiceGet } from '../functions/api/invoice.js';
 import { onRequestPost as checkoutPost } from '../functions/api/checkout.js';
 import { onRequestPost as fulfillPost } from '../functions/api/admin/fulfill.js';
+import { onRequestGet as adminLoginGet, onRequestPost as adminLoginPost } from '../functions/api/admin/login.js';
+import { onRequestPost as adminLogoutPost } from '../functions/api/admin/logout.js';
+import { onRequestGet as adminDashGet } from '../functions/api/admin/dashboard.js';
+import { onRequestGet as adminOrdersGet, onRequestPost as adminOrdersPost } from '../functions/api/admin/orders.js';
+import { onRequestGet as adminStockGet, onRequestPost as adminStockPost } from '../functions/api/admin/stock.js';
+import { onRequestGet as adminCouponsGet, onRequestPost as adminCouponsPost } from '../functions/api/admin/coupons.js';
+import { onRequestGet as adminNewsletterGet } from '../functions/api/admin/newsletter.js';
+import { signAdminSession, verifyAdminSession } from '../functions/lib/admin-auth.js';
 import { checkRateLimit, resetMemoryRateLimitsForTest } from '../functions/lib/rate-limit.js';
 import {
   generateCsvTemplate,
@@ -1668,6 +1676,209 @@ t('stock-sync: exports all 256 SKUs, validates CSV, and emits idempotent SQL', (
   const missingSql = generateSeedMissingSql(cat, 0);
   assert.ok(missingSql.includes('INSERT OR IGNORE INTO stock'));
   assert.strictEqual(missingSql.trim().split('\n').length, 256);
+});
+
+t('admin auth, session cookies, and middleware Origin/CSRF enforcement', async () => {
+  const noKey = await adminLoginGet({ request: new Request('https://aasra.shop/api/admin/login'), env: {} });
+  assert.strictEqual(noKey.status, 503);
+
+  const badLogin = await adminLoginPost({
+    request: new Request('https://aasra.shop/api/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({ api_key: 'wrong' }),
+    }),
+    env: { ADMIN_API_KEY: 'super-secret' },
+  });
+  assert.strictEqual(badLogin.status, 401);
+
+  const okLogin = await adminLoginPost({
+    request: new Request('https://aasra.shop/api/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({ api_key: 'super-secret' }),
+    }),
+    env: { ADMIN_API_KEY: 'super-secret' },
+  });
+  assert.strictEqual(okLogin.status, 200);
+  const setCookie = okLogin.headers.get('Set-Cookie') || '';
+  assert.ok(setCookie.includes('aasra_admin_session=') && setCookie.includes('HttpOnly') && setCookie.includes('SameSite=Strict'));
+  const sessionToken = decodeURIComponent(setCookie.split('aasra_admin_session=')[1].split(';')[0]);
+  assert.strictEqual(await verifyAdminSession('super-secret', sessionToken), true);
+  assert.strictEqual(await verifyAdminSession('super-secret', sessionToken + 'x'), false);
+
+  const expired = await signAdminSession('super-secret', Math.floor(Date.now() / 1000) - 50000);
+  assert.strictEqual(await verifyAdminSession('super-secret', expired), false);
+
+  const logout = await adminLogoutPost();
+  assert.ok((logout.headers.get('Set-Cookie') || '').includes('Max-Age=0'));
+
+  // Browser admin POST without CSRF must be blocked by middleware; Bearer passes
+  const cookieNoCsrf = await apiMiddleware({
+    request: new Request('https://aasra.shop/api/admin/stock', {
+      method: 'POST',
+      headers: { Origin: 'https://aasra.shop', Cookie: `aasra_admin_session=${encodeURIComponent(sessionToken)}` },
+    }),
+    env: { ALLOWED_ORIGIN: 'https://aasra.shop' },
+    next: async () => new Response('{"ok":true}', { headers: { 'Content-Type': 'application/json' } }),
+  });
+  assert.strictEqual(cookieNoCsrf.status, 403);
+});
+
+t('admin console APIs: dashboard, orders (pack/note/cancel), stock (256 SKUs), coupons, newsletter', async () => {
+  const env = { ADMIN_API_KEY: 'adm-key' };
+  const token = await signAdminSession('adm-key');
+  const cookieHeader = `aasra_admin_session=${encodeURIComponent(token)}`;
+
+  const order = {
+    id: 'AAS-ADM-1',
+    status: 'paid',
+    total: 9000,
+    subtotal: 9000,
+    shipping_fee: 0,
+    discount: 0,
+    customer_name: 'Ayesha',
+    phone: '03001234567',
+    email: 'ayesha@example.com',
+    city: 'Lahore',
+    address: 'Street 1',
+    items: JSON.stringify([{ name: 'Kurta', sku: 'AS-W001-IVO-XS', qty: 1, unit_price_pkr: 9000 }]),
+    balance_token: 'btok',
+    created_at: '2026-12-01T00:00:00Z',
+  };
+  const stockRows = [{ sku: 'AS-W001-IVO-XS', quantity_available: 4, updated_at: '2026-12-01T00:00:00Z' }];
+  const events = [];
+  const released = [];
+  let couponSaved = null;
+
+  env.DB = {
+    prepare(sql) {
+      const runner = (args = []) => ({
+        async first() {
+          if (/SELECT status, COUNT/.test(sql)) return null;
+          if (/FROM orders WHERE id = \?/.test(sql)) return { ...order };
+          if (/SUM\(total\)/.test(sql)) return { cnt: 1, sum_pkr: 9000 };
+          if (/COUNT\(\*\) AS cnt FROM newsletter/.test(sql)) return { cnt: 2 };
+          if (/COUNT\(\*\) AS cnt FROM order_events/.test(sql)) return { cnt: 0 };
+          return null;
+        },
+        async all() {
+          if (/SELECT status, COUNT/.test(sql)) return { results: [{ status: order.status, cnt: 1 }] };
+          if (/FROM stock/.test(sql)) return { results: stockRows };
+          if (/FROM reservations WHERE order_id/.test(sql)) return { results: [{ id: 'res-1' }] };
+          if (/FROM reservations WHERE status = 'active' AND id IN/.test(sql)) return { results: [{ id: 'res-1', sku: 'AS-W001-IVO-XS', qty: 2 }] };
+          if (/FROM reservations/.test(sql)) return { results: [] };
+          if (/FROM orders/.test(sql)) return { results: [order] };
+          if (/FROM payments/.test(sql)) return { results: [] };
+          if (/FROM order_events/.test(sql)) return { results: events };
+          if (/FROM coupons/.test(sql)) return { results: [{ code: 'WELCOME10', type: 'percentage', value: 10, min_order: 5000, used_count: 0 }] };
+          if (/FROM newsletter/.test(sql)) return { results: [{ email: 'sub@example.com', consent: 1, created_at: '2026-12-01T00:00:00Z' }] };
+          return { results: [] };
+        },
+        async run() {
+          if (/UPDATE orders SET status = \?/.test(sql)) order.status = args[0];
+          if (/INSERT INTO order_events/.test(sql)) events.push({ type: args[2], details: args[3] });
+          if (/UPDATE reservations SET status = 'released'/.test(sql)) released.push(args[0]);
+          if (/INSERT INTO coupons/.test(sql)) couponSaved = args[0];
+          return { success: true };
+        },
+        __sql: sql,
+        __args: args,
+      });
+      return {
+        bind(...args) { return runner(args); },
+        ...runner([]),
+      };
+    },
+    async batch(stmts) {
+      for (const st of stmts) {
+        if (st && typeof st.run === 'function') await st.run();
+      }
+      return stmts.map(() => ({ success: true }));
+    },
+  };
+
+  const rDash = await adminDashGet({
+    request: new Request('https://aasra.shop/api/admin/dashboard', { headers: { Cookie: cookieHeader } }),
+    env,
+  });
+  const bDash = await rDash.json();
+  assert.strictEqual(rDash.status, 200);
+  assert.strictEqual(bDash.stock.catalog_variants, 256);
+  assert.strictEqual(bDash.stock.missing_skus, 255);
+  assert.strictEqual(bDash.orders.paid_all_time_pkr, 9000);
+
+  const rPack = await adminOrdersPost({
+    request: new Request('https://aasra.shop/api/admin/orders', {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: JSON.stringify({ order_id: 'AAS-ADM-1', action: 'pack' }),
+    }),
+    env,
+  });
+  assert.strictEqual((await rPack.json()).status, 'packed');
+
+  const rNote = await adminOrdersPost({
+    request: new Request('https://aasra.shop/api/admin/orders', {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: JSON.stringify({ order_id: 'AAS-ADM-1', action: 'note', note: 'Gift wrap' }),
+    }),
+    env,
+  });
+  assert.strictEqual(rNote.status, 200);
+  assert.ok(events.some((e) => e.type === 'admin_note'));
+
+  order.status = 'pending-payment';
+  const rCancel = await adminOrdersPost({
+    request: new Request('https://aasra.shop/api/admin/orders', {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: JSON.stringify({ order_id: 'AAS-ADM-1', action: 'cancel', reason: 'Test' }),
+    }),
+    env,
+  });
+  const bCancel = await rCancel.json();
+  assert.strictEqual(bCancel.status, 'cancelled');
+  assert.strictEqual(bCancel.released_reservations, 1);
+
+  const rStock = await adminStockGet({
+    request: new Request('https://aasra.shop/api/admin/stock', { headers: { Cookie: cookieHeader } }),
+    env,
+  });
+  const bStock = await rStock.json();
+  assert.strictEqual(bStock.items.length, 256);
+  assert.strictEqual(bStock.items.filter((x) => !x.missing_in_d1).length, 1);
+
+  const rSeed = await adminStockPost({
+    request: new Request('https://aasra.shop/api/admin/stock', {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: JSON.stringify({ action: 'seed_missing', default_qty: 0 }),
+    }),
+    env,
+  });
+  assert.strictEqual((await rSeed.json()).seeded, 255);
+
+  const rCpn = await adminCouponsPost({
+    request: new Request('https://aasra.shop/api/admin/coupons', {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: JSON.stringify({ action: 'upsert', code: 'eid15', type: 'percentage', value: 15, min_order: 2000 }),
+    }),
+    env,
+  });
+  assert.strictEqual((await rCpn.json()).code, 'EID15');
+  assert.strictEqual(couponSaved, 'EID15');
+
+  const rCsv = await adminNewsletterGet({
+    request: new Request('https://aasra.shop/api/admin/newsletter?format=csv', { headers: { Cookie: cookieHeader } }),
+    env,
+  });
+  assert.ok((await rCsv.text()).includes('sub@example.com'));
+
+  const adminPage = src('src/pages/admin.astro');
+  assert.ok(adminPage.includes('noindex, nofollow'));
+  assert.ok(adminPage.includes('/api/admin/fulfill'));
+  assert.ok(!adminPage.includes('onclick='));
 });
 
 // ============================================================
