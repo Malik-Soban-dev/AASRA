@@ -120,7 +120,12 @@ async function restoreLapsedStock(db, orderId) {
     await linkReservationsToOrder(db, reserved.reservations.map((r) => r.id), orderId);
     return null;
   } catch (e) {
-    return { reason: e.message };
+    // Only genuine stock shortfalls should cancel a paid order for refund;
+    // unexpected DB/catalog errors must fail the attempt so it can retry safely.
+    if (e && typeof e.message === 'string' && e.message.startsWith('insufficient_stock:')) {
+      return { reason: e.message };
+    }
+    throw e;
   }
 }
 

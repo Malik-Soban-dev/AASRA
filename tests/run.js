@@ -1102,6 +1102,14 @@ t('late payment: a repeat payment on a stock-short order is a duplicate (KNOWN #
   assert.strictEqual(db.log.updates.length, 0);
 });
 
+t('late payment: non-stock errors do not falsely cancel a paid order as stock-short', async () => {
+  const { getProducts } = await import('../functions/lib/pricing.js');
+  assert.ok(getProducts() && Array.isArray(getProducts().products) && getProducts().products.length > 0, 'catalog loaded by default');
+  const db = settleDb({ payment: basePayment, order: baseOrder, reservations: [{ sku: 'UNKNOWN-BAD-SKU', qty: 1, status: 'released' }], stock: {} });
+  await assert.rejects(() => settle(db), /unknown SKU/);
+  assert.strictEqual(db.log.updates.length, 0, 'order must not be marked paid-stock-short or cancelled');
+});
+
 t('coupon: when the limit is already reached the order is still paid and the event is logged (KNOWN #15)', async () => {
   const db = settleDb({ payment: basePayment, order: baseOrder, reservations: [{ sku: 'AS-W001-IVO-XS', qty: 1, status: 'confirmed' }], couponChanges: 0 });
   await settle(db);

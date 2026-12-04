@@ -6,9 +6,11 @@
  */
 
 import { isNonNegativeInteger } from './validation.js';
+import defaultProductsData from '../../data/products.json' with { type: 'json' };
 
-// Load product catalog server-side (bundled at edge deploy time).
-let PRODUCTS = null;
+// Load product catalog server-side (bundled at edge deploy time) so every
+// route and cron isolate has it without depending on /api/checkout running first.
+let PRODUCTS = defaultProductsData.default || defaultProductsData;
 export function setProducts(products) {
   PRODUCTS = products;
 }
