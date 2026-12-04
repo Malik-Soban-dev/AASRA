@@ -42,6 +42,12 @@ import { onRequestScheduled } from '../functions/scheduled.js';
 import { onRequestGet as invoiceGet } from '../functions/api/invoice.js';
 import { onRequestPost as checkoutPost } from '../functions/api/checkout.js';
 import { onRequestPost as fulfillPost } from '../functions/api/admin/fulfill.js';
+import { checkRateLimit, resetMemoryRateLimitsForTest } from '../functions/lib/rate-limit.js';
+import {
+  generateCsvTemplate,
+  generateUpsertSqlFromCsv,
+  generateSeedMissingSql,
+} from '../scripts/stock-sync.js';
 
 // ---- Load sample products ----
 const productsData = JSON.parse(
@@ -1547,6 +1553,121 @@ t('scheduled.js has no example.com placeholder and backup workflow exists (KNOWN
   const backupWf = src('.github/workflows/d1-backup.yml');
   assert.ok(backupWf.includes('wrangler d1 export AASRA_DB --remote'));
   assert.ok(backupWf.includes('upload-artifact'));
+});
+
+t('rate-limit: D1 counters enforce per-endpoint limit, reset next window, and return 429 in middleware', async () => {
+  resetMemoryRateLimitsForTest();
+  const buckets = new Map();
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async first() {
+              if (/INSERT INTO rate_limits/.test(sql)) {
+                const [key, windowStart] = args;
+                const existing = buckets.get(key);
+                let count;
+                if (!existing || existing.window_start < windowStart) {
+                  count = 1;
+                  buckets.set(key, { window_start: windowStart, count });
+                } else {
+                  count = existing.count + 1;
+                  existing.count = count;
+                }
+                return { count, window_start: windowStart };
+              }
+              return null;
+            },
+          };
+        },
+      };
+    },
+  };
+
+  const env = { ALLOWED_ORIGIN: 'https://aasra.shop', DB: db };
+  const makeReq = () =>
+    new Request('https://aasra.shop/api/contact', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://aasra.shop',
+        Cookie: 'csrf_token=abc',
+        'X-CSRF-Token': 'abc',
+        'CF-Connecting-IP': '203.0.113.10',
+      },
+      body: '{}',
+    });
+
+  // POST /api/contact limit is 5/min
+  for (let i = 0; i < 5; i++) {
+    const r = await apiMiddleware({
+      request: makeReq(),
+      env,
+      next: async () => new Response('{"ok":true}', { headers: { 'Content-Type': 'application/json' } }),
+    });
+    assert.strictEqual(r.status, 200, `request ${i + 1} allowed`);
+  }
+
+  const r6 = await apiMiddleware({
+    request: makeReq(),
+    env,
+    next: async () => new Response('{"ok":true}', { headers: { 'Content-Type': 'application/json' } }),
+  });
+  assert.strictEqual(r6.status, 429);
+  assert.strictEqual((await r6.json()).code, 'rate_limited');
+  assert.ok(Number(r6.headers.get('Retry-After')) >= 1);
+
+  // Next 60-second window resets count back to 1
+  const nextWindow = await checkRateLimit(
+    env,
+    makeReq(),
+    '/api/contact',
+    Math.floor(Date.now() / 1000) + 120
+  );
+  assert.strictEqual(nextWindow.allowed, true);
+  assert.strictEqual(nextWindow.remaining, 4);
+
+  // Missing table falls back to memory without throwing
+  const noTableDb = {
+    prepare: () => ({ bind: () => ({ first: async () => { throw new Error('no such table: rate_limits'); } }) }),
+  };
+  const fallback = await checkRateLimit({ DB: noTableDb }, makeReq(), '/api/newsletter', 1000);
+  assert.strictEqual(fallback.allowed, true);
+  assert.strictEqual(fallback.source, 'memory');
+
+  // Unlisted GET /api/stock bypasses rate limit
+  const stockCheck = await checkRateLimit(env, new Request('https://aasra.shop/api/stock'), '/api/stock', 1000);
+  assert.strictEqual(stockCheck.allowed, true);
+  assert.strictEqual(stockCheck.bypassed, true);
+});
+
+t('stock-sync: exports all 256 SKUs, validates CSV, and emits idempotent SQL', () => {
+  const cat = JSON.parse(readFileSync(new URL('../data/products.json', import.meta.url), 'utf8'));
+  const totalVariants = cat.products.reduce((n, p) => n + p.variants.length, 0);
+  assert.strictEqual(totalVariants, 256);
+
+  const csv = generateCsvTemplate(cat);
+  const lines = csv.trim().split('\n');
+  assert.strictEqual(lines.length, 257);
+
+  const editedCsv = lines.slice(0, 3).join('\n').replace(/,0$/gm, ',12');
+  const out = generateUpsertSqlFromCsv(cat, editedCsv);
+  assert.strictEqual(out.count, 2);
+  assert.strictEqual(out.missingSkus.length, 254);
+  assert.ok(out.sql.includes('ON CONFLICT(sku) DO UPDATE SET quantity_available = excluded.quantity_available'));
+
+  assert.throws(
+    () => generateUpsertSqlFromCsv(cat, 'sku,quantity_available\nNOPE-SKU,5\n'),
+    /unknown catalog sku/
+  );
+  assert.throws(
+    () => generateUpsertSqlFromCsv(cat, `sku,quantity_available\n${cat.products[0].variants[0].sku},-1\n`),
+    /integer >= 0/
+  );
+
+  const missingSql = generateSeedMissingSql(cat, 0);
+  assert.ok(missingSql.includes('INSERT OR IGNORE INTO stock'));
+  assert.strictEqual(missingSql.trim().split('\n').length, 256);
 });
 
 // ============================================================

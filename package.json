@@ -15,8 +15,10 @@
     "d1:create": "wrangler d1 create AASRA_DB",
     "d1:execute": "wrangler d1 execute AASRA_DB --file=migrations/0001_initial.sql --remote",
     "d1:execute:0002": "wrangler d1 execute AASRA_DB --file=migrations/0002_balance_token.sql --remote",
-"d1:migrate": "wrangler d1 migrations apply AASRA_DB --remote",
+    "d1:migrate": "wrangler d1 migrations apply AASRA_DB --remote",
     "d1:seed": "node scripts/seed-d1.js",
+    "d1:stock-csv": "node scripts/stock-sync.js export inventory.csv",
+    "d1:stock-sql": "node scripts/stock-sync.js sql",
     "test": "node tests/run.js",
     "smoke": "node scripts/smoke-worker.mjs",
     "typecheck": "astro check"

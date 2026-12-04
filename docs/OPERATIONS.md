@@ -117,7 +117,14 @@ npx wrangler d1 execute AASRA_DB --remote --command "UPDATE stock SET quantity_a
 
 Check a SKU exists before you change it: `SELECT * FROM stock WHERE sku = '<SKU>';`. SKUs follow `AS-<ID>-<COLOUR3>-<SIZE>`, for example `AS-W001-IVO-XS`. The list is in `docs/CATALOG_INDEX.md` and the variant SKUs are generated into `data/products.json`.
 
-**Re-seeding** with `node scripts/seed-d1.js` writes `INSERT` statements for every SKU. Running it on a database that already has the rows fails on the primary key. Use it only on a new database, or edit the output first.
+**Seeding missing SKUs and updating all 256 inventory counts:**
+
+- `node scripts/seed-d1.js` now uses `INSERT OR IGNORE` (defaults missing SKUs to `0`) so it never overwrites existing stock rows or fails on duplicates.
+- To update real counts across all 256 SKUs in bulk:
+  1. `npm run d1:stock-csv` (writes gitignored `inventory.csv` with all 256 SKUs)
+  2. Fill in `quantity_available` in Excel / Google Sheets
+  3. `node scripts/stock-sync.js sql inventory.csv stock-update.sql`
+  4. `npx wrangler d1 execute AASRA_DB --remote --file=stock-update.sql` (or paste into the D1 Console)
 
 **Coupons** are rows in `coupons`:
 
@@ -130,25 +137,19 @@ npx wrangler d1 execute AASRA_DB --remote --command "INSERT INTO coupons (code, 
 - Usage is **not counted** by code (see `KNOWN_ISSUES.md` #15). A usage limit does nothing until that is fixed.
 - The seed adds `WELCOME10`. Delete it if you do not want it: `DELETE FROM coupons WHERE code = 'WELCOME10';`.
 
-## 6. Rate-limit rules to create (WAF)
+## 6. Rate limiting (Worker + WAF)
 
-Dashboard steps and the other Cloudflare settings are in `CLOUDFLARE.md` §10.
-
-Rate limits are not in the code. Create them in **Cloudflare dashboard → Security → WAF → Rate limiting rules**, then record the date here. The limits below are the ones written in `wrangler.toml`:
-
-| Path | Method | Limit (per IP) |
-|---|---|---|
-| `/api/checkout` | POST | 10 per minute |
-| `/api/pay-balance` | POST | 5 per minute |
-| `/api/contact` | POST | 5 per minute |
-| `/api/newsletter` | POST | 5 per minute |
-| `/api/order-lookup` | GET or POST | 10 per minute |
-| `/api/invoice` | GET | 10 per minute |
-| `/api/webhook` | POST | 60 per minute (gateway traffic. Allow the gateway's IPs, or raise the limit) |
-
-Note: `/api/order-lookup` is a POST in the code. The rule in `wrangler.toml` says GET. Create the rule for POST.
-
-Status: **not confirmed as created.** Record the date when done: `<DATE>`.
+- **Worker-side per-IP rate limiting (Free-plan compatible):** `functions/lib/rate-limit.js` enforces fixed 60-second per-IP limits inside `functions/api/_middleware.js` using D1 (`migrations/0003_rate_limits.sql`, with automatic in-isolate fallback before migration):
+  - `POST /api/checkout`: 10/min
+  - `POST /api/pay-order`: 10/min
+  - `POST /api/pay-balance`: 5/min
+  - `POST /api/contact`: 5/min
+  - `POST /api/newsletter`: 5/min
+  - `POST /api/order-lookup`: 10/min
+  - `GET /api/invoice`: 10/min
+  - `POST /api/webhook`: 60/min
+  - `POST /api/admin/fulfill`: 20/min
+- **Zone WAF rule (Free plan gives 1 rule):** Keep 1 Cloudflare WAF rate-limiting rule in **Security → WAF → Rate limiting rules** as an edge backstop on `POST /api/checkout` (or upgrade to Pro/Business if you want edge-level multi-rule Managed Challenges).
 
 ## 7. Deploys
 
