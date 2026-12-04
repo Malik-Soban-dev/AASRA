@@ -168,6 +168,17 @@ export async function onRequestScheduled(context) {
     results.push({ reconciliation_error: e.message });
   }
 
+  // ---- 5. Prune stale rate-limit windows older than 1 hour ----
+  try {
+    const cutoffSec = Math.floor(now.getTime() / 1000) - 3600;
+    const pruned = await env.DB.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(cutoffSec).run();
+    results.push({ rate_limits_pruned: pruned?.meta?.changes || 0 });
+  } catch (e) {
+    if (!/no such table/i.test(e && e.message ? e.message : '')) {
+      results.push({ rate_limit_prune_error: e.message });
+    }
+  }
+
   return new Response(
     JSON.stringify({ ok: true, ran_at: nowIso, results }),
     { headers: { 'Content-Type': 'application/json' } }

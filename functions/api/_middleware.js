@@ -11,6 +11,8 @@
  *   (see wrangler.toml + README for the WAF rule config).
  */
 
+import { checkRateLimit } from '../lib/rate-limit.js';
+
 export async function onRequest(context) {
   const { request, env, next } = context;
   const allowedOrigins = (env.ALLOWED_ORIGIN || '*')
@@ -57,6 +59,26 @@ export async function onRequest(context) {
         'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, X-CSRF-Token, X-SFPY-SIGNATURE',
         'Access-Control-Max-Age': '86400',
+      },
+    });
+  }
+
+  // --- Worker-side per-IP rate limiting (Free-plan safe) ---
+  const rl = await checkRateLimit(env, request, path);
+  if (!rl.allowed) {
+    return new Response(JSON.stringify({
+      ok: false,
+      error: 'too many requests, please try again shortly',
+      code: 'rate_limited',
+    }), {
+      status: 429,
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store',
+        'Retry-After': String(rl.retryAfter),
+        'X-RateLimit-Limit': String(rl.limit),
+        'X-RateLimit-Remaining': '0',
+        'Access-Control-Allow-Origin': corsOrigin,
       },
     });
   }
