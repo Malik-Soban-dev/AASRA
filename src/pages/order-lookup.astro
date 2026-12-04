@@ -1,4 +1,5 @@
 ---
+const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 import Layout from '../components/Layout.astro';
 import { formatPKR } from '../lib/products.js';
 ---
@@ -40,6 +41,9 @@ import { formatPKR } from '../lib/products.js';
           </div>
         </div>
         <div id="pay-now-wrapper" style="margin-top:1.5rem; display:none;">
+          {TURNSTILE_SITEKEY ? (
+            <div id="pay-now-turnstile" data-sitekey={TURNSTILE_SITEKEY} style="margin-bottom:0.75rem;"></div>
+          ) : null}
           <button type="button" class="btn btn-primary btn-full" id="pay-now-btn">Pay now</button>
           <p id="pay-now-error" class="form-error" style="display:none; margin-top:0.75rem;"></p>
         </div>
@@ -55,6 +59,25 @@ import { formatPKR } from '../lib/products.js';
     const resultEl = document.getElementById('lookup-result');
 
     let payContext = null;
+    let payWidgetId = null;
+
+    const ensurePayTurnstile = () => {
+      const widget = document.getElementById('pay-now-turnstile');
+      if (!widget || !widget.dataset.sitekey) return;
+      const sitekey = widget.dataset.sitekey;
+      const render = () => {
+        if (!window.turnstile || payWidgetId !== null) return;
+        try { payWidgetId = window.turnstile.render(widget, { sitekey }); } catch (e) {}
+      };
+      if (window.turnstile) { render(); return; }
+      const existing = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
+      if (existing) { existing.addEventListener('load', render, { once: true }); return; }
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true;
+      s.onload = render;
+      document.head.appendChild(s);
+    };
 
     // CSRF double-submit: cookie and header must match (same contract as StoreLayout).
     const csrfToken = async () => {
@@ -83,6 +106,20 @@ import { formatPKR } from '../lib/products.js';
       const btn = document.getElementById('pay-now-btn');
       if (!payContext) return;
       errEl.style.display = 'none';
+
+      const widget = document.getElementById('pay-now-turnstile');
+      let tsToken = '';
+      if (widget && widget.dataset.sitekey) {
+        if (window.turnstile && payWidgetId !== null) {
+          try { tsToken = window.turnstile.getResponse(payWidgetId) || ''; } catch (e) {}
+        }
+        if (!tsToken) {
+          errEl.textContent = 'Please complete the security check before paying.';
+          errEl.style.display = 'block';
+          return;
+        }
+      }
+
       btn.disabled = true;
       btn.textContent = 'Opening secure payment…';
       try {
@@ -91,7 +128,7 @@ import { formatPKR } from '../lib/products.js';
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
-          body: JSON.stringify(payContext),
+          body: JSON.stringify({ ...payContext, turnstile_token: tsToken }),
         });
         const data = await res.json();
         if (!res.ok || !data.ok || !data.checkout_url) {
@@ -101,6 +138,9 @@ import { formatPKR } from '../lib/products.js';
       } catch (err) {
         errEl.textContent = err.message || 'Could not start payment. Please try again.';
         errEl.style.display = 'block';
+        if (window.turnstile && payWidgetId !== null) {
+          try { window.turnstile.reset(payWidgetId); } catch (e) {}
+        }
         btn.disabled = false;
         btn.textContent = 'Pay now';
       }
@@ -141,7 +181,9 @@ import { formatPKR } from '../lib/products.js';
 
         // Pay now is shown only when the server says this order can be paid.
         const wrapper = document.getElementById('pay-now-wrapper');
-        wrapper.style.display = data.can_pay && due > 0 ? 'block' : 'none';
+        const canPayNow = Boolean(data.can_pay && due > 0);
+        wrapper.style.display = canPayNow ? 'block' : 'none';
+        if (canPayNow) ensurePayTurnstile();
         payContext = { order_id: data.order_id, phone };
         document.getElementById('pay-now-error').style.display = 'none';
 

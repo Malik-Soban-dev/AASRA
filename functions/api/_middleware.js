@@ -28,6 +28,7 @@ export async function onRequest(context) {
   const isWebhook = path === '/api/webhook';
   const isSafepayReturn = path === '/api/safepay-return';
   const isGatewayCallback = isWebhook || isSafepayReturn;
+  const isAdminBearer = path === '/api/admin/fulfill';
 
   // Fail closed: an unset or wildcard ALLOWED_ORIGIN is a misconfiguration.
   // Refuse every browser-facing API call until it is fixed (KNOWN_ISSUES #31).
@@ -67,7 +68,7 @@ export async function onRequest(context) {
   // a server-to-server POST authenticated by HMAC signature inside the
   // function, and it carries no Origin header or cookies.
   const isStateChanging = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
-  if (isStateChanging && !isWebhook && !isSafepayReturn && !allowAll) {
+  if (isStateChanging && !isGatewayCallback && !isAdminBearer && !allowAll) {
     if (!origin || !allowedOrigins.includes(origin)) {
       return new Response(JSON.stringify({ ok: false, error: 'origin not allowed' }), {
         status: 403,
@@ -77,9 +78,9 @@ export async function onRequest(context) {
   }
 
   // --- CSRF protection (double-submit cookie) ---
-  // Webhook and the Safepay signed return are exempt (both are authenticated
-  // by HMAC signature, not cookies).
-  if (isStateChanging && !isWebhook && !isSafepayReturn && !allowAll) {
+  // Webhook, Safepay signed return, and bearer-authenticated admin endpoints
+  // are exempt (authenticated by HMAC or Bearer token, not cookies).
+  if (isStateChanging && !isGatewayCallback && !isAdminBearer && !allowAll) {
     const cookieHeader = request.headers.get('Cookie') || '';
     const cookieMatch = cookieHeader.match(/(?:^|;\s*)csrf_token=([^;]+)/);
     const cookieToken = cookieMatch ? cookieMatch[1] : '';

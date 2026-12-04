@@ -1,4 +1,4 @@
-import { taxAmount, TAX_RATE_PCT } from './invoice.js';
+import { taxAmount, invoiceConfig } from './invoice.js';
 
 /**
  * Transactional email layer for AASRA.
@@ -289,7 +289,8 @@ export function fullPaidEmail({ order, amount, env, trackerToken, paidAt }) {
   const shipping = Number(order.shipping_fee) || 0;
   const total = Number(order.total) || 0;
   const paid = amount != null ? Number(amount) : total;
-  const tax = taxAmount(Math.max(0, subtotal - discount)); // same rule as the invoice
+  const invCfg = invoiceConfig(env);
+  const tax = taxAmount(Math.max(0, subtotal - discount), invCfg.taxRatePct); // same rule as the invoice
   const balanceDue = Math.max(0, total - paid);
 
   const cell = 'padding:8px 0;border-bottom:1px solid #ececec;vertical-align:top;';
@@ -337,7 +338,7 @@ export function fullPaidEmail({ order, amount, env, trackerToken, paidAt }) {
       ${totalRow('Subtotal', money(subtotal))}
       ${discount > 0 ? totalRow('Discount' + (order.coupon_code ? ` (${escapeHtml(order.coupon_code)})` : ''), `-${money(discount)}`) : ''}
       ${totalRow('Shipping', shipping > 0 ? money(shipping) : 'Free')}
-      ${TAX_RATE_PCT > 0 ? totalRow(`Sales tax (${TAX_RATE_PCT}%)`, money(tax)) : ''}
+      ${invCfg.taxRatePct > 0 ? totalRow(`Sales tax (${invCfg.taxRatePct}%)`, money(tax)) : ''}
       ${totalRow('Total', money(total), true)}
       ${totalRow('Amount paid', money(paid), true)}
       ${totalRow('Balance due', money(balanceDue))}

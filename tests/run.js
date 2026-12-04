@@ -19,12 +19,13 @@ import {
   sanitizeString,
 } from '../functions/lib/validation.js';
 import { verifyWebhookSignature, verifyRedirectSignature, createCheckoutSession } from '../functions/lib/gateway.js';
-import { buildInvoiceHtml } from '../functions/lib/invoice.js';
+import { buildInvoiceHtml, taxAmount, invoiceConfig } from '../functions/lib/invoice.js';
 import {
   orderReceivedEmail,
   depositPaidEmail,
   balancePaidEmail,
   paymentPaidEmail,
+  fullPaidEmail,
   balanceReminderEmail,
   shippedEmail,
   deliveredEmail,
@@ -40,6 +41,7 @@ import { stockStatus, availabilityStatus, onRequestGet as stockGet } from '../fu
 import { onRequestScheduled } from '../functions/scheduled.js';
 import { onRequestGet as invoiceGet } from '../functions/api/invoice.js';
 import { onRequestPost as checkoutPost } from '../functions/api/checkout.js';
+import { onRequestPost as fulfillPost } from '../functions/api/admin/fulfill.js';
 
 // ---- Load sample products ----
 const productsData = JSON.parse(
@@ -606,49 +608,70 @@ t('duplicate full payment on a paid order is not settled again', async () => {
   assert.ok(db.writes.some((w) => w.args.includes('duplicate_payment')), 'duplicate logged for refund');
 });
 
+async function withTurnstileOk(fn) {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('challenges.cloudflare.com/turnstile')) {
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    throw new Error('Unexpected fetch: ' + url);
+  };
+  try {
+    return await fn();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
 t('pay-now refuses an order whose phone does not match (no hint about the order)', async () => {
-  const db = fakeDb([['FROM orders WHERE id = ? AND phone = ?', null]]);
-  const req = new Request('https://aasra.shop/api/pay-order', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ order_id: 'AAS-X', phone: '03000000000' }),
+  await withTurnstileOk(async () => {
+    const db = fakeDb([['FROM orders WHERE id = ? AND phone = ?', null]]);
+    const req = new Request('https://aasra.shop/api/pay-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: 'AAS-X', phone: '03000000000', turnstile_token: 'tok' }),
+    });
+    const res = await payOrderPost({ request: req, env: { DB: db, TURNSTILE_SECRET_KEY: 'ts_test' } });
+    const body = await res.json();
+    assert.strictEqual(res.status, 404);
+    assert.strictEqual(body.code, 'order_not_found');
   });
-  const res = await payOrderPost({ request: req, env: { DB: db } });
-  const body = await res.json();
-  assert.strictEqual(res.status, 404);
-  assert.strictEqual(body.code, 'order_not_found');
 });
 
 t('pay-now blocks a second payment while one is in progress', async () => {
-  const order = { id: 'AAS-P-1', phone: '03001234567', email: 'a@example.com', status: 'pending-payment', payment_type: 'full', total: 37800, items: '[]' };
-  const db = fakeDb([
-    ['FROM orders WHERE id = ? AND phone = ?', order],
-    ["AND status = 'pending' AND created_at > ?", { id: 'pay-old' }],
-  ]);
-  const req = new Request('https://aasra.shop/api/pay-order', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ order_id: 'AAS-P-1', phone: '03001234567' }),
+  await withTurnstileOk(async () => {
+    const order = { id: 'AAS-P-1', phone: '03001234567', email: 'a@example.com', status: 'pending-payment', payment_type: 'full', total: 37800, items: '[]' };
+    const db = fakeDb([
+      ['FROM orders WHERE id = ? AND phone = ?', order],
+      ["AND status = 'pending' AND created_at > ?", { id: 'pay-old' }],
+    ]);
+    const req = new Request('https://aasra.shop/api/pay-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: 'AAS-P-1', phone: '03001234567', turnstile_token: 'tok' }),
+    });
+    const res = await payOrderPost({ request: req, env: { DB: db, TURNSTILE_SECRET_KEY: 'ts_test' } });
+    const body = await res.json();
+    assert.strictEqual(res.status, 409);
+    assert.strictEqual(body.code, 'payment_in_progress');
+    assert.ok(!db.writes.some((w) => w.sql.startsWith('INSERT INTO payments')), 'no second session recorded');
   });
-  const res = await payOrderPost({ request: req, env: { DB: db } });
-  const body = await res.json();
-  assert.strictEqual(res.status, 409);
-  assert.strictEqual(body.code, 'payment_in_progress');
-  assert.ok(!db.writes.some((w) => w.sql.startsWith('INSERT INTO payments')), 'no second session recorded');
 });
 
 t('pay-now refuses an order that has nothing left to pay', async () => {
-  const order = { id: 'AAS-P-2', phone: '03001234567', status: 'paid', payment_type: 'full', total: 37800, items: '[]' };
-  const db = fakeDb([['FROM orders WHERE id = ? AND phone = ?', order]]);
-  const req = new Request('https://aasra.shop/api/pay-order', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ order_id: 'AAS-P-2', phone: '03001234567' }),
+  await withTurnstileOk(async () => {
+    const order = { id: 'AAS-P-2', phone: '03001234567', status: 'paid', payment_type: 'full', total: 37800, items: '[]' };
+    const db = fakeDb([['FROM orders WHERE id = ? AND phone = ?', order]]);
+    const req = new Request('https://aasra.shop/api/pay-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: 'AAS-P-2', phone: '03001234567', turnstile_token: 'tok' }),
+    });
+    const res = await payOrderPost({ request: req, env: { DB: db, TURNSTILE_SECRET_KEY: 'ts_test' } });
+    const body = await res.json();
+    assert.strictEqual(res.status, 409);
+    assert.strictEqual(body.code, 'nothing_to_pay');
   });
-  const res = await payOrderPost({ request: req, env: { DB: db } });
-  const body = await res.json();
-  assert.strictEqual(res.status, 409);
-  assert.strictEqual(body.code, 'nothing_to_pay');
 });
 
 t('checkout only accepts full payment (deposit disabled)', () => {
@@ -900,24 +923,30 @@ function fakeD1(error) {
 function src(path) { return readFileSync(new URL('../' + path, import.meta.url), 'utf8'); }
 
 t('newsletter: signup executes the insert and says subscribed (KNOWN #1)', async () => {
-  const db = fakeD1();
-  const res = await newsletterPost({ request: new Request('https://x.test/api/newsletter', { method: 'POST', body: JSON.stringify({ email: 'Ana@Example.com', consent: true }) }), env: { DB: db } });
-  const body = await res.json();
-  assert.strictEqual(res.status, 200);
-  assert.strictEqual(body.message, 'subscribed');
-  assert.strictEqual(db.calls.length, 1, 'insert must run');
-  assert.ok(db.calls[0].sql.startsWith('INSERT INTO newsletter'));
-  assert.ok(db.calls[0].args.includes('ana@example.com'), 'email is normalised');
+  await withTurnstileOk(async () => {
+    const db = fakeD1();
+    const res = await newsletterPost({ request: new Request('https://x.test/api/newsletter', { method: 'POST', body: JSON.stringify({ email: 'Ana@Example.com', consent: true, turnstile_token: 'tok' }) }), env: { DB: db, TURNSTILE_SECRET_KEY: 'ts_test' } });
+    const body = await res.json();
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(body.message, 'subscribed');
+    assert.strictEqual(db.calls.length, 1, 'insert must run');
+    assert.ok(db.calls[0].sql.startsWith('INSERT INTO newsletter'));
+    assert.ok(db.calls[0].args.includes('ana@example.com'), 'email is normalised');
+  });
 });
 
 t('newsletter: duplicate signup is idempotent (KNOWN #1)', async () => {
-  const res = await newsletterPost({ request: new Request('https://x.test/api/newsletter', { method: 'POST', body: JSON.stringify({ email: 'a@b.com', consent: true }) }), env: { DB: fakeD1(new Error('UNIQUE constraint failed: newsletter.email')) } });
-  assert.strictEqual((await res.json()).message, 'already_subscribed');
+  await withTurnstileOk(async () => {
+    const res = await newsletterPost({ request: new Request('https://x.test/api/newsletter', { method: 'POST', body: JSON.stringify({ email: 'a@b.com', consent: true, turnstile_token: 'tok' }) }), env: { DB: fakeD1(new Error('UNIQUE constraint failed: newsletter.email')), TURNSTILE_SECRET_KEY: 'ts_test' } });
+    assert.strictEqual((await res.json()).message, 'already_subscribed');
+  });
 });
 
 t('newsletter: a database failure is reported, not hidden (KNOWN #1)', async () => {
-  const res = await newsletterPost({ request: new Request('https://x.test/api/newsletter', { method: 'POST', body: JSON.stringify({ email: 'a@b.com', consent: true }) }), env: { DB: fakeD1(new Error('disk on fire')) } });
-  assert.strictEqual(res.status, 500);
+  await withTurnstileOk(async () => {
+    const res = await newsletterPost({ request: new Request('https://x.test/api/newsletter', { method: 'POST', body: JSON.stringify({ email: 'a@b.com', consent: true, turnstile_token: 'tok' }) }), env: { DB: fakeD1(new Error('disk on fire')), TURNSTILE_SECRET_KEY: 'ts_test' } });
+    assert.strictEqual(res.status, 500);
+  });
 });
 
 t('contact: fails closed without Turnstile and escapes every field (KNOWN #7, #8)', () => {
@@ -1290,6 +1319,234 @@ t('cart and add-to-bag enforce stock limits and notify on last item', () => {
   assert.ok(layout.includes('at_limit') && layout.includes('last one we had in stock'), 'StoreLayout notifies when last stock unit is added');
   assert.ok(cartPage.includes('/api/stock?skus=') && cartPage.includes('qtys='), 'Cart page checks stock for quantities');
   assert.ok(cartPage.includes('at_limit') && cartPage.includes('last one we had in stock'), 'Cart page notifies when last stock unit is in bag');
+});
+
+t('invoice and receipt email read tax and business config from Worker env (KNOWN #5)', () => {
+  const env = {
+    TAX_RATE_PCT: '15',
+    TAX_REGISTRATION_NO: 'NTN-9988776-1',
+    BUSINESS_NAME: 'AASRA Atelier',
+    BUSINESS_ADDRESS: '14 Gulberg III, Lahore',
+    BUSINESS_PHONE: '+92 300 0000000',
+    BUSINESS_EMAIL: 'billing@aasra.shop',
+  };
+  const cfg = invoiceConfig(env);
+  assert.strictEqual(cfg.taxRatePct, 15);
+  assert.strictEqual(taxAmount(10000, cfg.taxRatePct), 1500);
+
+  const order = {
+    id: 'AAS-INV-ENV-1',
+    status: 'paid',
+    payment_type: 'full',
+    subtotal: 10000,
+    discount: 0,
+    shipping_fee: 0,
+    total: 10000,
+    deposit_amount: 10000,
+    balance_amount: 0,
+    customer_name: 'Buyer',
+    phone: '03001234567',
+    email: 'buyer@example.com',
+    city: 'Lahore',
+    address: '12 Main',
+    balance_token: 'tok',
+    created_at: '2026-12-01T00:00:00Z',
+  };
+  const html = buildInvoiceHtml({
+    order,
+    items: [{ name: 'Shawl', sku: 'AS-1', qty: 1, unit_price_pkr: 10000, line_total_pkr: 10000 }],
+    type: 'final',
+    env,
+  });
+  assert.ok(html.includes('AASRA Atelier'));
+  assert.ok(html.includes('14 Gulberg III, Lahore'));
+  assert.ok(html.includes('+92 300 0000000'));
+  assert.ok(html.includes('billing@aasra.shop'));
+  assert.ok(html.includes('NTN-9988776-1'));
+  assert.ok(html.includes('Sales tax (15%)'));
+  assert.ok(html.includes('1,500'));
+
+  const mail = fullPaidEmail({ order, items: [{ name: 'Shawl', sku: 'AS-1', qty: 1, line_total_pkr: 10000 }], amount: 10000, env });
+  assert.ok(mail.html.includes('Sales tax (15%)'));
+  assert.ok(mail.html.includes('1,500'));
+});
+
+t('pay-order and newsletter fail closed without TURNSTILE_SECRET_KEY and reject failed verification (KNOWN #8)', async () => {
+  const resPayNoSecret = await payOrderPost({
+    request: new Request('https://aasra.shop/api/pay-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: 'AAS-1', phone: '03001234567', turnstile_token: 'tok' }),
+    }),
+    env: { DB: fakeD1() },
+  });
+  assert.strictEqual(resPayNoSecret.status, 503);
+  assert.strictEqual((await resPayNoSecret.json()).code, 'turnstile_not_configured');
+
+  const resNlNoSecret = await newsletterPost({
+    request: new Request('https://aasra.shop/api/newsletter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'a@b.com', consent: true, turnstile_token: 'tok' }),
+    }),
+    env: { DB: fakeD1() },
+  });
+  assert.strictEqual(resNlNoSecret.status, 503);
+  assert.strictEqual((await resNlNoSecret.json()).code, 'turnstile_not_configured');
+
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ success: false }), { status: 200 });
+  try {
+    const resNlFail = await newsletterPost({
+      request: new Request('https://aasra.shop/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'a@b.com', consent: true, turnstile_token: 'bad' }),
+      }),
+      env: { DB: fakeD1(), TURNSTILE_SECRET_KEY: 'ts_test' },
+    });
+    assert.strictEqual(resNlFail.status, 403);
+    assert.strictEqual((await resNlFail.json()).code, 'turnstile_failed');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+
+  const lookupPage = src('src/pages/order-lookup.astro');
+  const footer = src('src/components/store/SiteFooter.astro');
+  const checkoutPage = src('src/pages/checkout.astro');
+  const contactPage = src('src/pages/contact.astro');
+  assert.ok(lookupPage.includes('pay-now-turnstile') && lookupPage.includes('getResponse(payWidgetId)'));
+  assert.ok(footer.includes('as-newsletter-turnstile') && footer.includes('getResponse(nlWidgetId)'));
+  assert.ok(checkoutPage.includes('getResponse(checkoutWidgetId)'));
+  assert.ok(contactPage.includes('getResponse(contactWidgetId)'));
+});
+
+t('admin fulfill endpoint enforces auth, validates transitions, updates D1, and sends emails (KNOWN #9)', async () => {
+  const noKey = await fulfillPost({
+    request: new Request('https://aasra.shop/api/admin/fulfill', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: 'AAS-1', action: 'ship', tracking_number: 'TCS1' }),
+    }),
+    env: { DB: fakeD1() },
+  });
+  assert.strictEqual(noKey.status, 503);
+
+  const badAuth = await fulfillPost({
+    request: new Request('https://aasra.shop/api/admin/fulfill', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer wrong' },
+      body: JSON.stringify({ order_id: 'AAS-1', action: 'ship', tracking_number: 'TCS1' }),
+    }),
+    env: { DB: fakeD1(), ADMIN_API_KEY: 'secret-key' },
+  });
+  assert.strictEqual(badAuth.status, 401);
+
+  const mwOk = await mwCall('POST', 'https://aasra.shop/api/admin/fulfill', { ALLOWED_ORIGIN: 'https://aasra.shop' }, { Authorization: 'Bearer secret-key' });
+  assert.strictEqual(mwOk.status, 200, 'bearer admin endpoint passes middleware without Origin/CSRF');
+
+  const order = {
+    id: 'AAS-FUL-1',
+    status: 'paid',
+    total: 5000,
+    courier: 'TCS',
+    customer_name: 'Ana',
+    email: 'ana@example.com',
+  };
+  const writes = [];
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async first() { return /FROM orders WHERE id = \?/.test(sql) ? { ...order } : null; },
+            async run() {
+              writes.push({ sql, args });
+              if (/UPDATE orders SET status = \?/.test(sql)) order.status = args[0];
+              return { success: true };
+            },
+          };
+        },
+      };
+    },
+  };
+
+  const sentEmails = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes('api.resend.com')) {
+      sentEmails.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ id: 're_1' }), { status: 200 });
+    }
+    throw new Error('Unexpected fetch: ' + url);
+  };
+
+  const env = {
+    DB: db,
+    ADMIN_API_KEY: 'secret-key',
+    EMAIL_PROVIDER: 'resend',
+    EMAIL_PROVIDER_API_KEY: 're_key',
+    EMAIL_FROM: 'orders@aasra.shop',
+  };
+
+  try {
+    const rShip = await fulfillPost({
+      request: new Request('https://aasra.shop/api/admin/fulfill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer secret-key' },
+        body: JSON.stringify({ order_id: 'AAS-FUL-1', action: 'ship', tracking_number: 'TCS-999' }),
+      }),
+      env,
+    });
+    const bShip = await rShip.json();
+    assert.strictEqual(rShip.status, 200);
+    assert.strictEqual(bShip.status, 'shipped');
+    assert.strictEqual(bShip.email_sent, true);
+
+    const rDeliver = await fulfillPost({
+      request: new Request('https://aasra.shop/api/admin/fulfill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer secret-key' },
+        body: JSON.stringify({ order_id: 'AAS-FUL-1', action: 'deliver' }),
+      }),
+      env,
+    });
+    assert.strictEqual((await rDeliver.json()).status, 'delivered');
+
+    const rRefund = await fulfillPost({
+      request: new Request('https://aasra.shop/api/admin/fulfill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer secret-key' },
+        body: JSON.stringify({ order_id: 'AAS-FUL-1', action: 'refund', reason: 'Size exchange' }),
+      }),
+      env,
+    });
+    assert.strictEqual((await rRefund.json()).status, 'refunded');
+
+    const rAgain = await fulfillPost({
+      request: new Request('https://aasra.shop/api/admin/fulfill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer secret-key' },
+        body: JSON.stringify({ order_id: 'AAS-FUL-1', action: 'ship', tracking_number: 'TCS-2' }),
+      }),
+      env,
+    });
+    assert.strictEqual(rAgain.status, 409);
+
+    assert.strictEqual(sentEmails.length, 3);
+    assert.ok(sentEmails[0].subject.includes('Order shipped'));
+    assert.ok(sentEmails[1].subject.includes('Order delivered'));
+    assert.ok(sentEmails[2].subject.includes('Refund issued'));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+t('scheduled.js has no example.com placeholder and backup workflow exists (KNOWN #27)', () => {
+  assert.ok(!src('functions/scheduled.js').includes('example.com'));
+  const backupWf = src('.github/workflows/d1-backup.yml');
+  assert.ok(backupWf.includes('wrangler d1 export AASRA_DB --remote'));
+  assert.ok(backupWf.includes('upload-artifact'));
 });
 
 // ============================================================

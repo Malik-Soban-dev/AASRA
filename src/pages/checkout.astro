@@ -115,18 +115,24 @@ const cities = shipping.rates.map((r) => r.city);
   </section>
 
   <script define:vars={{ threshold }}>
-    // Turnstile loader (unchanged contract).
+    // Turnstile loader (isolated widgetId so persistent footer never collides).
+    let checkoutWidgetId = null;
     (function () {
-      const widget = document.querySelector('.cf-turnstile');
+      const widget = document.querySelector('#checkout-form .cf-turnstile');
       if (!widget) return;
       const sitekey = widget.dataset.sitekey;
       if (!sitekey) return;
+      const render = () => {
+        if (!window.turnstile || checkoutWidgetId !== null) return;
+        try { checkoutWidgetId = turnstile.render(widget, { sitekey }); } catch (e) {}
+      };
+      if (window.turnstile) { render(); return; }
+      const existing = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
+      if (existing) { existing.addEventListener('load', render, { once: true }); return; }
       const script = document.createElement('script');
       script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
       script.async = true;
-      script.onload = () => {
-        try { turnstile.render(widget, { sitekey }); } catch (e) {}
-      };
+      script.onload = render;
       document.head.appendChild(script);
     })();
 
@@ -196,7 +202,9 @@ const cities = shipping.rates.map((r) => r.city);
 
       let token = '';
       if (typeof turnstile !== 'undefined') {
-        try { token = await turnstile.getResponse(); } catch (e) {}
+        try {
+          token = checkoutWidgetId !== null ? await turnstile.getResponse(checkoutWidgetId) : await turnstile.getResponse();
+        } catch (e) {}
       }
       if (!token) {
         showError('Please complete the security check before continuing.');

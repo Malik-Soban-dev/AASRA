@@ -54,11 +54,25 @@ ORDER BY created_at DESC LIMIT 50;
 
 Run commands in D1 with `--remote`. Without it, `wrangler d1 execute` runs against the local database.
 
-## 3. Fulfilment: marking an order shipped
+## 3. Fulfilment: marking an order shipped or delivered
 
-Today: update the order by SQL (below). Planned: a "Mark shipped" page for the owner only, behind Cloudflare Access, which sends the shipped email. That page is not built yet.
+Once `ADMIN_API_KEY` is configured as a Worker secret (`npx wrangler secret put ADMIN_API_KEY`), call `POST /api/admin/fulfill` to transition orders and automatically record `order_events` + send the customer email:
 
-No code sets `shipped` or sends the shipped email (see `KNOWN_ISSUES.md` #9). Until that is built, do it by hand, in one transaction, so the audit log stays complete:
+```bash
+# Mark shipped (transitions paid/packed -> shipped and emails tracking details)
+curl -X POST https://aasra.shop/api/admin/fulfill \
+  -H "Authorization: Bearer $ADMIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"order_id":"<ORDER_ID>","action":"ship","courier":"TCS","tracking_number":"<TCS_NUMBER>"}'
+
+# Mark delivered (transitions shipped -> delivered and sends confirmation)
+curl -X POST https://aasra.shop/api/admin/fulfill \
+  -H "Authorization: Bearer $ADMIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"order_id":"<ORDER_ID>","action":"deliver"}'
+```
+
+Fallback manual SQL (only if `ADMIN_API_KEY` is not set yet):
 
 ```bash
 npx wrangler d1 execute AASRA_DB --remote --command "UPDATE orders SET status = 'shipped', tracking_number = '<TCS_NUMBER>', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = '<ORDER_ID>' AND status = 'paid';"
@@ -66,23 +80,21 @@ npx wrangler d1 execute AASRA_DB --remote --command "UPDATE orders SET status = 
 npx wrangler d1 execute AASRA_DB --remote --command "INSERT INTO order_events (id, order_id, type, details, created_at) VALUES ('evt-manual-<UNIQUE>', '<ORDER_ID>', 'shipped', '{\"tracking\":\"<TCS_NUMBER>\",\"by\":\"manual\"}', strftime('%Y-%m-%dT%H:%M:%fZ','now'));"
 ```
 
-Check that the first statement reports one row changed. If it reports none, the order was not `paid`. Do not change the status by hand to force it.
-
-`shippedEmail` in `functions/lib/email.js` is written, but nothing calls it yet. Until it is wired in, send the shipping message from the business mailbox, copying its wording, with the TCS tracking link. Do not use the tracking-link helper in that file: it points to a placeholder domain (`KNOWN_ISSUES.md` #30).
-
 ## 4. Refunds
 
-Refunds are manual until a refund step is built. Orders in status `paid-stock-short` must always be refunded in full, because the customer has already been told.
+Orders in status `paid-stock-short` must always be refunded in full, because the customer has already been told.
 
-Refunds are manual. `refundPayment` in the code throws "not implemented".
+`refundPayment` in `functions/lib/gateway.js` is manual at Safepay first, then recorded via `/api/admin/fulfill`:
 
 1. **Decide**: confirm the order, the reason, and the amount with the owner. Refund the full amount unless the owner says otherwise.
 2. **Refund at Safepay**: use the Safepay dashboard for the payment (find it by the tracker token shown in `payments` or `order_events`). Keep the refund reference.
-3. **Update D1** (in one command so the log stays complete):
+3. **Mark refunded & notify customer** via `/api/admin/fulfill` (sets `status = 'refunded'`, logs `order_events`, and sends `refundedEmail`):
 
 ```bash
-npx wrangler d1 execute AASRA_DB --remote --command "UPDATE orders SET status = 'refunded', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = '<ORDER_ID>';"
-npx wrangler d1 execute AASRA_DB --remote --command "INSERT INTO order_events (id, order_id, type, details, created_at) VALUES ('evt-manual-<UNIQUE>', '<ORDER_ID>', 'refunded', '{\"amount\":<AMOUNT>,\"reference\":\"<SAFEPAY_REF>\",\"by\":\"manual\"}', strftime('%Y-%m-%dT%H:%M:%fZ','now'));"
+curl -X POST https://aasra.shop/api/admin/fulfill \
+  -H "Authorization: Bearer $ADMIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"order_id":"<ORDER_ID>","action":"refund","amount":<AMOUNT>,"reason":"<REASON>"}'
 ```
 
 4. **Restock** only if the goods came back unused and are sellable. Do not restock for goods that were shipped and not returned.
@@ -91,8 +103,7 @@ npx wrangler d1 execute AASRA_DB --remote --command "INSERT INTO order_events (i
 npx wrangler d1 execute AASRA_DB --remote --command "UPDATE stock SET quantity_available = quantity_available + <QTY>, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE sku = '<SKU>';"
 ```
 
-5. **Tell the customer** by email, following the refund template in `functions/lib/email.js` (`refundedEmail`). Copy its wording. Nothing sends it for you.
-6. Also check `payments`: the refund does not change the payment row, because `refunded` is not written by code. Note the refund in `order_events` (step 3).
+5. Check `payments`: the refund does not change the payment row automatically; the audit trail is in `order_events`.
 
 **Duplicate payments:** a second payment for a paid order shows as `payments.status = duplicate` and an event `duplicate_payment` with `refund_required`. Refund it at Safepay using the steps above, and keep the order `paid`.
 
@@ -175,18 +186,16 @@ Or, with the dashboard console, paste `migrations/0001_initial.sql` then `migrat
 
 Check the schema with `SELECT name FROM sqlite_master WHERE type = 'table';`. You should see the seven tables listed in `BACKEND.md` §11.
 
-## 9. Personal data
+## 9. Backups and personal data
 
-The store holds names, phone numbers, emails and addresses (`orders`), the email of each newsletter signup (`newsletter`, once that works), and emails inside `order_events` details. Backups contain all of it.
-
-- Keep the D1 export file out of Git and out of shared chat. `.gitignore` does not exclude database exports, so add `backup-*.sql` to `.gitignore` before the first export is made.
-- Access to the Cloudflare account is personal data access. Use two-factor authentication on Cloudflare, GitHub, the gateway, the email provider, and the domain registrar. Keep the registrar lock on.
-- There is no retention rule in code. Decide one with the owner and record it here: `<RETENTION_RULE>`. A starting point is to delete or anonymise orders older than the legal retention period for tax records.
-- Customer requests (access, deletion) are handled by hand in D1. Find the customer by email or phone. Anonymise rather than delete where tax records must be kept.
+- **Automated daily backup:** `.github/workflows/d1-backup.yml` runs `wrangler d1 export AASRA_DB --remote` daily at 02:00 UTC (and via manual `workflow_dispatch`), compresses the SQL dump, and retains it for 30 days as a GitHub Actions artifact (requires repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`).
+- **Never commit backups to Git:** keep D1 export files out of the repo and out of chat. `.gitignore` excludes `*.csv`, `*.bak`, and `*.sql` exports should stay in `/tmp` or encrypted storage.
+- The store holds names, phone numbers, emails and addresses (`orders`), newsletter signups (`newsletter`), and order event metadata. Use two-factor authentication on Cloudflare, GitHub, Safepay, Resend, and the domain registrar.
+- Customer requests (access, deletion) are handled by hand in D1. Anonymise rather than delete where tax records must be kept.
 
 ## 10. Secrets and rotation
 
-**Secrets** (names only): `TURNSTILE_SECRET_KEY`, `SAFEPAY_SECRET_KEY`, `SAFEPAY_WEBHOOK_SECRET`, `EMAIL_PROVIDER_API_KEY`, and optionally `SAFEPAY_V1_SECRET`. Full list in `PLAYBOOK.md` §16.
+**Secrets** (names only): `TURNSTILE_SECRET_KEY`, `SAFEPAY_SECRET_KEY`, `SAFEPAY_WEBHOOK_SECRET`, `EMAIL_PROVIDER_API_KEY`, `ADMIN_API_KEY`, and optionally `SAFEPAY_V1_SECRET`. Full list in `PLAYBOOK.md` §16.
 
 **Set or change a secret** (this is a Worker, so use `wrangler secret put`, not `wrangler pages secret put`):
 

@@ -85,15 +85,23 @@ import Layout from '../components/Layout.astro';
   <script>
     // @ts-nocheck -- browser-only event handlers use DOM APIs guarded at runtime.
     // Turnstile loader: same contract as checkout.
+    let contactWidgetId = null;
     (function () {
-      const widget = document.querySelector('.cf-turnstile');
+      const widget = document.querySelector('#contact-form .cf-turnstile');
       if (!widget) return;
       const sitekey = widget.dataset.sitekey;
       if (!sitekey) return;
+      const render = () => {
+        if (!window.turnstile || contactWidgetId !== null) return;
+        try { contactWidgetId = turnstile.render(widget, { sitekey }); } catch (e) {}
+      };
+      if (window.turnstile) { render(); return; }
+      const existing = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
+      if (existing) { existing.addEventListener('load', render, { once: true }); return; }
       const s = document.createElement('script');
       s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
       s.async = true;
-      s.onload = () => { try { turnstile.render(widget, { sitekey }); } catch (e) {} };
+      s.onload = render;
       document.head.appendChild(s);
     })();
     const form = document.getElementById('contact-form');
@@ -108,7 +116,9 @@ import Layout from '../components/Layout.astro';
         await window.__AASRA_CSRF?.ensure?.();
         let token = '';
         if (typeof turnstile !== 'undefined') {
-          try { token = turnstile.getResponse(); } catch (e) {}
+          try {
+            token = contactWidgetId !== null ? turnstile.getResponse(contactWidgetId) : turnstile.getResponse();
+          } catch (e) {}
         }
         if (!token) {
           msg.style.color = '#8a1f1f';

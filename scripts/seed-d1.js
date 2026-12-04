@@ -4,12 +4,15 @@
  * Run: node scripts/seed-d1.js  (then apply via wrangler d1 execute)
  */
 
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 
-const products = JSON.parse(
-  readFileSync(new URL('../data/products.json', import.meta.url), 'utf8')
-);
+const catalogPath = new URL('../data/products.json', import.meta.url);
+if (!existsSync(catalogPath)) {
+  execSync('node scripts/build-catalog.js', { stdio: 'inherit' });
+}
+
+const products = JSON.parse(readFileSync(catalogPath, 'utf8'));
 
 const now = new Date().toISOString();
 const statements = [];

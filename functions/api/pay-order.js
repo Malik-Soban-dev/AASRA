@@ -10,6 +10,7 @@
  */
 
 import { createCheckoutSession } from '../lib/gateway.js';
+import { verifyTurnstile } from '../lib/turnstile.js';
 import {
   reserveStock,
   releaseReservations,
@@ -63,6 +64,11 @@ export async function onRequestPost(context) {
   const phone = normalizePhone(body.phone);
   if (!orderId || !phone) {
     return errorResponse('order_id and phone are required', 400, 'missing_fields');
+  }
+
+  const ts = await verifyTurnstile(env, body.turnstile_token);
+  if (!ts.ok) {
+    return errorResponse(ts.error, ts.status, ts.code);
   }
 
   // Do not reveal whether the order exists when the phone does not match.
