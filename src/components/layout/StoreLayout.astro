@@ -456,7 +456,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           const cMap = new Map();
           (Array.isArray(vars) ? vars : []).forEach((v) => {
             const cn = v.color || v.colour;
-            if (!cn) continue;
+            if (!cn) return;
             const vImgs = [...new Set([...(Array.isArray(v.images) ? v.images : []), v.image].filter(Boolean))];
             if (!cMap.has(cn)) {
               const first = vImgs[0] || gallery[0] || baseP?.images?.[0] || '';
