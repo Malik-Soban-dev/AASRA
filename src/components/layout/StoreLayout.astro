@@ -303,7 +303,26 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         if (getCardImages(media).length >= 2) setCardPhotoIdx(media, 0);
       });
 
+      // Prevent native HTML5 link-ghost drag on product cards so custom drag scrubbing always works.
+      document.addEventListener('dragstart', (e) => {
+        if (e.target.closest('.as-card-media')) e.preventDefault();
+      });
+
+      // Clicking a segment bar on a multi-photo card jumps directly to that photo without navigating.
       document.addEventListener('click', (e) => {
+        const barWrap = e.target.closest('.as-card-bars');
+        if (barWrap) {
+          const media = barWrap.closest('.as-card-media');
+          const seg = e.target.closest('i');
+          const bars = [...barWrap.children];
+          const idx = seg ? bars.indexOf(seg) : -1;
+          if (media && idx >= 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            setCardPhotoIdx(media, idx);
+            return;
+          }
+        }
         const media = e.target.closest('.as-card-media');
         if (media && Date.now() < suppressCardClickUntil && !e.target.closest('.as-card-quick')) {
           e.preventDefault();
@@ -315,6 +334,59 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         e.preventDefault();
         e.stopPropagation();
         showColour(dot);
+      });
+
+      // Also allow press-and-hold + drag with mouse (e.g. Chrome DevTools mobile simulator) on .as-card-media
+      let mouseScrub = null;
+      document.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        if (e.target.closest('.as-card-quick, .as-card-bars, [data-colour-image]')) return;
+        const media = e.target.closest('.as-card-media');
+        if (!media) return;
+        const imgs = getCardImages(media);
+        if (imgs.length < 2) return;
+        const rail = media.closest('.as-rail-track');
+        mouseScrub = {
+          media,
+          rail,
+          prevOverflow: rail ? rail.style.overflowX : '',
+          imgs,
+          startX: e.clientX,
+          startIdx: Number(media.dataset.cardIdx || 0) || 0,
+          active: false,
+          didScrub: false,
+          timer: setTimeout(() => {
+            if (!mouseScrub) return;
+            mouseScrub.active = true;
+            mouseScrub.media.classList.add('is-scrubbing');
+            if (mouseScrub.rail) mouseScrub.rail.style.overflowX = 'hidden';
+            renderCardBars(mouseScrub.media, mouseScrub.imgs, mouseScrub.startIdx);
+          }, 200),
+        };
+      });
+      document.addEventListener('mousemove', (e) => {
+        if (!mouseScrub) return;
+        const dx = e.clientX - mouseScrub.startX;
+        if (!mouseScrub.active) {
+          if (Math.abs(dx) > 9) { clearTimeout(mouseScrub.timer); mouseScrub = null; }
+          return;
+        }
+        const step = Math.round(dx / 34);
+        const nextIdx = ((mouseScrub.startIdx + step) % mouseScrub.imgs.length + mouseScrub.imgs.length) % mouseScrub.imgs.length;
+        if (nextIdx !== Number(mouseScrub.media.dataset.cardIdx || 0)) {
+          mouseScrub.didScrub = true;
+          setCardPhotoIdx(mouseScrub.media, nextIdx);
+        }
+      });
+      document.addEventListener('mouseup', () => {
+        if (!mouseScrub) return;
+        clearTimeout(mouseScrub.timer);
+        if (mouseScrub.active) {
+          mouseScrub.media.classList.remove('is-scrubbing');
+          if (mouseScrub.rail) mouseScrub.rail.style.overflowX = mouseScrub.prevOverflow || '';
+          if (mouseScrub.didScrub) suppressCardClickUntil = Date.now() + 280;
+        }
+        mouseScrub = null;
       });
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
