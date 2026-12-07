@@ -58,14 +58,16 @@ function parseImagesPayload(imagesJson) {
     return { gallery: raw, details: null, compare_at_pkr: null, seo: null };
   }
   if (raw && typeof raw === 'object') {
+    const status = ['published', 'draft', 'trash'].includes(raw.status) ? raw.status : null;
     return {
       gallery: Array.isArray(raw.gallery) ? raw.gallery : [],
       details: Array.isArray(raw.details) ? raw.details : null,
       compare_at_pkr: Number(raw.compare_at_pkr) > 0 ? Number(raw.compare_at_pkr) : null,
       seo: raw.seo && typeof raw.seo === 'object' ? raw.seo : null,
+      status,
     };
   }
-  return { gallery: [], details: null, compare_at_pkr: null, seo: null };
+  return { gallery: [], details: null, compare_at_pkr: null, seo: null, status: null };
 }
 
 function hydrateColorsAndImages(row, fallbackImages = [], fallbackColors = []) {
@@ -113,6 +115,7 @@ function hydrateColorsAndImages(row, fallbackImages = [], fallbackColors = []) {
     details: payload.details,
     compare_at_pkr: payload.compare_at_pkr,
     seo: payload.seo,
+    status: payload.status,
   };
 }
 
@@ -130,6 +133,8 @@ export function mergeCatalogProducts(baseCatalog, overrideRows = [], categoryRow
       const idx = byId.get(row.id);
       const orig = products[idx];
       const h = hydrateColorsAndImages(row, orig.images, orig.colors);
+      const vis = row.visible !== undefined && row.visible !== null ? Boolean(Number(row.visible)) : orig.visible;
+      const status = h.status || (vis ? 'published' : 'draft');
       products[idx] = {
         ...orig,
         name: row.name || orig.name,
@@ -144,7 +149,8 @@ export function mergeCatalogProducts(baseCatalog, overrideRows = [], categoryRow
         care: row.care !== null && row.care !== undefined ? row.care : orig.care,
         badge: row.badge !== undefined ? (row.badge || null) : orig.badge,
         seo: h.seo || orig.seo || null,
-        visible: row.visible !== undefined && row.visible !== null ? Boolean(Number(row.visible)) : orig.visible,
+        status,
+        visible: status === 'published' && vis,
         images: h.images.length > 0 ? h.images : orig.images,
         variants: h.variants.length > 0 ? h.variants : orig.variants,
         colors: h.variants.length > 0 ? h.colors : orig.colors,
@@ -152,6 +158,8 @@ export function mergeCatalogProducts(baseCatalog, overrideRows = [], categoryRow
       };
     } else if (row.slug && row.name && Number(row.price_pkr) > 0) {
       const h = hydrateColorsAndImages(row);
+      const vis = row.visible !== undefined && row.visible !== null ? Boolean(Number(row.visible)) : true;
+      const status = h.status || (vis ? 'published' : 'draft');
       products.push({
         id: row.id,
         slug: row.slug,
@@ -167,7 +175,8 @@ export function mergeCatalogProducts(baseCatalog, overrideRows = [], categoryRow
         care: row.care || '',
         badge: row.badge || null,
         seo: h.seo || null,
-        visible: row.visible !== undefined && row.visible !== null ? Boolean(Number(row.visible)) : true,
+        status,
+        visible: status === 'published' && vis,
         images: h.images,
         variants: h.variants,
         sizes: h.sizes,

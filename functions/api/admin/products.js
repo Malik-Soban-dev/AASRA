@@ -133,6 +133,7 @@ export async function onRequestGet(context) {
     fabric: p.fabric || '',
     care: p.care || '',
     badge: p.badge || '',
+    status: p.status || (p.visible ? 'published' : 'draft'),
     visible: Boolean(p.visible),
     sizes: p.sizes || [],
     colors: p.colors || [],
@@ -213,14 +214,17 @@ export async function onRequestPost(context) {
           keywords: sanitizeString(body.seo.keywords, 200),
         }
       : null;
-    const imagesPayload = (details.length || compareAtPkr || (seo && (seo.title || seo.description || seo.keywords)))
-      ? { gallery: images, details, compare_at_pkr: compareAtPkr, seo }
+    const status = ['published', 'draft', 'trash'].includes(body.status)
+      ? body.status
+      : (body.visible === false ? 'draft' : 'published');
+    const imagesPayload = (details.length || compareAtPkr || status !== 'published' || (seo && (seo.title || seo.description || seo.keywords)))
+      ? { gallery: images, details, compare_at_pkr: compareAtPkr, seo, status }
       : images;
 
     const fabric = sanitizeString(body.fabric, 240);
     const care = sanitizeString(body.care, 240);
     const badge = sanitizeString(body.badge, 32) || null;
-    const visible = body.visible === false ? 0 : 1;
+    const visible = status === 'published' ? 1 : 0;
     const defaultStock = Number.isInteger(Number(body.initial_stock)) && Number(body.initial_stock) >= 0
       ? Number(body.initial_stock)
       : 0;
@@ -264,7 +268,12 @@ export async function onRequestPost(context) {
   const fabric = body.fabric !== undefined ? sanitizeString(body.fabric, 240) : (existing.fabric || '');
   const care = body.care !== undefined ? sanitizeString(body.care, 240) : (existing.care || '');
   const badge = body.badge !== undefined ? (sanitizeString(body.badge, 32) || null) : (existing.badge || null);
-  const visible = body.visible !== undefined ? (body.visible ? 1 : 0) : (existing.visible ? 1 : 0);
+  const status = ['published', 'draft', 'trash'].includes(body.status)
+    ? body.status
+    : (body.visible !== undefined
+        ? (body.visible ? 'published' : 'draft')
+        : (existing.status || (existing.visible ? 'published' : 'draft')));
+  const visible = status === 'published' ? 1 : 0;
 
   if (!name) return errorResponse('name cannot be empty', 400, 'invalid_name');
   if (!Number.isInteger(price) || price <= 0) {
@@ -318,8 +327,8 @@ export async function onRequestPost(context) {
           }
         : null)
     : (existing.seo || null);
-  const imagesPayload = (details.length || compareAtPkr || (seo && (seo.title || seo.description || seo.keywords)))
-    ? { gallery: images, details, compare_at_pkr: compareAtPkr, seo }
+  const imagesPayload = (details.length || compareAtPkr || status !== 'published' || (seo && (seo.title || seo.description || seo.keywords)))
+    ? { gallery: images, details, compare_at_pkr: compareAtPkr, seo, status }
     : images;
 
   try {
@@ -370,5 +379,5 @@ export async function onRequestPost(context) {
     throw e;
   }
 
-  return jsonResponse({ ok: true, id: existing.id, price_pkr: price, visible: Boolean(visible), variants_count: variants.length });
+  return jsonResponse({ ok: true, id: existing.id, price_pkr: price, status, visible: Boolean(visible), variants_count: variants.length });
 }

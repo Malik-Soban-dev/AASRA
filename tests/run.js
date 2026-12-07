@@ -2105,6 +2105,36 @@ t('admin product delete, details[], compare_at_pkr, SEO, badges, recently-viewed
   assert.deepStrictEqual(custom.details, ['True wrap cut', 'Side pockets']);
   assert.strictEqual(custom.seo.title, 'Summer Wrap Dress — AASRA');
   assert.strictEqual(custom.badge, 'SALE');
+  assert.strictEqual(custom.status, 'published');
+  assert.strictEqual(custom.visible, true);
+
+  // Move to Draft -> hidden from storefront (visible: false, status: 'draft')
+  const rDraft = await adminProdPost({
+    request: new Request('https://aasra.shop/api/admin/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ action: 'update', id: created.id, status: 'draft' }),
+    }),
+    env: { DB: db, ADMIN_API_KEY: 'secret-test-key' },
+  });
+  assert.strictEqual(rDraft.status, 200);
+  const drafted = mergeCatalogProducts(productsData, [...savedRows.values()], []).products.find((p) => p.id === created.id);
+  assert.strictEqual(drafted.status, 'draft');
+  assert.strictEqual(drafted.visible, false);
+
+  // Move to Trash -> hidden from storefront, recoverable or permanently deletable from Trash
+  const rTrash = await adminProdPost({
+    request: new Request('https://aasra.shop/api/admin/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ action: 'update', id: created.id, status: 'trash' }),
+    }),
+    env: { DB: db, ADMIN_API_KEY: 'secret-test-key' },
+  });
+  assert.strictEqual(rTrash.status, 200);
+  const trashed = mergeCatalogProducts(productsData, [...savedRows.values()], []).products.find((p) => p.id === created.id);
+  assert.strictEqual(trashed.status, 'trash');
+  assert.strictEqual(trashed.visible, false);
 
   const rDel = await adminProdPost({
     request: new Request('https://aasra.shop/api/admin/products', {
@@ -2116,6 +2146,8 @@ t('admin product delete, details[], compare_at_pkr, SEO, badges, recently-viewed
   });
   assert.strictEqual(rDel.status, 200);
   assert.ok(!savedRows.has(created.id));
+  assert.ok(src('src/pages/admin.astro').includes('data-prod-filter="trash"'));
+  assert.ok(src('src/pages/admin.astro').includes('data-prod-filter="draft"'));
 
   assert.ok(src('src/styles/store.css').includes('.as-badge--sale'));
   assert.ok(src('src/styles/store.css').includes('.as-badge--out'));

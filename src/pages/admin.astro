@@ -378,6 +378,10 @@
               </div>
               <div><label class="muted">Fabric</label><input id="np-fabric" type="text" placeholder="100% Handloom Cotton" style="width:100%;" /></div>
               <div><label class="muted">Care</label><input id="np-care" type="text" placeholder="Cold hand wash, line dry" style="width:100%;" /></div>
+              <div>
+                <label class="muted">Status</label>
+                <select id="np-status" style="width:100%;"><option value="published">Published (Live)</option><option value="draft">Draft (Hidden)</option></select>
+              </div>
             </div>
             <div class="form-row" style="margin-bottom:12px;">
               <div>
@@ -420,8 +424,12 @@
         </div>
 
         <div class="toolbar">
-          <div class="toolbar-group">
-            <input id="prod-search" type="text" placeholder="Search product ID, name, category…" style="min-width:240px;" />
+          <div class="toolbar-group" id="prod-status-tabs">
+            <input id="prod-search" type="text" placeholder="Search product ID, name, category…" style="min-width:220px;" />
+            <button type="button" class="btn btn-sm" data-prod-filter="active">All Active</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-prod-filter="published">Published</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-prod-filter="draft">Drafts (<span id="cnt-draft">0</span>)</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-prod-filter="trash">Trash (<span id="cnt-trash">0</span>)</button>
           </div>
           <button id="prod-refresh" class="btn btn-ghost btn-sm">Refresh</button>
         </div>
@@ -434,7 +442,7 @@
                 <th>Swatches</th>
                 <th>Name</th>
                 <th style="width:110px;">Price (PKR)</th>
-                <th>Visible</th>
+                <th>Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -616,7 +624,7 @@
               <option value="OUT OF STOCK">OUT OF STOCK</option>
             </select>
           </div>
-          <div><label class="muted">Visible</label><select id="pe-visible" style="width:100%;"><option value="1">Visible</option><option value="0">Hidden</option></select></div>
+          <div><label class="muted">Status</label><select id="pe-status" style="width:100%;"><option value="published">Published (Live)</option><option value="draft">Draft (Hidden)</option><option value="trash">Trash</option></select></div>
         </div>
         <div class="form-row">
           <div><label class="muted">Fabric</label><input id="pe-fabric" type="text" style="width:100%;" /></div>
@@ -1356,13 +1364,56 @@
       }
     }
 
+    let prodStatusFilter = 'active';
     function renderProducts() {
       const q = (document.getElementById('prod-search').value || '').trim().toLowerCase();
-      const rows = productsList.filter((p) => !q || p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || (p.subcategory || '').toLowerCase().includes(q));
+      const draftCount = productsList.filter((p) => (p.status || (p.visible ? 'published' : 'draft')) === 'draft').length;
+      const trashCount = productsList.filter((p) => (p.status || (p.visible ? 'published' : 'draft')) === 'trash').length;
+      const dEl = document.getElementById('cnt-draft');
+      const tEl = document.getElementById('cnt-trash');
+      if (dEl) dEl.textContent = String(draftCount);
+      if (tEl) tEl.textContent = String(trashCount);
+
+      document.querySelectorAll('[data-prod-filter]').forEach((b) => {
+        const active = b.dataset.prodFilter === prodStatusFilter;
+        b.className = active ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
+      });
+
+      const rows = productsList.filter((p) => {
+        const st = p.status || (p.visible ? 'published' : 'draft');
+        if (prodStatusFilter === 'active' && st === 'trash') return false;
+        if (prodStatusFilter === 'published' && st !== 'published') return false;
+        if (prodStatusFilter === 'draft' && st !== 'draft') return false;
+        if (prodStatusFilter === 'trash' && st !== 'trash') return false;
+        return !q || p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || (p.subcategory || '').toLowerCase().includes(q);
+      });
       const tb = document.getElementById('prod-tbody');
       tb.innerHTML = rows.length ? rows.map((p) => {
+        const st = p.status || (p.visible ? 'published' : 'draft');
         const thumb = (p.images && p.images[0]) || '/images/look/banner-runway.jpg';
         const dots = (p.colors || []).map((c) => `<span title="${esc(c.name)}" style="display:inline-block;width:13px;height:13px;border-radius:50%;background:${esc(c.hex || '#ccc')};border:1px solid rgba(0,0,0,0.2);margin-right:3px;vertical-align:middle;"></span>`).join('');
+        const stBadge = st === 'published'
+          ? '<span class="badge b-paid">Published</span>'
+          : st === 'draft'
+            ? '<span class="badge b-warn">Draft</span>'
+            : '<span class="badge b-bad">Trash</span>';
+        const actionsHtml = st === 'trash'
+          ? `
+            <button type="button" class="btn btn-ghost btn-sm" data-prod-status="${esc(p.id)}" data-next-status="draft">Restore Draft</button>
+            <button type="button" class="btn btn-sm" data-prod-status="${esc(p.id)}" data-next-status="published">Publish</button>
+            ${p.is_custom
+              ? `<button type="button" class="btn btn-danger btn-sm" data-prod-delete="${esc(p.id)}">Delete Forever</button>`
+              : (p.overridden ? `<button type="button" class="btn btn-ghost btn-sm" data-prod-reset="${esc(p.id)}">Reset</button>` : '')}
+          `
+          : `
+            <button type="button" class="btn btn-ghost btn-sm" data-prod-edit="${esc(p.id)}">Edit</button>
+            <button type="button" class="btn btn-sm" data-prod-save="${esc(p.id)}">Save</button>
+            ${st === 'published'
+              ? `<button type="button" class="btn btn-ghost btn-sm" data-prod-status="${esc(p.id)}" data-next-status="draft">Draft</button>`
+              : `<button type="button" class="btn btn-ghost btn-sm" data-prod-status="${esc(p.id)}" data-next-status="published">Publish</button>`}
+            <button type="button" class="btn btn-ghost btn-sm" data-prod-status="${esc(p.id)}" data-next-status="trash">Trash</button>
+            ${p.overridden && !p.is_custom ? `<button type="button" class="btn btn-ghost btn-sm" data-prod-reset="${esc(p.id)}">Reset</button>` : ''}
+          `;
         return `
         <tr data-prod-row="${esc(p.id)}">
           <td>
@@ -1378,20 +1429,20 @@
           <td>${dots || '—'}<br><span class="muted">${(p.sizes || []).join(', ')}</span></td>
           <td><input type="text" data-prod-name="${esc(p.id)}" value="${esc(p.name)}" style="min-width:155px;" /></td>
           <td><input type="number" min="1" data-prod-price="${esc(p.id)}" value="${Number(p.price_pkr)}" style="width:98px;" /></td>
-          <td><input type="checkbox" data-prod-vis="${esc(p.id)}" ${p.visible ? 'checked' : ''} /></td>
-          <td style="white-space:nowrap;">
-            <button type="button" class="btn btn-ghost btn-sm" data-prod-edit="${esc(p.id)}">Edit</button>
-            <button type="button" class="btn btn-sm" data-prod-save="${esc(p.id)}">Save</button>
-            ${p.is_custom
-              ? `<button type="button" class="btn btn-danger btn-sm" data-prod-delete="${esc(p.id)}">Delete</button>`
-              : (p.overridden ? `<button type="button" class="btn btn-ghost btn-sm" data-prod-reset="${esc(p.id)}">Reset</button>` : '')}
-          </td>
+          <td>${stBadge}</td>
+          <td style="white-space:nowrap;">${actionsHtml}</td>
         </tr>`;
-      }).join('') : '<tr><td colspan="7" class="muted">No products match.</td></tr>';
+      }).join('') : '<tr><td colspan="7" class="muted">No products in this view.</td></tr>';
     }
 
     document.getElementById('prod-search').addEventListener('input', renderProducts);
     document.getElementById('prod-refresh').addEventListener('click', loadProducts);
+    document.getElementById('prod-status-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-prod-filter]');
+      if (!btn) return;
+      prodStatusFilter = btn.dataset.prodFilter;
+      renderProducts();
+    });
 
     document.getElementById('prod-create-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1412,6 +1463,7 @@
             sizes: document.getElementById('np-sizes').value,
             initial_stock: Number(document.getElementById('np-stock').value) || 0,
             badge: document.getElementById('np-badge').value,
+            status: document.getElementById('np-status').value,
             fabric: document.getElementById('np-fabric').value.trim(),
             care: document.getElementById('np-care').value.trim(),
             description: document.getElementById('np-desc').value.trim(),
@@ -1459,7 +1511,7 @@
       populateCatSubSelects(peGender, peCat, peSub, p.category, p.subcategory);
       document.getElementById('pe-sizes').value = (p.sizes || []).join(',');
       document.getElementById('pe-badge').value = p.badge || '';
-      document.getElementById('pe-visible').value = p.visible ? '1' : '0';
+      document.getElementById('pe-status').value = p.status || (p.visible ? 'published' : 'draft');
       document.getElementById('pe-fabric').value = p.fabric || '';
       document.getElementById('pe-care').value = p.care || '';
       document.getElementById('pe-desc').value = p.description || '';
@@ -1497,7 +1549,7 @@
             subcategory: peSub.value,
             sizes: document.getElementById('pe-sizes').value,
             badge: document.getElementById('pe-badge').value,
-            visible: document.getElementById('pe-visible').value === '1',
+            status: document.getElementById('pe-status').value,
             fabric: document.getElementById('pe-fabric').value.trim(),
             care: document.getElementById('pe-care').value.trim(),
             description: document.getElementById('pe-desc').value.trim(),
@@ -1605,13 +1657,28 @@
         const pid = saveProd.dataset.prodSave;
         const name = document.querySelector(`[data-prod-name="${CSS.escape(pid)}"]`)?.value.trim();
         const price = Number(document.querySelector(`[data-prod-price="${CSS.escape(pid)}"]`)?.value);
-        const visible = Boolean(document.querySelector(`[data-prod-vis="${CSS.escape(pid)}"]`)?.checked);
         try {
           await api('/api/admin/products', {
             method: 'POST',
-            body: JSON.stringify({ action: 'update', id: pid, name, price_pkr: price, visible }),
+            body: JSON.stringify({ action: 'update', id: pid, name, price_pkr: price }),
           });
           showToast(`Saved ${pid}`);
+          loadProducts();
+        } catch (err) { showToast(err.message); }
+        return;
+      }
+
+      const statusProd = e.target.closest('[data-prod-status]');
+      if (statusProd) {
+        const pid = statusProd.dataset.prodStatus;
+        const nextStatus = statusProd.dataset.nextStatus;
+        if (nextStatus === 'trash' && !confirm(`Move ${pid} to Trash? It will be hidden from the store and recoverable from Trash.`)) return;
+        try {
+          await api('/api/admin/products', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'update', id: pid, status: nextStatus }),
+          });
+          showToast(`${pid} moved to ${nextStatus}`);
           loadProducts();
         } catch (err) { showToast(err.message); }
         return;
@@ -1632,10 +1699,10 @@
       const deleteProd = e.target.closest('[data-prod-delete]');
       if (deleteProd) {
         const pid = deleteProd.dataset.prodDelete;
-        if (!confirm(`Permanently delete custom product ${pid}?`)) return;
+        if (!confirm(`Permanently delete ${pid} from Trash? This cannot be undone.`)) return;
         try {
           await api('/api/admin/products', { method: 'POST', body: JSON.stringify({ action: 'delete', id: pid }) });
-          showToast(`Deleted ${pid}`);
+          showToast(`Permanently deleted ${pid}`);
           loadProducts();
         } catch (err) { showToast(err.message); }
         return;
