@@ -307,6 +307,7 @@ ul, ol { list-style: none; }
 .as-card-media {
   display: block; position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: var(--as-sand);
 }
+.as-card-link { display: block; width: 100%; height: 100%; }
 .as-card-media img {
   width: 100%; height: 100%; object-fit: cover;
   transition: transform 0.9s var(--as-ease);

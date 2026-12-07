@@ -292,6 +292,19 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           cards.forEach((card) => {
             const ov = map.get(card.dataset.productId);
             if (!ov) return;
+            if (ov.visible === 0) {
+              const slideOrGrid = card.closest('.as-rail-slide, .as-grid-item') || card;
+              slideOrGrid.style.display = 'none';
+              return;
+            }
+            if (ov.name) {
+              const nameLink = card.querySelector('.as-card-name a');
+              if (nameLink) nameLink.textContent = ov.name;
+            }
+            if (Number(ov.price_pkr) > 0) {
+              const pEl = card.querySelector('.as-price');
+              if (pEl) pEl.textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
+            }
             let vars = [], rawImg = [];
             try { vars = JSON.parse(ov.variants_json || '[]'); } catch {}
             try { rawImg = JSON.parse(ov.images_json || '[]'); } catch {}

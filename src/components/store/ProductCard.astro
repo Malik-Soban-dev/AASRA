@@ -34,11 +34,13 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
 ---
 
 <article class="as-card" data-product-id={product.id} data-colour-skus={JSON.stringify(skusByColour)}>
-  <a class="as-card-media" href={`/product/${product.slug}`} aria-label={product.name} draggable="false" data-card-images={JSON.stringify(firstImgs)}>
+  <div class="as-card-media" data-card-images={JSON.stringify(firstImgs)}>
     {product.badge && (
       <span class:list={['as-badge', badgeExtra]}>{product.badge}</span>
     )}
-    <img src={firstImgs[0] || product.images[0]} alt={product.name} loading="lazy" width="600" height="800" draggable="false" />
+    <a class="as-card-link" href={`/product/${product.slug}`} aria-label={product.name}>
+      <img src={firstImgs[0] || product.images[0]} alt={product.name} loading="lazy" width="600" height="800" />
+    </a>
     {firstImgs.length > 1 && (
       <>
         <button type="button" class="as-card-nav as-card-nav--prev" data-card-prev aria-label="Previous photo">
@@ -72,7 +74,7 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
         })}
       </div>
     </div>
-  </a>
+  </div>
   <div class="as-card-body">
     <h3 class="as-card-name"><a href={`/product/${product.slug}`}>{product.name}</a></h3>
     <div class="as-card-meta">
