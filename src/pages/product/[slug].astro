@@ -31,16 +31,24 @@ const badgeClassMap = {
 };
 const badgeExtra = product.badge ? (badgeClassMap[String(product.badge).toUpperCase()] || '') : '';
 const firstColor = product.colors[0];
-// Gallery photos: each colour's own photo first, then any other product photos. No duplicates.
+// Gallery photos: each colour's own photo gallery first, then any unassociated extra photos.
 const photos = [];
-const seenPhotos = new Set();
-const addPhoto = (src, colour) => {
-  if (!src || seenPhotos.has(src)) return;
-  seenPhotos.add(src);
-  photos.push({ src, colour: colour || '' });
-};
-product.colors.forEach((c) => addPhoto(c.image, c.name));
-product.images.forEach((src) => addPhoto(src, ''));
+const allColourSrcs = new Set();
+product.colors.forEach((c) => {
+  const cImgs = Array.isArray(c.images) && c.images.length ? c.images : (c.image ? [c.image] : []);
+  const seenC = new Set();
+  cImgs.forEach((src) => {
+    if (!src || seenC.has(src)) return;
+    seenC.add(src);
+    allColourSrcs.add(src);
+    photos.push({ src, colour: c.name });
+  });
+});
+product.images.forEach((src) => {
+  if (!src || allColourSrcs.has(src)) return;
+  allColourSrcs.add(src);
+  photos.push({ src, colour: '' });
+});
 const seoTitle = product.seo?.title || `${product.name} — AASRA`;
 const seoDesc = product.seo?.description || product.description || `${product.name} — handloom clothing made slowly in Pakistan.`;
 const jsonLd = {
@@ -225,10 +233,11 @@ const jsonLd = {
     window.__pdpCleanup?.();
     const gallery = document.getElementById('as-pdp-gallery');
     const dotsWrap = document.getElementById('as-pdp-dots');
-    const slides = () => [...gallery.querySelectorAll('.as-pdp-fig')];
+    const slides = () => [...gallery.querySelectorAll('.as-pdp-fig')].filter((f) => !f.hidden);
     // Phone slider: dots follow the slide nearest the scroll position; tapping a dot scrolls to that photo.
     const syncDots = () => {
       const list = slides();
+      if (!list.length) return;
       let best = 0;
       list.forEach((f, i) => { if (Math.abs(f.offsetLeft - gallery.scrollLeft) < Math.abs(list[best].offsetLeft - gallery.scrollLeft)) best = i; });
       dotsWrap.querySelectorAll('.as-pdp-dot').forEach((d, i) => {
@@ -250,13 +259,16 @@ const jsonLd = {
       syncDots();
     };
     gallery.addEventListener('scroll', syncDots, { passive: true });
-    buildDots();
     const showColourPhoto = (name) => {
-      const fig = slides().find((f) => f.dataset.colour === name);
-      if (fig && fig !== slides()[0]) gallery.insertBefore(fig, slides()[0]);
+      const allFigs = [...gallery.querySelectorAll('.as-pdp-fig')];
+      const hasDedicated = allFigs.some((f) => f.dataset.colour === name);
+      allFigs.forEach((f) => {
+        f.hidden = hasDedicated ? (f.dataset.colour !== name) : (f.dataset.colour !== '' && f.dataset.colour !== name);
+      });
       gallery.scrollLeft = 0;
-      syncDots();
+      buildDots();
     };
+    showColourPhoto(productData.colors[0].name);
 
     let color = productData.colors[0].name;
     let size = null;
@@ -641,8 +653,14 @@ const jsonLd = {
           productData.variants = ovVars.map((v) => ({ ...v, color: v.color || v.colour }));
           const cmap = new Map();
           for (const v of productData.variants) {
-            if (v.color && !cmap.has(v.color)) {
-              cmap.set(v.color, { name: v.color, hex: v.hex || '#b8b0a4', image: v.image || ovImgs[0] || productData.images[0] });
+            if (!v.color) continue;
+            const vImgs = [...new Set([...(Array.isArray(v.images) ? v.images : []), v.image].filter(Boolean))];
+            if (!cmap.has(v.color)) {
+              const firstIm = vImgs[0] || ovImgs[0] || productData.images[0];
+              cmap.set(v.color, { name: v.color, hex: v.hex || '#b8b0a4', image: firstIm, images: vImgs.length ? vImgs : [firstIm] });
+            } else {
+              const entry = cmap.get(v.color);
+              vImgs.forEach((im) => { if (!entry.images.includes(im)) entry.images.push(im); });
             }
           }
           if (cmap.size > 0) {
@@ -661,12 +679,23 @@ const jsonLd = {
                 swWrap.appendChild(b);
               });
             }
-            const seenP = new Set();
             const nextPhotos = [];
-            productData.colors.forEach((c) => { if (c.image && !seenP.has(c.image)) { seenP.add(c.image); nextPhotos.push({ src: c.image, colour: c.name }); } });
-            ovImgs.forEach((im) => { if (im && !seenP.has(im)) { seenP.add(im); nextPhotos.push({ src: im, colour: '' }); } });
+            const allColSrcs = new Set();
+            productData.colors.forEach((c) => {
+              const cList = Array.isArray(c.images) && c.images.length ? c.images : (c.image ? [c.image] : []);
+              cList.forEach((im) => {
+                if (!im) return;
+                allColSrcs.add(im);
+                nextPhotos.push({ src: im, colour: c.name });
+              });
+            });
+            ovImgs.forEach((im) => {
+              if (im && !allColSrcs.has(im)) { allColSrcs.add(im); nextPhotos.push({ src: im, colour: '' }); }
+            });
             if (nextPhotos.length > 0) {
+              const badgeEl = gallery.querySelector('#as-pdp-badge');
               gallery.innerHTML = '';
+              if (badgeEl) gallery.appendChild(badgeEl);
               nextPhotos.forEach((ph) => {
                 const fig = document.createElement('figure');
                 fig.className = 'as-pdp-fig';
@@ -679,7 +708,6 @@ const jsonLd = {
                 fig.appendChild(img);
                 gallery.appendChild(fig);
               });
-              buildDots();
             }
             if (!productData.colors.some((c) => c.name === color)) color = productData.colors[0].name;
             syncSwatches();

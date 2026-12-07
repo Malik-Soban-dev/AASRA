@@ -114,33 +114,47 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
         const compareAtPkr = !Array.isArray(rawImgPayload) && Number(rawImgPayload?.compare_at_pkr) > 0 ? Number(rawImgPayload.compare_at_pkr) : null;
         const seo = !Array.isArray(rawImgPayload) && rawImgPayload?.seo ? rawImgPayload.seo : null;
 
-        // Reconstruct unique colours (name, hex, image) from variants
+        // Reconstruct unique colours (name, hex, images[]) from variants
         const colorMap = new Map();
         for (const v of variants) {
           const cname = v.color || v.colour || 'Natural';
+          const vImgs = [...new Set([...(Array.isArray(v.images) ? v.images : []), v.image].filter(Boolean))];
           if (!colorMap.has(cname)) {
+            const firstIm = vImgs[0] || images[0] || '/images/look/banner-runway.jpg';
             colorMap.set(cname, {
               name: cname,
               hex: v.hex || '#d8d0c4',
-              image: v.image || images[0] || '/images/look/banner-runway.jpg',
+              image: firstIm,
+              images: vImgs.length ? vImgs : [firstIm],
             });
+          } else {
+            const entry = colorMap.get(cname);
+            vImgs.forEach((im) => { if (!entry.images.includes(im)) entry.images.push(im); });
           }
         }
         const colors = colorMap.size > 0
           ? [...colorMap.values()]
-          : [{ name: 'Natural', hex: '#d8d0c4', image: images[0] || '/images/look/banner-runway.jpg' }];
+          : [{ name: 'Natural', hex: '#d8d0c4', image: images[0] || '/images/look/banner-runway.jpg', images: [images[0] || '/images/look/banner-runway.jpg'] }];
         const sizes = [...new Set(variants.map((v) => v.size).filter(Boolean))];
 
-        // Build gallery photos (each colour photo first + extra gallery photos, deduped)
+        // Build per-colour gallery photos + extra unassociated gallery photos
         const photos = [];
-        const seen = new Set();
-        const addPhoto = (src, col) => {
-          if (!src || seen.has(src)) return;
-          seen.add(src);
-          photos.push({ src, colour: col || '' });
-        };
-        colors.forEach((c) => addPhoto(c.image, c.name));
-        images.forEach((src) => addPhoto(src, ''));
+        const allColSrcs = new Set();
+        colors.forEach((c) => {
+          const cImgs = Array.isArray(c.images) && c.images.length ? c.images : [c.image];
+          const seenC = new Set();
+          cImgs.forEach((src) => {
+            if (!src || seenC.has(src)) return;
+            seenC.add(src);
+            allColSrcs.add(src);
+            photos.push({ src, colour: c.name });
+          });
+        });
+        images.forEach((src) => {
+          if (!src || allColSrcs.has(src)) return;
+          allColSrcs.add(src);
+          photos.push({ src, colour: '' });
+        });
 
         document.title = seo?.title || `${ov.name} — AASRA`;
         if (seo?.description) {
@@ -202,10 +216,14 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
         const noteEl = document.getElementById('dyn-stock-note');
 
         const showColourPhoto = (cname) => {
-          const fig = [...gal.querySelectorAll('.as-pdp-fig')].find((f) => f.dataset.colour === cname);
-          if (fig && fig !== gal.firstElementChild) gal.insertBefore(fig, gal.firstElementChild);
+          const allFigs = [...gal.querySelectorAll('.as-pdp-fig')];
+          const hasDedicated = allFigs.some((f) => f.dataset.colour === cname);
+          allFigs.forEach((f) => {
+            f.hidden = hasDedicated ? (f.dataset.colour !== cname) : (f.dataset.colour !== '' && f.dataset.colour !== cname);
+          });
           gal.scrollLeft = 0;
         };
+        showColourPhoto(activeColor);
 
         const variantFor = (cName, sName) => variants.find((v) => (v.color || v.colour) === cName && v.size === sName);
 

@@ -1263,36 +1263,102 @@
       catSel.onchange = () => fillSubs('');
     }
 
-    function addColorRow(container, color = { name: 'Natural', hex: '#d8d0c4', image: '/images/look/banner-runway.jpg' }) {
+    function addColorRow(container, color = { name: 'Natural', hex: '#d8d0c4', images: ['/images/look/banner-runway.jpg'] }) {
+      const initialImgs = Array.isArray(color.images) && color.images.length
+        ? [...color.images]
+        : (color.image ? [color.image] : []);
       const row = document.createElement('div');
       row.className = 'color-builder-row';
-      row.style.cssText = 'display:grid; grid-template-columns:130px 92px 1fr auto auto auto; gap:8px; align-items:center; background:#fff; padding:8px; border:1px solid var(--line); border-radius:7px;';
+      row.style.cssText = 'background:#fff; padding:10px; border:1px solid var(--line); border-radius:8px; display:grid; gap:8px;';
       row.innerHTML = `
-        <input type="text" class="cb-name" placeholder="Colour name" value="${esc(color.name || '')}" required />
-        <div style="display:flex; align-items:center; gap:6px;">
-          <input type="color" class="cb-hex" value="${esc(/^#[0-9a-f]{6}$/i.test(color.hex || '') ? color.hex : '#b8b0a4')}" style="width:36px; height:32px; padding:1px; border:1px solid var(--line); border-radius:5px; cursor:pointer;" />
-          <span class="mono cb-hex-lbl" style="font-size:11px;">${esc(color.hex || '#b8b0a4')}</span>
+        <div style="display:grid; grid-template-columns:130px 100px 1fr auto auto auto; gap:8px; align-items:center;">
+          <input type="text" class="cb-name" placeholder="Colour name" value="${esc(color.name || '')}" required />
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="color" class="cb-hex" value="${esc(/^#[0-9a-f]{6}$/i.test(color.hex || '') ? color.hex : '#b8b0a4')}" style="width:36px; height:32px; padding:1px; border:1px solid var(--line); border-radius:5px; cursor:pointer;" />
+            <span class="mono cb-hex-lbl" style="font-size:11px;">${esc(color.hex || '#b8b0a4')}</span>
+          </div>
+          <input type="text" class="cb-url-add" placeholder="Paste photo URL (/images/... or https://...)" />
+          <button type="button" class="btn btn-ghost btn-sm cb-add-url">+ URL</button>
+          <label class="btn btn-ghost btn-sm" style="margin:0; cursor:pointer;">+ Upload Photos<input type="file" accept="image/*" multiple class="cb-file" hidden /></label>
+          <button type="button" class="btn btn-ghost btn-sm cb-del" aria-label="Remove colour">&times;</button>
         </div>
-        <input type="text" class="cb-img" placeholder="/images/... or https://..." value="${esc(color.image || '')}" />
-        <label class="btn btn-ghost btn-sm" style="margin:0; cursor:pointer;">Upload<input type="file" accept="image/*" class="cb-file" hidden /></label>
-        <img class="cb-prev" src="${esc(color.image || '/images/look/banner-runway.jpg')}" alt="" style="width:34px; height:42px; object-fit:cover; border-radius:4px; border:1px solid var(--line);" />
-        <button type="button" class="btn btn-ghost btn-sm cb-del" aria-label="Remove colour">&times;</button>
+        <div class="cb-thumbs" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"></div>
       `;
+      const imgsState = [...new Set(initialImgs.filter(Boolean))];
       const hexInput = row.querySelector('.cb-hex');
       const hexLbl = row.querySelector('.cb-hex-lbl');
-      const imgInput = row.querySelector('.cb-img');
-      const prevImg = row.querySelector('.cb-prev');
+      const urlInput = row.querySelector('.cb-url-add');
+      const thumbsWrap = row.querySelector('.cb-thumbs');
+
+      const renderThumbs = () => {
+        if (!imgsState.length) {
+          thumbsWrap.innerHTML = '<span class="muted" style="font-size:12px;">No photos yet for this colour — upload or paste URL above.</span>';
+          return;
+        }
+        thumbsWrap.innerHTML = '';
+        imgsState.forEach((src, idx) => {
+          const box = document.createElement('div');
+          box.style.cssText = 'position:relative; width:48px; height:62px; border:1px solid var(--line); border-radius:5px; overflow:hidden; background:#f4f1ec;';
+          const im = document.createElement('img');
+          im.src = src;
+          im.alt = '';
+          im.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block; cursor:pointer;';
+          im.title = idx === 0 ? 'Main photo' : 'Click to make main photo';
+          im.addEventListener('click', () => {
+            if (idx === 0) return;
+            const [picked] = imgsState.splice(idx, 1);
+            imgsState.unshift(picked);
+            renderThumbs();
+          });
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.textContent = '×';
+          del.title = 'Remove photo';
+          del.style.cssText = 'position:absolute; top:2px; right:2px; width:16px; height:16px; border:0; border-radius:50%; background:rgba(17,17,17,0.78); color:#fff; font-size:11px; line-height:16px; padding:0; cursor:pointer;';
+          del.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            imgsState.splice(idx, 1);
+            renderThumbs();
+          });
+          box.append(im, del);
+          if (idx === 0) {
+            const tag = document.createElement('span');
+            tag.textContent = 'Main';
+            tag.style.cssText = 'position:absolute; left:2px; bottom:2px; background:rgba(17,17,17,0.78); color:#fff; font-size:9px; padding:1px 4px; border-radius:3px;';
+            box.appendChild(tag);
+          }
+          thumbsWrap.appendChild(box);
+        });
+      };
+      renderThumbs();
+
+      row._getImages = () => [...imgsState];
       hexInput.addEventListener('input', () => { hexLbl.textContent = hexInput.value; });
-      imgInput.addEventListener('input', () => { if (imgInput.value.trim()) prevImg.src = imgInput.value.trim(); });
+      row.querySelector('.cb-add-url').addEventListener('click', () => {
+        const val = urlInput.value.trim();
+        if (!val) return;
+        if (!imgsState.includes(val)) imgsState.push(val);
+        urlInput.value = '';
+        renderThumbs();
+      });
+      urlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          row.querySelector('.cb-add-url').click();
+        }
+      });
       row.querySelector('.cb-file').addEventListener('change', async (e) => {
-        const f = e.target.files?.[0];
-        if (!f) return;
+        const files = [...(e.target.files || [])];
+        if (!files.length) return;
         try {
-          const dataUrl = await compressImageFile(f);
-          imgInput.value = dataUrl;
-          prevImg.src = dataUrl;
-          showToast('Image compressed & attached');
+          for (const f of files) {
+            const dataUrl = await compressImageFile(f);
+            if (!imgsState.includes(dataUrl)) imgsState.push(dataUrl);
+          }
+          renderThumbs();
+          showToast(`${files.length} photo(s) compressed & added to colour gallery`);
         } catch (err) { showToast(err.message); }
+        e.target.value = '';
       });
       row.querySelector('.cb-del').addEventListener('click', () => {
         if (container.children.length <= 1) return showToast('Keep at least one colour.');
@@ -1302,11 +1368,15 @@
     }
 
     function readColorRows(container) {
-      return [...container.querySelectorAll('.color-builder-row')].map((r) => ({
-        name: r.querySelector('.cb-name').value.trim(),
-        hex: r.querySelector('.cb-hex').value,
-        image: r.querySelector('.cb-img').value.trim(),
-      })).filter((c) => c.name);
+      return [...container.querySelectorAll('.color-builder-row')].map((r) => {
+        const imgs = r._getImages ? r._getImages() : [];
+        return {
+          name: r.querySelector('.cb-name').value.trim(),
+          hex: r.querySelector('.cb-hex').value,
+          image: imgs[0] || '',
+          images: imgs,
+        };
+      }).filter((c) => c.name);
     }
 
     function addGalleryRow(container, src = '') {
@@ -1524,7 +1594,9 @@
       (p.colors && p.colors.length ? p.colors : [{ name: 'Natural', hex: '#d8d0c4', image: (p.images && p.images[0]) || '' }])
         .forEach((c) => addColorRow(peColorsList, c));
 
-      const colorImgSet = new Set((p.colors || []).map((c) => c.image).filter(Boolean));
+      const colorImgSet = new Set(
+        (p.colors || []).flatMap((c) => (Array.isArray(c.images) && c.images.length ? c.images : [c.image])).filter(Boolean)
+      );
       peGalleryList.innerHTML = '';
       (p.images || []).filter((im) => !colorImgSet.has(im)).forEach((im) => addGalleryRow(peGalleryList, im));
 

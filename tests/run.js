@@ -2089,7 +2089,7 @@ t('admin product delete, details[], compare_at_pkr, SEO, badges, recently-viewed
         badge: 'SALE',
         details: 'True wrap cut\nSide pockets',
         seo: { title: 'Summer Wrap Dress — AASRA', description: 'Handwoven wrap dress.', keywords: 'wrap dress, handloom' },
-        colors: [{ name: 'Clay', hex: '#9e533c', image: '/images/products/wrap-clay.jpg' }],
+        colors: [{ name: 'Clay', hex: '#9e533c', images: ['/images/products/wrap-clay.jpg', '/images/products/wrap-clay-2.jpg', '/images/products/wrap-clay-3.jpg'] }],
       }),
     }),
     env: { DB: db, ADMIN_API_KEY: 'secret-test-key' },
@@ -2107,6 +2107,11 @@ t('admin product delete, details[], compare_at_pkr, SEO, badges, recently-viewed
   assert.strictEqual(custom.badge, 'SALE');
   assert.strictEqual(custom.status, 'published');
   assert.strictEqual(custom.visible, true);
+  assert.strictEqual(custom.colors[0].images.length, 3);
+  assert.ok(src('src/pages/product/[slug].astro').includes('f.dataset.colour !== name'));
+  assert.ok(src('src/pages/item.astro').includes('f.dataset.colour !== cname'));
+  assert.ok(src('src/components/layout/StoreLayout.astro').includes('is-scrubbing'));
+  assert.ok(src('src/components/store/ProductCard.astro').includes('data-colour-images'));
 
   // Move to Draft -> hidden from storefront (visible: false, status: 'draft')
   const rDraft = await adminProdPost({

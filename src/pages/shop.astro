@@ -334,9 +334,16 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           const cMap = new Map();
           for (const v of vars) {
             const cn = v.color || v.colour || 'Natural';
-            if (!cMap.has(cn)) cMap.set(cn, { name: cn, hex: v.hex || '#d8d0c4', image: v.image || imgs[0] || '/images/look/banner-runway.jpg' });
+            const vImgs = [...new Set([...(Array.isArray(v.images) ? v.images : []), v.image].filter(Boolean))];
+            if (!cMap.has(cn)) {
+              const firstIm = vImgs[0] || imgs[0] || '/images/look/banner-runway.jpg';
+              cMap.set(cn, { name: cn, hex: v.hex || '#d8d0c4', image: firstIm, images: vImgs.length ? vImgs : [firstIm] });
+            } else {
+              const entry = cMap.get(cn);
+              vImgs.forEach((im) => { if (!entry.images.includes(im)) entry.images.push(im); });
+            }
           }
-          const cols = cMap.size ? [...cMap.values()] : [{ name: 'Natural', hex: '#d8d0c4', image: imgs[0] || '/images/look/banner-runway.jpg' }];
+          const cols = cMap.size ? [...cMap.values()] : [{ name: 'Natural', hex: '#d8d0c4', image: imgs[0] || '/images/look/banner-runway.jpg', images: [imgs[0] || '/images/look/banner-runway.jpg'] }];
           const szs = [...new Set(vars.map((v) => v.size).filter(Boolean))];
           const skusByCol = {};
           cols.forEach((c) => {
@@ -366,6 +373,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           img.width = 600;
           img.height = 800;
           media.appendChild(img);
+          window.__aasra_syncCardGallery?.(media, cols[0].images || [img.src]);
 
           if (szs.length) {
             const qBox = document.createElement('div');
@@ -417,6 +425,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
             dot.style.background = c.hex;
             dot.title = c.name;
             dot.dataset.colourImage = c.image;
+            dot.dataset.colourImages = JSON.stringify(c.images || [c.image]);
             dot.dataset.colour = c.name;
             dot.setAttribute('role', 'button');
             dot.setAttribute('tabindex', '0');

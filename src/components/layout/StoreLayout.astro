@@ -129,11 +129,78 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
       })();
     </script>
     <script>
-      // Colour dots on cards (listing, home, Categories in Focus): show that colour's photo on the card.
+      // Colour dots & per-colour multi-photo card scrubber (mobile hold+drag + desktop hover scrub).
+      const getCardImages = (media) => {
+        if (!media) return [];
+        try {
+          const parsed = JSON.parse(media.dataset.cardImages || '[]');
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        } catch {}
+        const im = media.querySelector('img');
+        return im && im.getAttribute('src') ? [im.getAttribute('src')] : [];
+      };
+
+      const renderCardBars = (media, imgs, activeIdx) => {
+        if (!media) return;
+        let bars = media.querySelector('.as-card-bars');
+        if (imgs.length <= 1) {
+          if (bars) bars.remove();
+          return;
+        }
+        if (!bars) {
+          bars = document.createElement('span');
+          bars.className = 'as-card-bars';
+          bars.setAttribute('aria-hidden', 'true');
+          media.appendChild(bars);
+        }
+        if (bars.children.length !== imgs.length) {
+          bars.innerHTML = imgs.map((_, i) => `<i class="${i === activeIdx ? 'is-on' : ''}"></i>`).join('');
+        } else {
+          [...bars.children].forEach((bar, i) => bar.classList.toggle('is-on', i === activeIdx));
+        }
+        let hint = media.querySelector('.as-card-scrub-hint');
+        if (!hint) {
+          hint = document.createElement('span');
+          hint.className = 'as-card-scrub-hint';
+          hint.setAttribute('aria-hidden', 'true');
+          media.appendChild(hint);
+        }
+        hint.textContent = `${activeIdx + 1} / ${imgs.length}`;
+      };
+
+      const setCardPhotoIdx = (media, idx) => {
+        const imgs = getCardImages(media);
+        if (!imgs.length) return;
+        const safeIdx = ((idx % imgs.length) + imgs.length) % imgs.length;
+        const img = media.querySelector('img');
+        if (img && img.getAttribute('src') !== imgs[safeIdx]) {
+          img.src = imgs[safeIdx];
+          img.removeAttribute('srcset');
+        }
+        media.dataset.cardIdx = String(safeIdx);
+        renderCardBars(media, imgs, safeIdx);
+      };
+      window.__aasra_syncCardGallery = (media, imgs) => {
+        if (!media) return;
+        media.dataset.cardImages = JSON.stringify(imgs);
+        setCardPhotoIdx(media, 0);
+      };
+
       const showColour = (dot) => {
         const card = dot.closest('.as-card, .as-focus-card');
-        const img = card && card.querySelector('.as-card-media img, .as-focus-img img');
-        if (img) { img.src = dot.dataset.colourImage; img.removeAttribute('srcset'); }
+        const media = card && card.querySelector('.as-card-media');
+        let imgs = [];
+        try { imgs = JSON.parse(dot.dataset.colourImages || '[]'); } catch {}
+        if (!Array.isArray(imgs) || !imgs.length) {
+          if (dot.dataset.colourImage) imgs = [dot.dataset.colourImage];
+        }
+        if (media && imgs.length) {
+          media.dataset.cardImages = JSON.stringify(imgs);
+          setCardPhotoIdx(media, 0);
+        } else {
+          const img = card && card.querySelector('.as-card-media img, .as-focus-img img');
+          if (img && dot.dataset.colourImage) { img.src = dot.dataset.colourImage; img.removeAttribute('srcset'); }
+        }
         dot.parentElement.querySelectorAll('[data-colour-image]').forEach((d) => {
           const on = d === dot;
           d.classList.toggle('is-active', on);
@@ -146,7 +213,103 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           window.__aasra_applyCardStock?.(card);
         }
       };
+
+      // Mobile press-and-hold (240ms) + drag horizontally to scrub card images without affecting outer .as-rail-track carousel!
+      let touchState = null;
+      let suppressCardClickUntil = 0;
+
+      const endTouchScrub = () => {
+        if (!touchState) return;
+        clearTimeout(touchState.timer);
+        if (touchState.active) {
+          touchState.media.classList.remove('is-scrubbing');
+          if (touchState.rail) touchState.rail.style.overflowX = touchState.prevOverflow || '';
+          if (touchState.didScrub) suppressCardClickUntil = Date.now() + 280;
+        }
+        touchState = null;
+      };
+
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        if (e.target.closest('.as-card-quick, [data-colour-image]')) return;
+        const media = e.target.closest('.as-card-media');
+        if (!media) return;
+        const imgs = getCardImages(media);
+        if (imgs.length < 2) return;
+        const t = e.touches[0];
+        const rail = media.closest('.as-rail-track');
+        const state = {
+          media,
+          rail,
+          prevOverflow: rail ? rail.style.overflowX : '',
+          imgs,
+          startX: t.clientX,
+          startY: t.clientY,
+          startIdx: Number(media.dataset.cardIdx || 0) || 0,
+          active: false,
+          didScrub: false,
+          timer: null,
+        };
+        state.timer = setTimeout(() => {
+          if (touchState !== state) return;
+          state.active = true;
+          state.media.classList.add('is-scrubbing');
+          if (state.rail) state.rail.style.overflowX = 'hidden';
+          renderCardBars(state.media, state.imgs, state.startIdx);
+          try { navigator.vibrate?.(12); } catch {}
+        }, 240);
+        touchState = state;
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!touchState || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - touchState.startX;
+        const dy = t.clientY - touchState.startY;
+        if (!touchState.active) {
+          // User swiped immediately -> let outer carousel or vertical scroll handle it undisturbed!
+          if (Math.abs(dx) > 9 || Math.abs(dy) > 9) endTouchScrub();
+          return;
+        }
+        e.preventDefault();
+        const step = Math.round(dx / 34);
+        const nextIdx = ((touchState.startIdx + step) % touchState.imgs.length + touchState.imgs.length) % touchState.imgs.length;
+        if (nextIdx !== Number(touchState.media.dataset.cardIdx || 0)) {
+          touchState.didScrub = true;
+          setCardPhotoIdx(touchState.media, nextIdx);
+        }
+      }, { passive: false });
+
+      document.addEventListener('touchend', endTouchScrub, { passive: true });
+      document.addEventListener('touchcancel', endTouchScrub, { passive: true });
+
+      // Desktop hover scrub across multi-photo colour cards
+      document.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        if (e.target.closest('.as-card-quick')) return;
+        const media = e.target.closest('.as-card-media');
+        if (!media) return;
+        const imgs = getCardImages(media);
+        if (imgs.length < 2) return;
+        const rect = media.getBoundingClientRect();
+        const rel = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / (rect.width || 1)));
+        const idx = Math.floor(rel * imgs.length);
+        setCardPhotoIdx(media, idx);
+      });
+      document.addEventListener('pointerout', (e) => {
+        if (e.pointerType === 'touch') return;
+        const media = e.target.closest('.as-card-media');
+        if (!media || media.contains(e.relatedTarget)) return;
+        if (getCardImages(media).length >= 2) setCardPhotoIdx(media, 0);
+      });
+
       document.addEventListener('click', (e) => {
+        const media = e.target.closest('.as-card-media');
+        if (media && Date.now() < suppressCardClickUntil && !e.target.closest('.as-card-quick')) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         const dot = e.target.closest('[data-colour-image]');
         if (!dot) return;
         e.preventDefault();
@@ -160,6 +323,62 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         e.preventDefault();
         showColour(dot);
       });
+
+      // Hydrate static product cards across Home/PLPs with live D1 colour galleries & overrides
+      const syncCardsFromCatalog = () => {
+        const cards = [...document.querySelectorAll('.as-card[data-product-id]')];
+        if (!cards.length) return;
+        fetch('/api/catalog').then((r) => r.ok ? r.json() : null).then((cat) => {
+          if (!cat?.overrides?.length) return;
+          const map = new Map(cat.overrides.map((o) => [o.id, o]));
+          cards.forEach((card) => {
+            const ov = map.get(card.dataset.productId);
+            if (!ov) return;
+            let vars = [], rawImg = [];
+            try { vars = JSON.parse(ov.variants_json || '[]'); } catch {}
+            try { rawImg = JSON.parse(ov.images_json || '[]'); } catch {}
+            const imgs = Array.isArray(rawImg) ? rawImg : (Array.isArray(rawImg?.gallery) ? rawImg.gallery : []);
+            if (!Array.isArray(vars) || !vars.length) return;
+            const cMap = new Map();
+            for (const v of vars) {
+              const cn = v.color || v.colour;
+              if (!cn) continue;
+              const vImgs = [...new Set([...(Array.isArray(v.images) ? v.images : []), v.image].filter(Boolean))];
+              if (!cMap.has(cn)) {
+                const firstIm = vImgs[0] || imgs[0] || '';
+                cMap.set(cn, { name: cn, hex: v.hex || '#b8b0a4', image: firstIm, images: vImgs.length ? vImgs : (firstIm ? [firstIm] : []) });
+              } else {
+                const entry = cMap.get(cn);
+                vImgs.forEach((im) => { if (!entry.images.includes(im)) entry.images.push(im); });
+              }
+            }
+            if (!cMap.size) return;
+            const cols = [...cMap.values()];
+            const dotsWrap = card.querySelector('.as-card-colors');
+            if (dotsWrap) {
+              dotsWrap.innerHTML = '';
+              cols.forEach((c, i) => {
+                const dot = document.createElement('i');
+                dot.className = 'as-dot' + (i === 0 ? ' is-active' : '');
+                dot.style.background = c.hex;
+                dot.title = c.name;
+                dot.dataset.colourImage = c.image;
+                dot.dataset.colourImages = JSON.stringify(c.images);
+                dot.dataset.colour = c.name;
+                dot.setAttribute('role', 'button');
+                dot.setAttribute('tabindex', '0');
+                dot.setAttribute('aria-label', `Show ${c.name}`);
+                dot.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+                dotsWrap.appendChild(dot);
+              });
+            }
+            const media = card.querySelector('.as-card-media');
+            if (media && cols[0]?.images?.length) window.__aasra_syncCardGallery?.(media, cols[0].images);
+          });
+        }).catch(() => {});
+      };
+      syncCardsFromCatalog();
+      document.addEventListener('astro:page-load', syncCardsFromCatalog);
     </script>
     <script>
       // Cart shim — same contract as the legacy CartDrawer:
