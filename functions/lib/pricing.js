@@ -81,22 +81,35 @@ function hydrateColorsAndImages(row, fallbackImages = [], fallbackColors = []) {
   for (const v of variants) {
     const cName = v && (v.color || v.colour);
     if (!cName) continue;
+    const vImgs = [];
+    if (Array.isArray(v.images)) {
+      for (const im of v.images) if (im && !vImgs.includes(im)) vImgs.push(im);
+    }
+    if (v.image && !vImgs.includes(v.image)) vImgs.unshift(v.image);
     if (!colorMap.has(cName)) {
+      const firstImg = vImgs[0] || images[0] || '';
       colorMap.set(cName, {
         name: cName,
         hex: v.hex || '#b8b0a4',
-        image: v.image || images[0] || '',
+        image: firstImg,
+        images: vImgs.length > 0 ? vImgs : (firstImg ? [firstImg] : []),
       });
+    } else {
+      const entry = colorMap.get(cName);
+      for (const im of vImgs) if (!entry.images.includes(im)) entry.images.push(im);
     }
   }
   const colors = colorMap.size > 0
     ? [...colorMap.values()]
-    : (fallbackColors && fallbackColors.length > 0 ? fallbackColors : [{ name: 'Natural', hex: '#d8d0c4', image: images[0] || '/images/look/banner-runway.jpg' }]);
+    : (fallbackColors && fallbackColors.length > 0 ? fallbackColors : [{ name: 'Natural', hex: '#d8d0c4', image: images[0] || '/images/look/banner-runway.jpg', images: [images[0] || '/images/look/banner-runway.jpg'] }]);
 
   const mergedImages = [];
   const seenImg = new Set();
   for (const c of colors) {
-    if (c.image && !seenImg.has(c.image)) { seenImg.add(c.image); mergedImages.push(c.image); }
+    const cImgs = Array.isArray(c.images) && c.images.length ? c.images : [c.image];
+    for (const ci of cImgs) {
+      if (ci && !seenImg.has(ci)) { seenImg.add(ci); mergedImages.push(ci); }
+    }
   }
   for (const im of images) {
     if (im && !seenImg.has(im)) { seenImg.add(im); mergedImages.push(im); }

@@ -19,16 +19,27 @@ const badgeClassMap = {
 };
 const badgeExtra = product.badge ? (badgeClassMap[String(product.badge).toUpperCase()] || '') : '';
 const firstColor = product.colors[0];
+const colorGalleries = Object.fromEntries(product.colors.map((c) => {
+  const arr = [...new Set([...(Array.isArray(c.images) ? c.images : []), c.image].filter(Boolean))];
+  return [c.name, arr.length ? arr : [product.images[0]]];
+}));
+const firstImgs = colorGalleries[firstColor.name] || [product.images[0]];
 // SKU per colour and size, so quick-add follows the colour shown on the card.
 const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Object.fromEntries(product.variants.filter((v) => v.color === c.name).map((v) => [v.size, v.sku]))]));
 ---
 
-<article class="as-card" data-colour-skus={JSON.stringify(skusByColour)}>
-  <a class="as-card-media" href={`/product/${product.slug}`} aria-label={product.name}>
+<article class="as-card" data-product-id={product.id} data-colour-skus={JSON.stringify(skusByColour)}>
+  <a class="as-card-media" href={`/product/${product.slug}`} aria-label={product.name} data-card-images={JSON.stringify(firstImgs)}>
     {product.badge && (
       <span class:list={['as-badge', badgeExtra]}>{product.badge}</span>
     )}
-    <img src={product.images[0]} alt={product.name} loading="lazy" width="600" height="800" />
+    <img src={firstImgs[0] || product.images[0]} alt={product.name} loading="lazy" width="600" height="800" />
+    {firstImgs.length > 1 && (
+      <span class="as-card-bars" aria-hidden="true">
+        {firstImgs.map((_, idx) => <i class:list={[{ 'is-on': idx === 0 }]}></i>)}
+      </span>
+    )}
+    <span class="as-card-scrub-hint" aria-hidden="true"></span>
     <div class="as-card-quick">
       <button type="button" class="as-btn as-btn--outline" data-quick-open>Quick add</button>
       <div class="as-sizes" data-quick-sizes hidden>
@@ -55,7 +66,10 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
     <div class="as-card-meta">
       <span class="as-price">{price}{compareAt && <span class="as-price-compare">{compareAt}</span>}</span>
       <span class="as-card-colors" aria-label={`${product.colors.length} colours`}>
-        {product.colors.map((c, i) => <i style={`background:${c.hex}`} title={c.name} data-colour-image={c.image || product.images[0]} data-colour={c.name} role="button" tabindex="0" aria-label={`Show ${c.name}`} aria-pressed={i === 0 ? 'true' : 'false'} class:list={['as-dot', { 'is-active': i === 0 }]}></i>)}
+        {product.colors.map((c, i) => {
+          const cImgs = colorGalleries[c.name] || [c.image || product.images[0]];
+          return <i style={`background:${c.hex}`} title={c.name} data-colour-image={cImgs[0]} data-colour-images={JSON.stringify(cImgs)} data-colour={c.name} role="button" tabindex="0" aria-label={`Show ${c.name}`} aria-pressed={i === 0 ? 'true' : 'false'} class:list={['as-dot', { 'is-active': i === 0 }]}></i>;
+        })}
       </span>
     </div>
   </div>

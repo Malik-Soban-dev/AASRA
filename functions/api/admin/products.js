@@ -54,20 +54,29 @@ function normalizeColors(rawColors, fallbackImg, fallbackColorName) {
   const seen = new Set();
   for (const c of list) {
     if (!c) continue;
-    const name = sanitizeString(c.name, 40);
+    const name = sanitizeString(c.name || c.color || c.colour, 40);
     if (!name || seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
     const hexRaw = String(c.hex || '').trim();
     const hex = /^#[0-9a-f]{3,8}$/i.test(hexRaw) ? hexRaw : '#b8b0a4';
-    const image = cleanImageStr(c.image) || cleanImageStr(fallbackImg) || '/images/look/banner-runway.jpg';
-    out.push({ name, hex, image });
+    const rawImgs = Array.isArray(c.images) ? c.images : [];
+    const imgs = [];
+    const seenImg = new Set();
+    for (const r of [c.image, ...rawImgs, fallbackImg]) {
+      const s = cleanImageStr(r);
+      if (s && !seenImg.has(s)) { seenImg.add(s); imgs.push(s); }
+    }
+    if (imgs.length === 0) imgs.push('/images/look/banner-runway.jpg');
+    out.push({ name, hex, image: imgs[0], images: imgs });
   }
   if (out.length === 0) {
     const name = sanitizeString(fallbackColorName, 40) || 'Natural';
+    const defImg = cleanImageStr(fallbackImg) || '/images/look/banner-runway.jpg';
     out.push({
       name,
       hex: '#d8d0c4',
-      image: cleanImageStr(fallbackImg) || '/images/look/banner-runway.jpg',
+      image: defImg,
+      images: [defImg],
     });
   }
   return out;
@@ -77,7 +86,10 @@ function normalizeGallery(rawImages, colors) {
   const out = [];
   const seen = new Set();
   for (const c of colors) {
-    if (c.image && !seen.has(c.image)) { seen.add(c.image); out.push(c.image); }
+    const cImgs = Array.isArray(c.images) && c.images.length ? c.images : [c.image];
+    for (const ci of cImgs) {
+      if (ci && !seen.has(ci)) { seen.add(ci); out.push(ci); }
+    }
   }
   for (const raw of (Array.isArray(rawImages) ? rawImages : [])) {
     const im = cleanImageStr(raw);
@@ -92,6 +104,7 @@ function buildVariants(skuBase, colors, sizes) {
   const variants = [];
   for (const c of colors) {
     const cc = colorCode(c.name);
+    const cImgs = Array.isArray(c.images) && c.images.length ? c.images : (c.image ? [c.image] : []);
     for (const sz of sizes) {
       variants.push({
         sku: `${prefix}-${cc}-${sz}`,
@@ -99,7 +112,8 @@ function buildVariants(skuBase, colors, sizes) {
         color: c.name,
         colour: c.name,
         hex: c.hex,
-        image: c.image,
+        image: cImgs[0] || c.image,
+        images: cImgs,
       });
     }
   }
