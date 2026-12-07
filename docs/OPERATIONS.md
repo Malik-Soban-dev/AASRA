@@ -13,10 +13,10 @@ Read `KNOWN_ISSUES.md` first. Several steps below are manual because the code do
 | Task | Done by | How |
 |---|---|---|
 | Edit products, copy, prices | Owner or developer | `data/catalog/**` JSON, then build and deploy (§12) |
-| Stock counts | Owner | SQL on the `stock` table (§5) |
-| Coupons | Owner | SQL on the `coupons` table (§5) |
-| Packing and shipping | Owner | SQL update (§3). The courier is TCS |
-| Refunds | Owner | Gateway dashboard, then SQL (§4) |
+| Stock counts | Owner | `/admin` Store Console (Inventory tab) or D1 SQL (§5) |
+| Coupons | Owner | `/admin` Store Console (Coupons tab) or D1 SQL (§5) |
+| Packing and shipping | Owner | `/admin` Store Console (Orders tab) or `/api/admin/fulfill` (§3). Courier: TCS |
+| Refunds | Owner | Gateway dashboard, then `/admin` Store Console (§4) |
 | Customer questions | Owner | The contact form emails the business mailbox |
 | Deploys | Developer | Push to `main` (CI) (§7) |
 | Secrets | Developer, with the owner's dashboard access | §10 |

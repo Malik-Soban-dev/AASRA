@@ -15,7 +15,18 @@ export const RATE_LIMIT_RULES = {
   'POST:/api/order-lookup': { limit: 10, windowSec: 60 },
   'GET:/api/invoice': { limit: 10, windowSec: 60 },
   'POST:/api/webhook': { limit: 60, windowSec: 60 },
+  'POST:/api/admin/login': { limit: 5, windowSec: 60 },
+  'POST:/api/admin/logout': { limit: 20, windowSec: 60 },
+  'GET:/api/admin/login': { limit: 30, windowSec: 60 },
+  'GET:/api/admin/dashboard': { limit: 60, windowSec: 60 },
+  'GET:/api/admin/orders': { limit: 60, windowSec: 60 },
+  'POST:/api/admin/orders': { limit: 30, windowSec: 60 },
   'POST:/api/admin/fulfill': { limit: 20, windowSec: 60 },
+  'GET:/api/admin/stock': { limit: 60, windowSec: 60 },
+  'POST:/api/admin/stock': { limit: 30, windowSec: 60 },
+  'GET:/api/admin/coupons': { limit: 60, windowSec: 60 },
+  'POST:/api/admin/coupons': { limit: 30, windowSec: 60 },
+  'GET:/api/admin/newsletter': { limit: 30, windowSec: 60 },
 };
 
 const memoryBuckets = new Map();

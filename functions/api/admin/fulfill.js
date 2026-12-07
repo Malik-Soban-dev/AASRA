@@ -14,34 +14,17 @@
 import { sanitizeString } from '../../lib/validation.js';
 import { createOrderEvent } from '../../lib/stock.js';
 import {
+  requireAdminAuth,
+  jsonResponse,
+  errorResponse,
+} from '../../lib/admin-auth.js';
+import {
   sendEmail,
   wrapEmail,
   shippedEmail,
   deliveredEmail,
   refundedEmail,
 } from '../../lib/email.js';
-
-function jsonResponse(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-  });
-}
-
-function errorResponse(message, status = 400, code) {
-  return jsonResponse({ ok: false, error: message, code }, status);
-}
-
-function timingSafeEqual(a, b) {
-  const bufA = new TextEncoder().encode(String(a));
-  const bufB = new TextEncoder().encode(String(b));
-  const len = Math.max(bufA.length, bufB.length);
-  let diff = bufA.length ^ bufB.length;
-  for (let i = 0; i < len; i++) {
-    diff |= (bufA[i] || 0) ^ (bufB[i] || 0);
-  }
-  return diff === 0;
-}
 
 const ACTIONS = {
   ship: {
@@ -61,17 +44,8 @@ const ACTIONS = {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const adminKey = env && env.ADMIN_API_KEY ? String(env.ADMIN_API_KEY).trim() : '';
-  if (!adminKey) {
-    return errorResponse('admin_not_configured', 503, 'admin_not_configured');
-  }
-
-  const auth = request.headers.get('Authorization') || '';
-  const match = auth.match(/^Bearer\s+(.+)$/i);
-  const provided = match ? match[1].trim() : '';
-  if (!provided || !timingSafeEqual(provided, adminKey)) {
-    return errorResponse('unauthorized', 401, 'unauthorized');
-  }
+  const auth = await requireAdminAuth(request, env);
+  if (!auth.ok) return auth.response;
 
   let body;
   try {
