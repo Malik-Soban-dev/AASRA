@@ -12,10 +12,16 @@ import '../../styles/store.css';
 const {
   title = 'AASRA — Slow made, in Pakistan',
   description = 'Handloom clothing for women and men, made slowly in Pakistan.',
+  keywords = '',
+  ogImage = '/images/look/banner-runway.jpg',
+  ogType = 'website',
+  jsonLd = null,
   snap = false,
   spa = false,
 } = Astro.props;
 const WHATSAPP = (import.meta.env.PUBLIC_WHATSAPP_NUMBER || '').replace(/[^\d]/g, '');
+const canonicalUrl = new URL(Astro.url.pathname, 'https://aasra.shop').toString();
+const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'https://aasra.shop').toString();
 ---
 
 <!doctype html>
@@ -25,6 +31,18 @@ const WHATSAPP = (import.meta.env.PUBLIC_WHATSAPP_NUMBER || '').replace(/[^\d]/g
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {keywords && <meta name="keywords" content={keywords} />}
+    <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={absOgImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={absOgImage} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

@@ -5,6 +5,19 @@
  */
 const { product } = Astro.props;
 const price = `PKR ${product.price_pkr.toLocaleString('en-PK')}`;
+const compareAt = product.compare_at_pkr && product.compare_at_pkr > product.price_pkr
+  ? `PKR ${product.compare_at_pkr.toLocaleString('en-PK')}`
+  : null;
+const badgeClassMap = {
+  LIMITED: 'as-badge--clay',
+  SALE: 'as-badge--sale',
+  HOT: 'as-badge--hot',
+  FEATURED: 'as-badge--featured',
+  RESTOCKING: 'as-badge--restocking',
+  'COMING SOON': 'as-badge--soon',
+  'OUT OF STOCK': 'as-badge--out',
+};
+const badgeExtra = product.badge ? (badgeClassMap[String(product.badge).toUpperCase()] || '') : '';
 const firstColor = product.colors[0];
 // SKU per colour and size, so quick-add follows the colour shown on the card.
 const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Object.fromEntries(product.variants.filter((v) => v.color === c.name).map((v) => [v.size, v.sku]))]));
@@ -13,7 +26,7 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
 <article class="as-card" data-colour-skus={JSON.stringify(skusByColour)}>
   <a class="as-card-media" href={`/product/${product.slug}`} aria-label={product.name}>
     {product.badge && (
-      <span class:list={['as-badge', { 'as-badge--clay': product.badge === 'LIMITED' }]}>{product.badge}</span>
+      <span class:list={['as-badge', badgeExtra]}>{product.badge}</span>
     )}
     <img src={product.images[0]} alt={product.name} loading="lazy" width="600" height="800" />
     <div class="as-card-quick">
@@ -40,7 +53,7 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
   <div class="as-card-body">
     <h3 class="as-card-name"><a href={`/product/${product.slug}`}>{product.name}</a></h3>
     <div class="as-card-meta">
-      <span class="as-price">{price}</span>
+      <span class="as-price">{price}{compareAt && <span class="as-price-compare">{compareAt}</span>}</span>
       <span class="as-card-colors" aria-label={`${product.colors.length} colours`}>
         {product.colors.map((c, i) => <i style={`background:${c.hex}`} title={c.name} data-colour-image={c.image || product.images[0]} data-colour={c.name} role="button" tabindex="0" aria-label={`Show ${c.name}`} aria-pressed={i === 0 ? 'true' : 'false'} class:list={['as-dot', { 'is-active': i === 0 }]}></i>)}
       </span>

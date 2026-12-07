@@ -273,9 +273,10 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
         if (existingIds.has(ov.id) || ov.visible === 0) continue;
         if (pageGender && ov.gender !== pageGender) continue;
         if (pageCat && ov.category !== pageCat) continue;
-        let imgs = [], vars = [];
-        try { imgs = JSON.parse(ov.images_json || '[]'); } catch {}
+        let rawImg = [], vars = [];
+        try { rawImg = JSON.parse(ov.images_json || '[]'); } catch {}
         try { vars = JSON.parse(ov.variants_json || '[]'); } catch {}
+        const imgs = Array.isArray(rawImg) ? rawImg : (Array.isArray(rawImg?.gallery) ? rawImg.gallery : []);
         const wrap = document.createElement('div');
         wrap.className = 'as-grid-item';
         wrap.dataset.id = ov.id;
@@ -285,18 +286,68 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
         wrap.dataset.price = String(ov.price_pkr);
         wrap.dataset.name = ov.name;
         const href = `/item?slug=${encodeURIComponent(ov.slug)}`;
+        const cMap = new Map();
+        for (const v of vars) {
+          const cn = v.color || v.colour || 'Natural';
+          if (!cMap.has(cn)) cMap.set(cn, { name: cn, hex: v.hex || '#d8d0c4', image: v.image || imgs[0] || '/images/look/banner-runway.jpg' });
+        }
+        const cols = cMap.size ? [...cMap.values()] : [{ name: 'Natural', hex: '#d8d0c4', image: imgs[0] || '/images/look/banner-runway.jpg' }];
+        const szs = [...new Set(vars.map((v) => v.size).filter(Boolean))];
+        const skusByCol = {};
+        cols.forEach((c) => {
+          skusByCol[c.name] = {};
+          vars.filter((v) => (v.color || v.colour || 'Natural') === c.name).forEach((v) => { skusByCol[c.name][v.size] = v.sku; });
+        });
+
         const art = document.createElement('article');
         art.className = 'as-card';
+        art.dataset.colourSkus = JSON.stringify(skusByCol);
         const media = document.createElement('a');
         media.className = 'as-card-media';
         media.href = href;
+        if (ov.badge) {
+          const bSpan = document.createElement('span');
+          const bu = String(ov.badge).toUpperCase();
+          const bcls = bu === 'LIMITED' ? ' as-badge--clay' : bu === 'SALE' ? ' as-badge--sale' : bu === 'HOT' ? ' as-badge--hot' : bu === 'FEATURED' ? ' as-badge--featured' : bu === 'RESTOCKING' ? ' as-badge--restocking' : bu === 'COMING SOON' ? ' as-badge--soon' : bu === 'OUT OF STOCK' ? ' as-badge--out' : '';
+          bSpan.className = 'as-badge' + bcls;
+          bSpan.textContent = ov.badge;
+          media.appendChild(bSpan);
+        }
         const img = document.createElement('img');
-        img.src = imgs[0] || '/images/look/banner-runway.jpg';
+        img.src = cols[0].image || imgs[0] || '/images/look/banner-runway.jpg';
         img.alt = ov.name;
         img.loading = 'lazy';
         img.width = 600;
         img.height = 800;
         media.appendChild(img);
+        if (szs.length) {
+          const qBox = document.createElement('div');
+          qBox.className = 'as-card-quick';
+          const qBtn = document.createElement('button');
+          qBtn.type = 'button';
+          qBtn.className = 'as-btn as-btn--outline';
+          qBtn.dataset.quickOpen = '';
+          qBtn.textContent = 'Quick add';
+          const qSizes = document.createElement('div');
+          qSizes.className = 'as-sizes';
+          qSizes.dataset.quickSizes = '';
+          qSizes.hidden = true;
+          szs.forEach((sz) => {
+            const sb = document.createElement('button');
+            sb.type = 'button';
+            sb.className = 'as-size';
+            sb.dataset.quickAdd = '';
+            sb.dataset.size = sz;
+            sb.dataset.sku = skusByCol[cols[0].name]?.[sz] || '';
+            sb.dataset.name = ov.name;
+            sb.dataset.price = String(ov.price_pkr);
+            sb.dataset.image = cols[0].image || imgs[0] || '';
+            sb.textContent = sz;
+            qSizes.appendChild(sb);
+          });
+          qBox.append(qBtn, qSizes);
+          media.appendChild(qBox);
+        }
         const body = document.createElement('div');
         body.className = 'as-card-body';
         const h3 = document.createElement('h3');
@@ -310,7 +361,22 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
         const priceSpan = document.createElement('span');
         priceSpan.className = 'as-price';
         priceSpan.textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
-        meta.appendChild(priceSpan);
+        const colorsSpan = document.createElement('span');
+        colorsSpan.className = 'as-card-colors';
+        cols.forEach((c, idx) => {
+          const dot = document.createElement('i');
+          dot.className = 'as-dot' + (idx === 0 ? ' is-active' : '');
+          dot.style.background = c.hex;
+          dot.title = c.name;
+          dot.dataset.colourImage = c.image;
+          dot.dataset.colour = c.name;
+          dot.setAttribute('role', 'button');
+          dot.setAttribute('tabindex', '0');
+          dot.setAttribute('aria-label', `Show ${c.name}`);
+          dot.setAttribute('aria-pressed', idx === 0 ? 'true' : 'false');
+          colorsSpan.appendChild(dot);
+        });
+        meta.append(priceSpan, colorsSpan);
         body.append(h3, meta);
         art.append(media, body);
         wrap.appendChild(art);

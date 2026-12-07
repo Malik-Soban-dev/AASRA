@@ -1,6 +1,6 @@
 /**
- * GET  /api/admin/products -> lists all products merged with D1 catalog_products overrides
- * POST /api/admin/products -> edit an existing product or create a new product in D1
+ * GET  /api/admin/products -> lists all products (with colors, swatches, sizes, images, subcategories)
+ * POST /api/admin/products -> create or edit any product (colors, swatches, images, sizes, subcategory, price, visibility)
  */
 
 import {
@@ -10,6 +10,11 @@ import {
 } from '../../lib/admin-auth.js';
 import { syncCatalogFromDb } from '../../lib/pricing.js';
 import { sanitizeString } from '../../lib/validation.js';
+import baseProductsData from '../../../data/products.json' with { type: 'json' };
+
+const defaultProductsDataFallbackIds = new Set(
+  ((baseProductsData.default || baseProductsData).products || []).map((p) => p.id)
+);
 
 function slugify(s) {
   return String(s || '')
@@ -17,6 +22,88 @@ function slugify(s) {
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+function colorCode(name) {
+  return String(name || '')
+    .toUpperCase()
+    .replace(/[^A-Z ]/g, '')
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => w.slice(0, 3))
+    .join('')
+    .slice(0, 4) || 'STD';
+}
+
+function cleanImageStr(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.startsWith('data:image/')) {
+    // Allow compressed browser uploads up to ~350KB data URL
+    return s.length <= 360000 ? s : '';
+  }
+  if (s.startsWith('/') || s.startsWith('https://') || s.startsWith('http://')) {
+    return s.slice(0, 500);
+  }
+  return '';
+}
+
+function normalizeColors(rawColors, fallbackImg, fallbackColorName) {
+  const list = Array.isArray(rawColors) ? rawColors : [];
+  const out = [];
+  const seen = new Set();
+  for (const c of list) {
+    if (!c) continue;
+    const name = sanitizeString(c.name, 40);
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    const hexRaw = String(c.hex || '').trim();
+    const hex = /^#[0-9a-f]{3,8}$/i.test(hexRaw) ? hexRaw : '#b8b0a4';
+    const image = cleanImageStr(c.image) || cleanImageStr(fallbackImg) || '/images/look/banner-runway.jpg';
+    out.push({ name, hex, image });
+  }
+  if (out.length === 0) {
+    const name = sanitizeString(fallbackColorName, 40) || 'Natural';
+    out.push({
+      name,
+      hex: '#d8d0c4',
+      image: cleanImageStr(fallbackImg) || '/images/look/banner-runway.jpg',
+    });
+  }
+  return out;
+}
+
+function normalizeGallery(rawImages, colors) {
+  const out = [];
+  const seen = new Set();
+  for (const c of colors) {
+    if (c.image && !seen.has(c.image)) { seen.add(c.image); out.push(c.image); }
+  }
+  for (const raw of (Array.isArray(rawImages) ? rawImages : [])) {
+    const im = cleanImageStr(raw);
+    if (im && !seen.has(im)) { seen.add(im); out.push(im); }
+  }
+  if (out.length === 0) out.push('/images/look/banner-runway.jpg');
+  return out;
+}
+
+function buildVariants(skuBase, colors, sizes) {
+  const prefix = skuBase.startsWith('AS-') ? skuBase : `AS-${skuBase}`;
+  const variants = [];
+  for (const c of colors) {
+    const cc = colorCode(c.name);
+    for (const sz of sizes) {
+      variants.push({
+        sku: `${prefix}-${cc}-${sz}`,
+        size: sz,
+        color: c.name,
+        colour: c.name,
+        hex: c.hex,
+        image: c.image,
+      });
+    }
+  }
+  return variants;
 }
 
 export async function onRequestGet(context) {
@@ -40,15 +127,23 @@ export async function onRequestGet(context) {
     subcategory: p.subcategory || '',
     price_pkr: p.price_pkr,
     description: p.description || '',
+    details: p.details || [],
+    compare_at_pkr: p.compare_at_pkr || null,
+    seo: p.seo || null,
     fabric: p.fabric || '',
     care: p.care || '',
     badge: p.badge || '',
+    status: p.status || (p.visible ? 'published' : 'draft'),
     visible: Boolean(p.visible),
+    sizes: p.sizes || [],
+    colors: p.colors || [],
+    images: p.images || [],
     variant_count: (p.variants || []).length,
     overridden: overrideIds.has(p.id),
+    is_custom: !overrideIds.has(p.id) ? false : !((defaultProductsDataFallbackIds).has(p.id)),
   }));
 
-  return jsonResponse({ ok: true, products });
+  return jsonResponse({ ok: true, products, categories: catalog.categories || { women: [], men: [] } });
 }
 
 export async function onRequestPost(context) {
@@ -67,7 +162,7 @@ export async function onRequestPost(context) {
   const catalog = await syncCatalogFromDb(env.DB);
   const now = new Date().toISOString();
 
-  if (action === 'reset') {
+  if (action === 'reset' || action === 'delete') {
     const id = sanitizeString(body.id, 64);
     if (!id) return errorResponse('id is required', 400, 'missing_id');
     try {
@@ -78,21 +173,18 @@ export async function onRequestPost(context) {
       }
       throw e;
     }
-    return jsonResponse({ ok: true, reset: id });
+    return jsonResponse({ ok: true, [action]: id });
   }
 
   if (action === 'create') {
     const name = sanitizeString(body.name, 120);
     const gender = ['women', 'men'].includes(body.gender) ? body.gender : 'women';
-    const category = sanitizeString(body.category, 64) || 'new-in';
-    const subcategory = sanitizeString(body.subcategory, 64) || '';
+    const category = slugify(body.category) || 'new-in';
+    const subcategory = slugify(body.subcategory) || '';
     const price = Number(body.price_pkr);
     const skuPrefix = sanitizeString(body.sku_prefix, 24).toUpperCase().replace(/[^A-Z0-9-]/g, '');
     const sizesRaw = Array.isArray(body.sizes) ? body.sizes : String(body.sizes || 'S,M,L').split(',');
-    const sizes = sizesRaw.map((s) => sanitizeString(s, 12).toUpperCase()).filter(Boolean);
-    const colorName = sanitizeString(body.color_name, 32) || 'Natural';
-    const colorCode = colorName.slice(0, 3).toUpperCase();
-    const image = sanitizeString(body.image, 300) || '/images/look/banner-runway.jpg';
+    const sizes = sizesRaw.map((s) => sanitizeString(s, 12).toUpperCase().replace(/[^A-Z0-9]/g, '')).filter(Boolean);
 
     if (!name) return errorResponse('product name is required', 400, 'missing_name');
     if (!Number.isInteger(price) || price <= 0) return errorResponse('price_pkr must be a positive integer', 400, 'invalid_price');
@@ -105,18 +197,34 @@ export async function onRequestPost(context) {
       return errorResponse('a product with this ID or slug already exists', 409, 'duplicate_product');
     }
 
-    const variants = sizes.map((sz) => ({
-      sku: `${skuPrefix}-${colorCode}-${sz}`,
-      size: sz,
-      color: colorName,
-      colour: colorName,
-    }));
+    const colors = normalizeColors(body.colors, body.image, body.color_name);
+    const images = normalizeGallery(body.images, colors);
+    const variants = buildVariants(skuPrefix, colors, sizes);
 
     const description = sanitizeString(body.description, 1000);
+    const details = (Array.isArray(body.details) ? body.details : String(body.details || '').split('\n'))
+      .map((d) => sanitizeString(d, 160))
+      .filter(Boolean);
+    const compareAt = Number(body.compare_at_pkr);
+    const compareAtPkr = Number.isInteger(compareAt) && compareAt > price ? compareAt : null;
+    const seo = body.seo && typeof body.seo === 'object'
+      ? {
+          title: sanitizeString(body.seo.title, 120),
+          description: sanitizeString(body.seo.description, 320),
+          keywords: sanitizeString(body.seo.keywords, 200),
+        }
+      : null;
+    const status = ['published', 'draft', 'trash'].includes(body.status)
+      ? body.status
+      : (body.visible === false ? 'draft' : 'published');
+    const imagesPayload = (details.length || compareAtPkr || status !== 'published' || (seo && (seo.title || seo.description || seo.keywords)))
+      ? { gallery: images, details, compare_at_pkr: compareAtPkr, seo, status }
+      : images;
+
     const fabric = sanitizeString(body.fabric, 240);
     const care = sanitizeString(body.care, 240);
     const badge = sanitizeString(body.badge, 32) || null;
-    const visible = body.visible === false ? 0 : 1;
+    const visible = status === 'published' ? 1 : 0;
     const defaultStock = Number.isInteger(Number(body.initial_stock)) && Number(body.initial_stock) >= 0
       ? Number(body.initial_stock)
       : 0;
@@ -128,11 +236,13 @@ export async function onRequestPost(context) {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         id, slug, name, gender, category, subcategory, price, description, fabric, care, badge, visible,
-        JSON.stringify([image]), JSON.stringify(variants), now
+        JSON.stringify(imagesPayload), JSON.stringify(variants), now
       ).run();
 
       const stmt = env.DB.prepare('INSERT OR IGNORE INTO stock (sku, quantity_available, updated_at) VALUES (?, ?, ?)');
-      await env.DB.batch(variants.map((v) => stmt.bind(v.sku, defaultStock, now)));
+      if (variants.length) {
+        await env.DB.batch(variants.map((v) => stmt.bind(v.sku, defaultStock, now)));
+      }
     } catch (e) {
       if (/no such table/i.test(e.message || '')) {
         return errorResponse('apply migrations/0004_catalog_overrides.sql first', 503, 'migration_required');
@@ -151,18 +261,75 @@ export async function onRequestPost(context) {
 
   const name = body.name !== undefined ? sanitizeString(body.name, 120) : existing.name;
   const gender = body.gender !== undefined && ['women', 'men'].includes(body.gender) ? body.gender : existing.gender;
-  const category = body.category !== undefined ? (sanitizeString(body.category, 64) || existing.category) : existing.category;
+  const category = body.category !== undefined ? (slugify(body.category) || existing.category) : existing.category;
+  const subcategory = body.subcategory !== undefined ? slugify(body.subcategory) : (existing.subcategory || '');
   const price = body.price_pkr !== undefined ? Number(body.price_pkr) : existing.price_pkr;
   const description = body.description !== undefined ? sanitizeString(body.description, 1000) : (existing.description || '');
   const fabric = body.fabric !== undefined ? sanitizeString(body.fabric, 240) : (existing.fabric || '');
   const care = body.care !== undefined ? sanitizeString(body.care, 240) : (existing.care || '');
   const badge = body.badge !== undefined ? (sanitizeString(body.badge, 32) || null) : (existing.badge || null);
-  const visible = body.visible !== undefined ? (body.visible ? 1 : 0) : (existing.visible ? 1 : 0);
+  const status = ['published', 'draft', 'trash'].includes(body.status)
+    ? body.status
+    : (body.visible !== undefined
+        ? (body.visible ? 'published' : 'draft')
+        : (existing.status || (existing.visible ? 'published' : 'draft')));
+  const visible = status === 'published' ? 1 : 0;
 
   if (!name) return errorResponse('name cannot be empty', 400, 'invalid_name');
   if (!Number.isInteger(price) || price <= 0) {
     return errorResponse('price_pkr must be a positive integer', 400, 'invalid_price');
   }
+
+  let colors = existing.colors || [];
+  let sizes = existing.sizes || [];
+  let images = existing.images || [];
+  let variants = existing.variants || [];
+
+  const hasColorEdit = Array.isArray(body.colors) && body.colors.length > 0;
+  const hasSizeEdit = body.sizes !== undefined;
+  const hasImgEdit = Array.isArray(body.images);
+
+  if (hasColorEdit) {
+    colors = normalizeColors(body.colors, images[0], 'Natural');
+  }
+  if (hasSizeEdit) {
+    const rawS = Array.isArray(body.sizes) ? body.sizes : String(body.sizes || '').split(',');
+    const parsedS = rawS.map((s) => sanitizeString(s, 12).toUpperCase().replace(/[^A-Z0-9]/g, '')).filter(Boolean);
+    if (parsedS.length > 0) sizes = parsedS;
+  }
+  if (hasColorEdit || hasImgEdit) {
+    images = normalizeGallery(hasImgEdit ? body.images : images, colors);
+  }
+  if (hasColorEdit || hasSizeEdit) {
+    const existingByColorSize = new Map(
+      (existing.variants || []).map((v) => [`${v.color || v.colour}::${v.size}`, v])
+    );
+    const built = buildVariants(existing.id, colors, sizes);
+    variants = built.map((v) => {
+      const old = existingByColorSize.get(`${v.color}::${v.size}`);
+      return old ? { ...v, sku: old.sku } : v;
+    });
+  }
+
+  const details = body.details !== undefined
+    ? (Array.isArray(body.details) ? body.details : String(body.details || '').split('\n'))
+        .map((d) => sanitizeString(d, 160))
+        .filter(Boolean)
+    : (existing.details || []);
+  const compareAt = body.compare_at_pkr !== undefined ? Number(body.compare_at_pkr) : existing.compare_at_pkr;
+  const compareAtPkr = Number.isInteger(Number(compareAt)) && Number(compareAt) > price ? Number(compareAt) : null;
+  const seo = body.seo !== undefined
+    ? (body.seo && typeof body.seo === 'object'
+        ? {
+            title: sanitizeString(body.seo.title, 120),
+            description: sanitizeString(body.seo.description, 320),
+            keywords: sanitizeString(body.seo.keywords, 200),
+          }
+        : null)
+    : (existing.seo || null);
+  const imagesPayload = (details.length || compareAtPkr || status !== 'published' || (seo && (seo.title || seo.description || seo.keywords)))
+    ? { gallery: images, details, compare_at_pkr: compareAtPkr, seo, status }
+    : images;
 
   try {
     await env.DB.prepare(
@@ -173,12 +340,15 @@ export async function onRequestPost(context) {
          name = excluded.name,
          gender = excluded.gender,
          category = excluded.category,
+         subcategory = excluded.subcategory,
          price_pkr = excluded.price_pkr,
          description = excluded.description,
          fabric = excluded.fabric,
          care = excluded.care,
          badge = excluded.badge,
          visible = excluded.visible,
+         images_json = excluded.images_json,
+         variants_json = excluded.variants_json,
          updated_at = excluded.updated_at`
     ).bind(
       existing.id,
@@ -186,17 +356,22 @@ export async function onRequestPost(context) {
       name,
       gender,
       category,
-      existing.subcategory || '',
+      subcategory,
       price,
       description,
       fabric,
       care,
       badge,
       visible,
-      JSON.stringify(existing.images || []),
-      JSON.stringify(existing.variants || []),
+      JSON.stringify(imagesPayload),
+      JSON.stringify(variants),
       now
     ).run();
+
+    if (variants.length) {
+      const stmt = env.DB.prepare('INSERT OR IGNORE INTO stock (sku, quantity_available, updated_at) VALUES (?, 0, ?)');
+      await env.DB.batch(variants.map((v) => stmt.bind(v.sku, now)));
+    }
   } catch (e) {
     if (/no such table/i.test(e.message || '')) {
       return errorResponse('apply migrations/0004_catalog_overrides.sql first', 503, 'migration_required');
@@ -204,5 +379,5 @@ export async function onRequestPost(context) {
     throw e;
   }
 
-  return jsonResponse({ ok: true, id: existing.id, price_pkr: price, visible: Boolean(visible) });
+  return jsonResponse({ ok: true, id: existing.id, price_pkr: price, status, visible: Boolean(visible), variants_count: variants.length });
 }

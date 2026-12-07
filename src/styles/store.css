@@ -320,6 +320,13 @@ ul, ol { list-style: none; }
   padding: 0.35em 0.8em;
 }
 .as-badge--clay { background: var(--as-clay-ink); color: var(--as-paper); }
+.as-badge--sale { background: #9b2b1f; color: #fff; }
+.as-badge--hot { background: #b84a1b; color: #fff; }
+.as-badge--featured { background: var(--as-ink); color: var(--as-paper); }
+.as-badge--restocking { background: #fdf3dc; color: #875500; border: 1px solid #eed7a1; }
+.as-badge--soon { background: #2d3a4b; color: #fff; }
+.as-badge--out { background: #4a4845; color: #fff; }
+.as-price-compare { font-size: 0.85em; color: var(--as-graphite); text-decoration: line-through; margin-left: 0.45em; }
 .as-card-quick {
   position: absolute; z-index: 2; left: var(--as-s3); right: var(--as-s3); bottom: var(--as-s3);
   transform: translateY(calc(100% + var(--as-s3)));

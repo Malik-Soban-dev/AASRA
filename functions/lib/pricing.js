@@ -18,22 +18,123 @@ export function getProducts() {
   return PRODUCTS;
 }
 
-export function mergeCatalogProducts(baseCatalog, overrideRows = []) {
+export function mergeCatalogCategories(baseCategories, categoryRows = []) {
+  const base = baseCategories || (defaultProductsData.default || defaultProductsData).categories || { women: [], men: [] };
+  const result = {
+    women: (base.women || []).map((c) => ({ ...c, subcategories: [...(c.subcategories || [])], visible: c.visible !== false })),
+    men: (base.men || []).map((c) => ({ ...c, subcategories: [...(c.subcategories || [])], visible: c.visible !== false })),
+  };
+  if (!Array.isArray(categoryRows) || categoryRows.length === 0) return result;
+  for (const row of categoryRows) {
+    if (!row || !row.gender || !row.category || !['women', 'men'].includes(row.gender)) continue;
+    let subs = [];
+    try { subs = JSON.parse(row.subcategories_json || '[]'); } catch {}
+    if (!Array.isArray(subs)) subs = [];
+    const list = result[row.gender];
+    const idx = list.findIndex((c) => c.category === row.category);
+    const entry = {
+      category: row.category,
+      label: row.label || row.category,
+      href: `/${row.gender}/${row.category}`,
+      subcategories: subs,
+      visible: row.visible !== undefined && row.visible !== null ? Boolean(Number(row.visible)) : true,
+      overridden: true,
+    };
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], ...entry, href: list[idx].href || entry.href };
+    } else {
+      entry.href = `/shop?gender=${row.gender}&category=${encodeURIComponent(row.category)}`;
+      entry.is_custom = true;
+      list.push(entry);
+    }
+  }
+  return result;
+}
+
+function parseImagesPayload(imagesJson) {
+  let raw = [];
+  try { raw = JSON.parse(imagesJson || '[]'); } catch {}
+  if (Array.isArray(raw)) {
+    return { gallery: raw, details: null, compare_at_pkr: null, seo: null };
+  }
+  if (raw && typeof raw === 'object') {
+    const status = ['published', 'draft', 'trash'].includes(raw.status) ? raw.status : null;
+    return {
+      gallery: Array.isArray(raw.gallery) ? raw.gallery : [],
+      details: Array.isArray(raw.details) ? raw.details : null,
+      compare_at_pkr: Number(raw.compare_at_pkr) > 0 ? Number(raw.compare_at_pkr) : null,
+      seo: raw.seo && typeof raw.seo === 'object' ? raw.seo : null,
+      status,
+    };
+  }
+  return { gallery: [], details: null, compare_at_pkr: null, seo: null, status: null };
+}
+
+function hydrateColorsAndImages(row, fallbackImages = [], fallbackColors = []) {
+  const payload = parseImagesPayload(row.images_json);
+  const images = payload.gallery;
+  let variants = [];
+  try { variants = JSON.parse(row.variants_json || '[]'); } catch {}
+  if (!Array.isArray(variants)) variants = [];
+
+  const colorMap = new Map();
+  for (const v of variants) {
+    const cName = v && (v.color || v.colour);
+    if (!cName) continue;
+    if (!colorMap.has(cName)) {
+      colorMap.set(cName, {
+        name: cName,
+        hex: v.hex || '#b8b0a4',
+        image: v.image || images[0] || '',
+      });
+    }
+  }
+  const colors = colorMap.size > 0
+    ? [...colorMap.values()]
+    : (fallbackColors && fallbackColors.length > 0 ? fallbackColors : [{ name: 'Natural', hex: '#d8d0c4', image: images[0] || '/images/look/banner-runway.jpg' }]);
+
+  const mergedImages = [];
+  const seenImg = new Set();
+  for (const c of colors) {
+    if (c.image && !seenImg.has(c.image)) { seenImg.add(c.image); mergedImages.push(c.image); }
+  }
+  for (const im of images) {
+    if (im && !seenImg.has(im)) { seenImg.add(im); mergedImages.push(im); }
+  }
+  if (mergedImages.length === 0 && fallbackImages.length > 0) {
+    for (const im of fallbackImages) if (im && !seenImg.has(im)) { seenImg.add(im); mergedImages.push(im); }
+  }
+  if (mergedImages.length === 0) mergedImages.push('/images/look/banner-runway.jpg');
+
+  const sizes = [...new Set(variants.map((v) => v.size).filter(Boolean))];
+  return {
+    images: mergedImages,
+    variants,
+    colors,
+    sizes,
+    details: payload.details,
+    compare_at_pkr: payload.compare_at_pkr,
+    seo: payload.seo,
+    status: payload.status,
+  };
+}
+
+export function mergeCatalogProducts(baseCatalog, overrideRows = [], categoryRows = []) {
   const base = baseCatalog || defaultProductsData.default || defaultProductsData;
   const products = (base.products || []).map((p) => ({ ...p }));
+  const categories = mergeCatalogCategories(base.categories, categoryRows);
   if (!Array.isArray(overrideRows) || overrideRows.length === 0) {
-    return { ...base, products };
+    return { ...base, categories, products };
   }
   const byId = new Map(products.map((p, idx) => [p.id, idx]));
   for (const row of overrideRows) {
     if (!row || !row.id) continue;
-    let images = [];
-    let variants = [];
-    try { images = JSON.parse(row.images_json || '[]'); } catch {}
-    try { variants = JSON.parse(row.variants_json || '[]'); } catch {}
     if (byId.has(row.id)) {
       const idx = byId.get(row.id);
       const orig = products[idx];
+      const h = hydrateColorsAndImages(row, orig.images, orig.colors);
+      const vis = row.visible !== undefined && row.visible !== null ? Boolean(Number(row.visible)) : orig.visible;
+      const status = h.status || (vis ? 'published' : 'draft');
       products[idx] = {
         ...orig,
         name: row.name || orig.name,
@@ -41,36 +142,49 @@ export function mergeCatalogProducts(baseCatalog, overrideRows = []) {
         category: row.category || orig.category,
         subcategory: row.subcategory !== undefined && row.subcategory !== null ? row.subcategory : orig.subcategory,
         price_pkr: Number.isInteger(Number(row.price_pkr)) && Number(row.price_pkr) > 0 ? Number(row.price_pkr) : orig.price_pkr,
+        compare_at_pkr: h.compare_at_pkr !== null ? h.compare_at_pkr : (orig.compare_at_pkr || null),
         description: row.description !== null && row.description !== undefined ? row.description : orig.description,
+        details: h.details !== null ? h.details : (orig.details || []),
         fabric: row.fabric !== null && row.fabric !== undefined ? row.fabric : orig.fabric,
         care: row.care !== null && row.care !== undefined ? row.care : orig.care,
         badge: row.badge !== undefined ? (row.badge || null) : orig.badge,
-        visible: row.visible !== undefined && row.visible !== null ? Boolean(Number(row.visible)) : orig.visible,
-        images: Array.isArray(images) && images.length > 0 ? images : orig.images,
-        variants: Array.isArray(variants) && variants.length > 0 ? variants : orig.variants,
+        seo: h.seo || orig.seo || null,
+        status,
+        visible: status === 'published' && vis,
+        images: h.images.length > 0 ? h.images : orig.images,
+        variants: h.variants.length > 0 ? h.variants : orig.variants,
+        colors: h.variants.length > 0 ? h.colors : orig.colors,
+        sizes: h.sizes.length > 0 ? h.sizes : orig.sizes,
       };
     } else if (row.slug && row.name && Number(row.price_pkr) > 0) {
+      const h = hydrateColorsAndImages(row);
+      const vis = row.visible !== undefined && row.visible !== null ? Boolean(Number(row.visible)) : true;
+      const status = h.status || (vis ? 'published' : 'draft');
       products.push({
         id: row.id,
         slug: row.slug,
         name: row.name,
-        gender: row.gender || 'women',
+        gender: ['women', 'men'].includes(row.gender) ? row.gender : 'women',
         category: row.category || 'new-in',
         subcategory: row.subcategory || '',
         price_pkr: Number(row.price_pkr),
+        compare_at_pkr: h.compare_at_pkr || null,
         description: row.description || '',
+        details: h.details || [],
         fabric: row.fabric || '',
         care: row.care || '',
         badge: row.badge || null,
-        visible: row.visible !== undefined && row.visible !== null ? Boolean(Number(row.visible)) : true,
-        images: Array.isArray(images) && images.length > 0 ? images : ['/images/look/banner-runway.jpg'],
-        variants: Array.isArray(variants) ? variants : [],
-        sizes: [...new Set((Array.isArray(variants) ? variants : []).map((v) => v.size).filter(Boolean))],
-        colors: [],
+        seo: h.seo || null,
+        status,
+        visible: status === 'published' && vis,
+        images: h.images,
+        variants: h.variants,
+        sizes: h.sizes,
+        colors: h.colors,
       });
     }
   }
-  return { ...base, products };
+  return { ...base, categories, products };
 }
 
 export async function syncCatalogFromDb(db) {
@@ -79,16 +193,20 @@ export async function syncCatalogFromDb(db) {
     setProducts(base);
     return base;
   }
+  let rows = [];
+  let catRows = [];
   try {
     const res = await db.prepare('SELECT * FROM catalog_products').all();
-    const rows = (res && Array.isArray(res.results) ? res.results : []).filter((r) => r && r.id && r.name);
-    if (rows.length > 0) {
-      const merged = mergeCatalogProducts(base, rows);
-      setProducts(merged);
-      return merged;
-    }
-  } catch {
-    // Table may not be migrated yet; use bundled catalog safely.
+    rows = (res && Array.isArray(res.results) ? res.results : []).filter((r) => r && r.id && r.name);
+  } catch {}
+  try {
+    const cres = await db.prepare('SELECT * FROM catalog_categories').all();
+    catRows = (cres && Array.isArray(cres.results) ? cres.results : []).filter((r) => r && r.id && r.category);
+  } catch {}
+  if (rows.length > 0 || catRows.length > 0) {
+    const merged = mergeCatalogProducts(base, rows, catRows);
+    setProducts(merged);
+    return merged;
   }
   return getProducts();
 }
