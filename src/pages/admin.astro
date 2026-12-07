@@ -1277,8 +1277,8 @@
             <input type="color" class="cb-hex" value="${esc(/^#[0-9a-f]{6}$/i.test(color.hex || '') ? color.hex : '#b8b0a4')}" style="width:36px; height:32px; padding:1px; border:1px solid var(--line); border-radius:5px; cursor:pointer;" />
             <span class="mono cb-hex-lbl" style="font-size:11px;">${esc(color.hex || '#b8b0a4')}</span>
           </div>
-          <input type="text" class="cb-url-add" placeholder="Paste photo URL (/images/... or https://...)" />
-          <button type="button" class="btn btn-ghost btn-sm cb-add-url">+ URL</button>
+          <input type="text" class="cb-url-add" placeholder="Paste photo URL (https://... or /images/...) & click Add URL" />
+          <button type="button" class="btn btn-ghost btn-sm cb-add-url">Add URL</button>
           <label class="btn btn-ghost btn-sm" style="margin:0; cursor:pointer;">+ Upload Photos<input type="file" accept="image/*" multiple class="cb-file" hidden /></label>
           <button type="button" class="btn btn-ghost btn-sm cb-del" aria-label="Remove colour">&times;</button>
         </div>
@@ -1336,10 +1336,15 @@
       hexInput.addEventListener('input', () => { hexLbl.textContent = hexInput.value; });
       row.querySelector('.cb-add-url').addEventListener('click', () => {
         const val = urlInput.value.trim();
-        if (!val) return;
+        if (!val) {
+          urlInput.focus();
+          showToast('Paste an image URL (https://... or /images/...) in the box first, or click + Upload Photos.');
+          return;
+        }
         if (!imgsState.includes(val)) imgsState.push(val);
         urlInput.value = '';
         renderThumbs();
+        showToast('Photo URL added to colour gallery');
       });
       urlInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -1370,6 +1375,8 @@
     function readColorRows(container) {
       return [...container.querySelectorAll('.color-builder-row')].map((r) => {
         const imgs = r._getImages ? r._getImages() : [];
+        const pendingUrl = r.querySelector('.cb-url-add')?.value.trim();
+        if (pendingUrl && !imgs.includes(pendingUrl)) imgs.push(pendingUrl);
         return {
           name: r.querySelector('.cb-name').value.trim(),
           hex: r.querySelector('.cb-hex').value,

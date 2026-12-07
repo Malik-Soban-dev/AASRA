@@ -19,8 +19,13 @@ const badgeClassMap = {
 };
 const badgeExtra = product.badge ? (badgeClassMap[String(product.badge).toUpperCase()] || '') : '';
 const firstColor = product.colors[0];
-const colorGalleries = Object.fromEntries(product.colors.map((c) => {
+const allOtherColorPrimary = new Set(product.colors.slice(1).map((c) => c.image).filter(Boolean));
+const extraProductShots = (product.images || []).filter((im) => im && !allOtherColorPrimary.has(im));
+const colorGalleries = Object.fromEntries(product.colors.map((c, idx) => {
   const arr = [...new Set([...(Array.isArray(c.images) ? c.images : []), c.image].filter(Boolean))];
+  if (idx === 0 && arr.length <= 1) {
+    extraProductShots.forEach((im) => { if (!arr.includes(im)) arr.push(im); });
+  }
   return [c.name, arr.length ? arr : [product.images[0]]];
 }));
 const firstImgs = colorGalleries[firstColor.name] || [product.images[0]];
@@ -29,11 +34,11 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
 ---
 
 <article class="as-card" data-product-id={product.id} data-colour-skus={JSON.stringify(skusByColour)}>
-  <a class="as-card-media" href={`/product/${product.slug}`} aria-label={product.name} data-card-images={JSON.stringify(firstImgs)}>
+  <a class="as-card-media" href={`/product/${product.slug}`} aria-label={product.name} draggable="false" data-card-images={JSON.stringify(firstImgs)}>
     {product.badge && (
       <span class:list={['as-badge', badgeExtra]}>{product.badge}</span>
     )}
-    <img src={firstImgs[0] || product.images[0]} alt={product.name} loading="lazy" width="600" height="800" />
+    <img src={firstImgs[0] || product.images[0]} alt={product.name} loading="lazy" width="600" height="800" draggable="false" />
     {firstImgs.length > 1 && (
       <span class="as-card-bars" aria-hidden="true">
         {firstImgs.map((_, idx) => <i class:list={[{ 'is-on': idx === 0 }]}></i>)}
