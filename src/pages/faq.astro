@@ -1,74 +1,65 @@
 ---
 import Layout from '../components/Layout.astro';
-
-const groups = [
-  {
-    title: 'Orders & payment',
-    items: [
-      { q: 'Do you accept Cash on Delivery?', a: 'No. We do not offer Cash on Delivery. Pay in full online before your order ships.' },
-      { q: 'What payment methods do you accept?', a: 'All major debit and credit cards through our secure hosted gateway (Safepay). Card data never touches our servers.' },
-      { q: 'Is my payment secure?', a: 'Yes. Payments are processed on the gateway\'s hosted, PCI-compliant checkout. We never see or store your card details.' },
-    ],
-  },
-  {
-    title: 'Shipping & delivery',
-    items: [
-      { q: 'How long does delivery take?', a: 'Dispatch within 2 business days of payment confirmation; delivery 2–7 days depending on your city. Rates and estimates are listed by city on our shipping page.' },
-      { q: 'Do you ship to my city?', a: 'We deliver across Pakistan via TCS — see the full city list and rates on the boutiques & delivery page. If your city is not listed, write to us.' },
-      { q: 'Is shipping free?', a: 'Complimentary shipping on orders above Rs 20,000. Below that, flat rates by city apply and are shown at checkout.' },
-      { q: 'How do I track my order?', a: 'Use Order Lookup with your order ID and the phone number you ordered with — no account needed. A tracking number is also emailed when your order ships.' },
-    ],
-  },
-  {
-    title: 'Returns & exchanges',
-    items: [
-      { q: 'Can I return an item?', a: 'Yes. Returns are accepted within 7 days of delivery — unused, in original packaging. Write to us or message on Email and we arrange the courier from your door.' },
-      { q: 'How long do refunds take?', a: 'Refunds are issued to the original payment card within 7 business days of the returned piece reaching our studio and passing inspection.' },
-      { q: 'What if my item arrives damaged?', a: 'Tell us within 48 hours with photos and we will make it right — replacement or full refund, including shipping. Damaged-goods returns are always on us.' },
-    ],
-  },
-  {
-    title: 'Care & products',
-    items: [
-      { q: 'Are the colours exactly as shown?', a: 'We photograph in natural light and keep editing minimal, but screens differ. Handwoven and hand-glazed pieces also carry small variations — that is the signature of the making.' },
-      { q: 'How do I wash the linens?', a: 'Cool wash (30°C), mild detergent, line-dry in shade. Full care notes ship with every order, and our journal has a longer guide to caring for linen.' },
-      { q: 'Do you offer gift wrapping?', a: 'Yes — natural linen wrap with cotton twine and a handwritten note, at no charge. Mention it in the order notes at checkout.' },
-    ],
-  },
-];
+import shippingRates from '../../data/shipping-rates.json';
+const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000).toLocaleString('en-PK');
 ---
 
-<Layout title="FAQ — AASRA" description="Frequently asked questions — orders, payment, shipping, returns, and care.">
+<Layout title="Frequently Asked Questions — AASRA" description="Payments, no-COD amanah guarantee, shipping across Pakistan, online atelier, and returns.">
   <div class="page-title-block">
-    <div class="kicker">Assistance</div>
+    <div class="kicker">Information</div>
     <h1>Frequently asked</h1>
-    <p class="page-sub">Everything customers ask us most. Anything else — we answer on Email within the day.</p>
+    <p class="page-sub">Direct answers on payments, our amanah promise, delivery, and returns.</p>
   </div>
 
   <section class="section-tight">
-    <div class="container" style="max-width:820px;">
-      {groups.map((g) => (
-        <div class="faq-group">
-          <h2 class="faq-group-title">{g.title}</h2>
-          {g.items.map((it) => (
-            <details class="accordion">
-              <summary>{it.q}</summary>
-              <div class="accordion-body">{it.a}</div>
-            </details>
-          ))}
-        </div>
-      ))}
+    <div class="container" style="max-width:760px;">
+      <div class="faq-group">
+        <div class="faq-group-title">Payment &amp; our amanah promise</div>
+        <details open>
+          <summary>Why do you not offer Cash on Delivery (COD)?</summary>
+          <p>We keep every piece small-batch and ship nationwide at honest prices without inflating costs for unconfirmed COD returns. All orders are prepaid online via Safepay (credit/debit cards, Raast, or mobile wallets). Every rupee you entrust to us is our <strong>amanah</strong> — backed by tracked TCS shipping and our 7-day full refund guarantee.</p>
+        </details>
+        <details>
+          <summary>Is my online payment safe?</summary>
+          <p>Yes. Your card or wallet credentials never touch our servers — payments are processed on Safepay's encrypted, PCI-compliant checkout, and an itemized invoice is emailed to you upon payment.</p>
+        </details>
+        <details>
+          <summary>Do I pay in full at checkout?</summary>
+          <p>Yes. We accept full online payment at checkout. Partial deposit orders have been retired so dispatch is immediate once payment confirms.</p>
+        </details>
+      </div>
 
-      <div class="service-links" style="justify-content:center; margin-top:3rem;">
-        <a href="mailto:orders@aasra.shop" target="_blank" rel="noopener">Email us</a>
-        <a href="/contact">Write to us</a>
-        <a href="/services">Our services</a>
+      <div class="faq-group">
+        <div class="faq-group-title">Shipping &amp; delivery</div>
+        <details>
+          <summary>How much does delivery cost?</summary>
+          <p>Flat rates by city via TCS — e.g. Karachi and Lahore are 250 PKR, Islamabad and Rawalpindi are 300 PKR, and other cities across Pakistan vary by zone. Shipping is free on orders above <strong>Rs {freeThreshold}</strong>. See all <a href="/shipping">shipping rates</a>.</p>
+        </details>
+        <details>
+          <summary>How long does delivery take?</summary>
+          <p>We dispatch within 2 business days of payment confirmation. Delivery takes 2–7 days depending on your city.</p>
+        </details>
+        <details>
+          <summary>Can I track my order?</summary>
+          <p>Yes. Once shipped, your TCS tracking number appears on <a href="/order-lookup">Order Lookup</a> alongside live order progress.</p>
+        </details>
+      </div>
+
+      <div class="faq-group">
+        <div class="faq-group-title">Online atelier &amp; returns</div>
+        <details>
+          <summary>Do you have a physical boutique or showroom?</summary>
+          <p>No — AASRA operates strictly online across Pakistan so there are no showroom overheads added to our pieces. If you want a closer look at sizing, drape, or weave before ordering, <a href="/appointment">book a free video consultation</a>.</p>
+        </details>
+        <details>
+          <summary>What is your return policy?</summary>
+          <p>Unused items in their original packaging with tags can be returned within <strong>7 days of delivery</strong> for a full refund to your original payment method. Email <a href="mailto:orders@aasra.shop">orders@aasra.shop</a> with your order number to begin. Full terms in our <a href="/return-policy">Return Policy</a>.</p>
+        </details>
+        <details>
+          <summary>How do I reach someone?</summary>
+          <p>Email <a href="mailto:orders@aasra.shop">orders@aasra.shop</a> or message us via <a href="/contact">Contact us</a>. We answer the same day, Monday to Saturday, 11:00–19:00 PKT.</p>
+        </details>
       </div>
     </div>
   </section>
 </Layout>
-
-<style>
-  .faq-group { margin-bottom: 3rem; }
-  .faq-group-title { text-align: center; font-size: 1.6rem; margin-bottom: 1.6rem; }
-</style>

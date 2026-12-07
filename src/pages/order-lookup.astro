@@ -40,6 +40,33 @@ import { formatPKR } from '../lib/products.js';
             <div style="font-size:1.1rem; font-weight:600;" id="res-balance">0 PKR</div>
           </div>
         </div>
+
+        <div id="res-progress-wrap" style="margin:1.5rem 0; padding:1rem; border:1px solid var(--border); background:var(--surface);">
+          <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); margin-bottom:0.75rem;">Order Progress</div>
+          <ol id="res-stepper" style="list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5, 1fr); gap:0.5rem; font-size:0.78rem; text-align:center;">
+            <li data-step="placed">1. Placed</li>
+            <li data-step="paid">2. Paid</li>
+            <li data-step="packed">3. Packed</li>
+            <li data-step="shipped">4. Shipped</li>
+            <li data-step="delivered">5. Delivered</li>
+          </ol>
+          <p id="res-status-note" style="display:none; margin:0.75rem 0 0; font-size:0.85rem; color:var(--muted);"></p>
+        </div>
+
+        <div id="res-tracking-box" style="display:none; margin:1.25rem 0; padding:1rem; border:1px solid var(--border); background:#fff;">
+          <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); margin-bottom:0.35rem;">Shipment Tracking</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+            <div>
+              <strong id="res-courier">TCS</strong> · <code id="res-tracking" style="font-size:0.95rem;"></code>
+            </div>
+            <button type="button" class="btn btn-outline" id="copy-tracking-btn" style="padding:0.45rem 0.9rem; font-size:0.8rem;">Copy tracking</button>
+          </div>
+        </div>
+
+        <p style="margin-top:1.25rem; font-size:0.8rem; color:var(--muted);">
+          Prepaid online only (no COD) — your money is our amanah. Questions? Email <a href="mailto:orders@aasra.shop" style="text-decoration:underline;">orders@aasra.shop</a>.
+        </p>
+
         <div id="pay-now-wrapper" style="margin-top:1.5rem; display:none;">
           {TURNSTILE_SITEKEY ? (
             <div id="pay-now-turnstile" data-sitekey={TURNSTILE_SITEKEY} style="margin-bottom:0.75rem;"></div>
@@ -174,10 +201,44 @@ import { formatPKR } from '../lib/products.js';
         document.getElementById('res-order-id').textContent = data.order_id;
         const statusEl = document.getElementById('res-status');
         statusEl.textContent = data.status;
-        statusEl.className = 'status-badge' + (data.status === 'paid' ? ' status-paid' : ' status-pending');
+        statusEl.className = 'status-badge' + (['paid', 'packed', 'shipped', 'delivered'].includes(data.status) ? ' status-paid' : ' status-pending');
         document.getElementById('res-total').textContent = (data.total || 0).toLocaleString() + ' PKR';
         const due = data.amount_due || 0;
         document.getElementById('res-balance').textContent = due.toLocaleString() + ' PKR';
+
+        // Visual progress stepper
+        const rankMap = { 'pending-payment': 0, 'pending-deposit': 0, 'deposit-paid': 1, 'paid': 1, 'packed': 2, 'shipped': 3, 'delivered': 4 };
+        const steps = ['placed', 'paid', 'packed', 'shipped', 'delivered'];
+        const stepNote = document.getElementById('res-status-note');
+        const stepper = document.getElementById('res-stepper');
+        const rank = Object.prototype.hasOwnProperty.call(rankMap, data.status) ? rankMap[data.status] : -1;
+        stepper.querySelectorAll('li').forEach((li, idx) => {
+          const done = rank >= 0 && idx <= rank;
+          li.style.fontWeight = done ? '600' : '400';
+          li.style.color = done ? 'var(--text)' : 'var(--muted)';
+          li.style.borderTop = done ? '2px solid var(--text)' : '2px solid var(--border)';
+          li.style.paddingTop = '0.45rem';
+        });
+        if (rank < 0) {
+          stepNote.style.display = 'block';
+          stepNote.textContent = data.status === 'cancelled'
+            ? 'This order was cancelled.'
+            : data.status === 'refunded'
+              ? 'This order has been refunded to your original payment method.'
+              : `Current status: ${data.status}.`;
+        } else {
+          stepNote.style.display = 'none';
+        }
+
+        // Courier & tracking
+        const trackBox = document.getElementById('res-tracking-box');
+        if (data.tracking_number) {
+          document.getElementById('res-courier').textContent = data.courier || 'TCS';
+          document.getElementById('res-tracking').textContent = data.tracking_number;
+          trackBox.style.display = 'block';
+        } else {
+          trackBox.style.display = 'none';
+        }
 
         // Pay now is shown only when the server says this order can be paid.
         const wrapper = document.getElementById('pay-now-wrapper');
@@ -192,6 +253,17 @@ import { formatPKR } from '../lib/products.js';
         errorEl.textContent = 'Network error. Please try again.';
         errorEl.style.display = 'block';
       }
+    });
+
+    document.getElementById('copy-tracking-btn')?.addEventListener('click', async () => {
+      const code = document.getElementById('res-tracking')?.textContent || '';
+      const btn = document.getElementById('copy-tracking-btn');
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy tracking'; }, 1800);
+      } catch {}
     });
   </script>
 </Layout>

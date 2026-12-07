@@ -15,6 +15,7 @@ const {
   snap = false,
   spa = false,
 } = Astro.props;
+const WHATSAPP = (import.meta.env.PUBLIC_WHATSAPP_NUMBER || '').replace(/[^\d]/g, '');
 ---
 
 <!doctype html>
@@ -40,6 +41,18 @@ const {
       <slot />
     </main>
     <SiteFooter />
+
+    {WHATSAPP ? (
+      <a
+        href={`https://wa.me/${WHATSAPP}`}
+        target="_blank"
+        rel="noopener"
+        aria-label="Chat with AASRA concierge on WhatsApp"
+        style="position:fixed;right:18px;bottom:74px;z-index:90;background:#111;color:#fff;padding:10px 14px;border-radius:999px;font-size:0.78rem;letter-spacing:0.06em;text-transform:uppercase;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,0.18);"
+      >
+        WhatsApp Help
+      </a>
+    ) : null}
 
     <!-- Added-to-bag confirmation: slides in after an add, like the reference's cart drawer -->
     <aside class="as-added" id="as-added" transition:persist role="dialog" aria-modal="false" aria-labelledby="as-added-title" aria-hidden="true" inert>

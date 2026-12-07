@@ -67,12 +67,21 @@ const cities = shipping.rates.map((r) => r.city);
             <fieldset class="as-fieldset">
               <legend>Payment</legend>
               <input type="hidden" name="payment_type" value="full" />
-              <p class="as-hint" style="margin-top:var(--as-s3)">Pay the whole order online now. Cash on delivery is not accepted.</p>
+              <div style="border:1px solid var(--as-line); background:#fff; padding:1rem 1.15rem; border-radius:2px;">
+                <p style="margin:0; font-size:0.9rem; font-weight:600; color:var(--as-ink);">Prepaid Online Only — No Cash on Delivery (COD)</p>
+                <p class="as-hint" style="margin:0.35rem 0 0; line-height:1.6;">
+                  Pay safely via Debit/Credit Card, Raast, or Mobile Wallet on Safepay. <strong>Your money is our amanah</strong> — backed by tracked TCS shipping and our <a href="/return-policy" style="text-decoration:underline;">7-day return &amp; full refund guarantee</a>.
+                </p>
+              </div>
             </fieldset>
 
             <div class="as-field">
               <label class="as-label" for="f-coupon">Coupon code <span class="as-hint">(optional)</span></label>
-              <input class="as-input" id="f-coupon" type="text" name="coupon" autocomplete="off" placeholder="SAVE10" />
+              <div style="display:flex; gap:8px; align-items:stretch;">
+                <input class="as-input" id="f-coupon" type="text" name="coupon" autocomplete="off" placeholder="SAVE10" style="flex:1; min-width:0; text-transform:uppercase;" />
+                <button type="button" class="as-btn as-btn--outline" id="apply-coupon-btn" style="white-space:nowrap; min-height:48px;">Apply</button>
+              </div>
+              <p class="as-hint" id="coupon-status" aria-live="polite" style="margin-top:4px;"></p>
             </div>
 
             <label class="as-check">
@@ -98,6 +107,7 @@ const cities = shipping.rates.map((r) => r.city);
           <ul class="as-cc-lines-compact" id="checkout-lines"><li><span>Your bag is empty</span><span></span></li></ul>
           <dl style="margin:0">
             <div class="as-sumrow"><dt>Subtotal</dt><dd id="co-subtotal">PKR 0</dd></div>
+            <div class="as-sumrow" id="co-discount-row" hidden><dt>Discount <span id="co-discount-code" style="font-size:0.8em;"></span></dt><dd id="co-discount" style="color:#1b6a3b;">-PKR 0</dd></div>
             <div class="as-sumrow"><dt>Shipping</dt><dd id="co-shipping">Calculated at checkout</dd></div>
             <div class="as-sumrow as-sumrow--total"><dt>Total</dt><dd id="co-total">PKR 0</dd></div>
           </dl>
@@ -106,6 +116,7 @@ const cities = shipping.rates.map((r) => r.city);
             <div class="as-ship-bar" aria-hidden="true"><span id="co-ship-bar"></span></div>
           </div>
           <ul class="as-assure">
+            <li>Online prepaid only (no COD) — your money is our amanah.</li>
             <li>Returns within 7 days. <a href="/return-policy">Read the return policy</a></li>
             <li>Final-sale items are marked on their product page.</li>
           </ul>
@@ -114,7 +125,7 @@ const cities = shipping.rates.map((r) => r.city);
     </div>
   </section>
 
-  <script define:vars={{ threshold }}>
+  <script define:vars={{ threshold, shippingRates: shipping.rates, defaultShipFee: shipping.default_fee_pkr }}>
     // Turnstile loader (isolated widgetId so persistent footer never collides).
     let checkoutWidgetId = null;
     (function () {
@@ -144,6 +155,16 @@ const cities = shipping.rates.map((r) => r.city);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const fmt = (n) => 'PKR ' + Math.round(n).toLocaleString('en-PK');
     const readCart = () => { try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch (e) { return []; } };
+    let appliedCoupon = { code: '', discount: 0 };
+
+    function cityShippingFee(cityName, afterDiscountSubtotal) {
+      if (afterDiscountSubtotal <= 0) return null;
+      if (afterDiscountSubtotal >= threshold) return 0;
+      const clean = String(cityName || '').trim().toLowerCase();
+      if (!clean) return null;
+      const match = (shippingRates || []).find((r) => String(r.city || '').toLowerCase() === clean);
+      return match ? Number(match.fee_pkr) : Number(defaultShipFee || 350);
+    }
 
     function showError(msg) {
       errorEl.textContent = msg;
@@ -151,7 +172,7 @@ const cities = shipping.rates.map((r) => r.city);
       errorEl.focus?.();
     }
 
-    // Order summary from the local bag (the server re-validates).
+    // Order summary from the local bag + coupon preview + city shipping preview (server re-validates).
     function renderSummary() {
       const cart = readCart();
       const lines = document.getElementById('checkout-lines');
@@ -164,15 +185,44 @@ const cities = shipping.rates.map((r) => r.city);
         }).join('');
       }
       const subtotal = cart.reduce((s, i) => s + (Number(i.price) || 0) * Math.max(1, Number(i.qty) || 1), 0);
+      const discount = Math.min(subtotal, Number(appliedCoupon.discount) || 0);
+      const afterDiscount = Math.max(0, subtotal - discount);
+
       document.getElementById('co-subtotal').textContent = fmt(subtotal);
-      document.getElementById('co-total').textContent = subtotal >= threshold ? fmt(subtotal) : fmt(subtotal) + ' + shipping';
-      document.getElementById('co-shipping').textContent = subtotal >= threshold ? 'Free' : 'Set by city';
-      const remaining = threshold - subtotal;
+      const discRow = document.getElementById('co-discount-row');
+      if (discount > 0 && appliedCoupon.code) {
+        discRow.hidden = false;
+        document.getElementById('co-discount-code').textContent = `(${appliedCoupon.code})`;
+        document.getElementById('co-discount').textContent = '-' + fmt(discount);
+      } else {
+        discRow.hidden = true;
+      }
+
+      const cityVal = document.getElementById('f-city')?.value || '';
+      const shipFee = cityShippingFee(cityVal, afterDiscount);
+      const shipEl = document.getElementById('co-shipping');
+      const totalEl = document.getElementById('co-total');
+
+      if (subtotal <= 0) {
+        shipEl.textContent = 'Calculated at checkout';
+        totalEl.textContent = fmt(0);
+      } else if (afterDiscount >= threshold) {
+        shipEl.textContent = 'Free';
+        totalEl.textContent = fmt(afterDiscount);
+      } else if (shipFee !== null) {
+        shipEl.textContent = fmt(shipFee);
+        totalEl.textContent = fmt(afterDiscount + shipFee);
+      } else {
+        shipEl.textContent = 'Set by city';
+        totalEl.textContent = fmt(afterDiscount) + ' + shipping';
+      }
+
+      const remaining = threshold - afterDiscount;
       const text = document.getElementById('co-ship-text');
       const bar = document.getElementById('co-ship-bar');
       if (remaining > 0 && subtotal > 0) {
         text.textContent = `Add ${fmt(remaining)} more for free shipping.`;
-        bar.style.width = Math.min(100, (subtotal / threshold) * 100) + '%';
+        bar.style.width = Math.min(100, (afterDiscount / threshold) * 100) + '%';
         bar.classList.remove('is-done');
       } else if (subtotal > 0) {
         text.textContent = 'Free shipping applied.';
@@ -185,6 +235,62 @@ const cities = shipping.rates.map((r) => r.city);
     }
     renderSummary();
     window.addEventListener('aasra:cart', renderSummary);
+    document.getElementById('f-city')?.addEventListener('input', renderSummary);
+
+    const couponInput = document.getElementById('f-coupon');
+    const couponBtn = document.getElementById('apply-coupon-btn');
+    const couponStatus = document.getElementById('coupon-status');
+    couponInput?.addEventListener('input', () => {
+      if (appliedCoupon.code && couponInput.value.trim().toUpperCase() !== appliedCoupon.code) {
+        appliedCoupon = { code: '', discount: 0 };
+        couponStatus.textContent = '';
+        couponStatus.style.color = '';
+        renderSummary();
+      }
+    });
+    couponBtn?.addEventListener('click', async () => {
+      const code = (couponInput?.value || '').trim().toUpperCase();
+      const cart = readCart();
+      if (!code) {
+        appliedCoupon = { code: '', discount: 0 };
+        couponStatus.textContent = 'Enter a coupon code to apply.';
+        couponStatus.style.color = '#9b2b1f';
+        renderSummary();
+        return;
+      }
+      if (!cart.length) {
+        couponStatus.textContent = 'Your bag is empty.';
+        couponStatus.style.color = '#9b2b1f';
+        return;
+      }
+      couponBtn.disabled = true;
+      couponBtn.textContent = 'Checking…';
+      try {
+        await window.__AASRA_CSRF?.ensure?.();
+        const res = await fetch('/api/coupon', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(window.__AASRA_CSRF?.header?.() || {}) },
+          body: JSON.stringify({ code, cart: cart.map((i) => ({ sku: i.sku, qty: i.qty })) }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok && data.valid) {
+          appliedCoupon = { code: data.code, discount: Number(data.discount) || 0 };
+          couponInput.value = data.code;
+          couponStatus.textContent = data.message || `Applied ${data.code}`;
+          couponStatus.style.color = '#1b6a3b';
+        } else {
+          appliedCoupon = { code: '', discount: 0 };
+          couponStatus.textContent = data.message || data.error || 'Coupon could not be applied.';
+          couponStatus.style.color = '#9b2b1f';
+        }
+      } catch {
+        couponStatus.textContent = 'Could not verify coupon right now.';
+        couponStatus.style.color = '#9b2b1f';
+      }
+      couponBtn.disabled = false;
+      couponBtn.textContent = 'Apply';
+      renderSummary();
+    });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();

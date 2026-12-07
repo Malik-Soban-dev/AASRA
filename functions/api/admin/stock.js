@@ -8,14 +8,14 @@ import {
   jsonResponse,
   errorResponse,
 } from '../../lib/admin-auth.js';
-import { getProducts } from '../../lib/pricing.js';
+import { syncCatalogFromDb } from '../../lib/pricing.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
   const auth = await requireAdminAuth(request, env);
   if (!auth.ok) return auth.response;
 
-  const catalog = getProducts();
+  const catalog = await syncCatalogFromDb(env.DB);
   const [stockRes, holdRes] = await Promise.all([
     env.DB.prepare('SELECT sku, quantity_available, updated_at FROM stock').all(),
     env.DB.prepare(
@@ -72,7 +72,7 @@ export async function onRequestPost(context) {
     return errorResponse('invalid JSON body', 400, 'invalid_json');
   }
 
-  const catalog = getProducts();
+  const catalog = await syncCatalogFromDb(env.DB);
   const validSkus = new Set();
   for (const p of (catalog && catalog.products) || []) {
     for (const v of p.variants || []) validSkus.add(v.sku);

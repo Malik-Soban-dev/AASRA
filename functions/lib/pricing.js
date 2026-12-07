@@ -18,6 +18,78 @@ export function getProducts() {
   return PRODUCTS;
 }
 
+export function mergeCatalogProducts(baseCatalog, overrideRows = []) {
+  const base = baseCatalog || defaultProductsData.default || defaultProductsData;
+  const products = (base.products || []).map((p) => ({ ...p }));
+  if (!Array.isArray(overrideRows) || overrideRows.length === 0) {
+    return { ...base, products };
+  }
+  const byId = new Map(products.map((p, idx) => [p.id, idx]));
+  for (const row of overrideRows) {
+    if (!row || !row.id) continue;
+    let images = [];
+    let variants = [];
+    try { images = JSON.parse(row.images_json || '[]'); } catch {}
+    try { variants = JSON.parse(row.variants_json || '[]'); } catch {}
+    if (byId.has(row.id)) {
+      const idx = byId.get(row.id);
+      const orig = products[idx];
+      products[idx] = {
+        ...orig,
+        name: row.name || orig.name,
+        price_pkr: Number.isInteger(Number(row.price_pkr)) && Number(row.price_pkr) > 0 ? Number(row.price_pkr) : orig.price_pkr,
+        description: row.description !== null && row.description !== undefined ? row.description : orig.description,
+        fabric: row.fabric !== null && row.fabric !== undefined ? row.fabric : orig.fabric,
+        care: row.care !== null && row.care !== undefined ? row.care : orig.care,
+        badge: row.badge !== undefined ? (row.badge || null) : orig.badge,
+        visible: row.visible !== undefined && row.visible !== null ? Boolean(Number(row.visible)) : orig.visible,
+        images: Array.isArray(images) && images.length > 0 ? images : orig.images,
+        variants: Array.isArray(variants) && variants.length > 0 ? variants : orig.variants,
+      };
+    } else if (row.slug && row.name && Number(row.price_pkr) > 0) {
+      products.push({
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        gender: row.gender || 'women',
+        category: row.category || 'new-in',
+        subcategory: row.subcategory || '',
+        price_pkr: Number(row.price_pkr),
+        description: row.description || '',
+        fabric: row.fabric || '',
+        care: row.care || '',
+        badge: row.badge || null,
+        visible: row.visible !== undefined && row.visible !== null ? Boolean(Number(row.visible)) : true,
+        images: Array.isArray(images) && images.length > 0 ? images : ['/images/look/banner-runway.jpg'],
+        variants: Array.isArray(variants) ? variants : [],
+        sizes: [...new Set((Array.isArray(variants) ? variants : []).map((v) => v.size).filter(Boolean))],
+        colors: [],
+      });
+    }
+  }
+  return { ...base, products };
+}
+
+export async function syncCatalogFromDb(db) {
+  const base = defaultProductsData.default || defaultProductsData;
+  if (!db) {
+    setProducts(base);
+    return base;
+  }
+  try {
+    const res = await db.prepare('SELECT * FROM catalog_products').all();
+    const rows = (res && Array.isArray(res.results) ? res.results : []).filter((r) => r && r.id && r.name);
+    if (rows.length > 0) {
+      const merged = mergeCatalogProducts(base, rows);
+      setProducts(merged);
+      return merged;
+    }
+  } catch {
+    // Table may not be migrated yet; use bundled catalog safely.
+  }
+  return getProducts();
+}
+
 export function findProductBySku(sku) {
   if (!PRODUCTS || !PRODUCTS.products) return null;
   for (const p of PRODUCTS.products) {

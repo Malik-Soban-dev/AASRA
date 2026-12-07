@@ -1,13 +1,14 @@
 ---
 const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
+const WHATSAPP = (import.meta.env.PUBLIC_WHATSAPP_NUMBER || '').replace(/[^\d]/g, '');
 import Layout from '../components/Layout.astro';
 ---
 
-<Layout title="Contact Us — AASRA" description="Reach the AASRA team — orders, products, deliveries, or anything else.">
+<Layout title="Contact Us — AASRA" description="Reach the AASRA online concierge — orders, sizing, deliveries, or returns.">
   <div class="page-title-block">
     <div class="kicker">May we help you?</div>
     <h1>Contact us</h1>
-    <p class="page-sub">Questions about an order, a product, or a delivery? We answer within the day.</p>
+    <p class="page-sub">Questions about an order, sizing, or delivery? Our online team answers within the day.</p>
   </div>
 
   <!-- Ways to reach the AASRA team -->
@@ -16,18 +17,26 @@ import Layout from '../components/Layout.astro';
       <div class="contact-reasons" data-stagger>
         <a href="mailto:orders@aasra.shop" target="_blank" rel="noopener" class="contact-reason">
           <h3>Email concierge</h3>
-          <p>Fastest route to us. Order help, size advice, gift wrapping — within minutes during business hours.</p>
-          <span class="text-link">Message us</span>
+          <p>Order help, sizing advice, gift notes, or returns — answered the same day during business hours.</p>
+          <span class="text-link">orders@aasra.shop</span>
         </a>
-        <a href="/order-lookup" class="contact-reason">
-          <h3>Order status</h3>
-          <p>Track an order or complete a payment with your order ID and phone number — no account needed.</p>
-          <span class="text-link">Order lookup</span>
-        </a>
+        {WHATSAPP ? (
+          <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener" class="contact-reason">
+            <h3>WhatsApp styling &amp; sizing</h3>
+            <p>Quick help choosing a size, fabric check, or checking an order directly on WhatsApp.</p>
+            <span class="text-link">Chat on WhatsApp</span>
+          </a>
+        ) : (
+          <a href="/order-lookup" class="contact-reason">
+            <h3>Order lookup &amp; tracking</h3>
+            <p>Check your order status, courier tracking, or complete a pending payment — no account needed.</p>
+            <span class="text-link">Order lookup</span>
+          </a>
+        )}
         <a href="/appointment" class="contact-reason">
-          <h3>Book an appointment</h3>
-          <p>Visit the Karachi studio or book a video call — we lay out your selection before you arrive.</p>
-          <span class="text-link">Book</span>
+          <h3>Video styling consultation</h3>
+          <p>Online-only atelier — book a 1-on-1 video call for sizing, fabric walkthroughs, or gifting.</p>
+          <span class="text-link">Book video call</span>
         </a>
       </div>
     </div>
@@ -76,7 +85,8 @@ import Layout from '../components/Layout.astro';
   <section class="section-tight" style="background:var(--surface); border-top:1px solid var(--border); text-align:center;">
     <div class="container">
       <p style="font-size:0.85rem; color:var(--muted); line-height:2;">
-        AASRA Studio &middot; Karachi, Pakistan &middot; Mon–Sat, 11:00–19:00<br />
+        AASRA Online Atelier &middot; Nationwide Delivery across Pakistan &middot; Mon–Sat, 11:00–19:00 PKT<br />
+        Prepaid online only (no Cash on Delivery) — your money is our amanah.<br />
         <a href="mailto:orders@aasra.shop" style="text-decoration:underline; text-underline-offset:3px;">orders@aasra.shop</a>
       </p>
     </div>

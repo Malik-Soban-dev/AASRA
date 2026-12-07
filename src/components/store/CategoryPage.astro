@@ -94,6 +94,12 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
             ))}
           </div>
         </div>
+        <div class="as-facet">
+          <p class="as-facet-legend">Availability</p>
+          <div class="as-facet-opts">
+            <button type="button" class="as-opt" aria-pressed="false" data-filter-instock>In stock only</button>
+          </div>
+        </div>
         <div class="as-facet-foot">
           <button type="button" class="as-filter-clear" data-filter-clear disabled>Clear all</button>
           <button type="button" class="as-btn as-btn--solid as-filter-done" data-filter-done>Done</button>
@@ -110,8 +116,10 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
     <div class="as-grid" id="as-grid" data-stagger>
       {items.map((p, i) => (
         <div class="as-reveal as-grid-item" style={`--i:${i}`}
+          data-id={p.id}
           data-colors={p.colors.map((c) => c.name).join(',')}
           data-sizes={p.sizes.join(',')}
+          data-skus={(p.variants || []).map((v) => v.sku).join(',')}
           data-price={p.price_pkr}
           data-name={p.name}>
           <ProductCard product={p} />
@@ -141,7 +149,35 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
     const badge = document.querySelector('[data-filter-count]');
     const clearBtn = document.querySelector('[data-filter-clear]');
     const noMatch = document.getElementById('as-nomatch');
-    const active = { color: null, size: null };
+    const active = { color: null, size: null, instock: false };
+    let stockMap = null;
+    let stockPromise = null;
+    const loadStock = () => {
+      if (stockMap) return Promise.resolve(stockMap);
+      if (stockPromise) return stockPromise;
+      const allSkus = [...new Set(items.flatMap((el) => (el.dataset.skus || '').split(',').filter(Boolean)))];
+      stockPromise = (async () => {
+        const merged = {};
+        for (let i = 0; i < allSkus.length; i += 50) {
+          const chunk = allSkus.slice(i, i + 50);
+          try {
+            const res = await fetch(`/api/stock?skus=${encodeURIComponent(chunk.join(','))}`);
+            if (!res.ok) continue;
+            const d = await res.json();
+            if (d?.ok && d.stock) Object.assign(merged, d.stock);
+          } catch {}
+        }
+        stockMap = merged;
+        return stockMap;
+      })();
+      return stockPromise;
+    };
+    const isItemInStock = (el) => {
+      if (!stockMap || Object.keys(stockMap).length === 0) return true;
+      const skus = (el.dataset.skus || '').split(',').filter(Boolean);
+      if (skus.length === 0) return true;
+      return skus.some((s) => stockMap[s] && stockMap[s] !== 'out');
+    };
 
     const backdrop = document.querySelector('[data-filter-backdrop]');
     const setOpen = (open) => {
@@ -158,19 +194,24 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
     const syncPressed = () => {
       document.querySelectorAll('[data-filter-color]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterColor === active.color)));
       document.querySelectorAll('[data-filter-size]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterSize === active.size)));
+      document.querySelectorAll('[data-filter-instock]').forEach((b) => b.setAttribute('aria-pressed', String(active.instock)));
     };
 
     const apply = () => {
       let visible = 0;
       items.forEach((el) => {
+        if (el.dataset.hiddenByAdmin === '1') { el.style.display = 'none'; return; }
         const colors = el.dataset.colors.split(',');
         const sizes = el.dataset.sizes.split(',');
-        const ok = (!active.color || colors.includes(active.color)) && (!active.size || sizes.includes(active.size));
+        const ok =
+          (!active.color || colors.includes(active.color)) &&
+          (!active.size || sizes.includes(active.size)) &&
+          (!active.instock || isItemInStock(el));
         el.style.display = ok ? '' : 'none';
         if (ok) visible++;
       });
       countEl.textContent = `${visible} item${visible === 1 ? '' : 's'}`;
-      const n = (active.color ? 1 : 0) + (active.size ? 1 : 0);
+      const n = (active.color ? 1 : 0) + (active.size ? 1 : 0) + (active.instock ? 1 : 0);
       badge.textContent = String(n);
       badge.hidden = n === 0;
       toggle.classList.toggle('has-filters', n > 0);
@@ -179,7 +220,7 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
       syncPressed();
     };
 
-    const clearAll = () => { active.color = null; active.size = null; apply(); };
+    const clearAll = () => { active.color = null; active.size = null; active.instock = false; apply(); };
     clearBtn.addEventListener('click', clearAll);
     document.querySelector('[data-filter-clear-inline]')?.addEventListener('click', clearAll);
 
@@ -197,6 +238,28 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
         apply();
       });
     });
+    document.querySelectorAll('[data-filter-instock]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        active.instock = !active.instock;
+        if (active.instock) await loadStock();
+        apply();
+      });
+    });
+    fetch('/api/catalog').then((r) => r.ok ? r.json() : null).then((cat) => {
+      if (!cat?.overrides?.length) return;
+      const map = new Map(cat.overrides.map((o) => [o.id, o]));
+      items.forEach((el) => {
+        const ov = map.get(el.dataset.id);
+        if (!ov) return;
+        if (ov.visible === 0) el.dataset.hiddenByAdmin = '1';
+        if (Number(ov.price_pkr) > 0) {
+          el.dataset.price = String(ov.price_pkr);
+          const priceEl = el.querySelector('.as-card-price');
+          if (priceEl) priceEl.textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
+        }
+      });
+      apply();
+    }).catch(() => {});
     document.getElementById('as-sort')?.addEventListener('change', (e) => {
       const mode = e.target.value;
       const sorted = [...items].sort((a, b) => {
