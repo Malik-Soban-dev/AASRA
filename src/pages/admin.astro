@@ -237,6 +237,7 @@
           <button class="tab-btn" data-tab="orders">Orders</button>
           <button class="tab-btn" data-tab="stock">Inventory</button>
           <button class="tab-btn" data-tab="products">Products</button>
+          <button class="tab-btn" data-tab="categories">Categories</button>
           <button class="tab-btn" data-tab="coupons">Coupons</button>
           <button class="tab-btn" data-tab="newsletter">Newsletter</button>
         </nav>
@@ -348,26 +349,44 @@
               </div>
               <div>
                 <label class="muted">Category</label>
-                <select id="np-cat" style="width:100%;">
-                  <option value="new-in">New In</option>
-                  <option value="dresses">Dresses &amp; Kurtas (Women)</option>
-                  <option value="shirts">Shirts &amp; Kurtas (Men)</option>
-                  <option value="knitwear">Knitwear</option>
-                  <option value="outerwear">Outerwear &amp; Shawls (Women)</option>
-                  <option value="footwear">Footwear</option>
-                  <option value="denim">Denim</option>
-                </select>
+                <select id="np-cat" style="width:100%;"></select>
+              </div>
+              <div>
+                <label class="muted">Subcategory</label>
+                <select id="np-sub" style="width:100%;"></select>
               </div>
               <div><label class="muted">Price (PKR)</label><input id="np-price" type="number" min="100" required style="width:100%;" /></div>
               <div><label class="muted">SKU Prefix</label><input id="np-sku" type="text" placeholder="AS-W901" required style="width:100%;" /></div>
               <div><label class="muted">Sizes (comma)</label><input id="np-sizes" type="text" value="S,M,L" required style="width:100%;" /></div>
-              <div><label class="muted">Colour</label><input id="np-color" type="text" value="Natural" required style="width:100%;" /></div>
-              <div><label class="muted">Initial Stock / Size</label><input id="np-stock" type="number" min="0" value="5" style="width:100%;" /></div>
+              <div><label class="muted">Initial Stock / Variant</label><input id="np-stock" type="number" min="0" value="5" style="width:100%;" /></div>
             </div>
             <div class="form-row">
-              <div><label class="muted">Image URL</label><input id="np-image" type="text" value="/images/look/banner-runway.jpg" style="width:100%;" /></div>
-              <div><label class="muted">Description</label><input id="np-desc" type="text" placeholder="Handloom natural fibre piece" style="width:100%;" /></div>
+              <div><label class="muted">Badge (optional)</label><input id="np-badge" type="text" placeholder="NEW or LIMITED" style="width:100%;" /></div>
+              <div><label class="muted">Fabric</label><input id="np-fabric" type="text" placeholder="100% Handloom Cotton" style="width:100%;" /></div>
+              <div><label class="muted">Care</label><input id="np-care" type="text" placeholder="Cold hand wash, line dry" style="width:100%;" /></div>
             </div>
+            <div style="margin-bottom:12px;">
+              <label class="muted">Description</label>
+              <textarea id="np-desc" rows="2" placeholder="Handloom natural fibre piece" style="width:100%;"></textarea>
+            </div>
+
+            <div class="action-box" style="margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong>Colours, Swatches &amp; Per-Colour Photos</strong>
+                <button type="button" class="btn btn-ghost btn-sm" id="np-add-color">+ Add Colour</button>
+              </div>
+              <p class="muted" style="margin:0 0 10px;">Each colour creates a clickable swatch dot that switches to its photo when clicked. Paste an image path/URL or upload from your device.</p>
+              <div id="np-colors-list" style="display:grid; gap:8px;"></div>
+            </div>
+
+            <div class="action-box" style="margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong>Extra Gallery Photos (optional)</strong>
+                <button type="button" class="btn btn-ghost btn-sm" id="np-add-gallery">+ Add Photo</button>
+              </div>
+              <div id="np-gallery-list" style="display:grid; gap:8px;"></div>
+            </div>
+
             <button type="submit" class="btn btn-sm">Add Product</button>
           </form>
         </div>
@@ -382,17 +401,58 @@
           <table>
             <thead>
               <tr>
-                <th>ID</th>
                 <th>Product</th>
-                <th>Category</th>
+                <th>Category / Sub</th>
+                <th>Swatches</th>
                 <th>Name</th>
-                <th style="width:120px;">Price (PKR)</th>
-                <th>Badge</th>
+                <th style="width:110px;">Price (PKR)</th>
                 <th>Visible</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody id="prod-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CATEGORIES -->
+      <section id="tab-categories" hidden>
+        <div id="cat-migration-alert"></div>
+        <div class="card" style="margin-bottom:16px;">
+          <strong style="display:block; margin-bottom:10px;">Create or Edit Category &amp; Subcategories</strong>
+          <form id="cat-form">
+            <div class="form-row">
+              <div>
+                <label class="muted">Gender</label>
+                <select id="cf-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option></select>
+              </div>
+              <div><label class="muted">Category Key (slug)</label><input id="cf-key" type="text" placeholder="accessories" required style="width:100%;" /></div>
+              <div><label class="muted">Display Label</label><input id="cf-label" type="text" placeholder="Accessories &amp; Shawls" required style="width:100%;" /></div>
+              <div>
+                <label class="muted">Visible</label>
+                <select id="cf-visible" style="width:100%;"><option value="1">Visible</option><option value="0">Hidden</option></select>
+              </div>
+            </div>
+            <div style="margin-bottom:12px;">
+              <label class="muted">Subcategories (comma-separated, e.g. <code>Kurtas, Wrap &amp; Midi, Kaftans</code>)</label>
+              <input id="cf-subs" type="text" placeholder="Silk Scarves, Woven Belts" style="width:100%;" />
+            </div>
+            <button type="submit" class="btn btn-sm">Save Category</button>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Gender</th>
+                <th>Key</th>
+                <th>Label</th>
+                <th>Subcategories</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="cat-tbody"></tbody>
           </table>
         </div>
       </section>
@@ -487,6 +547,64 @@
         <button id="drw-close" class="btn btn-ghost btn-sm">Close</button>
       </div>
       <div id="drw-body"></div>
+    </div>
+  </div>
+
+  <!-- Product Editor Drawer -->
+  <div id="prod-drawer-bg" class="drawer-backdrop" hidden>
+    <div class="drawer" role="dialog" aria-modal="true">
+      <div class="drawer-head">
+        <div>
+          <div class="mono" id="pdrw-id" style="font-size:16px; font-weight:700;"></div>
+          <div class="muted" id="pdrw-slug"></div>
+        </div>
+        <button id="pdrw-close" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <form id="prod-edit-form">
+        <input type="hidden" id="pe-id" />
+        <div class="form-row">
+          <div><label class="muted">Name</label><input id="pe-name" type="text" required style="width:100%;" /></div>
+          <div><label class="muted">Price (PKR)</label><input id="pe-price" type="number" min="1" required style="width:100%;" /></div>
+        </div>
+        <div class="form-row">
+          <div><label class="muted">Gender</label><select id="pe-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option></select></div>
+          <div><label class="muted">Category</label><select id="pe-cat" style="width:100%;"></select></div>
+          <div><label class="muted">Subcategory</label><select id="pe-sub" style="width:100%;"></select></div>
+        </div>
+        <div class="form-row">
+          <div><label class="muted">Sizes (comma)</label><input id="pe-sizes" type="text" required style="width:100%;" /></div>
+          <div><label class="muted">Badge</label><input id="pe-badge" type="text" placeholder="NEW / LIMITED" style="width:100%;" /></div>
+          <div><label class="muted">Visible</label><select id="pe-visible" style="width:100%;"><option value="1">Visible</option><option value="0">Hidden</option></select></div>
+        </div>
+        <div class="form-row">
+          <div><label class="muted">Fabric</label><input id="pe-fabric" type="text" style="width:100%;" /></div>
+          <div><label class="muted">Care</label><input id="pe-care" type="text" style="width:100%;" /></div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <label class="muted">Description</label>
+          <textarea id="pe-desc" rows="3" style="width:100%;"></textarea>
+        </div>
+
+        <div class="action-box" style="margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong>Colours, Swatches &amp; Per-Colour Photos</strong>
+            <button type="button" class="btn btn-ghost btn-sm" id="pe-add-color">+ Add Colour</button>
+          </div>
+          <div id="pe-colors-list" style="display:grid; gap:8px;"></div>
+        </div>
+
+        <div class="action-box" style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong>Extra Gallery Photos</strong>
+            <button type="button" class="btn btn-ghost btn-sm" id="pe-add-gallery">+ Add Photo</button>
+          </div>
+          <div id="pe-gallery-list" style="display:grid; gap:8px;"></div>
+        </div>
+
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="submit" class="btn">Save Product Changes</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -593,13 +711,14 @@
       const tab = btn.dataset.tab;
       currentTab = tab;
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      ['overview', 'orders', 'stock', 'products', 'coupons', 'newsletter'].forEach((t) => {
+      ['overview', 'orders', 'stock', 'products', 'categories', 'coupons', 'newsletter'].forEach((t) => {
         document.getElementById('tab-' + t).hidden = t !== tab;
       });
       if (tab === 'overview') loadOverview();
       if (tab === 'orders') loadOrders();
       if (tab === 'stock') loadStock();
       if (tab === 'products') loadProducts();
+      if (tab === 'categories') loadCategories();
       if (tab === 'coupons') loadCoupons();
       if (tab === 'newsletter') loadNewsletter();
     });
@@ -1028,12 +1147,153 @@
     }
     document.getElementById('nl-refresh').addEventListener('click', loadNewsletter);
 
-    // ---- Products ----
+    // ---- Products, Swatches, Photos & Categories ----
     let productsList = [];
+    let catalogCategories = { women: [], men: [] };
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read file'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image file'));
+          img.onload = () => {
+            const maxW = 900;
+            const scale = Math.min(1, maxW / (img.width || maxW));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            let out = canvas.toDataURL('image/webp', 0.82);
+            if (!out.startsWith('data:image/webp') || out.length > 340000) {
+              out = canvas.toDataURL('image/jpeg', 0.8);
+            }
+            if (out.length > 350000) {
+              out = canvas.toDataURL('image/jpeg', 0.6);
+            }
+            resolve(out);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function populateCatSubSelects(genderSel, catSel, subSel, initialCat = '', initialSub = '') {
+      const gender = genderSel.value || 'women';
+      const cats = (catalogCategories[gender] || []).slice();
+      const hasNewIn = cats.some((c) => c.category === 'new-in');
+      const allOpts = hasNewIn ? cats : [{ category: 'new-in', label: 'New In', subcategories: [] }, ...cats];
+      catSel.innerHTML = allOpts.map((c) => `<option value="${esc(c.category)}">${esc(c.label || c.category)}</option>`).join('');
+      if (initialCat && allOpts.some((c) => c.category === initialCat)) catSel.value = initialCat;
+
+      const fillSubs = (presetSub = '') => {
+        const selected = allOpts.find((c) => c.category === catSel.value);
+        const subs = (selected && selected.subcategories) || [];
+        subSel.innerHTML = '<option value="">— None —</option>' + subs.map((s) => `<option value="${esc(s.key)}">${esc(s.label || s.key)}</option>`).join('');
+        if (presetSub && subs.some((s) => s.key === presetSub)) subSel.value = presetSub;
+      };
+      fillSubs(initialSub);
+      catSel.onchange = () => fillSubs('');
+    }
+
+    function addColorRow(container, color = { name: 'Natural', hex: '#d8d0c4', image: '/images/look/banner-runway.jpg' }) {
+      const row = document.createElement('div');
+      row.className = 'color-builder-row';
+      row.style.cssText = 'display:grid; grid-template-columns:130px 92px 1fr auto auto auto; gap:8px; align-items:center; background:#fff; padding:8px; border:1px solid var(--line); border-radius:7px;';
+      row.innerHTML = `
+        <input type="text" class="cb-name" placeholder="Colour name" value="${esc(color.name || '')}" required />
+        <div style="display:flex; align-items:center; gap:6px;">
+          <input type="color" class="cb-hex" value="${esc(/^#[0-9a-f]{6}$/i.test(color.hex || '') ? color.hex : '#b8b0a4')}" style="width:36px; height:32px; padding:1px; border:1px solid var(--line); border-radius:5px; cursor:pointer;" />
+          <span class="mono cb-hex-lbl" style="font-size:11px;">${esc(color.hex || '#b8b0a4')}</span>
+        </div>
+        <input type="text" class="cb-img" placeholder="/images/... or https://..." value="${esc(color.image || '')}" />
+        <label class="btn btn-ghost btn-sm" style="margin:0; cursor:pointer;">Upload<input type="file" accept="image/*" class="cb-file" hidden /></label>
+        <img class="cb-prev" src="${esc(color.image || '/images/look/banner-runway.jpg')}" alt="" style="width:34px; height:42px; object-fit:cover; border-radius:4px; border:1px solid var(--line);" />
+        <button type="button" class="btn btn-ghost btn-sm cb-del" aria-label="Remove colour">&times;</button>
+      `;
+      const hexInput = row.querySelector('.cb-hex');
+      const hexLbl = row.querySelector('.cb-hex-lbl');
+      const imgInput = row.querySelector('.cb-img');
+      const prevImg = row.querySelector('.cb-prev');
+      hexInput.addEventListener('input', () => { hexLbl.textContent = hexInput.value; });
+      imgInput.addEventListener('input', () => { if (imgInput.value.trim()) prevImg.src = imgInput.value.trim(); });
+      row.querySelector('.cb-file').addEventListener('change', async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try {
+          const dataUrl = await compressImageFile(f);
+          imgInput.value = dataUrl;
+          prevImg.src = dataUrl;
+          showToast('Image compressed & attached');
+        } catch (err) { showToast(err.message); }
+      });
+      row.querySelector('.cb-del').addEventListener('click', () => {
+        if (container.children.length <= 1) return showToast('Keep at least one colour.');
+        row.remove();
+      });
+      container.appendChild(row);
+    }
+
+    function readColorRows(container) {
+      return [...container.querySelectorAll('.color-builder-row')].map((r) => ({
+        name: r.querySelector('.cb-name').value.trim(),
+        hex: r.querySelector('.cb-hex').value,
+        image: r.querySelector('.cb-img').value.trim(),
+      })).filter((c) => c.name);
+    }
+
+    function addGalleryRow(container, src = '') {
+      const row = document.createElement('div');
+      row.className = 'gal-builder-row';
+      row.style.cssText = 'display:grid; grid-template-columns:1fr auto auto auto; gap:8px; align-items:center; background:#fff; padding:6px 8px; border:1px solid var(--line); border-radius:7px;';
+      row.innerHTML = `
+        <input type="text" class="gb-url" placeholder="/images/... or https://..." value="${esc(src)}" />
+        <label class="btn btn-ghost btn-sm" style="margin:0; cursor:pointer;">Upload<input type="file" accept="image/*" class="gb-file" hidden /></label>
+        <img class="gb-prev" src="${esc(src || '/images/look/banner-runway.jpg')}" alt="" style="width:32px; height:40px; object-fit:cover; border-radius:4px; border:1px solid var(--line);" />
+        <button type="button" class="btn btn-ghost btn-sm gb-del">&times;</button>
+      `;
+      const urlIn = row.querySelector('.gb-url');
+      const prev = row.querySelector('.gb-prev');
+      urlIn.addEventListener('input', () => { if (urlIn.value.trim()) prev.src = urlIn.value.trim(); });
+      row.querySelector('.gb-file').addEventListener('change', async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try {
+          const dataUrl = await compressImageFile(f);
+          urlIn.value = dataUrl;
+          prev.src = dataUrl;
+          showToast('Gallery photo compressed & attached');
+        } catch (err) { showToast(err.message); }
+      });
+      row.querySelector('.gb-del').addEventListener('click', () => row.remove());
+      container.appendChild(row);
+    }
+
+    function readGalleryRows(container) {
+      return [...container.querySelectorAll('.gb-url')].map((i) => i.value.trim()).filter(Boolean);
+    }
+
+    const npGender = document.getElementById('np-gender');
+    const npCat = document.getElementById('np-cat');
+    const npSub = document.getElementById('np-sub');
+    const npColorsList = document.getElementById('np-colors-list');
+    const npGalleryList = document.getElementById('np-gallery-list');
+    npGender.addEventListener('change', () => populateCatSubSelects(npGender, npCat, npSub));
+    document.getElementById('np-add-color').addEventListener('click', () => addColorRow(npColorsList, { name: '', hex: '#8b7e74', image: '' }));
+    document.getElementById('np-add-gallery').addEventListener('click', () => addGalleryRow(npGalleryList, ''));
+
+    // Seed initial colour row in Add form
+    addColorRow(npColorsList, { name: 'Natural', hex: '#d8d0c4', image: '/images/look/banner-runway.jpg' });
+
     async function loadProducts() {
       try {
         const d = await api('/api/admin/products');
         productsList = d.products || [];
+        if (d.categories) catalogCategories = d.categories;
+        populateCatSubSelects(npGender, npCat, npSub, npCat.value, npSub.value);
         renderProducts();
       } catch (e) {
         if (e.message !== 'unauthorized') showToast(e.message);
@@ -1042,26 +1302,34 @@
 
     function renderProducts() {
       const q = (document.getElementById('prod-search').value || '').trim().toLowerCase();
-      const rows = productsList.filter((p) => !q || p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+      const rows = productsList.filter((p) => !q || p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || (p.subcategory || '').toLowerCase().includes(q));
       const tb = document.getElementById('prod-tbody');
-      tb.innerHTML = rows.length ? rows.map((p) => `
+      tb.innerHTML = rows.length ? rows.map((p) => {
+        const thumb = (p.images && p.images[0]) || '/images/look/banner-runway.jpg';
+        const dots = (p.colors || []).map((c) => `<span title="${esc(c.name)}" style="display:inline-block;width:13px;height:13px;border-radius:50%;background:${esc(c.hex || '#ccc')};border:1px solid rgba(0,0,0,0.2);margin-right:3px;vertical-align:middle;"></span>`).join('');
+        return `
         <tr data-prod-row="${esc(p.id)}">
-          <td class="mono">${esc(p.id)}${p.overridden ? ' <span class="badge b-packed" title="Edited in D1">D1</span>' : ''}</td>
-          <td>${esc(p.gender)} / <span class="muted">${esc(p.slug)}</span></td>
           <td>
-            <select data-prod-cat="${esc(p.id)}" style="min-width:110px;">
-              ${['new-in', 'dresses', 'shirts', 'knitwear', 'outerwear', 'footwear', 'denim'].map((c) => `<option value="${c}" ${p.category === c ? 'selected' : ''}>${c}</option>`).join('')}
-            </select>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <img src="${esc(thumb)}" alt="" style="width:36px;height:46px;object-fit:cover;border-radius:4px;border:1px solid var(--line);" />
+              <div>
+                <div class="mono"><strong>${esc(p.id)}</strong>${p.overridden ? ' <span class="badge b-packed" title="Edited in D1">D1</span>' : ''}</div>
+                <div class="muted">${esc(p.gender)} · ${esc(p.slug)}</div>
+              </div>
+            </div>
           </td>
-          <td><input type="text" data-prod-name="${esc(p.id)}" value="${esc(p.name)}" style="min-width:160px;" /></td>
-          <td><input type="number" min="1" data-prod-price="${esc(p.id)}" value="${Number(p.price_pkr)}" style="width:105px;" /></td>
-          <td><input type="text" data-prod-badge="${esc(p.id)}" value="${esc(p.badge || '')}" placeholder="NEW" style="width:82px;" /></td>
+          <td>${esc(p.category)}${p.subcategory ? '<br><span class="muted">' + esc(p.subcategory) + '</span>' : ''}</td>
+          <td>${dots || '—'}<br><span class="muted">${(p.sizes || []).join(', ')}</span></td>
+          <td><input type="text" data-prod-name="${esc(p.id)}" value="${esc(p.name)}" style="min-width:155px;" /></td>
+          <td><input type="number" min="1" data-prod-price="${esc(p.id)}" value="${Number(p.price_pkr)}" style="width:98px;" /></td>
           <td><input type="checkbox" data-prod-vis="${esc(p.id)}" ${p.visible ? 'checked' : ''} /></td>
           <td style="white-space:nowrap;">
+            <button type="button" class="btn btn-ghost btn-sm" data-prod-edit="${esc(p.id)}">Edit</button>
             <button type="button" class="btn btn-sm" data-prod-save="${esc(p.id)}">Save</button>
             ${p.overridden ? `<button type="button" class="btn btn-ghost btn-sm" data-prod-reset="${esc(p.id)}">Reset</button>` : ''}
           </td>
-        </tr>`).join('') : '<tr><td colspan="8" class="muted">No products match.</td></tr>';
+        </tr>`;
+      }).join('') : '<tr><td colspan="7" class="muted">No products match.</td></tr>';
     }
 
     document.getElementById('prod-search').addEventListener('input', renderProducts);
@@ -1069,43 +1337,202 @@
 
     document.getElementById('prod-create-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const colors = readColorRows(npColorsList);
+      if (!colors.length) return showToast('Add at least one colour.');
       try {
         await api('/api/admin/products', {
           method: 'POST',
           body: JSON.stringify({
             action: 'create',
             name: document.getElementById('np-name').value.trim(),
-            gender: document.getElementById('np-gender').value,
-            category: document.getElementById('np-cat').value.trim(),
+            gender: npGender.value,
+            category: npCat.value,
+            subcategory: npSub.value,
             price_pkr: Number(document.getElementById('np-price').value),
             sku_prefix: document.getElementById('np-sku').value.trim(),
             sizes: document.getElementById('np-sizes').value,
-            color_name: document.getElementById('np-color').value.trim(),
             initial_stock: Number(document.getElementById('np-stock').value) || 0,
-            image: document.getElementById('np-image').value.trim(),
+            badge: document.getElementById('np-badge').value.trim(),
+            fabric: document.getElementById('np-fabric').value.trim(),
+            care: document.getElementById('np-care').value.trim(),
             description: document.getElementById('np-desc').value.trim(),
+            colors,
+            images: readGalleryRows(npGalleryList),
           }),
         });
         showToast('Product added to D1 catalog');
         e.target.reset();
+        npColorsList.innerHTML = '';
+        npGalleryList.innerHTML = '';
+        addColorRow(npColorsList, { name: 'Natural', hex: '#d8d0c4', image: '/images/look/banner-runway.jpg' });
         loadProducts();
       } catch (e2) { showToast(e2.message); }
     });
 
+    // Product Editor Drawer
+    const peGender = document.getElementById('pe-gender');
+    const peCat = document.getElementById('pe-cat');
+    const peSub = document.getElementById('pe-sub');
+    const peColorsList = document.getElementById('pe-colors-list');
+    const peGalleryList = document.getElementById('pe-gallery-list');
+    peGender.addEventListener('change', () => populateCatSubSelects(peGender, peCat, peSub));
+    document.getElementById('pe-add-color').addEventListener('click', () => addColorRow(peColorsList, { name: '', hex: '#8b7e74', image: '' }));
+    document.getElementById('pe-add-gallery').addEventListener('click', () => addGalleryRow(peGalleryList, ''));
+    document.getElementById('pdrw-close').addEventListener('click', () => { document.getElementById('prod-drawer-bg').hidden = true; });
+    document.getElementById('prod-drawer-bg').addEventListener('click', (e) => { if (e.target.id === 'prod-drawer-bg') document.getElementById('prod-drawer-bg').hidden = true; });
+
+    window.openProductEditor = (pid) => {
+      const p = productsList.find((x) => x.id === pid);
+      if (!p) return;
+      document.getElementById('pdrw-id').textContent = `${p.id} — ${p.name}`;
+      document.getElementById('pdrw-slug').textContent = `/${p.gender}/${p.category} · slug: ${p.slug}`;
+      document.getElementById('pe-id').value = p.id;
+      document.getElementById('pe-name').value = p.name;
+      document.getElementById('pe-price').value = p.price_pkr;
+      peGender.value = p.gender || 'women';
+      populateCatSubSelects(peGender, peCat, peSub, p.category, p.subcategory);
+      document.getElementById('pe-sizes').value = (p.sizes || []).join(',');
+      document.getElementById('pe-badge').value = p.badge || '';
+      document.getElementById('pe-visible').value = p.visible ? '1' : '0';
+      document.getElementById('pe-fabric').value = p.fabric || '';
+      document.getElementById('pe-care').value = p.care || '';
+      document.getElementById('pe-desc').value = p.description || '';
+
+      peColorsList.innerHTML = '';
+      (p.colors && p.colors.length ? p.colors : [{ name: 'Natural', hex: '#d8d0c4', image: (p.images && p.images[0]) || '' }])
+        .forEach((c) => addColorRow(peColorsList, c));
+
+      const colorImgSet = new Set((p.colors || []).map((c) => c.image).filter(Boolean));
+      peGalleryList.innerHTML = '';
+      (p.images || []).filter((im) => !colorImgSet.has(im)).forEach((im) => addGalleryRow(peGalleryList, im));
+
+      document.getElementById('prod-drawer-bg').hidden = false;
+    };
+
+    document.getElementById('prod-edit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const colors = readColorRows(peColorsList);
+      if (!colors.length) return showToast('At least one colour is required.');
+      try {
+        await api('/api/admin/products', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'update',
+            id: document.getElementById('pe-id').value,
+            name: document.getElementById('pe-name').value.trim(),
+            price_pkr: Number(document.getElementById('pe-price').value),
+            gender: peGender.value,
+            category: peCat.value,
+            subcategory: peSub.value,
+            sizes: document.getElementById('pe-sizes').value,
+            badge: document.getElementById('pe-badge').value.trim(),
+            visible: document.getElementById('pe-visible').value === '1',
+            fabric: document.getElementById('pe-fabric').value.trim(),
+            care: document.getElementById('pe-care').value.trim(),
+            description: document.getElementById('pe-desc').value.trim(),
+            colors,
+            images: readGalleryRows(peGalleryList),
+          }),
+        });
+        showToast('Product updated in D1');
+        document.getElementById('prod-drawer-bg').hidden = true;
+        loadProducts();
+      } catch (err) { showToast(err.message); }
+    });
+
+    // ---- Categories ----
+    async function loadCategories() {
+      try {
+        const d = await api('/api/admin/categories');
+        catalogCategories = d.categories || { women: [], men: [] };
+        const alertEl = document.getElementById('cat-migration-alert');
+        alertEl.innerHTML = d.migration_needed
+          ? `<div class="banner banner-warn"><span><strong>Setup needed to save categories:</strong> Run <code>migrations/0005_catalog_categories.sql</code> in Cloudflare D1 Console first.</span></div>`
+          : '';
+        const rows = [];
+        for (const g of ['women', 'men']) {
+          for (const c of (catalogCategories[g] || [])) {
+            rows.push({ gender: g, ...c });
+          }
+        }
+        document.getElementById('cat-tbody').innerHTML = rows.map((c) => `
+          <tr>
+            <td><strong>${esc(c.gender)}</strong></td>
+            <td class="mono">${esc(c.category)}</td>
+            <td>${esc(c.label)}</td>
+            <td class="muted">${(c.subcategories || []).map((s) => esc(s.label)).join(', ') || '—'}</td>
+            <td>${c.visible !== false ? '<span class="badge b-paid">Visible</span>' : '<span class="badge b-warn">Hidden</span>'}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn btn-ghost btn-sm" data-cat-edit="${esc(c.gender + ':' + c.category)}">Edit</button>
+              ${c.overridden ? `<button type="button" class="btn btn-ghost btn-sm" data-cat-reset="${esc(c.gender + ':' + c.category)}">Reset</button>` : ''}
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) { if (e.message !== 'unauthorized') showToast(e.message); }
+    }
+
+    document.getElementById('cat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const subs = document.getElementById('cf-subs').value.split(',').map((s) => s.trim()).filter(Boolean);
+      try {
+        await api('/api/admin/categories', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'upsert',
+            gender: document.getElementById('cf-gender').value,
+            category: document.getElementById('cf-key').value.trim(),
+            label: document.getElementById('cf-label').value.trim(),
+            visible: document.getElementById('cf-visible').value === '1',
+            subcategories: subs,
+          }),
+        });
+        showToast('Category saved');
+        e.target.reset();
+        loadCategories();
+      } catch (err) { showToast(err.message); }
+    });
+
     // Delegated click handlers (no inline onclick string interpolation)
     document.addEventListener('click', async (e) => {
+      const editProd = e.target.closest('[data-prod-edit]');
+      if (editProd) return window.openProductEditor(editProd.dataset.prodEdit);
+
+      const editCat = e.target.closest('[data-cat-edit]');
+      if (editCat) {
+        const [g, key] = editCat.dataset.catEdit.split(':');
+        const c = (catalogCategories[g] || []).find((x) => x.category === key);
+        if (!c) return;
+        document.getElementById('cf-gender').value = g;
+        document.getElementById('cf-key').value = c.category;
+        document.getElementById('cf-label').value = c.label || c.category;
+        document.getElementById('cf-visible').value = c.visible !== false ? '1' : '0';
+        document.getElementById('cf-subs').value = (c.subcategories || []).map((s) => s.label).join(', ');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      const resetCat = e.target.closest('[data-cat-reset]');
+      if (resetCat) {
+        const [gender, category] = resetCat.dataset.catReset.split(':');
+        if (!confirm(`Reset ${gender}/${category} back to default?`)) return;
+        try {
+          await api('/api/admin/categories', { method: 'POST', body: JSON.stringify({ action: 'reset', gender, category }) });
+          showToast('Category reset');
+          loadCategories();
+        } catch (err) { showToast(err.message); }
+        return;
+      }
+
       const saveProd = e.target.closest('[data-prod-save]');
       if (saveProd) {
         const pid = saveProd.dataset.prodSave;
         const name = document.querySelector(`[data-prod-name="${CSS.escape(pid)}"]`)?.value.trim();
-        const category = document.querySelector(`[data-prod-cat="${CSS.escape(pid)}"]`)?.value;
         const price = Number(document.querySelector(`[data-prod-price="${CSS.escape(pid)}"]`)?.value);
-        const badge = document.querySelector(`[data-prod-badge="${CSS.escape(pid)}"]`)?.value.trim();
         const visible = Boolean(document.querySelector(`[data-prod-vis="${CSS.escape(pid)}"]`)?.checked);
         try {
           await api('/api/admin/products', {
             method: 'POST',
-            body: JSON.stringify({ action: 'update', id: pid, name, category, price_pkr: price, badge, visible }),
+            body: JSON.stringify({ action: 'update', id: pid, name, price_pkr: price, visible }),
           });
           showToast(`Saved ${pid}`);
           loadProducts();

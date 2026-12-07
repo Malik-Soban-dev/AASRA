@@ -1977,12 +1977,50 @@ t('POST /api/coupon validates discount & minimum order and GET /api/catalog + /a
     request: new Request('https://aasra.shop/api/admin/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: cookie },
-      body: JSON.stringify({ action: 'update', id: productsData.products[0].id, price_pkr: 12500, visible: true }),
+      body: JSON.stringify({
+        action: 'update',
+        id: productsData.products[0].id,
+        price_pkr: 12500,
+        subcategory: 'kurtas',
+        colors: [
+          { name: 'Ivory', hex: '#efe9dc', image: '/images/garments/w-kurta-ivory.jpg' },
+          { name: 'Indigo', hex: '#2d3a4b', image: '/images/garments/w-kurta-indigo.jpg' },
+        ],
+        visible: true,
+      }),
     }),
     env: { DB: db, ADMIN_API_KEY: 'secret-test-key' },
   });
   assert.strictEqual(rProdUpd.status, 200);
-  assert.strictEqual((await rProdUpd.json()).price_pkr, 12500);
+  const bProdUpd = await rProdUpd.json();
+  assert.strictEqual(bProdUpd.price_pkr, 12500);
+  assert.ok(bProdUpd.variants_count >= 2);
+
+  const { onRequestGet: adminCatsGet, onRequestPost: adminCatsPost } = await import('../functions/api/admin/categories.js');
+  const { mergeCatalogCategories } = await import('../functions/lib/pricing.js');
+  const unauthCat = await adminCatsGet({ request: new Request('https://aasra.shop/api/admin/categories'), env: { DB: db, ADMIN_API_KEY: 'secret-test-key' } });
+  assert.strictEqual(unauthCat.status, 401);
+
+  const rCatSave = await adminCatsPost({
+    request: new Request('https://aasra.shop/api/admin/categories', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ action: 'upsert', gender: 'women', category: 'accessories', label: 'Accessories', subcategories: ['Silk Scarves', 'Belts'] }),
+    }),
+    env: { DB: db, ADMIN_API_KEY: 'secret-test-key' },
+  });
+  assert.strictEqual(rCatSave.status, 200);
+  const bCatSave = await rCatSave.json();
+  assert.strictEqual(bCatSave.subcategories.length, 2);
+
+  const mergedCats = mergeCatalogCategories(productsData.categories, [
+    { id: 'women:accessories', gender: 'women', category: 'accessories', label: 'Accessories', subcategories_json: '[{"key":"scarves","label":"Scarves"}]', visible: 1 },
+  ]);
+  assert.ok(mergedCats.women.some((c) => c.category === 'accessories' && c.subcategories.length === 1));
+
+  assert.ok(src('src/pages/item.astro').includes('as-swatch'));
+  assert.ok(src('src/pages/admin.astro').includes('/api/admin/categories'));
+  assert.ok(src('src/pages/admin.astro').includes('compressImageFile'));
 });
 
 t('storefront enforces online-only & amanah trust messaging with no physical studio or deposit claims', async () => {

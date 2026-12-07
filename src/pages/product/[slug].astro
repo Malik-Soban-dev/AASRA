@@ -437,15 +437,80 @@ product.images.forEach((src) => addPhoto(src, ''));
     const onModalKey = (e) => { if (e.key === 'Escape' && sizeModal && !sizeModal.hidden) setModal(false); };
     document.addEventListener('keydown', onModalKey);
 
-    // Sync any live /admin price or visibility override from D1
+    // Sync any live /admin override (price, visibility, name, description, swatches, photos, variants) from D1
     fetch('/api/catalog').then((r) => r.ok ? r.json() : null).then((cat) => {
       const ov = cat?.overrides?.find((x) => x.id === productData.id);
       if (!ov) return;
+      if (ov.name && ov.name !== productData.name) {
+        productData.name = ov.name;
+        const h1 = document.querySelector('.as-pdp-info h1');
+        if (h1) h1.textContent = ov.name;
+        const stName = document.querySelector('#as-stickybar .as-serif');
+        if (stName) stName.textContent = ov.name;
+      }
+      if (ov.description) {
+        const descEl = document.querySelector('.as-pdp-info .as-muted');
+        if (descEl) descEl.textContent = ov.description;
+      }
       if (Number(ov.price_pkr) > 0 && Number(ov.price_pkr) !== productData.price_pkr) {
         productData.price_pkr = Number(ov.price_pkr);
         const formatted = 'PKR ' + productData.price_pkr.toLocaleString('en-PK');
         document.querySelectorAll('.as-pdp-price, #as-stickybar .as-price').forEach((el) => { el.textContent = formatted; });
       }
+      try {
+        const ovVars = JSON.parse(ov.variants_json || '[]');
+        const ovImgs = JSON.parse(ov.images_json || '[]');
+        if (Array.isArray(ovVars) && ovVars.length > 0) {
+          productData.variants = ovVars.map((v) => ({ ...v, color: v.color || v.colour }));
+          const cmap = new Map();
+          for (const v of productData.variants) {
+            if (v.color && !cmap.has(v.color)) {
+              cmap.set(v.color, { name: v.color, hex: v.hex || '#b8b0a4', image: v.image || ovImgs[0] || productData.images[0] });
+            }
+          }
+          if (cmap.size > 0) {
+            productData.colors = [...cmap.values()];
+            const swWrap = document.querySelector('.as-swatches');
+            if (swWrap) {
+              swWrap.innerHTML = '';
+              productData.colors.forEach((c) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'as-swatch';
+                b.style.background = c.hex;
+                b.dataset.color = c.name;
+                b.setAttribute('aria-label', `Colour: ${c.name}`);
+                b.addEventListener('click', () => { if (!b.disabled) selectColor(c.name); });
+                swWrap.appendChild(b);
+              });
+            }
+            const seenP = new Set();
+            const nextPhotos = [];
+            productData.colors.forEach((c) => { if (c.image && !seenP.has(c.image)) { seenP.add(c.image); nextPhotos.push({ src: c.image, colour: c.name }); } });
+            (Array.isArray(ovImgs) ? ovImgs : []).forEach((im) => { if (im && !seenP.has(im)) { seenP.add(im); nextPhotos.push({ src: im, colour: '' }); } });
+            if (nextPhotos.length > 0) {
+              gallery.innerHTML = '';
+              nextPhotos.forEach((ph) => {
+                const fig = document.createElement('figure');
+                fig.className = 'as-pdp-fig';
+                fig.dataset.colour = ph.colour;
+                const img = document.createElement('img');
+                img.src = ph.src;
+                img.alt = ph.colour ? `${productData.name} in ${ph.colour}` : productData.name;
+                img.width = 900;
+                img.height = 1200;
+                fig.appendChild(img);
+                gallery.appendChild(fig);
+              });
+              buildDots();
+            }
+            if (!productData.colors.some((c) => c.name === color)) color = productData.colors[0].name;
+            syncSwatches();
+            showColourPhoto(color);
+            loadStock();
+          }
+        }
+      } catch {}
       if (ov.visible === 0) {
         addBtn.disabled = true;
         stickyAdd.disabled = true;

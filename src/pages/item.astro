@@ -1,8 +1,8 @@
 ---
 /**
  * Dynamic PDP (/item?slug=...) for newly added D1 catalog products created in /admin.
- * Renders the product from GET /api/catalog, checks live stock via /api/stock,
- * and adds to the shared local cart API (__aasra_addToCart).
+ * Supports multiple colour swatches (clicking switches the photo & active SKUs),
+ * live /api/stock per SKU, Size Guide, and Add to bag.
  */
 import StoreLayout from '../components/layout/StoreLayout.astro';
 import shippingRates from '../../data/shipping-rates.json';
@@ -29,6 +29,7 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
 
         <div class="as-pdp-attr">
           <span class="as-kicker">Colour — <span id="dyn-color"></span></span>
+          <div class="as-swatches" id="dyn-swatches"></div>
         </div>
 
         <div class="as-pdp-attr">
@@ -47,6 +48,23 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
             <li>Complimentary shipping on orders above Rs {freeThreshold}</li>
             <li>Returns accepted within 7 days of delivery</li>
           </ul>
+        </div>
+
+        <div class="as-accordion">
+          <details class="as-accordion-item">
+            <summary>Fabric &amp; care</summary>
+            <div class="as-accordion-body">
+              <p id="dyn-fabric-body"></p>
+              <p id="dyn-care-body" style="margin-top:.5rem"></p>
+            </div>
+          </details>
+          <details class="as-accordion-item">
+            <summary>Shipping &amp; returns</summary>
+            <div class="as-accordion-body">
+              <p>Dispatched within 2 business days across Pakistan via TCS. Complimentary shipping over PKR {freeThreshold}.</p>
+              <p style="margin-top:.5rem">Prepaid online only (no Cash on Delivery) — your money is our amanah. Returns accepted within 7 days of delivery. See <a href="/return-policy" style="text-decoration:underline">returns policy</a>.</p>
+            </div>
+          </details>
         </div>
       </div>
     </div>
@@ -72,60 +90,139 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
         let variants = [];
         try { images = JSON.parse(ov.images_json || '[]'); } catch {}
         try { variants = JSON.parse(ov.variants_json || '[]'); } catch {}
-        const mainImg = images[0] || '/images/look/banner-runway.jpg';
+
+        // Reconstruct unique colours (name, hex, image) from variants
+        const colorMap = new Map();
+        for (const v of variants) {
+          const cname = v.color || v.colour || 'Natural';
+          if (!colorMap.has(cname)) {
+            colorMap.set(cname, {
+              name: cname,
+              hex: v.hex || '#d8d0c4',
+              image: v.image || images[0] || '/images/look/banner-runway.jpg',
+            });
+          }
+        }
+        const colors = colorMap.size > 0
+          ? [...colorMap.values()]
+          : [{ name: 'Natural', hex: '#d8d0c4', image: images[0] || '/images/look/banner-runway.jpg' }];
+        const sizes = [...new Set(variants.map((v) => v.size).filter(Boolean))];
+
+        // Build gallery photos (each colour photo first + extra gallery photos, deduped)
+        const photos = [];
+        const seen = new Set();
+        const addPhoto = (src, col) => {
+          if (!src || seen.has(src)) return;
+          seen.add(src);
+          photos.push({ src, colour: col || '' });
+        };
+        colors.forEach((c) => addPhoto(c.image, c.name));
+        images.forEach((src) => addPhoto(src, ''));
 
         document.title = `${ov.name} — AASRA`;
         document.getElementById('dyn-fabric').textContent = ov.fabric || 'Natural fibres';
         document.getElementById('dyn-name').textContent = ov.name;
         document.getElementById('dyn-price').textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
         document.getElementById('dyn-desc').textContent = ov.description || '';
-        document.getElementById('dyn-color').textContent = variants[0]?.color || variants[0]?.colour || 'Natural';
+        document.getElementById('dyn-fabric-body').textContent = ov.fabric || 'Natural handloom weave.';
+        document.getElementById('dyn-care-body').textContent = ov.care || 'Wash cold, line dry in shade.';
 
         const gal = document.getElementById('dyn-gallery');
         gal.innerHTML = '';
-        (images.length ? images : [mainImg]).forEach((src) => {
+        photos.forEach((ph) => {
           const fig = document.createElement('figure');
           fig.className = 'as-pdp-fig';
+          fig.dataset.colour = ph.colour;
           const img = document.createElement('img');
-          img.src = src;
-          img.alt = ov.name;
+          img.src = ph.src;
+          img.alt = ph.colour ? `${ov.name} in ${ph.colour}` : ov.name;
           img.width = 900;
           img.height = 1200;
           fig.appendChild(img);
           gal.appendChild(fig);
         });
 
-        let selectedVariant = null;
+        let activeColor = colors[0].name;
+        let activeSize = null;
         let stockMap = {};
+
+        const colorNameEl = document.getElementById('dyn-color');
+        const swWrap = document.getElementById('dyn-swatches');
         const sizesWrap = document.getElementById('dyn-sizes');
         const addBtn = document.getElementById('dyn-add-btn');
         const noteEl = document.getElementById('dyn-stock-note');
 
-        variants.forEach((v) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'as-size';
-          btn.textContent = v.size;
-          btn.dataset.sku = v.sku;
-          btn.addEventListener('click', () => {
-            if (btn.disabled) return;
-            selectedVariant = v;
-            sizesWrap.querySelectorAll('.as-size').forEach((b) => b.classList.remove('is-active'));
-            btn.classList.add('is-active');
+        const showColourPhoto = (cname) => {
+          const fig = [...gal.querySelectorAll('.as-pdp-fig')].find((f) => f.dataset.colour === cname);
+          if (fig && fig !== gal.firstElementChild) gal.insertBefore(fig, gal.firstElementChild);
+          gal.scrollLeft = 0;
+        };
+
+        const variantFor = (cName, sName) => variants.find((v) => (v.color || v.colour) === cName && v.size === sName);
+
+        const refresh = () => {
+          colorNameEl.textContent = activeColor;
+          swWrap.querySelectorAll('.as-swatch').forEach((b) => {
+            b.classList.toggle('is-active', b.dataset.color === activeColor);
+          });
+          sizesWrap.querySelectorAll('.as-size').forEach((btn) => {
+            const v = variantFor(activeColor, btn.dataset.size);
+            btn.dataset.sku = v ? v.sku : '';
+            const st = v ? stockMap[v.sku] : null;
+            const out = st === 'out';
+            btn.disabled = out || !v;
+            btn.classList.toggle('is-unavailable', out || !v);
+            btn.classList.toggle('is-active', btn.dataset.size === activeSize && !out);
+            if (out && btn.dataset.size === activeSize) activeSize = null;
+          });
+          const activeVar = activeSize ? variantFor(activeColor, activeSize) : null;
+          if (!activeVar) {
+            addBtn.disabled = true;
+            addBtn.textContent = 'Select a size';
+            noteEl.hidden = true;
+          } else {
             addBtn.disabled = false;
             addBtn.textContent = 'Add to bag';
-            const st = stockMap[v.sku];
-            if (st === 'low') {
+            if (stockMap[activeVar.sku] === 'low') {
               noteEl.hidden = false;
               noteEl.textContent = 'Low stock — few pieces left';
             } else {
               noteEl.hidden = true;
             }
+          }
+        };
+
+        colors.forEach((c, i) => {
+          const sw = document.createElement('button');
+          sw.type = 'button';
+          sw.className = 'as-swatch' + (i === 0 ? ' is-active' : '');
+          sw.style.background = c.hex;
+          sw.dataset.color = c.name;
+          sw.setAttribute('aria-label', `Colour: ${c.name}`);
+          sw.addEventListener('click', () => {
+            activeColor = c.name;
+            showColourPhoto(c.name);
+            refresh();
+          });
+          swWrap.appendChild(sw);
+        });
+
+        sizes.forEach((sz) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'as-size';
+          btn.dataset.size = sz;
+          btn.textContent = sz;
+          btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            activeSize = sz;
+            refresh();
           });
           sizesWrap.appendChild(btn);
         });
 
         viewEl.hidden = false;
+        refresh();
 
         const skus = variants.map((v) => v.sku).filter(Boolean);
         if (skus.length) {
@@ -134,19 +231,16 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
             const sd = await sr.json();
             if (sd?.ok && sd.stock) {
               stockMap = sd.stock;
-              sizesWrap.querySelectorAll('.as-size').forEach((btn) => {
-                if (stockMap[btn.dataset.sku] === 'out') {
-                  btn.disabled = true;
-                  btn.classList.add('is-unavailable');
-                }
-              });
+              refresh();
             }
           }
         }
 
         addBtn.addEventListener('click', async () => {
-          if (!selectedVariant) return;
-          await window.__aasra_addToCart?.(selectedVariant.sku, ov.name, Number(ov.price_pkr), 1, mainImg);
+          const v = activeSize ? variantFor(activeColor, activeSize) : null;
+          if (!v) return;
+          const img = colors.find((c) => c.name === activeColor)?.image || photos[0]?.src || '';
+          await window.__aasra_addToCart?.(v.sku, ov.name, Number(ov.price_pkr), 1, img);
         });
       } catch {
         loadingEl.hidden = true;
