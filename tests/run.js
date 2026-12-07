@@ -2110,7 +2110,7 @@ t('admin product delete, details[], compare_at_pkr, SEO, badges, recently-viewed
   assert.strictEqual(custom.colors[0].images.length, 3);
   assert.ok(src('src/pages/product/[slug].astro').includes('f.dataset.colour !== name'));
   assert.ok(src('src/pages/item.astro').includes('f.dataset.colour !== cname'));
-  assert.ok(src('src/components/layout/StoreLayout.astro').includes('is-scrubbing'));
+  assert.ok(src('src/components/layout/StoreLayout.astro').includes('data-card-next'));
   assert.ok(src('src/components/store/ProductCard.astro').includes('data-colour-images'));
 
   // Move to Draft -> hidden from storefront (visible: false, status: 'draft')
