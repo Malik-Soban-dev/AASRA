@@ -273,9 +273,10 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
         if (existingIds.has(ov.id) || ov.visible === 0) continue;
         if (pageGender && ov.gender !== pageGender) continue;
         if (pageCat && ov.category !== pageCat) continue;
-        let imgs = [], vars = [];
-        try { imgs = JSON.parse(ov.images_json || '[]'); } catch {}
+        let rawImg = [], vars = [];
+        try { rawImg = JSON.parse(ov.images_json || '[]'); } catch {}
         try { vars = JSON.parse(ov.variants_json || '[]'); } catch {}
+        const imgs = Array.isArray(rawImg) ? rawImg : (Array.isArray(rawImg?.gallery) ? rawImg.gallery : []);
         const wrap = document.createElement('div');
         wrap.className = 'as-grid-item';
         wrap.dataset.id = ov.id;
@@ -304,6 +305,14 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
         const media = document.createElement('a');
         media.className = 'as-card-media';
         media.href = href;
+        if (ov.badge) {
+          const bSpan = document.createElement('span');
+          const bu = String(ov.badge).toUpperCase();
+          const bcls = bu === 'LIMITED' ? ' as-badge--clay' : bu === 'SALE' ? ' as-badge--sale' : bu === 'HOT' ? ' as-badge--hot' : bu === 'FEATURED' ? ' as-badge--featured' : bu === 'RESTOCKING' ? ' as-badge--restocking' : bu === 'COMING SOON' ? ' as-badge--soon' : bu === 'OUT OF STOCK' ? ' as-badge--out' : '';
+          bSpan.className = 'as-badge' + bcls;
+          bSpan.textContent = ov.badge;
+          media.appendChild(bSpan);
+        }
         const img = document.createElement('img');
         img.src = cols[0].image || imgs[0] || '/images/look/banner-runway.jpg';
         img.alt = ov.name;

@@ -17,6 +17,19 @@ const product = productBySlug(slug);
 if (!product) return Astro.redirect('/404');
 const related = wearItWith(product);
 const price = formatPrice(product.price_pkr);
+const compareAt = product.compare_at_pkr && product.compare_at_pkr > product.price_pkr
+  ? formatPrice(product.compare_at_pkr)
+  : null;
+const badgeClassMap = {
+  LIMITED: 'as-badge--clay',
+  SALE: 'as-badge--sale',
+  HOT: 'as-badge--hot',
+  FEATURED: 'as-badge--featured',
+  RESTOCKING: 'as-badge--restocking',
+  'COMING SOON': 'as-badge--soon',
+  'OUT OF STOCK': 'as-badge--out',
+};
+const badgeExtra = product.badge ? (badgeClassMap[String(product.badge).toUpperCase()] || '') : '';
 const firstColor = product.colors[0];
 // Gallery photos: each colour's own photo first, then any other product photos. No duplicates.
 const photos = [];
@@ -28,9 +41,26 @@ const addPhoto = (src, colour) => {
 };
 product.colors.forEach((c) => addPhoto(c.image, c.name));
 product.images.forEach((src) => addPhoto(src, ''));
+const seoTitle = product.seo?.title || `${product.name} — AASRA`;
+const seoDesc = product.seo?.description || product.description || `${product.name} — handloom clothing made slowly in Pakistan.`;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: product.name,
+  image: photos.map((p) => p.src.startsWith('http') ? p.src : `https://aasra.shop${p.src}`),
+  description: seoDesc,
+  brand: { '@type': 'Brand', name: 'AASRA' },
+  offers: {
+    '@type': 'Offer',
+    priceCurrency: 'PKR',
+    price: product.price_pkr,
+    availability: 'https://schema.org/InStock',
+    url: `https://aasra.shop/product/${product.slug}`,
+  },
+};
 ---
 
-<StoreLayout spa title={`${product.name} — AASRA`}>
+<StoreLayout spa title={seoTitle} description={seoDesc} keywords={product.seo?.keywords || ''} ogImage={photos[0]?.src} ogType="product" jsonLd={jsonLd}>
   <div class="container">
     <nav class="as-breadcrumb" aria-label="Breadcrumb">
       <a href="/">Home</a><span>/</span>
@@ -44,7 +74,8 @@ product.images.forEach((src) => addPhoto(src, ''));
 
     <div class="as-pdp">
       <div class="as-pdp-gallery" id="as-pdp-gallery">
-        {product.badge && <span class:list={['as-badge', 'as-pdp-badge', { 'as-badge--clay': product.badge === 'LIMITED' }]}>{product.badge}</span>}
+        {product.badge && <span class:list={['as-badge', 'as-pdp-badge', badgeExtra]} id="as-pdp-badge">{product.badge}</span>}
+        {!product.badge && <span class="as-badge as-pdp-badge" id="as-pdp-badge" hidden></span>}
         {photos.map((ph, i) => (
           <figure class="as-pdp-fig" data-colour={ph.colour}>
             <img src={ph.src} alt={ph.colour ? `${product.name} in ${ph.colour}` : product.name} width="900" height="1200" loading={i < 2 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} />
@@ -54,10 +85,10 @@ product.images.forEach((src) => addPhoto(src, ''));
       <div class="as-pdp-dots" id="as-pdp-dots" aria-label="Product photos"></div>
 
       <div class="as-pdp-info">
-        <p class="as-kicker">{product.fabric || 'Natural fibres'}</p>
+        <p class="as-kicker" id="as-pdp-fabric-kicker">{product.fabric || 'Natural fibres'}</p>
         <h1 class="as-display-l">{product.name}</h1>
-        <p class="as-pdp-price">{price}</p>
-        <p class="as-muted" style="margin-top:var(--as-s4);max-width:44ch">{product.description}</p>
+        <p class="as-pdp-price">{price}{compareAt && <span class="as-price-compare">{compareAt}</span>}</p>
+        <p class="as-muted" id="as-pdp-desc" style="margin-top:var(--as-s4);max-width:44ch">{product.description}</p>
 
         <div class="as-pdp-attr">
           <span class="as-kicker">Colour — <span id="as-color-name">{firstColor.name}</span></span>
@@ -131,6 +162,21 @@ product.images.forEach((src) => addPhoto(src, ''));
     products={related}
     link={{ label: 'Shop all', href: `/${product.gender}` }}
   />
+
+  <section class="as-sec" id="as-recently-viewed" hidden aria-label="Recently viewed products">
+    <div class="container">
+      <div class="as-sec-head">
+        <div>
+          <p class="as-kicker">Your browsing history</p>
+          <h2 class="as-display-m">Recently viewed</h2>
+        </div>
+        <a class="as-link" href="/shop">Shop all</a>
+      </div>
+      <div class="as-rail">
+        <div class="as-rail-track" id="as-recent-track"></div>
+      </div>
+    </div>
+  </section>
 
   <div class="as-stickybar is-on" id="as-stickybar">
     <div>
@@ -437,7 +483,94 @@ product.images.forEach((src) => addPhoto(src, ''));
     const onModalKey = (e) => { if (e.key === 'Escape' && sizeModal && !sizeModal.hidden) setModal(false); };
     document.addEventListener('keydown', onModalKey);
 
-    // Sync any live /admin override (price, visibility, name, description, swatches, photos, variants) from D1
+    // Recently Viewed tracker + rail renderer
+    const RECENT_KEY = 'aasra_recent_v1';
+    const badgeClassFor = (b) => {
+      const u = String(b || '').toUpperCase();
+      if (u === 'LIMITED') return 'as-badge--clay';
+      if (u === 'SALE') return 'as-badge--sale';
+      if (u === 'HOT') return 'as-badge--hot';
+      if (u === 'FEATURED') return 'as-badge--featured';
+      if (u === 'RESTOCKING') return 'as-badge--restocking';
+      if (u === 'COMING SOON') return 'as-badge--soon';
+      if (u === 'OUT OF STOCK') return 'as-badge--out';
+      return '';
+    };
+
+    const renderRecentlyViewed = () => {
+      try {
+        const currentEntry = {
+          id: productData.id,
+          slug: productData.slug,
+          name: productData.name,
+          price_pkr: productData.price_pkr,
+          compare_at_pkr: productData.compare_at_pkr || null,
+          image: productData.images?.[0] || '/images/look/banner-runway.jpg',
+          href: `/product/${productData.slug}`,
+          badge: productData.badge || null,
+        };
+        const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]').filter((x) => x && x.id !== currentEntry.id);
+        const updated = [currentEntry, ...list].slice(0, 8);
+        localStorage.setItem(RECENT_KEY, JSON.stringify(updated));
+
+        const others = updated.filter((x) => x.id !== currentEntry.id);
+        const sec = document.getElementById('as-recently-viewed');
+        const track = document.getElementById('as-recent-track');
+        if (!sec || !track) return;
+        if (!others.length) { sec.hidden = true; return; }
+        track.innerHTML = '';
+        others.forEach((item) => {
+          const slide = document.createElement('div');
+          slide.className = 'as-rail-slide';
+          const art = document.createElement('article');
+          art.className = 'as-card';
+          const media = document.createElement('a');
+          media.className = 'as-card-media';
+          media.href = item.href;
+          if (item.badge) {
+            const b = document.createElement('span');
+            b.className = 'as-badge ' + badgeClassFor(item.badge);
+            b.textContent = item.badge;
+            media.appendChild(b);
+          }
+          const im = document.createElement('img');
+          im.src = item.image;
+          im.alt = item.name;
+          im.loading = 'lazy';
+          im.width = 600;
+          im.height = 800;
+          media.appendChild(im);
+          const body = document.createElement('div');
+          body.className = 'as-card-body';
+          const h3 = document.createElement('h3');
+          h3.className = 'as-card-name';
+          const a = document.createElement('a');
+          a.href = item.href;
+          a.textContent = item.name;
+          h3.appendChild(a);
+          const meta = document.createElement('div');
+          meta.className = 'as-card-meta';
+          const p = document.createElement('span');
+          p.className = 'as-price';
+          p.textContent = 'PKR ' + Number(item.price_pkr).toLocaleString('en-PK');
+          if (item.compare_at_pkr && Number(item.compare_at_pkr) > Number(item.price_pkr)) {
+            const cmp = document.createElement('span');
+            cmp.className = 'as-price-compare';
+            cmp.textContent = 'PKR ' + Number(item.compare_at_pkr).toLocaleString('en-PK');
+            p.appendChild(cmp);
+          }
+          meta.appendChild(p);
+          body.append(h3, meta);
+          art.append(media, body);
+          slide.appendChild(art);
+          track.appendChild(slide);
+        });
+        sec.hidden = false;
+      } catch {}
+    };
+    renderRecentlyViewed();
+
+    // Sync any live /admin override (price, compare_at, badge, details, fabric, care, seo, swatches, photos) from D1
     fetch('/api/catalog').then((r) => r.ok ? r.json() : null).then((cat) => {
       const ov = cat?.overrides?.find((x) => x.id === productData.id);
       if (!ov) return;
@@ -449,17 +582,61 @@ product.images.forEach((src) => addPhoto(src, ''));
         if (stName) stName.textContent = ov.name;
       }
       if (ov.description) {
-        const descEl = document.querySelector('.as-pdp-info .as-muted');
+        const descEl = document.getElementById('as-pdp-desc');
         if (descEl) descEl.textContent = ov.description;
       }
-      if (Number(ov.price_pkr) > 0 && Number(ov.price_pkr) !== productData.price_pkr) {
+      if (ov.fabric) {
+        const fk = document.getElementById('as-pdp-fabric-kicker');
+        if (fk) fk.textContent = ov.fabric;
+      }
+      if (ov.badge !== undefined) {
+        const bEl = document.getElementById('as-pdp-badge');
+        if (bEl) {
+          if (ov.badge) {
+            bEl.textContent = ov.badge;
+            bEl.className = 'as-badge as-pdp-badge ' + badgeClassFor(ov.badge);
+            bEl.hidden = false;
+          } else {
+            bEl.hidden = true;
+          }
+        }
+      }
+      let imgsPayload = [];
+      try { imgsPayload = JSON.parse(ov.images_json || '[]'); } catch {}
+      const extraDetails = !Array.isArray(imgsPayload) && Array.isArray(imgsPayload?.details) ? imgsPayload.details : null;
+      const ovCompareAt = !Array.isArray(imgsPayload) && Number(imgsPayload?.compare_at_pkr) > 0 ? Number(imgsPayload.compare_at_pkr) : null;
+      const ovSeo = !Array.isArray(imgsPayload) && imgsPayload?.seo ? imgsPayload.seo : null;
+      const ovImgs = Array.isArray(imgsPayload) ? imgsPayload : (Array.isArray(imgsPayload?.gallery) ? imgsPayload.gallery : []);
+
+      if (ovSeo?.title) document.title = ovSeo.title;
+      if (ovSeo?.description) {
+        const md = document.querySelector('meta[name="description"]');
+        if (md) md.setAttribute('content', ovSeo.description);
+      }
+
+      if (extraDetails && extraDetails.length > 0) {
+        const detList = document.querySelector('.as-accordion-item ul.as-accordion-body');
+        if (detList) {
+          detList.innerHTML = '';
+          extraDetails.forEach((d) => { const li = document.createElement('li'); li.textContent = d; detList.appendChild(li); });
+        }
+      }
+
+      if (Number(ov.price_pkr) > 0) {
         productData.price_pkr = Number(ov.price_pkr);
         const formatted = 'PKR ' + productData.price_pkr.toLocaleString('en-PK');
-        document.querySelectorAll('.as-pdp-price, #as-stickybar .as-price').forEach((el) => { el.textContent = formatted; });
+        document.querySelectorAll('.as-pdp-price, #as-stickybar .as-price').forEach((el) => {
+          el.textContent = formatted;
+          if (ovCompareAt && ovCompareAt > productData.price_pkr && el.classList.contains('as-pdp-price')) {
+            const cmp = document.createElement('span');
+            cmp.className = 'as-price-compare';
+            cmp.textContent = 'PKR ' + ovCompareAt.toLocaleString('en-PK');
+            el.appendChild(cmp);
+          }
+        });
       }
       try {
         const ovVars = JSON.parse(ov.variants_json || '[]');
-        const ovImgs = JSON.parse(ov.images_json || '[]');
         if (Array.isArray(ovVars) && ovVars.length > 0) {
           productData.variants = ovVars.map((v) => ({ ...v, color: v.color || v.colour }));
           const cmap = new Map();
@@ -487,7 +664,7 @@ product.images.forEach((src) => addPhoto(src, ''));
             const seenP = new Set();
             const nextPhotos = [];
             productData.colors.forEach((c) => { if (c.image && !seenP.has(c.image)) { seenP.add(c.image); nextPhotos.push({ src: c.image, colour: c.name }); } });
-            (Array.isArray(ovImgs) ? ovImgs : []).forEach((im) => { if (im && !seenP.has(im)) { seenP.add(im); nextPhotos.push({ src: im, colour: '' }); } });
+            ovImgs.forEach((im) => { if (im && !seenP.has(im)) { seenP.add(im); nextPhotos.push({ src: im, colour: '' }); } });
             if (nextPhotos.length > 0) {
               gallery.innerHTML = '';
               nextPhotos.forEach((ph) => {
@@ -517,6 +694,7 @@ product.images.forEach((src) => addPhoto(src, ''));
         addBtn.textContent = 'Currently unavailable';
         stickyAdd.textContent = 'Unavailable';
       }
+      renderRecentlyViewed();
     }).catch(() => {});
 
     // Keep the label honest when the bag changes elsewhere or the page is restored from history.

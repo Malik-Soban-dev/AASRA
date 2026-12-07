@@ -356,19 +356,47 @@
                 <select id="np-sub" style="width:100%;"></select>
               </div>
               <div><label class="muted">Price (PKR)</label><input id="np-price" type="number" min="100" required style="width:100%;" /></div>
+              <div><label class="muted">Compare-at PKR (optional)</label><input id="np-compare" type="number" min="0" placeholder="e.g. 16500" style="width:100%;" /></div>
               <div><label class="muted">SKU Prefix</label><input id="np-sku" type="text" placeholder="AS-W901" required style="width:100%;" /></div>
               <div><label class="muted">Sizes (comma)</label><input id="np-sizes" type="text" value="S,M,L" required style="width:100%;" /></div>
               <div><label class="muted">Initial Stock / Variant</label><input id="np-stock" type="number" min="0" value="5" style="width:100%;" /></div>
             </div>
             <div class="form-row">
-              <div><label class="muted">Badge (optional)</label><input id="np-badge" type="text" placeholder="NEW or LIMITED" style="width:100%;" /></div>
+              <div>
+                <label class="muted">Badge (optional)</label>
+                <select id="np-badge" style="width:100%;">
+                  <option value="">None</option>
+                  <option value="NEW">NEW</option>
+                  <option value="SALE">SALE</option>
+                  <option value="HOT">HOT</option>
+                  <option value="FEATURED">FEATURED</option>
+                  <option value="LIMITED">LIMITED</option>
+                  <option value="RESTOCKING">RESTOCKING</option>
+                  <option value="COMING SOON">COMING SOON</option>
+                  <option value="OUT OF STOCK">OUT OF STOCK</option>
+                </select>
+              </div>
               <div><label class="muted">Fabric</label><input id="np-fabric" type="text" placeholder="100% Handloom Cotton" style="width:100%;" /></div>
               <div><label class="muted">Care</label><input id="np-care" type="text" placeholder="Cold hand wash, line dry" style="width:100%;" /></div>
             </div>
-            <div style="margin-bottom:12px;">
-              <label class="muted">Description</label>
-              <textarea id="np-desc" rows="2" placeholder="Handloom natural fibre piece" style="width:100%;"></textarea>
+            <div class="form-row" style="margin-bottom:12px;">
+              <div>
+                <label class="muted">Description</label>
+                <textarea id="np-desc" rows="3" placeholder="Handloom natural fibre piece" style="width:100%;"></textarea>
+              </div>
+              <div>
+                <label class="muted">Details (bullet points — one per line)</label>
+                <textarea id="np-details" rows="3" placeholder="True wrap construction&#10;Self-fabric waist tie&#10;Side seam pockets" style="width:100%;"></textarea>
+              </div>
             </div>
+            <details style="margin-bottom:12px; border:1px solid var(--line); border-radius:7px; padding:8px 12px; background:#faf8f5;">
+              <summary style="cursor:pointer; font-weight:600; font-size:13px;">SEO Metadata (optional — Title, Meta Description, Keywords)</summary>
+              <div class="form-row" style="margin-top:10px;">
+                <div><label class="muted">SEO Title</label><input id="np-seo-title" type="text" placeholder="Raw Silk Kurta — AASRA" style="width:100%;" /></div>
+                <div><label class="muted">SEO Keywords</label><input id="np-seo-kw" type="text" placeholder="handloom kurta, raw silk, pakistan" style="width:100%;" /></div>
+              </div>
+              <div><label class="muted">Meta Description</label><input id="np-seo-desc" type="text" placeholder="Handwoven raw silk kurta made slowly in Pakistan..." style="width:100%;" /></div>
+            </details>
 
             <div class="action-box" style="margin-bottom:12px;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -565,6 +593,7 @@
         <div class="form-row">
           <div><label class="muted">Name</label><input id="pe-name" type="text" required style="width:100%;" /></div>
           <div><label class="muted">Price (PKR)</label><input id="pe-price" type="number" min="1" required style="width:100%;" /></div>
+          <div><label class="muted">Compare-at PKR (optional)</label><input id="pe-compare" type="number" min="0" placeholder="Original price" style="width:100%;" /></div>
         </div>
         <div class="form-row">
           <div><label class="muted">Gender</label><select id="pe-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option></select></div>
@@ -573,16 +602,43 @@
         </div>
         <div class="form-row">
           <div><label class="muted">Sizes (comma)</label><input id="pe-sizes" type="text" required style="width:100%;" /></div>
-          <div><label class="muted">Badge</label><input id="pe-badge" type="text" placeholder="NEW / LIMITED" style="width:100%;" /></div>
+          <div>
+            <label class="muted">Badge</label>
+            <select id="pe-badge" style="width:100%;">
+              <option value="">None</option>
+              <option value="NEW">NEW</option>
+              <option value="SALE">SALE</option>
+              <option value="HOT">HOT</option>
+              <option value="FEATURED">FEATURED</option>
+              <option value="LIMITED">LIMITED</option>
+              <option value="RESTOCKING">RESTOCKING</option>
+              <option value="COMING SOON">COMING SOON</option>
+              <option value="OUT OF STOCK">OUT OF STOCK</option>
+            </select>
+          </div>
           <div><label class="muted">Visible</label><select id="pe-visible" style="width:100%;"><option value="1">Visible</option><option value="0">Hidden</option></select></div>
         </div>
         <div class="form-row">
           <div><label class="muted">Fabric</label><input id="pe-fabric" type="text" style="width:100%;" /></div>
           <div><label class="muted">Care</label><input id="pe-care" type="text" style="width:100%;" /></div>
         </div>
-        <div style="margin-bottom:12px;">
-          <label class="muted">Description</label>
-          <textarea id="pe-desc" rows="3" style="width:100%;"></textarea>
+        <div class="form-row" style="margin-bottom:12px;">
+          <div>
+            <label class="muted">Description</label>
+            <textarea id="pe-desc" rows="3" style="width:100%;"></textarea>
+          </div>
+          <div>
+            <label class="muted">Details (bullet points — one per line)</label>
+            <textarea id="pe-details" rows="3" placeholder="True wrap construction&#10;Self-fabric waist tie" style="width:100%;"></textarea>
+          </div>
+        </div>
+        <div class="action-box" style="margin-bottom:12px;">
+          <strong style="display:block; margin-bottom:8px;">SEO Details</strong>
+          <div class="form-row">
+            <div><label class="muted">SEO Title</label><input id="pe-seo-title" type="text" placeholder="Product Name — AASRA" style="width:100%;" /></div>
+            <div><label class="muted">Keywords</label><input id="pe-seo-kw" type="text" placeholder="handloom, pakistan, dress" style="width:100%;" /></div>
+          </div>
+          <div><label class="muted">Meta Description</label><input id="pe-seo-desc" type="text" placeholder="Search snippet summary..." style="width:100%;" /></div>
         </div>
 
         <div class="action-box" style="margin-bottom:12px;">
@@ -1326,7 +1382,9 @@
           <td style="white-space:nowrap;">
             <button type="button" class="btn btn-ghost btn-sm" data-prod-edit="${esc(p.id)}">Edit</button>
             <button type="button" class="btn btn-sm" data-prod-save="${esc(p.id)}">Save</button>
-            ${p.overridden ? `<button type="button" class="btn btn-ghost btn-sm" data-prod-reset="${esc(p.id)}">Reset</button>` : ''}
+            ${p.is_custom
+              ? `<button type="button" class="btn btn-danger btn-sm" data-prod-delete="${esc(p.id)}">Delete</button>`
+              : (p.overridden ? `<button type="button" class="btn btn-ghost btn-sm" data-prod-reset="${esc(p.id)}">Reset</button>` : '')}
           </td>
         </tr>`;
       }).join('') : '<tr><td colspan="7" class="muted">No products match.</td></tr>';
@@ -1349,13 +1407,20 @@
             category: npCat.value,
             subcategory: npSub.value,
             price_pkr: Number(document.getElementById('np-price').value),
+            compare_at_pkr: Number(document.getElementById('np-compare').value) || null,
             sku_prefix: document.getElementById('np-sku').value.trim(),
             sizes: document.getElementById('np-sizes').value,
             initial_stock: Number(document.getElementById('np-stock').value) || 0,
-            badge: document.getElementById('np-badge').value.trim(),
+            badge: document.getElementById('np-badge').value,
             fabric: document.getElementById('np-fabric').value.trim(),
             care: document.getElementById('np-care').value.trim(),
             description: document.getElementById('np-desc').value.trim(),
+            details: document.getElementById('np-details').value,
+            seo: {
+              title: document.getElementById('np-seo-title').value.trim(),
+              description: document.getElementById('np-seo-desc').value.trim(),
+              keywords: document.getElementById('np-seo-kw').value.trim(),
+            },
             colors,
             images: readGalleryRows(npGalleryList),
           }),
@@ -1389,6 +1454,7 @@
       document.getElementById('pe-id').value = p.id;
       document.getElementById('pe-name').value = p.name;
       document.getElementById('pe-price').value = p.price_pkr;
+      document.getElementById('pe-compare').value = p.compare_at_pkr || '';
       peGender.value = p.gender || 'women';
       populateCatSubSelects(peGender, peCat, peSub, p.category, p.subcategory);
       document.getElementById('pe-sizes').value = (p.sizes || []).join(',');
@@ -1397,6 +1463,10 @@
       document.getElementById('pe-fabric').value = p.fabric || '';
       document.getElementById('pe-care').value = p.care || '';
       document.getElementById('pe-desc').value = p.description || '';
+      document.getElementById('pe-details').value = (p.details || []).join('\n');
+      document.getElementById('pe-seo-title').value = p.seo?.title || '';
+      document.getElementById('pe-seo-desc').value = p.seo?.description || '';
+      document.getElementById('pe-seo-kw').value = p.seo?.keywords || '';
 
       peColorsList.innerHTML = '';
       (p.colors && p.colors.length ? p.colors : [{ name: 'Natural', hex: '#d8d0c4', image: (p.images && p.images[0]) || '' }])
@@ -1421,15 +1491,22 @@
             id: document.getElementById('pe-id').value,
             name: document.getElementById('pe-name').value.trim(),
             price_pkr: Number(document.getElementById('pe-price').value),
+            compare_at_pkr: Number(document.getElementById('pe-compare').value) || null,
             gender: peGender.value,
             category: peCat.value,
             subcategory: peSub.value,
             sizes: document.getElementById('pe-sizes').value,
-            badge: document.getElementById('pe-badge').value.trim(),
+            badge: document.getElementById('pe-badge').value,
             visible: document.getElementById('pe-visible').value === '1',
             fabric: document.getElementById('pe-fabric').value.trim(),
             care: document.getElementById('pe-care').value.trim(),
             description: document.getElementById('pe-desc').value.trim(),
+            details: document.getElementById('pe-details').value,
+            seo: {
+              title: document.getElementById('pe-seo-title').value.trim(),
+              description: document.getElementById('pe-seo-desc').value.trim(),
+              keywords: document.getElementById('pe-seo-kw').value.trim(),
+            },
             colors,
             images: readGalleryRows(peGalleryList),
           }),
@@ -1547,6 +1624,18 @@
         try {
           await api('/api/admin/products', { method: 'POST', body: JSON.stringify({ action: 'reset', id: pid }) });
           showToast(`Reset ${pid}`);
+          loadProducts();
+        } catch (err) { showToast(err.message); }
+        return;
+      }
+
+      const deleteProd = e.target.closest('[data-prod-delete]');
+      if (deleteProd) {
+        const pid = deleteProd.dataset.prodDelete;
+        if (!confirm(`Permanently delete custom product ${pid}?`)) return;
+        try {
+          await api('/api/admin/products', { method: 'POST', body: JSON.stringify({ action: 'delete', id: pid }) });
+          showToast(`Deleted ${pid}`);
           loadProducts();
         } catch (err) { showToast(err.message); }
         return;

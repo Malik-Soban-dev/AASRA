@@ -94,6 +94,9 @@ export async function onRequestPost(context) {
     amount_due: amountDue,
     courier: order.courier,
     tracking_number: order.tracking_number,
+    invoice_url: ['paid', 'packed', 'shipped', 'delivered'].includes(order.status) && order.balance_token
+      ? `/api/invoice?order_id=${encodeURIComponent(order.id)}&token=${encodeURIComponent(order.balance_token)}`
+      : null,
     created_at: order.created_at,
   });
 }

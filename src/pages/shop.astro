@@ -313,9 +313,11 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
         });
         for (const ov of cat.overrides) {
           if (existingIds.has(ov.id) || ov.visible === 0) continue;
-          let imgs = [], vars = [];
-          try { imgs = JSON.parse(ov.images_json || '[]'); } catch {}
+          let rawImg = [], vars = [];
+          try { rawImg = JSON.parse(ov.images_json || '[]'); } catch {}
           try { vars = JSON.parse(ov.variants_json || '[]'); } catch {}
+          const imgs = Array.isArray(rawImg) ? rawImg : (Array.isArray(rawImg?.gallery) ? rawImg.gallery : []);
+          const compareAt = !Array.isArray(rawImg) && Number(rawImg?.compare_at_pkr) > Number(ov.price_pkr) ? Number(rawImg.compare_at_pkr) : null;
           const wrap = document.createElement('div');
           wrap.className = 'as-grid-item';
           wrap.dataset.id = ov.id;
@@ -351,7 +353,9 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           media.setAttribute('aria-label', ov.name);
           if (ov.badge) {
             const bSpan = document.createElement('span');
-            bSpan.className = 'as-badge' + (ov.badge === 'LIMITED' ? ' as-badge--clay' : '');
+            const bu = String(ov.badge).toUpperCase();
+            const bcls = bu === 'LIMITED' ? ' as-badge--clay' : bu === 'SALE' ? ' as-badge--sale' : bu === 'HOT' ? ' as-badge--hot' : bu === 'FEATURED' ? ' as-badge--featured' : bu === 'RESTOCKING' ? ' as-badge--restocking' : bu === 'COMING SOON' ? ' as-badge--soon' : bu === 'OUT OF STOCK' ? ' as-badge--out' : '';
+            bSpan.className = 'as-badge' + bcls;
             bSpan.textContent = ov.badge;
             media.appendChild(bSpan);
           }

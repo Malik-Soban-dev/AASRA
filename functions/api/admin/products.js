@@ -10,6 +10,11 @@ import {
 } from '../../lib/admin-auth.js';
 import { syncCatalogFromDb } from '../../lib/pricing.js';
 import { sanitizeString } from '../../lib/validation.js';
+import baseProductsData from '../../../data/products.json' with { type: 'json' };
+
+const defaultProductsDataFallbackIds = new Set(
+  ((baseProductsData.default || baseProductsData).products || []).map((p) => p.id)
+);
 
 function slugify(s) {
   return String(s || '')
@@ -122,6 +127,9 @@ export async function onRequestGet(context) {
     subcategory: p.subcategory || '',
     price_pkr: p.price_pkr,
     description: p.description || '',
+    details: p.details || [],
+    compare_at_pkr: p.compare_at_pkr || null,
+    seo: p.seo || null,
     fabric: p.fabric || '',
     care: p.care || '',
     badge: p.badge || '',
@@ -131,6 +139,7 @@ export async function onRequestGet(context) {
     images: p.images || [],
     variant_count: (p.variants || []).length,
     overridden: overrideIds.has(p.id),
+    is_custom: !overrideIds.has(p.id) ? false : !((defaultProductsDataFallbackIds).has(p.id)),
   }));
 
   return jsonResponse({ ok: true, products, categories: catalog.categories || { women: [], men: [] } });
@@ -152,7 +161,7 @@ export async function onRequestPost(context) {
   const catalog = await syncCatalogFromDb(env.DB);
   const now = new Date().toISOString();
 
-  if (action === 'reset') {
+  if (action === 'reset' || action === 'delete') {
     const id = sanitizeString(body.id, 64);
     if (!id) return errorResponse('id is required', 400, 'missing_id');
     try {
@@ -163,7 +172,7 @@ export async function onRequestPost(context) {
       }
       throw e;
     }
-    return jsonResponse({ ok: true, reset: id });
+    return jsonResponse({ ok: true, [action]: id });
   }
 
   if (action === 'create') {
@@ -192,6 +201,22 @@ export async function onRequestPost(context) {
     const variants = buildVariants(skuPrefix, colors, sizes);
 
     const description = sanitizeString(body.description, 1000);
+    const details = (Array.isArray(body.details) ? body.details : String(body.details || '').split('\n'))
+      .map((d) => sanitizeString(d, 160))
+      .filter(Boolean);
+    const compareAt = Number(body.compare_at_pkr);
+    const compareAtPkr = Number.isInteger(compareAt) && compareAt > price ? compareAt : null;
+    const seo = body.seo && typeof body.seo === 'object'
+      ? {
+          title: sanitizeString(body.seo.title, 120),
+          description: sanitizeString(body.seo.description, 320),
+          keywords: sanitizeString(body.seo.keywords, 200),
+        }
+      : null;
+    const imagesPayload = (details.length || compareAtPkr || (seo && (seo.title || seo.description || seo.keywords)))
+      ? { gallery: images, details, compare_at_pkr: compareAtPkr, seo }
+      : images;
+
     const fabric = sanitizeString(body.fabric, 240);
     const care = sanitizeString(body.care, 240);
     const badge = sanitizeString(body.badge, 32) || null;
@@ -207,7 +232,7 @@ export async function onRequestPost(context) {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         id, slug, name, gender, category, subcategory, price, description, fabric, care, badge, visible,
-        JSON.stringify(images), JSON.stringify(variants), now
+        JSON.stringify(imagesPayload), JSON.stringify(variants), now
       ).run();
 
       const stmt = env.DB.prepare('INSERT OR IGNORE INTO stock (sku, quantity_available, updated_at) VALUES (?, ?, ?)');
@@ -277,6 +302,26 @@ export async function onRequestPost(context) {
     });
   }
 
+  const details = body.details !== undefined
+    ? (Array.isArray(body.details) ? body.details : String(body.details || '').split('\n'))
+        .map((d) => sanitizeString(d, 160))
+        .filter(Boolean)
+    : (existing.details || []);
+  const compareAt = body.compare_at_pkr !== undefined ? Number(body.compare_at_pkr) : existing.compare_at_pkr;
+  const compareAtPkr = Number.isInteger(Number(compareAt)) && Number(compareAt) > price ? Number(compareAt) : null;
+  const seo = body.seo !== undefined
+    ? (body.seo && typeof body.seo === 'object'
+        ? {
+            title: sanitizeString(body.seo.title, 120),
+            description: sanitizeString(body.seo.description, 320),
+            keywords: sanitizeString(body.seo.keywords, 200),
+          }
+        : null)
+    : (existing.seo || null);
+  const imagesPayload = (details.length || compareAtPkr || (seo && (seo.title || seo.description || seo.keywords)))
+    ? { gallery: images, details, compare_at_pkr: compareAtPkr, seo }
+    : images;
+
   try {
     await env.DB.prepare(
       `INSERT INTO catalog_products
@@ -309,7 +354,7 @@ export async function onRequestPost(context) {
       care,
       badge,
       visible,
-      JSON.stringify(images),
+      JSON.stringify(imagesPayload),
       JSON.stringify(variants),
       now
     ).run();

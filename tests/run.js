@@ -2023,6 +2023,109 @@ t('POST /api/coupon validates discount & minimum order and GET /api/catalog + /a
   assert.ok(src('src/pages/admin.astro').includes('compressImageFile'));
 });
 
+t('admin product delete, details[], compare_at_pkr, SEO, badges, recently-viewed & shipping threshold', async () => {
+  const { onRequestPost: adminLoginPost } = await import('../functions/api/admin/login.js');
+  const { onRequestPost: adminProdPost } = await import('../functions/api/admin/products.js');
+  const { mergeCatalogProducts } = await import('../functions/lib/pricing.js');
+  const productsData = JSON.parse(src('data/products.json'));
+  const siteData = JSON.parse(src('data/catalog/site.json'));
+  const ratesData = JSON.parse(src('data/shipping-rates.json'));
+
+  assert.ok(siteData.announcement.includes(ratesData.free_shipping_threshold_pkr.toLocaleString('en-US')));
+
+  const savedRows = new Map();
+  const db = {
+    async batch(stmts) { return Promise.all(stmts.map((s) => s.run())); },
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async run() {
+              if (/INSERT INTO catalog_products/i.test(sql)) {
+                savedRows.set(args[0], {
+                  id: args[0], slug: args[1], name: args[2], gender: args[3],
+                  category: args[4], subcategory: args[5], price_pkr: args[6],
+                  description: args[7], fabric: args[8], care: args[9], badge: args[10],
+                  visible: args[11], images_json: args[12], variants_json: args[13], updated_at: args[14],
+                });
+              } else if (/DELETE FROM catalog_products/i.test(sql)) {
+                savedRows.delete(args[0]);
+              }
+              return { meta: { changes: 1 } };
+            },
+            async first() { return null; },
+            async all() { return { results: [...savedRows.values()] }; },
+          };
+        },
+        async all() { return { results: [...savedRows.values()] }; },
+      };
+    },
+  };
+
+  const rLogin = await adminLoginPost({
+    request: new Request('https://aasra.shop/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: 'secret-test-key' }),
+    }),
+    env: { ADMIN_API_KEY: 'secret-test-key' },
+  });
+  const cookie = rLogin.headers.get('Set-Cookie').split(';')[0];
+
+  const rCreate = await adminProdPost({
+    request: new Request('https://aasra.shop/api/admin/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({
+        action: 'create',
+        name: 'Summer Wrap Dress',
+        gender: 'women',
+        category: 'dresses',
+        subcategory: 'wrap',
+        price_pkr: 11500,
+        compare_at_pkr: 14500,
+        sku_prefix: 'AS-SW1',
+        sizes: 'S,M',
+        badge: 'SALE',
+        details: 'True wrap cut\nSide pockets',
+        seo: { title: 'Summer Wrap Dress — AASRA', description: 'Handwoven wrap dress.', keywords: 'wrap dress, handloom' },
+        colors: [{ name: 'Clay', hex: '#9e533c', image: '/images/products/wrap-clay.jpg' }],
+      }),
+    }),
+    env: { DB: db, ADMIN_API_KEY: 'secret-test-key' },
+  });
+  assert.strictEqual(rCreate.status, 200);
+  const created = await rCreate.json();
+  assert.ok(savedRows.has(created.id));
+
+  const merged = mergeCatalogProducts(productsData, [...savedRows.values()], []);
+  const custom = merged.products.find((p) => p.id === created.id);
+  assert.ok(custom);
+  assert.strictEqual(custom.compare_at_pkr, 14500);
+  assert.deepStrictEqual(custom.details, ['True wrap cut', 'Side pockets']);
+  assert.strictEqual(custom.seo.title, 'Summer Wrap Dress — AASRA');
+  assert.strictEqual(custom.badge, 'SALE');
+
+  const rDel = await adminProdPost({
+    request: new Request('https://aasra.shop/api/admin/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ action: 'delete', id: created.id }),
+    }),
+    env: { DB: db, ADMIN_API_KEY: 'secret-test-key' },
+  });
+  assert.strictEqual(rDel.status, 200);
+  assert.ok(!savedRows.has(created.id));
+
+  assert.ok(src('src/styles/store.css').includes('.as-badge--sale'));
+  assert.ok(src('src/styles/store.css').includes('.as-badge--out'));
+  assert.ok(src('src/pages/product/[slug].astro').includes('aasra_recent_v1'));
+  assert.ok(src('src/pages/item.astro').includes('aasra_recent_v1'));
+  assert.ok(src('public/robots.txt').includes('Sitemap: https://aasra.shop/sitemap.xml'));
+  assert.ok(src('src/pages/sitemap.xml.ts').includes('<urlset'));
+  assert.ok(src('functions/api/order-lookup.js').includes('invoice_url'));
+});
+
 t('storefront enforces online-only & amanah trust messaging with no physical studio or deposit claims', async () => {
   const checkout = src('src/pages/checkout.astro');
   assert.ok(checkout.includes('amanah'));

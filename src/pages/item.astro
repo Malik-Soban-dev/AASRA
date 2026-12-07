@@ -51,6 +51,10 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
         </div>
 
         <div class="as-accordion">
+          <details class="as-accordion-item" open id="dyn-details-wrap" hidden>
+            <summary>Details</summary>
+            <ul class="as-accordion-body" id="dyn-details-list"></ul>
+          </details>
           <details class="as-accordion-item">
             <summary>Fabric &amp; care</summary>
             <div class="as-accordion-body">
@@ -68,6 +72,21 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
         </div>
       </div>
     </div>
+
+    <section class="as-sec" id="dyn-recently-viewed" hidden aria-label="Recently viewed products">
+      <div class="container">
+        <div class="as-sec-head">
+          <div>
+            <p class="as-kicker">Your browsing history</p>
+            <h2 class="as-display-m">Recently viewed</h2>
+          </div>
+          <a class="as-link" href="/shop">Shop all</a>
+        </div>
+        <div class="as-rail">
+          <div class="as-rail-track" id="dyn-recent-track"></div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -86,10 +105,14 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
         loadingEl.hidden = true;
         if (!ov) { nfEl.hidden = false; return; }
 
-        let images = [];
+        let rawImgPayload = [];
         let variants = [];
-        try { images = JSON.parse(ov.images_json || '[]'); } catch {}
+        try { rawImgPayload = JSON.parse(ov.images_json || '[]'); } catch {}
         try { variants = JSON.parse(ov.variants_json || '[]'); } catch {}
+        const images = Array.isArray(rawImgPayload) ? rawImgPayload : (Array.isArray(rawImgPayload?.gallery) ? rawImgPayload.gallery : []);
+        const details = !Array.isArray(rawImgPayload) && Array.isArray(rawImgPayload?.details) ? rawImgPayload.details : [];
+        const compareAtPkr = !Array.isArray(rawImgPayload) && Number(rawImgPayload?.compare_at_pkr) > 0 ? Number(rawImgPayload.compare_at_pkr) : null;
+        const seo = !Array.isArray(rawImgPayload) && rawImgPayload?.seo ? rawImgPayload.seo : null;
 
         // Reconstruct unique colours (name, hex, image) from variants
         const colorMap = new Map();
@@ -119,16 +142,42 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
         colors.forEach((c) => addPhoto(c.image, c.name));
         images.forEach((src) => addPhoto(src, ''));
 
-        document.title = `${ov.name} — AASRA`;
+        document.title = seo?.title || `${ov.name} — AASRA`;
+        if (seo?.description) {
+          const md = document.querySelector('meta[name="description"]');
+          if (md) md.setAttribute('content', seo.description);
+        }
         document.getElementById('dyn-fabric').textContent = ov.fabric || 'Natural fibres';
         document.getElementById('dyn-name').textContent = ov.name;
-        document.getElementById('dyn-price').textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
+        const priceEl = document.getElementById('dyn-price');
+        priceEl.textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
+        if (compareAtPkr && compareAtPkr > Number(ov.price_pkr)) {
+          const cmp = document.createElement('span');
+          cmp.className = 'as-price-compare';
+          cmp.textContent = 'PKR ' + compareAtPkr.toLocaleString('en-PK');
+          priceEl.appendChild(cmp);
+        }
         document.getElementById('dyn-desc').textContent = ov.description || '';
         document.getElementById('dyn-fabric-body').textContent = ov.fabric || 'Natural handloom weave.';
         document.getElementById('dyn-care-body').textContent = ov.care || 'Wash cold, line dry in shade.';
+        if (details.length > 0) {
+          const detWrap = document.getElementById('dyn-details-wrap');
+          const detList = document.getElementById('dyn-details-list');
+          detList.innerHTML = '';
+          details.forEach((d) => { const li = document.createElement('li'); li.textContent = d; detList.appendChild(li); });
+          detWrap.hidden = false;
+        }
 
         const gal = document.getElementById('dyn-gallery');
         gal.innerHTML = '';
+        if (ov.badge) {
+          const b = document.createElement('span');
+          const u = String(ov.badge).toUpperCase();
+          const cls = u === 'LIMITED' ? 'as-badge--clay' : u === 'SALE' ? 'as-badge--sale' : u === 'HOT' ? 'as-badge--hot' : u === 'FEATURED' ? 'as-badge--featured' : u === 'RESTOCKING' ? 'as-badge--restocking' : u === 'COMING SOON' ? 'as-badge--soon' : u === 'OUT OF STOCK' ? 'as-badge--out' : '';
+          b.className = 'as-badge as-pdp-badge ' + cls;
+          b.textContent = ov.badge;
+          gal.appendChild(b);
+        }
         photos.forEach((ph) => {
           const fig = document.createElement('figure');
           fig.className = 'as-pdp-fig';
@@ -242,6 +291,39 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
           const img = colors.find((c) => c.name === activeColor)?.image || photos[0]?.src || '';
           await window.__aasra_addToCart?.(v.sku, ov.name, Number(ov.price_pkr), 1, img);
         });
+
+        try {
+          const RECENT_KEY = 'aasra_recent_v1';
+          const entry = {
+            id: ov.id,
+            slug: ov.slug,
+            name: ov.name,
+            price_pkr: Number(ov.price_pkr),
+            compare_at_pkr: compareAtPkr,
+            image: photos[0]?.src || '/images/look/banner-runway.jpg',
+            href: `/item?slug=${encodeURIComponent(ov.slug)}`,
+            badge: ov.badge || null,
+          };
+          const prev = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]').filter((x) => x && x.id !== entry.id);
+          const updated = [entry, ...prev].slice(0, 8);
+          localStorage.setItem(RECENT_KEY, JSON.stringify(updated));
+          const others = updated.filter((x) => x.id !== entry.id);
+          const sec = document.getElementById('dyn-recently-viewed');
+          const track = document.getElementById('dyn-recent-track');
+          if (others.length && sec && track) {
+            track.innerHTML = '';
+            others.forEach((it) => {
+              const s = document.createElement('div');
+              s.className = 'as-rail-slide';
+              s.innerHTML = `<article class="as-card"><a class="as-card-media" href="${it.href}"><img src="${it.image}" alt="" loading="lazy" width="600" height="800" /></a><div class="as-card-body"><h3 class="as-card-name"><a href="${it.href}"></a></h3><div class="as-card-meta"><span class="as-price"></span></div></div></article>`;
+              s.querySelector('img').alt = it.name;
+              s.querySelector('.as-card-name a').textContent = it.name;
+              s.querySelector('.as-price').textContent = 'PKR ' + Number(it.price_pkr).toLocaleString('en-PK');
+              track.appendChild(s);
+            });
+            sec.hidden = false;
+          }
+        } catch {}
       } catch {
         loadingEl.hidden = true;
         nfEl.hidden = false;

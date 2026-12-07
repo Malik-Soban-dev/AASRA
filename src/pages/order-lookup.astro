@@ -74,6 +74,9 @@ import { formatPKR } from '../lib/products.js';
           <button type="button" class="btn btn-primary btn-full" id="pay-now-btn">Pay now</button>
           <p id="pay-now-error" class="form-error" style="display:none; margin-top:0.75rem;"></p>
         </div>
+        <div id="res-invoice-box" style="display:none; margin-top:1rem;">
+          <a id="res-invoice-link" href="#" target="_blank" rel="noopener" class="btn-outline" style="display:inline-flex; align-items:center; gap:0.4rem;">View / Print Receipt</a>
+        </div>
         {''}
       </div>
     </div>
@@ -247,6 +250,15 @@ import { formatPKR } from '../lib/products.js';
         if (canPayNow) ensurePayTurnstile();
         payContext = { order_id: data.order_id, phone };
         document.getElementById('pay-now-error').style.display = 'none';
+
+        const invBox = document.getElementById('res-invoice-box');
+        const invLink = document.getElementById('res-invoice-link');
+        if (data.invoice_url && invBox && invLink) {
+          invLink.href = data.invoice_url;
+          invBox.style.display = 'block';
+        } else if (invBox) {
+          invBox.style.display = 'none';
+        }
 
         resultEl.style.display = 'block';
       } catch (err) {
