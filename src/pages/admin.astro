@@ -1271,18 +1271,19 @@
       row.className = 'color-builder-row';
       row.style.cssText = 'background:#fff; padding:10px; border:1px solid var(--line); border-radius:8px; display:grid; gap:8px;';
       row.innerHTML = `
-        <div style="display:grid; grid-template-columns:130px 100px 1fr auto auto auto; gap:8px; align-items:center;">
-          <input type="text" class="cb-name" placeholder="Colour name" value="${esc(color.name || '')}" required />
-          <div style="display:flex; align-items:center; gap:6px;">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
+          <div style="display:flex; gap:8px; align-items:center; flex:1; min-width:220px;">
+            <input type="text" class="cb-name" placeholder="Colour name (e.g. Ivory)" value="${esc(color.name || '')}" required style="max-width:160px;" />
             <input type="color" class="cb-hex" value="${esc(/^#[0-9a-f]{6}$/i.test(color.hex || '') ? color.hex : '#b8b0a4')}" style="width:36px; height:32px; padding:1px; border:1px solid var(--line); border-radius:5px; cursor:pointer;" />
-            <span class="mono cb-hex-lbl" style="font-size:11px;">${esc(color.hex || '#b8b0a4')}</span>
+            <span class="mono cb-hex-lbl" style="font-size:11px; color:var(--muted);">${esc(color.hex || '#b8b0a4')}</span>
           </div>
-          <input type="text" class="cb-url-add" placeholder="Paste photo URL (https://... or /images/...) & click Add URL" />
-          <button type="button" class="btn btn-ghost btn-sm cb-add-url">Add URL</button>
-          <label class="btn btn-ghost btn-sm" style="margin:0; cursor:pointer;">+ Upload Photos<input type="file" accept="image/*" multiple class="cb-file" hidden /></label>
-          <button type="button" class="btn btn-ghost btn-sm cb-del" aria-label="Remove colour">&times;</button>
+          <button type="button" class="btn btn-ghost btn-sm cb-del" aria-label="Remove colour">Remove colour</button>
         </div>
         <div class="cb-thumbs" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"></div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="text" class="cb-url-add" placeholder="Optional: paste image link (/images/... or https://...) and press Enter" style="flex:1; font-size:12px;" />
+          <button type="button" class="btn btn-ghost btn-sm cb-add-url">Add Link</button>
+        </div>
       `;
       const imgsState = [...new Set(initialImgs.filter(Boolean))];
       const hexInput = row.querySelector('.cb-hex');
@@ -1291,14 +1292,10 @@
       const thumbsWrap = row.querySelector('.cb-thumbs');
 
       const renderThumbs = () => {
-        if (!imgsState.length) {
-          thumbsWrap.innerHTML = '<span class="muted" style="font-size:12px;">No photos yet for this colour — upload or paste URL above.</span>';
-          return;
-        }
         thumbsWrap.innerHTML = '';
         imgsState.forEach((src, idx) => {
           const box = document.createElement('div');
-          box.style.cssText = 'position:relative; width:48px; height:62px; border:1px solid var(--line); border-radius:5px; overflow:hidden; background:#f4f1ec;';
+          box.style.cssText = 'position:relative; width:54px; height:70px; border:1px solid var(--line); border-radius:6px; overflow:hidden; background:#f4f1ec;';
           const im = document.createElement('img');
           im.src = src;
           im.alt = '';
@@ -1314,7 +1311,7 @@
           del.type = 'button';
           del.textContent = '×';
           del.title = 'Remove photo';
-          del.style.cssText = 'position:absolute; top:2px; right:2px; width:16px; height:16px; border:0; border-radius:50%; background:rgba(17,17,17,0.78); color:#fff; font-size:11px; line-height:16px; padding:0; cursor:pointer;';
+          del.style.cssText = 'position:absolute; top:2px; right:2px; width:17px; height:17px; border:0; border-radius:50%; background:rgba(17,17,17,0.8); color:#fff; font-size:11px; line-height:17px; padding:0; cursor:pointer;';
           del.addEventListener('click', (ev) => {
             ev.stopPropagation();
             imgsState.splice(idx, 1);
@@ -1324,11 +1321,28 @@
           if (idx === 0) {
             const tag = document.createElement('span');
             tag.textContent = 'Main';
-            tag.style.cssText = 'position:absolute; left:2px; bottom:2px; background:rgba(17,17,17,0.78); color:#fff; font-size:9px; padding:1px 4px; border-radius:3px;';
+            tag.style.cssText = 'position:absolute; left:3px; bottom:3px; background:rgba(17,17,17,0.8); color:#fff; font-size:9px; padding:1px 4px; border-radius:3px;';
             box.appendChild(tag);
           }
           thumbsWrap.appendChild(box);
         });
+        const uploadTile = document.createElement('label');
+        uploadTile.style.cssText = 'width:76px; height:70px; border:1.5px dashed #b9b1a5; border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; font-size:11px; font-weight:600; color:var(--ink); background:#faf8f5; text-align:center;';
+        uploadTile.innerHTML = '<span style="font-size:18px; line-height:1;">+</span><span>Upload</span><input type="file" accept="image/*" multiple class="cb-file" hidden />';
+        uploadTile.querySelector('.cb-file').addEventListener('change', async (e) => {
+          const files = [...(e.target.files || [])];
+          if (!files.length) return;
+          try {
+            for (const f of files) {
+              const dataUrl = await compressImageFile(f);
+              if (!imgsState.includes(dataUrl)) imgsState.push(dataUrl);
+            }
+            renderThumbs();
+            showToast(`${files.length} photo(s) added to ${row.querySelector('.cb-name').value.trim() || 'colour'}`);
+          } catch (err) { showToast(err.message); }
+          e.target.value = '';
+        });
+        thumbsWrap.appendChild(uploadTile);
       };
       renderThumbs();
 
@@ -1338,32 +1352,19 @@
         const val = urlInput.value.trim();
         if (!val) {
           urlInput.focus();
-          showToast('Paste an image URL (https://... or /images/...) in the box first, or click + Upload Photos.');
+          showToast('Paste an image URL first — or click the + Upload tile above.');
           return;
         }
         if (!imgsState.includes(val)) imgsState.push(val);
         urlInput.value = '';
         renderThumbs();
-        showToast('Photo URL added to colour gallery');
+        showToast('Photo link added');
       });
       urlInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
           row.querySelector('.cb-add-url').click();
         }
-      });
-      row.querySelector('.cb-file').addEventListener('change', async (e) => {
-        const files = [...(e.target.files || [])];
-        if (!files.length) return;
-        try {
-          for (const f of files) {
-            const dataUrl = await compressImageFile(f);
-            if (!imgsState.includes(dataUrl)) imgsState.push(dataUrl);
-          }
-          renderThumbs();
-          showToast(`${files.length} photo(s) compressed & added to colour gallery`);
-        } catch (err) { showToast(err.message); }
-        e.target.value = '';
       });
       row.querySelector('.cb-del').addEventListener('click', () => {
         if (container.children.length <= 1) return showToast('Keep at least one colour.');

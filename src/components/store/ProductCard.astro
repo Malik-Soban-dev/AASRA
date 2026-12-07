@@ -40,11 +40,18 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
     )}
     <img src={firstImgs[0] || product.images[0]} alt={product.name} loading="lazy" width="600" height="800" draggable="false" />
     {firstImgs.length > 1 && (
-      <span class="as-card-bars" aria-hidden="true">
-        {firstImgs.map((_, idx) => <i class:list={[{ 'is-on': idx === 0 }]}></i>)}
-      </span>
+      <>
+        <button type="button" class="as-card-nav as-card-nav--prev" data-card-prev aria-label="Previous photo">
+          <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg>
+        </button>
+        <button type="button" class="as-card-nav as-card-nav--next" data-card-next aria-label="Next photo">
+          <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
+        </button>
+        <span class="as-card-dots" aria-hidden="true">
+          {firstImgs.map((_, idx) => <i class:list={[{ 'is-on': idx === 0 }]}></i>)}
+        </span>
+      </>
     )}
-    <span class="as-card-scrub-hint" aria-hidden="true"></span>
     <div class="as-card-quick">
       <button type="button" class="as-btn as-btn--outline" data-quick-open>Quick add</button>
       <div class="as-sizes" data-quick-sizes hidden>

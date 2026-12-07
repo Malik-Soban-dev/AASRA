@@ -129,7 +129,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
       })();
     </script>
     <script>
-      // Colour dots & per-colour multi-photo card scrubber (mobile hold+drag + desktop hover scrub).
+      // Colour dots & per-colour photo switching (chevron buttons, dots & grid-card swipe)
       const getCardImages = (media) => {
         if (!media) return [];
         try {
@@ -140,32 +140,46 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         return im && im.getAttribute('src') ? [im.getAttribute('src')] : [];
       };
 
-      const renderCardBars = (media, imgs, activeIdx) => {
+      const renderCardControls = (media, imgs, activeIdx) => {
         if (!media) return;
-        let bars = media.querySelector('.as-card-bars');
+        let prev = media.querySelector('.as-card-nav--prev');
+        let next = media.querySelector('.as-card-nav--next');
+        let dots = media.querySelector('.as-card-dots');
         if (imgs.length <= 1) {
-          if (bars) bars.remove();
+          prev?.remove();
+          next?.remove();
+          dots?.remove();
           return;
         }
-        if (!bars) {
-          bars = document.createElement('span');
-          bars.className = 'as-card-bars';
-          bars.setAttribute('aria-hidden', 'true');
-          media.appendChild(bars);
+        if (!prev) {
+          prev = document.createElement('button');
+          prev.type = 'button';
+          prev.className = 'as-card-nav as-card-nav--prev';
+          prev.dataset.cardPrev = '';
+          prev.setAttribute('aria-label', 'Previous photo');
+          prev.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg>';
+          media.appendChild(prev);
         }
-        if (bars.children.length !== imgs.length) {
-          bars.innerHTML = imgs.map((_, i) => `<i class="${i === activeIdx ? 'is-on' : ''}"></i>`).join('');
+        if (!next) {
+          next = document.createElement('button');
+          next.type = 'button';
+          next.className = 'as-card-nav as-card-nav--next';
+          next.dataset.cardNext = '';
+          next.setAttribute('aria-label', 'Next photo');
+          next.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>';
+          media.appendChild(next);
+        }
+        if (!dots) {
+          dots = document.createElement('span');
+          dots.className = 'as-card-dots';
+          dots.setAttribute('aria-hidden', 'true');
+          media.appendChild(dots);
+        }
+        if (dots.children.length !== imgs.length) {
+          dots.innerHTML = imgs.map((_, i) => `<i class="${i === activeIdx ? 'is-on' : ''}"></i>`).join('');
         } else {
-          [...bars.children].forEach((bar, i) => bar.classList.toggle('is-on', i === activeIdx));
+          [...dots.children].forEach((d, i) => d.classList.toggle('is-on', i === activeIdx));
         }
-        let hint = media.querySelector('.as-card-scrub-hint');
-        if (!hint) {
-          hint = document.createElement('span');
-          hint.className = 'as-card-scrub-hint';
-          hint.setAttribute('aria-hidden', 'true');
-          media.appendChild(hint);
-        }
-        hint.textContent = `${activeIdx + 1} / ${imgs.length}`;
       };
 
       const setCardPhotoIdx = (media, idx) => {
@@ -178,7 +192,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           img.removeAttribute('srcset');
         }
         media.dataset.cardIdx = String(safeIdx);
-        renderCardBars(media, imgs, safeIdx);
+        renderCardControls(media, imgs, safeIdx);
       };
       window.__aasra_syncCardGallery = (media, imgs) => {
         if (!media) return;
@@ -214,119 +228,44 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         }
       };
 
-      // Mobile press-and-hold (240ms) + drag horizontally to scrub card images without affecting outer .as-rail-track carousel!
-      let touchState = null;
-      let suppressCardClickUntil = 0;
-
-      const endTouchScrub = () => {
-        if (!touchState) return;
-        clearTimeout(touchState.timer);
-        if (touchState.active) {
-          touchState.media.classList.remove('is-scrubbing');
-          if (touchState.rail) touchState.rail.style.overflowX = touchState.prevOverflow || '';
-          if (touchState.didScrub) suppressCardClickUntil = Date.now() + 280;
-        }
-        touchState = null;
-      };
-
+      // On vertical grid pages (not inside .as-rail-track carousel), natural horizontal swipe switches card photo!
+      let gridSwipe = null;
       document.addEventListener('touchstart', (e) => {
         if (e.touches.length !== 1) return;
-        if (e.target.closest('.as-card-quick, [data-colour-image]')) return;
         const media = e.target.closest('.as-card-media');
-        if (!media) return;
-        const imgs = getCardImages(media);
-        if (imgs.length < 2) return;
-        const t = e.touches[0];
-        const rail = media.closest('.as-rail-track');
-        const state = {
-          media,
-          rail,
-          prevOverflow: rail ? rail.style.overflowX : '',
-          imgs,
-          startX: t.clientX,
-          startY: t.clientY,
-          startIdx: Number(media.dataset.cardIdx || 0) || 0,
-          active: false,
-          didScrub: false,
-          timer: null,
-        };
-        state.timer = setTimeout(() => {
-          if (touchState !== state) return;
-          state.active = true;
-          state.media.classList.add('is-scrubbing');
-          if (state.rail) state.rail.style.overflowX = 'hidden';
-          renderCardBars(state.media, state.imgs, state.startIdx);
-          try { navigator.vibrate?.(12); } catch {}
-        }, 240);
-        touchState = state;
+        if (!media || media.closest('.as-rail-track')) return;
+        if (getCardImages(media).length < 2) return;
+        gridSwipe = { media, x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }, { passive: true });
+      document.addEventListener('touchend', (e) => {
+        if (!gridSwipe || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - gridSwipe.x;
+        const dy = e.changedTouches[0].clientY - gridSwipe.y;
+        const { media } = gridSwipe;
+        gridSwipe = null;
+        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          const cur = Number(media.dataset.cardIdx || 0) || 0;
+          setCardPhotoIdx(media, dx < 0 ? cur + 1 : cur - 1);
+        }
       }, { passive: true });
 
-      document.addEventListener('touchmove', (e) => {
-        if (!touchState || e.touches.length !== 1) return;
-        const t = e.touches[0];
-        const dx = t.clientX - touchState.startX;
-        const dy = t.clientY - touchState.startY;
-        if (!touchState.active) {
-          // User swiped immediately -> let outer carousel or vertical scroll handle it undisturbed!
-          if (Math.abs(dx) > 9 || Math.abs(dy) > 9) endTouchScrub();
-          return;
-        }
-        e.preventDefault();
-        const step = Math.round(dx / 34);
-        const nextIdx = ((touchState.startIdx + step) % touchState.imgs.length + touchState.imgs.length) % touchState.imgs.length;
-        if (nextIdx !== Number(touchState.media.dataset.cardIdx || 0)) {
-          touchState.didScrub = true;
-          setCardPhotoIdx(touchState.media, nextIdx);
-        }
-      }, { passive: false });
-
-      document.addEventListener('touchend', endTouchScrub, { passive: true });
-      document.addEventListener('touchcancel', endTouchScrub, { passive: true });
-
-      // Desktop hover scrub across multi-photo colour cards
-      document.addEventListener('pointermove', (e) => {
-        if (e.pointerType === 'touch') return;
-        if (e.target.closest('.as-card-quick')) return;
-        const media = e.target.closest('.as-card-media');
-        if (!media) return;
-        const imgs = getCardImages(media);
-        if (imgs.length < 2) return;
-        const rect = media.getBoundingClientRect();
-        const rel = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / (rect.width || 1)));
-        const idx = Math.floor(rel * imgs.length);
-        setCardPhotoIdx(media, idx);
-      });
-      document.addEventListener('pointerout', (e) => {
-        if (e.pointerType === 'touch') return;
-        const media = e.target.closest('.as-card-media');
-        if (!media || media.contains(e.relatedTarget)) return;
-        if (getCardImages(media).length >= 2) setCardPhotoIdx(media, 0);
-      });
-
-      // Prevent native HTML5 link-ghost drag on product cards so custom drag scrubbing always works.
-      document.addEventListener('dragstart', (e) => {
-        if (e.target.closest('.as-card-media')) e.preventDefault();
-      });
-
-      // Clicking a segment bar on a multi-photo card jumps directly to that photo without navigating.
       document.addEventListener('click', (e) => {
-        const barWrap = e.target.closest('.as-card-bars');
-        if (barWrap) {
-          const media = barWrap.closest('.as-card-media');
-          const seg = e.target.closest('i');
-          const bars = [...barWrap.children];
-          const idx = seg ? bars.indexOf(seg) : -1;
-          if (media && idx >= 0) {
-            e.preventDefault();
-            e.stopPropagation();
-            setCardPhotoIdx(media, idx);
-            return;
-          }
-        }
-        const media = e.target.closest('.as-card-media');
-        if (media && Date.now() < suppressCardClickUntil && !e.target.closest('.as-card-quick')) {
+        const navBtn = e.target.closest('[data-card-prev], [data-card-next]');
+        if (navBtn) {
           e.preventDefault();
           e.stopPropagation();
+          const media = navBtn.closest('.as-card-media');
+          const cur = Number(media?.dataset.cardIdx || 0) || 0;
+          setCardPhotoIdx(media, navBtn.hasAttribute('data-card-next') ? cur + 1 : cur - 1);
+          return;
+        }
+        const dotNav = e.target.closest('.as-card-dots i');
+        if (dotNav) {
+          e.preventDefault();
+          e.stopPropagation();
+          const media = dotNav.closest('.as-card-media');
+          const idx = [...dotNav.parentElement.children].indexOf(dotNav);
+          if (media && idx >= 0) setCardPhotoIdx(media, idx);
           return;
         }
         const dot = e.target.closest('[data-colour-image]');
@@ -334,59 +273,6 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         e.preventDefault();
         e.stopPropagation();
         showColour(dot);
-      });
-
-      // Also allow press-and-hold + drag with mouse (e.g. Chrome DevTools mobile simulator) on .as-card-media
-      let mouseScrub = null;
-      document.addEventListener('mousedown', (e) => {
-        if (e.button !== 0) return;
-        if (e.target.closest('.as-card-quick, .as-card-bars, [data-colour-image]')) return;
-        const media = e.target.closest('.as-card-media');
-        if (!media) return;
-        const imgs = getCardImages(media);
-        if (imgs.length < 2) return;
-        const rail = media.closest('.as-rail-track');
-        mouseScrub = {
-          media,
-          rail,
-          prevOverflow: rail ? rail.style.overflowX : '',
-          imgs,
-          startX: e.clientX,
-          startIdx: Number(media.dataset.cardIdx || 0) || 0,
-          active: false,
-          didScrub: false,
-          timer: setTimeout(() => {
-            if (!mouseScrub) return;
-            mouseScrub.active = true;
-            mouseScrub.media.classList.add('is-scrubbing');
-            if (mouseScrub.rail) mouseScrub.rail.style.overflowX = 'hidden';
-            renderCardBars(mouseScrub.media, mouseScrub.imgs, mouseScrub.startIdx);
-          }, 200),
-        };
-      });
-      document.addEventListener('mousemove', (e) => {
-        if (!mouseScrub) return;
-        const dx = e.clientX - mouseScrub.startX;
-        if (!mouseScrub.active) {
-          if (Math.abs(dx) > 9) { clearTimeout(mouseScrub.timer); mouseScrub = null; }
-          return;
-        }
-        const step = Math.round(dx / 34);
-        const nextIdx = ((mouseScrub.startIdx + step) % mouseScrub.imgs.length + mouseScrub.imgs.length) % mouseScrub.imgs.length;
-        if (nextIdx !== Number(mouseScrub.media.dataset.cardIdx || 0)) {
-          mouseScrub.didScrub = true;
-          setCardPhotoIdx(mouseScrub.media, nextIdx);
-        }
-      });
-      document.addEventListener('mouseup', () => {
-        if (!mouseScrub) return;
-        clearTimeout(mouseScrub.timer);
-        if (mouseScrub.active) {
-          mouseScrub.media.classList.remove('is-scrubbing');
-          if (mouseScrub.rail) mouseScrub.rail.style.overflowX = mouseScrub.prevOverflow || '';
-          if (mouseScrub.didScrub) suppressCardClickUntil = Date.now() + 280;
-        }
-        mouseScrub = null;
       });
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;

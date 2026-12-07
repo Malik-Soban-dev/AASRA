@@ -312,26 +312,34 @@ ul, ol { list-style: none; }
   transition: transform 0.9s var(--as-ease);
 }
 .as-card:hover .as-card-media img { transform: scale(1.045); }
-.as-card-media.is-scrubbing { touch-action: none; user-select: none; -webkit-user-select: none; }
-.as-card-media.is-scrubbing img { transform: scale(1.02); }
-.as-card-bars {
-  position: absolute; z-index: 3; left: var(--as-s3); right: var(--as-s3); bottom: 60px;
-  display: flex; gap: 5px; padding: 6px 0; cursor: pointer;
+.as-card-nav {
+  position: absolute; z-index: 3; top: 50%; transform: translateY(-50%);
+  width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.88); color: var(--as-ink);
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; opacity: 0; transition: opacity 0.2s ease, background 0.15s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
-.as-card-bars i {
-  flex: 1; height: 3px; border-radius: 3px;
-  background: rgba(255, 255, 255, 0.5);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-  transition: background 0.15s ease, transform 0.15s ease;
+.as-card-nav--prev { left: 8px; }
+.as-card-nav--next { right: 8px; }
+.as-card-nav svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 1.8; fill: none; }
+.as-card:hover .as-card-nav,
+.as-card-nav:focus-visible { opacity: 1; }
+.as-card-nav:hover { background: #fff; }
+@media (hover: none) {
+  .as-card-nav { opacity: 0.92; width: 26px; height: 26px; }
 }
-.as-card-bars i.is-on { background: #fff; transform: scaleY(1.25); }
-.as-card-scrub-hint {
-  position: absolute; z-index: 3; top: var(--as-s3); right: var(--as-s3);
-  background: rgba(17, 17, 17, 0.72); color: #fff;
-  font-size: 10px; letter-spacing: 0.08em; padding: 3px 7px; border-radius: 999px;
-  pointer-events: none; opacity: 0; transition: opacity 0.15s ease;
+.as-card-dots {
+  position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); bottom: 60px;
+  display: flex; gap: 5px; padding: 4px 8px; border-radius: 999px;
+  background: rgba(17, 17, 17, 0.28); backdrop-filter: blur(4px);
 }
-.as-card-media.is-scrubbing .as-card-scrub-hint { opacity: 1; }
+.as-card-dots i {
+  width: 5px; height: 5px; border-radius: 50%; cursor: pointer;
+  background: rgba(255, 255, 255, 0.55); transition: background 0.15s ease, transform 0.15s ease;
+}
+.as-card-dots i.is-on { background: #fff; transform: scale(1.25); }
 .as-badge {
   position: absolute; z-index: 2; top: var(--as-s3); left: var(--as-s3);
   background: var(--as-paper); color: var(--as-ink);
