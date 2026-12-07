@@ -331,16 +331,6 @@ ul, ol { list-style: none; }
 @media (hover: none) {
   .as-card-nav { opacity: 0.92; width: 26px; height: 26px; }
 }
-.as-card-dots {
-  position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); bottom: 60px;
-  display: flex; gap: 5px; padding: 4px 8px; border-radius: 999px;
-  background: rgba(17, 17, 17, 0.28); backdrop-filter: blur(4px);
-}
-.as-card-dots i {
-  width: 5px; height: 5px; border-radius: 50%; cursor: pointer;
-  background: rgba(255, 255, 255, 0.55); transition: background 0.15s ease, transform 0.15s ease;
-}
-.as-card-dots i.is-on { background: #fff; transform: scale(1.25); }
 .as-badge {
   position: absolute; z-index: 2; top: var(--as-s3); left: var(--as-s3);
   background: var(--as-paper); color: var(--as-ink);

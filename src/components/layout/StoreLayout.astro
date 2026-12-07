@@ -140,15 +140,14 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         return im && im.getAttribute('src') ? [im.getAttribute('src')] : [];
       };
 
-      const renderCardControls = (media, imgs, activeIdx) => {
+      const renderCardControls = (media, imgs) => {
         if (!media) return;
         let prev = media.querySelector('.as-card-nav--prev');
         let next = media.querySelector('.as-card-nav--next');
-        let dots = media.querySelector('.as-card-dots');
+        media.querySelector('.as-card-dots')?.remove();
         if (imgs.length <= 1) {
           prev?.remove();
           next?.remove();
-          dots?.remove();
           return;
         }
         if (!prev) {
@@ -169,17 +168,6 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           next.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>';
           media.appendChild(next);
         }
-        if (!dots) {
-          dots = document.createElement('span');
-          dots.className = 'as-card-dots';
-          dots.setAttribute('aria-hidden', 'true');
-          media.appendChild(dots);
-        }
-        if (dots.children.length !== imgs.length) {
-          dots.innerHTML = imgs.map((_, i) => `<i class="${i === activeIdx ? 'is-on' : ''}"></i>`).join('');
-        } else {
-          [...dots.children].forEach((d, i) => d.classList.toggle('is-on', i === activeIdx));
-        }
       };
 
       const setCardPhotoIdx = (media, idx) => {
@@ -192,7 +180,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           img.removeAttribute('srcset');
         }
         media.dataset.cardIdx = String(safeIdx);
-        renderCardControls(media, imgs, safeIdx);
+        renderCardControls(media, imgs);
       };
       window.__aasra_syncCardGallery = (media, imgs) => {
         if (!media) return;
@@ -257,15 +245,6 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           const media = navBtn.closest('.as-card-media');
           const cur = Number(media?.dataset.cardIdx || 0) || 0;
           setCardPhotoIdx(media, navBtn.hasAttribute('data-card-next') ? cur + 1 : cur - 1);
-          return;
-        }
-        const dotNav = e.target.closest('.as-card-dots i');
-        if (dotNav) {
-          e.preventDefault();
-          e.stopPropagation();
-          const media = dotNav.closest('.as-card-media');
-          const idx = [...dotNav.parentElement.children].indexOf(dotNav);
-          if (media && idx >= 0) setCardPhotoIdx(media, idx);
           return;
         }
         const dot = e.target.closest('[data-colour-image]');

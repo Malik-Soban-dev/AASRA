@@ -49,9 +49,6 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
         <button type="button" class="as-card-nav as-card-nav--next" data-card-next aria-label="Next photo">
           <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
         </button>
-        <span class="as-card-dots" aria-hidden="true">
-          {firstImgs.map((_, idx) => <i class:list={[{ 'is-on': idx === 0 }]}></i>)}
-        </span>
       </>
     )}
     <div class="as-card-quick">
