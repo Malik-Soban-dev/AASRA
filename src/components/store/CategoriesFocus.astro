@@ -52,13 +52,16 @@ const focusGroups = raw.map((g, _, all) => ({
           <div class="as-focus-panel" data-focus-panel={g.key} hidden={i !== 0}>
             <div class="as-focus-track">
               {g.products.map((p) => (
-                <a class="as-focus-card" href={`/product/${p.slug}`}>
+                <a class="as-focus-card" href={`/product/${p.slug}`} data-product-id={p.id}>
                   <span class="as-focus-img"><img src={p.images[0]} alt={p.name} loading="lazy" width="600" height="800" /></span>
                   <span class="as-focus-name">{p.name}</span>
                   <span class="as-focus-meta">{g.gender === 'women' ? 'Women' : 'Men'} · {g.label}</span>
                   <span class="as-focus-price">{formatPrice(p.price_pkr)}</span>
                   <span class="as-focus-swatches" aria-label={`${p.colors.length} colours`}>
-                    {p.colors.map((c, i) => <i style={`background:${c.hex}`} title={c.name} data-colour-image={c.image || p.images[0]} data-colour={c.name} role="button" tabindex="0" aria-label={`Show ${c.name}`} aria-pressed={i === 0 ? 'true' : 'false'} class:list={['as-dot', { 'is-active': i === 0 }]}></i>)}
+                    {p.colors.map((c, i) => {
+                      const cImgs = [...new Set([...(Array.isArray(c.images) ? c.images : []), c.image].filter(Boolean))];
+                      return <i style={`background:${c.hex}`} title={c.name} data-colour-image={cImgs[0] || p.images[0]} data-colour-images={JSON.stringify(cImgs.length ? cImgs : [p.images[0]])} data-colour={c.name} role="button" tabindex="0" aria-label={`Show ${c.name}`} aria-pressed={i === 0 ? 'true' : 'false'} class:list={['as-dot', { 'is-active': i === 0 }]}></i>;
+                    })}
                   </span>
                 </a>
               ))}

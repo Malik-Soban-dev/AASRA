@@ -265,8 +265,6 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
         }
         if (Number(ov.price_pkr) > 0) {
           el.dataset.price = String(ov.price_pkr);
-          const priceEl = el.querySelector('.as-price');
-          if (priceEl) priceEl.textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
         }
       });
       for (const ov of cat.overrides) {

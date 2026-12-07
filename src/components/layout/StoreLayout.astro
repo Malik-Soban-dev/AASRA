@@ -261,9 +261,21 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         showColour(dot);
       });
 
-      // Hydrate static product cards across Home/PLPs with live D1 colour galleries & overrides
+      // Hydrate static product cards & Categories-in-Focus cards across Home/PLPs with live D1 overrides
+      const badgeClsFor = (b) => {
+        const u = String(b || '').toUpperCase();
+        if (u === 'LIMITED') return 'as-badge--clay';
+        if (u === 'SALE') return 'as-badge--sale';
+        if (u === 'HOT') return 'as-badge--hot';
+        if (u === 'FEATURED') return 'as-badge--featured';
+        if (u === 'RESTOCKING') return 'as-badge--restocking';
+        if (u === 'COMING SOON') return 'as-badge--soon';
+        if (u === 'OUT OF STOCK') return 'as-badge--out';
+        return '';
+      };
+
       const syncCardsFromCatalog = () => {
-        const cards = [...document.querySelectorAll('.as-card[data-product-id]')];
+        const cards = [...document.querySelectorAll('.as-card[data-product-id], .as-focus-card[data-product-id]')];
         if (!cards.length) return;
         fetch('/api/catalog').then((r) => r.ok ? r.json() : null).then((cat) => {
           if (!cat?.overrides?.length) return;
@@ -276,18 +288,42 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
               slideOrGrid.style.display = 'none';
               return;
             }
+            const isFocus = card.classList.contains('as-focus-card');
             if (ov.name) {
-              const nameLink = card.querySelector('.as-card-name a');
-              if (nameLink) nameLink.textContent = ov.name;
-            }
-            if (Number(ov.price_pkr) > 0) {
-              const pEl = card.querySelector('.as-price');
-              if (pEl) pEl.textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
+              const nameEl = card.querySelector(isFocus ? '.as-focus-name' : '.as-card-name a');
+              if (nameEl) nameEl.textContent = ov.name;
             }
             let vars = [], rawImg = [];
             try { vars = JSON.parse(ov.variants_json || '[]'); } catch {}
             try { rawImg = JSON.parse(ov.images_json || '[]'); } catch {}
             const imgs = Array.isArray(rawImg) ? rawImg : (Array.isArray(rawImg?.gallery) ? rawImg.gallery : []);
+            const compareAt = !Array.isArray(rawImg) && Number(rawImg?.compare_at_pkr) > Number(ov.price_pkr) ? Number(rawImg.compare_at_pkr) : null;
+
+            if (Number(ov.price_pkr) > 0) {
+              const pEl = card.querySelector(isFocus ? '.as-focus-price' : '.as-price');
+              if (pEl) {
+                pEl.textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
+                if (compareAt && !isFocus) {
+                  const cmp = document.createElement('span');
+                  cmp.className = 'as-price-compare';
+                  cmp.textContent = 'PKR ' + compareAt.toLocaleString('en-PK');
+                  pEl.appendChild(cmp);
+                }
+              }
+            }
+            if (!isFocus && ov.badge !== undefined) {
+              const media = card.querySelector('.as-card-media');
+              if (media) {
+                let bEl = media.querySelector('.as-badge');
+                if (ov.badge) {
+                  if (!bEl) { bEl = document.createElement('span'); media.prepend(bEl); }
+                  bEl.className = 'as-badge ' + badgeClsFor(ov.badge);
+                  bEl.textContent = ov.badge;
+                } else if (bEl) {
+                  bEl.remove();
+                }
+              }
+            }
             if (!Array.isArray(vars) || !vars.length) return;
             const cMap = new Map();
             for (const v of vars) {
@@ -304,7 +340,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
             }
             if (!cMap.size) return;
             const cols = [...cMap.values()];
-            const dotsWrap = card.querySelector('.as-card-colors');
+            const dotsWrap = card.querySelector(isFocus ? '.as-focus-swatches' : '.as-card-colors');
             if (dotsWrap) {
               dotsWrap.innerHTML = '';
               cols.forEach((c, i) => {
@@ -322,8 +358,13 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
                 dotsWrap.appendChild(dot);
               });
             }
-            const media = card.querySelector('.as-card-media');
-            if (media && cols[0]?.images?.length) window.__aasra_syncCardGallery?.(media, cols[0].images);
+            if (isFocus) {
+              const fImg = card.querySelector('.as-focus-img img');
+              if (fImg && cols[0]?.image) { fImg.src = cols[0].image; fImg.removeAttribute('srcset'); }
+            } else {
+              const media = card.querySelector('.as-card-media');
+              if (media && cols[0]?.images?.length) window.__aasra_syncCardGallery?.(media, cols[0].images);
+            }
           });
         }).catch(() => {});
       };
