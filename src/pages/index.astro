@@ -21,73 +21,81 @@ const collections = collectionsList;
 ---
 
 <StoreLayout spa>
-  <section class="as-home-hero" aria-labelledby="home-title">
-    <div class="as-home-hero-media">
-      <img src="/images/look/banner-runway.jpg" alt="Two models in handloom linen on a sunlit runway" width="2000" height="1125" fetchpriority="high" />
-    </div>
-    <div class="as-home-hero-copy">
-      <p class="as-kicker">{site.hero.kicker}</p>
-      <h1 class="as-home-title" id="home-title">Wear the slow made</h1>
-      <p class="as-home-lede">Handloom linen, natural dyes and small runs, made close to home in Pakistan.</p>
-      <div class="as-home-actions">
-        <a class="as-btn as-btn--solid" href={site.hero.women.href}>{site.hero.women.label}</a>
-        <a class="as-btn as-btn--outline as-home-men" href={site.hero.men.href}>{site.hero.men.label}</a>
+  <div data-home-sections>
+    <section class="as-home-hero" data-home-section="hero" aria-labelledby="home-title">
+      <div class="as-home-hero-media">
+        <img data-hero-img src="/images/look/banner-runway.jpg" alt="Two models in handloom linen on a sunlit runway" width="2000" height="1125" fetchpriority="high" />
       </div>
-    </div>
-  </section>
-
-  <section class="as-home-section container" aria-labelledby="tiles-title">
-    <h2 class="as-h2 as-visually-hidden" id="tiles-title">Collections</h2>
-    {['Women', 'Men'].map((g) => (
-      <ul class={`as-tiles as-tiles--${g.toLowerCase()}`} role="list">
-        {collections.filter((c) => c.kicker === g).map((c) => (
-          <li class="as-reveal">
-            <a class="as-tile" href={c.href}>
-              <span class="as-tile-pair">
-                <img src={c.imgs[0]} alt={c.alt} loading="lazy" width="600" height="800" />
-                <img src={c.imgs[1]} alt="" loading="lazy" width="600" height="800" />
-              </span>
-              <span class="as-tile-meta">
-                <span class="as-tile-kicker">{c.kicker}</span>
-                <span class="as-tile-title">{c.title}</span>
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    ))}
-  </section>
-
-  <ProductRail
-    class="as-home-rail"
-    kicker="Fresh off the loom"
-    title="New in"
-    products={newIn}
-    link={{ label: 'View all', href: '/women/new-in' }}
-  />
-
-  <div class="as-denim-drop">
-    <div class="as-denim-banner">
-      <img src="/images/look/denim-drop-banner.jpg" alt="Two models in indigo denim walking on a sunlit street" width="1600" height="900" loading="lazy" />
-      <div class="as-denim-banner-copy">
-        <p class="as-kicker">New season</p>
-        <h2 class="as-denim-title" id="denim-drop-title">New Denim Drop</h2>
-        <div class="as-denim-actions">
-          <a class="as-btn as-btn--solid" href="/women/denim">Women's denim</a>
-          <a class="as-btn as-btn--outline" href="/men/denim">Men's denim</a>
+      <div class="as-home-hero-copy">
+        <p class="as-kicker" data-hero-kicker>{site.hero.kicker}</p>
+        <h1 class="as-home-title" id="home-title" data-hero-title>Wear the slow made</h1>
+        <p class="as-home-lede" data-hero-lede>Handloom linen, natural dyes and small runs, made close to home in Pakistan.</p>
+        <div class="as-home-actions">
+          <a class="as-btn as-btn--solid" data-hero-cta1 href={site.hero.women.href}>{site.hero.women.label}</a>
+          <a class="as-btn as-btn--outline as-home-men" data-hero-cta2 href={site.hero.men.href}>{site.hero.men.label}</a>
         </div>
       </div>
-    </div>
-    <ProductRail
-      class="as-denim-rail"
-      kicker="Denim"
-      title="Shop the drop"
-      products={denimProducts}
-      link={{ label: 'View all', href: '/shop' }}
-    />
-  </div>
+    </section>
 
-  <CategoriesFocus />
+    <section class="as-home-section container" data-home-section="collections" aria-labelledby="tiles-title">
+      <h2 class="as-h2 as-visually-hidden" id="tiles-title">Collections</h2>
+      <div data-collections-wrap>
+        {['Women', 'Men'].map((g) => (
+          <ul class={`as-tiles as-tiles--${g.toLowerCase()}`} role="list">
+            {collections.filter((c) => c.kicker === g).map((c) => (
+              <li class="as-reveal">
+                <a class="as-tile" href={c.href}>
+                  <span class="as-tile-pair">
+                    <img src={c.imgs[0]} alt={c.alt} loading="lazy" width="600" height="800" />
+                    <img src={c.imgs[1]} alt="" loading="lazy" width="600" height="800" />
+                  </span>
+                  <span class="as-tile-meta">
+                    <span class="as-tile-kicker">{c.kicker}</span>
+                    <span class="as-tile-title">{c.title}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+    </section>
+
+    <div data-home-section="featured_rail">
+      <ProductRail
+        class="as-home-rail"
+        kicker="Fresh off the loom"
+        title="New in"
+        products={newIn}
+        link={{ label: 'View all', href: '/women/new-in' }}
+      />
+    </div>
+
+    <div class="as-denim-drop" data-home-section="campaign_drop">
+      <div class="as-denim-banner">
+        <img data-drop-img src="/images/look/denim-drop-banner.jpg" alt="Two models in indigo denim walking on a sunlit street" width="1600" height="900" loading="lazy" />
+        <div class="as-denim-banner-copy">
+          <p class="as-kicker" data-drop-kicker>New season</p>
+          <h2 class="as-denim-title" id="denim-drop-title" data-drop-title>New Denim Drop</h2>
+          <div class="as-denim-actions">
+            <a class="as-btn as-btn--solid" data-drop-cta1 href="/women/denim">Women's denim</a>
+            <a class="as-btn as-btn--outline" data-drop-cta2 href="/men/denim">Men's denim</a>
+          </div>
+        </div>
+      </div>
+      <ProductRail
+        class="as-denim-rail"
+        kicker="Denim"
+        title="Shop the drop"
+        products={denimProducts}
+        link={{ label: 'View all', href: '/shop' }}
+      />
+    </div>
+
+    <div data-home-section="focus">
+      <CategoriesFocus />
+    </div>
+  </div>
 
   <section class="as-home-facts container" aria-label="Delivery and returns">
     <ul role="list">

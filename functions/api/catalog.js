@@ -3,12 +3,14 @@
  * so /admin edits reflect immediately on storefront pages without waiting for a rebuild.
  */
 import { mergeCatalogCategories } from '../lib/pricing.js';
+import { cloneDefaultStorefrontConfig, normalizeStorefrontConfig } from '../lib/storefront.js';
 import defaultProductsData from '../../data/products.json' with { type: 'json' };
 
 export async function onRequestGet(context) {
   const { env } = context;
   let overrides = [];
   let categoryRows = [];
+  let layout = cloneDefaultStorefrontConfig();
   if (env && env.DB) {
     try {
       const res = await env.DB.prepare(
@@ -22,15 +24,21 @@ export async function onRequestGet(context) {
       ).all();
       categoryRows = (cres && cres.results) || [];
     } catch {}
+    try {
+      const lrow = await env.DB.prepare("SELECT config_json FROM storefront_layout WHERE id = 'active'").first();
+      if (lrow && lrow.config_json) {
+        layout = normalizeStorefrontConfig(JSON.parse(lrow.config_json));
+      }
+    } catch {}
   }
   const baseCats = (defaultProductsData.default || defaultProductsData).categories;
   const categories = mergeCatalogCategories(baseCats, categoryRows);
 
-  return new Response(JSON.stringify({ ok: true, overrides, categories }), {
+  return new Response(JSON.stringify({ ok: true, overrides, categories, layout }), {
     status: 200,
     headers: {
       'Content-Type': 'application/json',
-      'Cache-Control': 'public, max-age=30',
+      'Cache-Control': 'public, max-age=15',
     },
   });
 }
