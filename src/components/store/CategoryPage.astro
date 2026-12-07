@@ -309,9 +309,12 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
         const art = document.createElement('article');
         art.className = 'as-card';
         art.dataset.colourSkus = JSON.stringify(skusByCol);
-        const media = document.createElement('a');
+        const media = document.createElement('div');
         media.className = 'as-card-media';
-        media.href = href;
+        const mediaLink = document.createElement('a');
+        mediaLink.className = 'as-card-link';
+        mediaLink.href = href;
+        mediaLink.setAttribute('aria-label', ov.name);
         if (ov.badge) {
           const bSpan = document.createElement('span');
           const bu = String(ov.badge).toUpperCase();
@@ -326,7 +329,8 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
         img.loading = 'lazy';
         img.width = 600;
         img.height = 800;
-        media.appendChild(img);
+        mediaLink.appendChild(img);
+        media.appendChild(mediaLink);
         window.__aasra_syncCardGallery?.(media, cols[0].images || [img.src]);
         if (szs.length) {
           const qBox = document.createElement('div');

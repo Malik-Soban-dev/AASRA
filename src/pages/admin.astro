@@ -1606,7 +1606,9 @@
         (p.colors || []).flatMap((c) => (Array.isArray(c.images) && c.images.length ? c.images : [c.image])).filter(Boolean)
       );
       peGalleryList.innerHTML = '';
-      (p.images || []).filter((im) => !colorImgSet.has(im)).forEach((im) => addGalleryRow(peGalleryList, im));
+      (p.images || [])
+        .filter((im) => !colorImgSet.has(im) && !String(im).includes('/images/garments/placeholders/'))
+        .forEach((im) => addGalleryRow(peGalleryList, im));
 
       document.getElementById('prod-drawer-bg').hidden = false;
     };
