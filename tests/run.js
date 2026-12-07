@@ -1877,6 +1877,7 @@ t('admin console APIs: dashboard, orders (pack/note/cancel), stock (256 SKUs), c
 
   const adminPage = src('src/pages/admin.astro');
   assert.ok(adminPage.includes('noindex, nofollow'));
+  assert.ok(adminPage.includes('<style is:global>'));
   assert.ok(adminPage.includes('/api/admin/fulfill'));
   assert.ok(adminPage.includes('/api/admin/products'));
   assert.ok(!adminPage.includes('onclick='));

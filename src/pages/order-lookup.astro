@@ -43,7 +43,7 @@ import { formatPKR } from '../lib/products.js';
 
         <div id="res-progress-wrap" style="margin:1.5rem 0; padding:1rem; border:1px solid var(--border); background:var(--surface);">
           <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); margin-bottom:0.75rem;">Order Progress</div>
-          <ol id="res-stepper" style="list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5, 1fr); gap:0.5rem; font-size:0.78rem; text-align:center;">
+          <ol id="res-stepper" style="list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(85px, 1fr)); gap:0.5rem; font-size:0.78rem; text-align:center;">
             <li data-step="placed">1. Placed</li>
             <li data-step="paid">2. Paid</li>
             <li data-step="packed">3. Packed</li>

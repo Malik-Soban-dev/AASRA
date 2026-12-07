@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <title>AASRA — Store Admin</title>
-  <style>
+  <style is:global>
     :root {
       --bg: #f6f4ef;
       --surface: #ffffff;
@@ -24,7 +24,7 @@
       --bad-fg: #9c2222;
       --info-bg: #e8f0fa;
       --info-fg: #1d4e89;
-      --radius: 8px;
+      --radius: 10px;
     }
     * { box-sizing: border-box; }
     body {
@@ -34,18 +34,21 @@
       color: var(--ink);
       font-size: 14px;
       line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
     }
     button, input, select, textarea { font: inherit; color: inherit; }
-    .wrap { max-width: 1220px; margin: 0 auto; padding: 20px; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 20px 48px; }
     .topbar {
-      background: var(--surface);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--line);
       position: sticky;
       top: 0;
       z-index: 20;
     }
     .topbar-inner {
-      max-width: 1220px;
+      max-width: 1240px;
       margin: 0 auto;
       padding: 12px 20px;
       display: flex;
@@ -60,34 +63,42 @@
     .tab-btn {
       background: transparent;
       border: 1px solid transparent;
-      padding: 7px 13px;
-      border-radius: 6px;
+      padding: 7px 14px;
+      border-radius: 7px;
       cursor: pointer;
       color: var(--muted);
       font-weight: 500;
+      transition: background 0.15s ease, color 0.15s ease;
     }
     .tab-btn:hover { background: var(--bg); color: var(--ink); }
     .tab-btn.active { background: var(--ink); color: #fff; }
     .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       background: var(--ink);
       color: #fff;
       border: 1px solid var(--ink);
       padding: 8px 14px;
-      border-radius: 6px;
+      border-radius: 7px;
       cursor: pointer;
       font-weight: 500;
       font-size: 13px;
+      transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:hover:not(:disabled) { opacity: 0.88; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
-    .btn-ghost:hover { border-color: var(--ink); }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--ink); background: #faf8f4; opacity: 1; }
     .btn-danger { background: var(--bad-fg); border-color: var(--bad-fg); color: #fff; }
-    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; }
     .card {
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      padding: 18px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(24, 22, 21, 0.04);
     }
     .login-shell {
       max-width: 420px;
@@ -96,22 +107,23 @@
     }
     .grid-kpi {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 14px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
-    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-    .kpi-val { font-size: 24px; font-weight: 600; margin-top: 4px; }
-    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 26px; font-weight: 650; margin-top: 6px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
     .banner {
       border-radius: var(--radius);
-      padding: 12px 16px;
+      padding: 13px 16px;
       margin-bottom: 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
+      font-size: 13px;
     }
     .banner-warn { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid #eed7a1; }
     .banner-bad { background: var(--bad-bg); color: var(--bad-fg); border: 1px solid #f0bebe; }
@@ -127,25 +139,33 @@
     input[type="text"], input[type="password"], input[type="number"], input[type="date"], select, textarea {
       background: #fff;
       border: 1px solid var(--line);
-      border-radius: 6px;
+      border-radius: 7px;
       padding: 7px 10px;
       font-size: 13px;
     }
     input:focus, select:focus, textarea:focus { outline: 2px solid #18161522; border-color: var(--ink); }
-    .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 1px 3px rgba(24, 22, 21, 0.03);
+    }
     table { width: 100%; border-collapse: collapse; text-align: left; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); background: #faf8f4; }
+    th, td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); background: #faf8f4; font-weight: 600; }
     tr:last-child td { border-bottom: none; }
-    tbody tr.clickable:hover { background: #faf8f4; cursor: pointer; }
+    tbody tr.clickable { transition: background 0.12s ease; }
+    tbody tr.clickable:hover { background: #f8f5ef; cursor: pointer; }
     .badge {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
+      white-space: nowrap;
     }
     .b-paid, .b-delivered { background: var(--ok-bg); color: var(--ok-fg); }
     .b-packed, .b-shipped { background: var(--info-bg); color: var(--info-fg); }
@@ -158,6 +178,7 @@
       position: fixed;
       inset: 0;
       background: rgba(24, 22, 21, 0.45);
+      backdrop-filter: blur(2px);
       z-index: 40;
       display: flex;
       justify-content: flex-end;
@@ -167,12 +188,14 @@
       height: 100%;
       background: var(--surface);
       overflow-y: auto;
-      padding: 22px;
-      box-shadow: -8px 0 30px rgba(0, 0, 0, 0.14);
+      padding: 24px;
+      box-shadow: -8px 0 30px rgba(0, 0, 0, 0.16);
     }
-    .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 16px; }
-    .section-h { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 18px 0 8px; font-weight: 600; }
-    .action-box { background: #faf8f4; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-top: 10px; }
+    .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 16px; }
+    .section-h { font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); margin: 20px 0 8px; font-weight: 700; }
+    .action-box { background: #faf8f4; border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-top: 12px; }
+    .timeline-list { display: grid; gap: 8px; }
+    .timeline-item { padding: 8px 10px; background: #faf8f4; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; }
     .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
     .toast {
       position: fixed;
@@ -181,7 +204,7 @@
       background: var(--ink);
       color: #fff;
       padding: 10px 16px;
-      border-radius: 6px;
+      border-radius: 8px;
       z-index: 60;
       box-shadow: 0 6px 20px rgba(0,0,0,0.18);
     }
@@ -761,10 +784,23 @@
           </div>
 
           <div class="section-h">Payments</div>
-          ${payments.length ? payments.map((p) => `<div class="muted mono">${esc(p.status)} · ${esc(fmtPKR(p.amount))} · ${esc(p.tracker_token)} · ${esc(fmtDate(p.created_at))}</div>`).join('') : '<div class="muted">No payment records.</div>'}
+          ${payments.length ? `<div class="timeline-list">${payments.map((p) => `<div class="timeline-item mono"><span class="badge b-${esc(p.status === 'settled' ? 'paid' : p.status === 'pending' ? 'pending-payment' : 'warn')}">${esc(p.status)}</span> · ${esc(fmtPKR(p.amount))} · ${esc(p.tracker_token)} · <span class="muted">${esc(fmtDate(p.created_at))}</span></div>`).join('')}</div>` : '<div class="muted">No payment records.</div>'}
 
           <div class="section-h">Timeline</div>
-          ${events.length ? events.map((ev) => `<div class="muted" style="margin-bottom:4px;"><strong>${esc(ev.type)}</strong> · ${esc(fmtDate(ev.created_at))} ${ev.details ? '<span class="mono">' + esc(ev.details) + '</span>' : ''}</div>`).join('') : '<div class="muted">No events.</div>'}
+          ${events.length ? `<div class="timeline-list">${events.map((ev) => {
+            let detailLine = '';
+            if (ev.details && ev.details !== '{}') {
+              try {
+                const d = JSON.parse(ev.details);
+                detailLine = Object.entries(d)
+                  .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
+                  .join(' · ');
+              } catch {
+                detailLine = ev.details;
+              }
+            }
+            return `<div class="timeline-item"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${esc(ev.type)}</strong><span class="muted">${esc(fmtDate(ev.created_at))}</span></div>${detailLine ? `<div class="muted mono" style="margin-top:3px;">${esc(detailLine)}</div>` : ''}</div>`;
+          }).join('')}</div>` : '<div class="muted">No events.</div>'}
         `;
       } catch (e) {
         body.innerHTML = `<p class="muted" style="color:var(--bad-fg);">${esc(e.message)}</p>`;
