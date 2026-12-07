@@ -18,7 +18,7 @@ const megaFeature = {
 ---
 
 <header class="as-header" id="as-header" transition:persist>
-  <div class="as-announce" role="note">Free delivery on orders over PKR {freeThreshold} &nbsp;·&nbsp; Dispatched in 2 days &nbsp;·&nbsp; Returns within 7 days</div>
+  <div class="as-announce" data-announce role="note">Free delivery on orders over PKR {freeThreshold} &nbsp;·&nbsp; Dispatched in 2 days &nbsp;·&nbsp; Returns within 7 days</div>
   <div class="container as-header-inner">
     <nav class="as-nav-main" aria-label="Primary">
       <button type="button" class="as-nav-btn" data-mega="women" aria-expanded="false">Women</button>
@@ -62,10 +62,10 @@ const megaFeature = {
           <a href="/journal">The Journal</a>
           <a href="/about">Our Story</a>
         </div>
-        <a class="as-mega-feature" href={megaFeature.href}>
+        <a class="as-mega-feature" data-mega-feature href={megaFeature.href}>
           <img src={megaFeature.img} alt="" loading="lazy" />
-          <p class="as-kicker">{megaFeature.kicker}</p>
-          <p class="as-serif" style="font-size:1.25rem">{megaFeature.title}</p>
+          <p class="as-kicker" data-mega-kicker>{megaFeature.kicker}</p>
+          <p class="as-serif" data-mega-title style="font-size:1.25rem">{megaFeature.title}</p>
         </a>
       </div>
     </div>

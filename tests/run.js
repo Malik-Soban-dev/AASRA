@@ -2181,6 +2181,127 @@ t('storefront enforces online-only & amanah trust messaging with no physical stu
   assert.ok(appt.includes('turnstile.render'));
 });
 
+t('Storefront layout CMS: normalizer, /api/admin/layout presets, /api/catalog layout, and UI wiring', async () => {
+  const { normalizeStorefrontConfig, STOREFRONT_SECTIONS } = await import('../functions/lib/storefront.js');
+  const { onRequestGet: layoutGet, onRequestPost: layoutPost } = await import('../functions/api/admin/layout.js');
+  const { onRequestGet: catalogGet } = await import('../functions/api/catalog.js');
+  const { onRequestPost: adminLoginPost } = await import('../functions/api/admin/login.js');
+
+  const norm = normalizeStorefrontConfig({
+    announcement: { enabled: true, text: 'Eid Edit Live', href: 'javascript:alert(1)' },
+    hero: { title: 'Eid Collection', img: '/images/look/eid.jpg' },
+    section_order: ['campaign_drop', 'hero'],
+  });
+  assert.strictEqual(norm.announcement.text, 'Eid Edit Live');
+  assert.strictEqual(norm.announcement.href, '');
+  assert.strictEqual(norm.hero.title, 'Eid Collection');
+  assert.strictEqual(norm.section_order[0], 'campaign_drop');
+  assert.strictEqual(norm.section_order.length, STOREFRONT_SECTIONS.length);
+
+  const layoutRows = new Map();
+  const db = {
+    prepare(sql) {
+      const exec = {
+        async run() {
+          if (/INSERT INTO storefront_layout/.test(sql) && this._args) {
+            if (sql.includes("VALUES ('active'")) {
+              layoutRows.set('active', { id: 'active', name: 'Active Storefront', config_json: this._args[0], active_preset: sql.includes("'default'") ? 'default' : (this._args[1] || 'custom'), updated_at: this._args[this._args.length - 1] });
+            } else {
+              layoutRows.set(this._args[0], { id: this._args[0], name: this._args[1], config_json: this._args[2], active_preset: this._args[3], updated_at: this._args[4] });
+            }
+          }
+          if (/DELETE FROM storefront_layout/.test(sql) && this._args) {
+            layoutRows.delete(this._args[0]);
+          }
+          return { success: true };
+        },
+        async first() {
+          if (/WHERE id = 'active'/.test(sql)) return layoutRows.get('active') || null;
+          if (/WHERE id = \?/.test(sql) && this._args) return layoutRows.get(this._args[0]) || null;
+          return null;
+        },
+        async all() {
+          if (/FROM storefront_layout/.test(sql)) return { results: [...layoutRows.values()] };
+          return { results: [] };
+        },
+        bind(...args) { this._args = args; return this; },
+      };
+      return exec;
+    },
+  };
+  const env = { DB: db, ADMIN_API_KEY: 'secret-test-key' };
+
+  const unauth = await layoutGet({ request: new Request('https://aasra.shop/api/admin/layout'), env });
+  assert.strictEqual(unauth.status, 401);
+
+  const loginRes = await adminLoginPost({
+    request: new Request('https://aasra.shop/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: 'secret-test-key' }),
+    }),
+    env,
+  });
+  const cookieHeader = (loginRes.headers.get('Set-Cookie') || '').split(';')[0];
+
+  const rSavePreset = await layoutPost({
+    request: new Request('https://aasra.shop/api/admin/layout', {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: JSON.stringify({
+        action: 'save_preset',
+        name: 'Eid Edit',
+        config: { hero: { title: 'Eid Collection 2026' }, announcement: { text: 'Eid Delivery Guarantee' } },
+      }),
+    }),
+    env,
+  });
+  assert.strictEqual(rSavePreset.status, 200);
+  const bPreset = await rSavePreset.json();
+  assert.strictEqual(bPreset.slug, 'eid-edit');
+  assert.strictEqual(bPreset.config.hero.title, 'Eid Collection 2026');
+
+  const rCat = await catalogGet({ env });
+  const bCat = await rCat.json();
+  assert.strictEqual(bCat.layout.hero.title, 'Eid Collection 2026');
+  assert.strictEqual(bCat.layout.announcement.text, 'Eid Delivery Guarantee');
+
+  const rGet = await layoutGet({
+    request: new Request('https://aasra.shop/api/admin/layout', { headers: { Cookie: cookieHeader } }),
+    env,
+  });
+  const bGet = await rGet.json();
+  assert.strictEqual(bGet.presets.length, 1);
+  assert.strictEqual(bGet.active_preset, 'eid-edit');
+
+  const rReset = await layoutPost({
+    request: new Request('https://aasra.shop/api/admin/layout', {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: JSON.stringify({ action: 'reset' }),
+    }),
+    env,
+  });
+  assert.strictEqual((await rReset.json()).active_preset, 'default');
+
+  const rApply = await layoutPost({
+    request: new Request('https://aasra.shop/api/admin/layout', {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: JSON.stringify({ action: 'apply_preset', slug: 'eid-edit' }),
+    }),
+    env,
+  });
+  assert.strictEqual((await rApply.json()).config.hero.title, 'Eid Collection 2026');
+
+  assert.ok(src('src/pages/admin.astro').includes('data-tab="storefront"'));
+  assert.ok(src('src/pages/admin.astro').includes('/api/admin/layout'));
+  assert.ok(src('src/pages/index.astro').includes('data-home-sections'));
+  assert.ok(src('src/components/store/SiteHeader.astro').includes('data-announce'));
+  assert.ok(src('src/components/layout/StoreLayout.astro').includes('window.__AASRA_LAYOUT__'));
+  assert.ok(src('src/index.js').includes('window.__AASRA_LAYOUT__'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================

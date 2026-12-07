@@ -15,15 +15,47 @@
 // @ts-ignore — dist-worker/index.js is generated at build time
 import functionsRouter from '../dist-worker/index.js';
 import { onRequestScheduled } from '../functions/scheduled.js';
+import { normalizeStorefrontConfig } from '../functions/lib/storefront.js';
 
 export default {
   async fetch(request, env, ctx) {
     // Defensive: if the compiled router is missing or malformed, serve static
     // assets rather than throwing (which would 1101 every request).
+    let response;
     if (functionsRouter && typeof functionsRouter.fetch === 'function') {
-      return functionsRouter.fetch(request, env, ctx);
+      response = await functionsRouter.fetch(request, env, ctx);
+    } else {
+      response = await env.ASSETS.fetch(request);
     }
-    return env.ASSETS.fetch(request);
+
+    try {
+      const url = new URL(request.url);
+      const ct = response.headers.get('content-type') || '';
+      if (
+        request.method === 'GET' &&
+        response.ok &&
+        ct.includes('text/html') &&
+        !url.pathname.startsWith('/api/') &&
+        !url.pathname.startsWith('/admin') &&
+        env?.DB &&
+        typeof HTMLRewriter !== 'undefined'
+      ) {
+        const row = await env.DB.prepare("SELECT config_json FROM storefront_layout WHERE id = 'active'").first().catch(() => null);
+        if (row?.config_json) {
+          const cfg = normalizeStorefrontConfig(JSON.parse(row.config_json));
+          const safeJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
+          return new HTMLRewriter()
+            .on('head', {
+              element(el) {
+                el.append(`<script id="as-live-layout">window.__AASRA_LAYOUT__=${safeJson};</script>`, { html: true });
+              },
+            })
+            .transform(response);
+        }
+      }
+    } catch {}
+
+    return response;
   },
 
   /**
