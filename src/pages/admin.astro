@@ -323,7 +323,18 @@
                 <label class="muted">Gender</label>
                 <select id="np-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option></select>
               </div>
-              <div><label class="muted">Category</label><input id="np-cat" type="text" value="new-in" required style="width:100%;" /></div>
+              <div>
+                <label class="muted">Category</label>
+                <select id="np-cat" style="width:100%;">
+                  <option value="new-in">New In</option>
+                  <option value="dresses">Dresses &amp; Kurtas (Women)</option>
+                  <option value="shirts">Shirts &amp; Kurtas (Men)</option>
+                  <option value="knitwear">Knitwear</option>
+                  <option value="outerwear">Outerwear &amp; Shawls (Women)</option>
+                  <option value="footwear">Footwear</option>
+                  <option value="denim">Denim</option>
+                </select>
+              </div>
               <div><label class="muted">Price (PKR)</label><input id="np-price" type="number" min="100" required style="width:100%;" /></div>
               <div><label class="muted">SKU Prefix</label><input id="np-sku" type="text" placeholder="AS-W901" required style="width:100%;" /></div>
               <div><label class="muted">Sizes (comma)</label><input id="np-sizes" type="text" value="S,M,L" required style="width:100%;" /></div>
@@ -1001,7 +1012,11 @@
         <tr data-prod-row="${esc(p.id)}">
           <td class="mono">${esc(p.id)}${p.overridden ? ' <span class="badge b-packed" title="Edited in D1">D1</span>' : ''}</td>
           <td>${esc(p.gender)} / <span class="muted">${esc(p.slug)}</span></td>
-          <td>${esc(p.category)}</td>
+          <td>
+            <select data-prod-cat="${esc(p.id)}" style="min-width:110px;">
+              ${['new-in', 'dresses', 'shirts', 'knitwear', 'outerwear', 'footwear', 'denim'].map((c) => `<option value="${c}" ${p.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+          </td>
           <td><input type="text" data-prod-name="${esc(p.id)}" value="${esc(p.name)}" style="min-width:160px;" /></td>
           <td><input type="number" min="1" data-prod-price="${esc(p.id)}" value="${Number(p.price_pkr)}" style="width:105px;" /></td>
           <td><input type="text" data-prod-badge="${esc(p.id)}" value="${esc(p.badge || '')}" placeholder="NEW" style="width:82px;" /></td>
@@ -1047,13 +1062,14 @@
       if (saveProd) {
         const pid = saveProd.dataset.prodSave;
         const name = document.querySelector(`[data-prod-name="${CSS.escape(pid)}"]`)?.value.trim();
+        const category = document.querySelector(`[data-prod-cat="${CSS.escape(pid)}"]`)?.value;
         const price = Number(document.querySelector(`[data-prod-price="${CSS.escape(pid)}"]`)?.value);
         const badge = document.querySelector(`[data-prod-badge="${CSS.escape(pid)}"]`)?.value.trim();
         const visible = Boolean(document.querySelector(`[data-prod-vis="${CSS.escape(pid)}"]`)?.checked);
         try {
           await api('/api/admin/products', {
             method: 'POST',
-            body: JSON.stringify({ action: 'update', id: pid, name, price_pkr: price, badge, visible }),
+            body: JSON.stringify({ action: 'update', id: pid, name, category, price_pkr: price, badge, visible }),
           });
           showToast(`Saved ${pid}`);
           loadProducts();

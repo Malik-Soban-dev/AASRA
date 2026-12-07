@@ -57,7 +57,7 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
       </nav>
     )}
 
-    <div class="as-plp-body" data-plp-bar>
+    <div class="as-plp-body" data-plp-bar data-page-gender={gender} data-page-category={category}>
       <div class="as-plp-toolbar">
         <button type="button" class="as-filter-toggle" aria-expanded="false" aria-controls="as-filter-panel" data-filter-toggle>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
@@ -247,17 +247,76 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
     });
     fetch('/api/catalog').then((r) => r.ok ? r.json() : null).then((cat) => {
       if (!cat?.overrides?.length) return;
+      const bar = document.querySelector('[data-plp-bar]');
+      const pageGender = bar?.dataset.pageGender || '';
+      const pageCat = bar?.dataset.pageCategory || '';
       const map = new Map(cat.overrides.map((o) => [o.id, o]));
+      const existingIds = new Set(items.map((el) => el.dataset.id));
       items.forEach((el) => {
         const ov = map.get(el.dataset.id);
         if (!ov) return;
-        if (ov.visible === 0) el.dataset.hiddenByAdmin = '1';
+        if (ov.visible === 0 || (pageCat && ov.category && ov.category !== pageCat)) {
+          el.dataset.hiddenByAdmin = '1';
+        }
+        if (ov.name) {
+          el.dataset.name = ov.name;
+          const nameEl = el.querySelector('.as-card-name a');
+          if (nameEl) nameEl.textContent = ov.name;
+        }
         if (Number(ov.price_pkr) > 0) {
           el.dataset.price = String(ov.price_pkr);
-          const priceEl = el.querySelector('.as-card-price');
+          const priceEl = el.querySelector('.as-price');
           if (priceEl) priceEl.textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
         }
       });
+      for (const ov of cat.overrides) {
+        if (existingIds.has(ov.id) || ov.visible === 0) continue;
+        if (pageGender && ov.gender !== pageGender) continue;
+        if (pageCat && ov.category !== pageCat) continue;
+        let imgs = [], vars = [];
+        try { imgs = JSON.parse(ov.images_json || '[]'); } catch {}
+        try { vars = JSON.parse(ov.variants_json || '[]'); } catch {}
+        const wrap = document.createElement('div');
+        wrap.className = 'as-grid-item';
+        wrap.dataset.id = ov.id;
+        wrap.dataset.colors = [...new Set(vars.map((v) => v.color || v.colour).filter(Boolean))].join(',');
+        wrap.dataset.sizes = [...new Set(vars.map((v) => v.size).filter(Boolean))].join(',');
+        wrap.dataset.skus = vars.map((v) => v.sku).filter(Boolean).join(',');
+        wrap.dataset.price = String(ov.price_pkr);
+        wrap.dataset.name = ov.name;
+        const href = `/item?slug=${encodeURIComponent(ov.slug)}`;
+        const art = document.createElement('article');
+        art.className = 'as-card';
+        const media = document.createElement('a');
+        media.className = 'as-card-media';
+        media.href = href;
+        const img = document.createElement('img');
+        img.src = imgs[0] || '/images/look/banner-runway.jpg';
+        img.alt = ov.name;
+        img.loading = 'lazy';
+        img.width = 600;
+        img.height = 800;
+        media.appendChild(img);
+        const body = document.createElement('div');
+        body.className = 'as-card-body';
+        const h3 = document.createElement('h3');
+        h3.className = 'as-card-name';
+        const titleA = document.createElement('a');
+        titleA.href = href;
+        titleA.textContent = ov.name;
+        h3.appendChild(titleA);
+        const meta = document.createElement('div');
+        meta.className = 'as-card-meta';
+        const priceSpan = document.createElement('span');
+        priceSpan.className = 'as-price';
+        priceSpan.textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
+        meta.appendChild(priceSpan);
+        body.append(h3, meta);
+        art.append(media, body);
+        wrap.appendChild(art);
+        grid.appendChild(wrap);
+        items.push(wrap);
+      }
       apply();
     }).catch(() => {});
     document.getElementById('as-sort')?.addEventListener('change', (e) => {

@@ -150,6 +150,8 @@ export async function onRequestPost(context) {
   if (!existing) return errorResponse('product not found', 404, 'not_found');
 
   const name = body.name !== undefined ? sanitizeString(body.name, 120) : existing.name;
+  const gender = body.gender !== undefined && ['women', 'men'].includes(body.gender) ? body.gender : existing.gender;
+  const category = body.category !== undefined ? (sanitizeString(body.category, 64) || existing.category) : existing.category;
   const price = body.price_pkr !== undefined ? Number(body.price_pkr) : existing.price_pkr;
   const description = body.description !== undefined ? sanitizeString(body.description, 1000) : (existing.description || '');
   const fabric = body.fabric !== undefined ? sanitizeString(body.fabric, 240) : (existing.fabric || '');
@@ -169,6 +171,8 @@ export async function onRequestPost(context) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          name = excluded.name,
+         gender = excluded.gender,
+         category = excluded.category,
          price_pkr = excluded.price_pkr,
          description = excluded.description,
          fabric = excluded.fabric,
@@ -180,8 +184,8 @@ export async function onRequestPost(context) {
       existing.id,
       existing.slug,
       name,
-      existing.gender,
-      existing.category,
+      gender,
+      category,
       existing.subcategory || '',
       price,
       description,

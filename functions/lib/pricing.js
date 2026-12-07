@@ -37,6 +37,9 @@ export function mergeCatalogProducts(baseCatalog, overrideRows = []) {
       products[idx] = {
         ...orig,
         name: row.name || orig.name,
+        gender: ['women', 'men'].includes(row.gender) ? row.gender : orig.gender,
+        category: row.category || orig.category,
+        subcategory: row.subcategory !== undefined && row.subcategory !== null ? row.subcategory : orig.subcategory,
         price_pkr: Number.isInteger(Number(row.price_pkr)) && Number(row.price_pkr) > 0 ? Number(row.price_pkr) : orig.price_pkr,
         description: row.description !== null && row.description !== undefined ? row.description : orig.description,
         fabric: row.fabric !== null && row.fabric !== undefined ? row.fabric : orig.fabric,

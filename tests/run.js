@@ -1938,9 +1938,26 @@ t('POST /api/coupon validates discount & minimum order and GET /api/catalog + /a
   const rCat = await catalogGet({ request: new Request('https://aasra.shop/api/catalog'), env: { DB: db } });
   assert.strictEqual((await rCat.json()).ok, true);
 
-  const merged = mergeCatalogProducts(productsData, [{ id: productsData.products[0].id, price_pkr: 9999, visible: 0, updated_at: '2026-12-01T00:00:00Z' }]);
+  const merged = mergeCatalogProducts(productsData, [
+    { id: productsData.products[0].id, price_pkr: 9999, category: 'knitwear', visible: 0, updated_at: '2026-12-01T00:00:00Z' },
+    {
+      id: 'AS-CUSTOM-99',
+      slug: 'raw-silk-kurta',
+      name: 'Raw Silk Kurta',
+      gender: 'women',
+      category: 'dresses',
+      price_pkr: 14500,
+      visible: 1,
+      images_json: '["/images/look/banner-runway.jpg"]',
+      variants_json: '[{"sku":"AS-CUSTOM-99-NAT-M","size":"M","color":"Natural"}]',
+      updated_at: '2026-12-01T00:00:00Z',
+    },
+  ]);
   assert.strictEqual(merged.products[0].price_pkr, 9999);
+  assert.strictEqual(merged.products[0].category, 'knitwear');
   assert.strictEqual(merged.products[0].visible, false);
+  assert.ok(merged.products.some((p) => p.id === 'AS-CUSTOM-99' && p.slug === 'raw-silk-kurta'));
+  assert.ok(src('src/pages/item.astro').includes('/api/catalog'));
 
   const unauthProd = await adminProductsGet({ request: new Request('https://aasra.shop/api/admin/products'), env: { DB: db, ADMIN_API_KEY: 'secret-test-key' } });
   assert.strictEqual(unauthProd.status, 401);
