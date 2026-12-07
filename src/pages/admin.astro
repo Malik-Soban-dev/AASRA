@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <title>AASRA — Store Admin</title>
-  <style>
+  <style is:global>
     :root {
       --bg: #f6f4ef;
       --surface: #ffffff;
@@ -24,7 +24,7 @@
       --bad-fg: #9c2222;
       --info-bg: #e8f0fa;
       --info-fg: #1d4e89;
-      --radius: 8px;
+      --radius: 10px;
     }
     * { box-sizing: border-box; }
     body {
@@ -34,18 +34,21 @@
       color: var(--ink);
       font-size: 14px;
       line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
     }
     button, input, select, textarea { font: inherit; color: inherit; }
-    .wrap { max-width: 1220px; margin: 0 auto; padding: 20px; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 20px 48px; }
     .topbar {
-      background: var(--surface);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--line);
       position: sticky;
       top: 0;
       z-index: 20;
     }
     .topbar-inner {
-      max-width: 1220px;
+      max-width: 1240px;
       margin: 0 auto;
       padding: 12px 20px;
       display: flex;
@@ -60,34 +63,42 @@
     .tab-btn {
       background: transparent;
       border: 1px solid transparent;
-      padding: 7px 13px;
-      border-radius: 6px;
+      padding: 7px 14px;
+      border-radius: 7px;
       cursor: pointer;
       color: var(--muted);
       font-weight: 500;
+      transition: background 0.15s ease, color 0.15s ease;
     }
     .tab-btn:hover { background: var(--bg); color: var(--ink); }
     .tab-btn.active { background: var(--ink); color: #fff; }
     .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       background: var(--ink);
       color: #fff;
       border: 1px solid var(--ink);
       padding: 8px 14px;
-      border-radius: 6px;
+      border-radius: 7px;
       cursor: pointer;
       font-weight: 500;
       font-size: 13px;
+      transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:hover:not(:disabled) { opacity: 0.88; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
-    .btn-ghost:hover { border-color: var(--ink); }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--ink); background: #faf8f4; opacity: 1; }
     .btn-danger { background: var(--bad-fg); border-color: var(--bad-fg); color: #fff; }
-    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; }
     .card {
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      padding: 18px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(24, 22, 21, 0.04);
     }
     .login-shell {
       max-width: 420px;
@@ -96,22 +107,23 @@
     }
     .grid-kpi {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 14px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
-    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-    .kpi-val { font-size: 24px; font-weight: 600; margin-top: 4px; }
-    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 26px; font-weight: 650; margin-top: 6px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
     .banner {
       border-radius: var(--radius);
-      padding: 12px 16px;
+      padding: 13px 16px;
       margin-bottom: 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
+      font-size: 13px;
     }
     .banner-warn { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid #eed7a1; }
     .banner-bad { background: var(--bad-bg); color: var(--bad-fg); border: 1px solid #f0bebe; }
@@ -127,25 +139,33 @@
     input[type="text"], input[type="password"], input[type="number"], input[type="date"], select, textarea {
       background: #fff;
       border: 1px solid var(--line);
-      border-radius: 6px;
+      border-radius: 7px;
       padding: 7px 10px;
       font-size: 13px;
     }
     input:focus, select:focus, textarea:focus { outline: 2px solid #18161522; border-color: var(--ink); }
-    .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 1px 3px rgba(24, 22, 21, 0.03);
+    }
     table { width: 100%; border-collapse: collapse; text-align: left; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); background: #faf8f4; }
+    th, td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); background: #faf8f4; font-weight: 600; }
     tr:last-child td { border-bottom: none; }
-    tbody tr.clickable:hover { background: #faf8f4; cursor: pointer; }
+    tbody tr.clickable { transition: background 0.12s ease; }
+    tbody tr.clickable:hover { background: #f8f5ef; cursor: pointer; }
     .badge {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
+      white-space: nowrap;
     }
     .b-paid, .b-delivered { background: var(--ok-bg); color: var(--ok-fg); }
     .b-packed, .b-shipped { background: var(--info-bg); color: var(--info-fg); }
@@ -158,6 +178,7 @@
       position: fixed;
       inset: 0;
       background: rgba(24, 22, 21, 0.45);
+      backdrop-filter: blur(2px);
       z-index: 40;
       display: flex;
       justify-content: flex-end;
@@ -167,12 +188,14 @@
       height: 100%;
       background: var(--surface);
       overflow-y: auto;
-      padding: 22px;
-      box-shadow: -8px 0 30px rgba(0, 0, 0, 0.14);
+      padding: 24px;
+      box-shadow: -8px 0 30px rgba(0, 0, 0, 0.16);
     }
-    .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 16px; }
-    .section-h { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 18px 0 8px; font-weight: 600; }
-    .action-box { background: #faf8f4; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-top: 10px; }
+    .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 16px; }
+    .section-h { font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); margin: 20px 0 8px; font-weight: 700; }
+    .action-box { background: #faf8f4; border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-top: 12px; }
+    .timeline-list { display: grid; gap: 8px; }
+    .timeline-item { padding: 8px 10px; background: #faf8f4; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; }
     .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
     .toast {
       position: fixed;
@@ -181,7 +204,7 @@
       background: var(--ink);
       color: #fff;
       padding: 10px 16px;
-      border-radius: 6px;
+      border-radius: 8px;
       z-index: 60;
       box-shadow: 0 6px 20px rgba(0,0,0,0.18);
     }
@@ -212,11 +235,13 @@
         <nav class="tabs" id="nav-tabs">
           <button class="tab-btn active" data-tab="overview">Overview</button>
           <button class="tab-btn" data-tab="orders">Orders</button>
-          <button class="tab-btn" data-tab="stock">Inventory (256)</button>
+          <button class="tab-btn" data-tab="stock">Inventory</button>
+          <button class="tab-btn" data-tab="products">Products</button>
           <button class="tab-btn" data-tab="coupons">Coupons</button>
           <button class="tab-btn" data-tab="newsletter">Newsletter</button>
         </nav>
         <div style="display:flex; gap:8px; align-items:center;">
+          <span id="access-2fa-badge" class="badge b-paid" hidden title="Cloudflare Zero Trust Access 2FA is active">2FA Protected</span>
           <a href="/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">View Store</a>
           <button id="logout-btn" class="btn btn-ghost btn-sm">Sign out</button>
         </div>
@@ -306,6 +331,68 @@
               </tr>
             </thead>
             <tbody id="stk-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PRODUCTS -->
+      <section id="tab-products" hidden>
+        <div class="card" style="margin-bottom:16px;">
+          <strong style="display:block; margin-bottom:10px;">Add New Product (saved to D1)</strong>
+          <form id="prod-create-form">
+            <div class="form-row">
+              <div><label class="muted">Name</label><input id="np-name" type="text" placeholder="Raw Silk Kurta" required style="width:100%;" /></div>
+              <div>
+                <label class="muted">Gender</label>
+                <select id="np-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option></select>
+              </div>
+              <div>
+                <label class="muted">Category</label>
+                <select id="np-cat" style="width:100%;">
+                  <option value="new-in">New In</option>
+                  <option value="dresses">Dresses &amp; Kurtas (Women)</option>
+                  <option value="shirts">Shirts &amp; Kurtas (Men)</option>
+                  <option value="knitwear">Knitwear</option>
+                  <option value="outerwear">Outerwear &amp; Shawls (Women)</option>
+                  <option value="footwear">Footwear</option>
+                  <option value="denim">Denim</option>
+                </select>
+              </div>
+              <div><label class="muted">Price (PKR)</label><input id="np-price" type="number" min="100" required style="width:100%;" /></div>
+              <div><label class="muted">SKU Prefix</label><input id="np-sku" type="text" placeholder="AS-W901" required style="width:100%;" /></div>
+              <div><label class="muted">Sizes (comma)</label><input id="np-sizes" type="text" value="S,M,L" required style="width:100%;" /></div>
+              <div><label class="muted">Colour</label><input id="np-color" type="text" value="Natural" required style="width:100%;" /></div>
+              <div><label class="muted">Initial Stock / Size</label><input id="np-stock" type="number" min="0" value="5" style="width:100%;" /></div>
+            </div>
+            <div class="form-row">
+              <div><label class="muted">Image URL</label><input id="np-image" type="text" value="/images/look/banner-runway.jpg" style="width:100%;" /></div>
+              <div><label class="muted">Description</label><input id="np-desc" type="text" placeholder="Handloom natural fibre piece" style="width:100%;" /></div>
+            </div>
+            <button type="submit" class="btn btn-sm">Add Product</button>
+          </form>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <input id="prod-search" type="text" placeholder="Search product ID, name, category…" style="min-width:240px;" />
+          </div>
+          <button id="prod-refresh" class="btn btn-ghost btn-sm">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Name</th>
+                <th style="width:120px;">Price (PKR)</th>
+                <th>Badge</th>
+                <th>Visible</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="prod-tbody"></tbody>
           </table>
         </div>
       </section>
@@ -506,12 +593,13 @@
       const tab = btn.dataset.tab;
       currentTab = tab;
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      ['overview', 'orders', 'stock', 'coupons', 'newsletter'].forEach((t) => {
+      ['overview', 'orders', 'stock', 'products', 'coupons', 'newsletter'].forEach((t) => {
         document.getElementById('tab-' + t).hidden = t !== tab;
       });
       if (tab === 'overview') loadOverview();
       if (tab === 'orders') loadOrders();
       if (tab === 'stock') loadStock();
+      if (tab === 'products') loadProducts();
       if (tab === 'coupons') loadCoupons();
       if (tab === 'newsletter') loadNewsletter();
     });
@@ -523,6 +611,8 @@
           api('/api/admin/dashboard'),
           api('/api/admin/orders?limit=8'),
         ]);
+        const badge2fa = document.getElementById('access-2fa-badge');
+        if (badge2fa) badge2fa.hidden = !dash.access_2fa_user;
         const alerts = [];
         if (dash.orders.stock_short > 0) {
           alerts.push(`<div class="banner banner-bad"><span><strong>Action needed:</strong> ${dash.orders.stock_short} order(s) are marked <code>paid-stock-short</code> and require a refund.</span><button class="btn btn-danger btn-sm" data-jump-status="paid-stock-short">Review</button></div>`);
@@ -694,10 +784,23 @@
           </div>
 
           <div class="section-h">Payments</div>
-          ${payments.length ? payments.map((p) => `<div class="muted mono">${esc(p.status)} · ${esc(fmtPKR(p.amount))} · ${esc(p.tracker_token)} · ${esc(fmtDate(p.created_at))}</div>`).join('') : '<div class="muted">No payment records.</div>'}
+          ${payments.length ? `<div class="timeline-list">${payments.map((p) => `<div class="timeline-item mono"><span class="badge b-${esc(p.status === 'settled' ? 'paid' : p.status === 'pending' ? 'pending-payment' : 'warn')}">${esc(p.status)}</span> · ${esc(fmtPKR(p.amount))} · ${esc(p.tracker_token)} · <span class="muted">${esc(fmtDate(p.created_at))}</span></div>`).join('')}</div>` : '<div class="muted">No payment records.</div>'}
 
           <div class="section-h">Timeline</div>
-          ${events.length ? events.map((ev) => `<div class="muted" style="margin-bottom:4px;"><strong>${esc(ev.type)}</strong> · ${esc(fmtDate(ev.created_at))} ${ev.details ? '<span class="mono">' + esc(ev.details) + '</span>' : ''}</div>`).join('') : '<div class="muted">No events.</div>'}
+          ${events.length ? `<div class="timeline-list">${events.map((ev) => {
+            let detailLine = '';
+            if (ev.details && ev.details !== '{}') {
+              try {
+                const d = JSON.parse(ev.details);
+                detailLine = Object.entries(d)
+                  .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
+                  .join(' · ');
+              } catch {
+                detailLine = ev.details;
+              }
+            }
+            return `<div class="timeline-item"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${esc(ev.type)}</strong><span class="muted">${esc(fmtDate(ev.created_at))}</span></div>${detailLine ? `<div class="muted mono" style="margin-top:3px;">${esc(detailLine)}</div>` : ''}</div>`;
+          }).join('')}</div>` : '<div class="muted">No events.</div>'}
         `;
       } catch (e) {
         body.innerHTML = `<p class="muted" style="color:var(--bad-fg);">${esc(e.message)}</p>`;
@@ -925,8 +1028,102 @@
     }
     document.getElementById('nl-refresh').addEventListener('click', loadNewsletter);
 
+    // ---- Products ----
+    let productsList = [];
+    async function loadProducts() {
+      try {
+        const d = await api('/api/admin/products');
+        productsList = d.products || [];
+        renderProducts();
+      } catch (e) {
+        if (e.message !== 'unauthorized') showToast(e.message);
+      }
+    }
+
+    function renderProducts() {
+      const q = (document.getElementById('prod-search').value || '').trim().toLowerCase();
+      const rows = productsList.filter((p) => !q || p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+      const tb = document.getElementById('prod-tbody');
+      tb.innerHTML = rows.length ? rows.map((p) => `
+        <tr data-prod-row="${esc(p.id)}">
+          <td class="mono">${esc(p.id)}${p.overridden ? ' <span class="badge b-packed" title="Edited in D1">D1</span>' : ''}</td>
+          <td>${esc(p.gender)} / <span class="muted">${esc(p.slug)}</span></td>
+          <td>
+            <select data-prod-cat="${esc(p.id)}" style="min-width:110px;">
+              ${['new-in', 'dresses', 'shirts', 'knitwear', 'outerwear', 'footwear', 'denim'].map((c) => `<option value="${c}" ${p.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+          </td>
+          <td><input type="text" data-prod-name="${esc(p.id)}" value="${esc(p.name)}" style="min-width:160px;" /></td>
+          <td><input type="number" min="1" data-prod-price="${esc(p.id)}" value="${Number(p.price_pkr)}" style="width:105px;" /></td>
+          <td><input type="text" data-prod-badge="${esc(p.id)}" value="${esc(p.badge || '')}" placeholder="NEW" style="width:82px;" /></td>
+          <td><input type="checkbox" data-prod-vis="${esc(p.id)}" ${p.visible ? 'checked' : ''} /></td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn btn-sm" data-prod-save="${esc(p.id)}">Save</button>
+            ${p.overridden ? `<button type="button" class="btn btn-ghost btn-sm" data-prod-reset="${esc(p.id)}">Reset</button>` : ''}
+          </td>
+        </tr>`).join('') : '<tr><td colspan="8" class="muted">No products match.</td></tr>';
+    }
+
+    document.getElementById('prod-search').addEventListener('input', renderProducts);
+    document.getElementById('prod-refresh').addEventListener('click', loadProducts);
+
+    document.getElementById('prod-create-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await api('/api/admin/products', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'create',
+            name: document.getElementById('np-name').value.trim(),
+            gender: document.getElementById('np-gender').value,
+            category: document.getElementById('np-cat').value.trim(),
+            price_pkr: Number(document.getElementById('np-price').value),
+            sku_prefix: document.getElementById('np-sku').value.trim(),
+            sizes: document.getElementById('np-sizes').value,
+            color_name: document.getElementById('np-color').value.trim(),
+            initial_stock: Number(document.getElementById('np-stock').value) || 0,
+            image: document.getElementById('np-image').value.trim(),
+            description: document.getElementById('np-desc').value.trim(),
+          }),
+        });
+        showToast('Product added to D1 catalog');
+        e.target.reset();
+        loadProducts();
+      } catch (e2) { showToast(e2.message); }
+    });
+
     // Delegated click handlers (no inline onclick string interpolation)
-    document.addEventListener('click', (e) => {
+    document.addEventListener('click', async (e) => {
+      const saveProd = e.target.closest('[data-prod-save]');
+      if (saveProd) {
+        const pid = saveProd.dataset.prodSave;
+        const name = document.querySelector(`[data-prod-name="${CSS.escape(pid)}"]`)?.value.trim();
+        const category = document.querySelector(`[data-prod-cat="${CSS.escape(pid)}"]`)?.value;
+        const price = Number(document.querySelector(`[data-prod-price="${CSS.escape(pid)}"]`)?.value);
+        const badge = document.querySelector(`[data-prod-badge="${CSS.escape(pid)}"]`)?.value.trim();
+        const visible = Boolean(document.querySelector(`[data-prod-vis="${CSS.escape(pid)}"]`)?.checked);
+        try {
+          await api('/api/admin/products', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'update', id: pid, name, category, price_pkr: price, badge, visible }),
+          });
+          showToast(`Saved ${pid}`);
+          loadProducts();
+        } catch (err) { showToast(err.message); }
+        return;
+      }
+
+      const resetProd = e.target.closest('[data-prod-reset]');
+      if (resetProd) {
+        const pid = resetProd.dataset.prodReset;
+        if (!confirm(`Reset ${pid} back to default catalog values?`)) return;
+        try {
+          await api('/api/admin/products', { method: 'POST', body: JSON.stringify({ action: 'reset', id: pid }) });
+          showToast(`Reset ${pid}`);
+          loadProducts();
+        } catch (err) { showToast(err.message); }
+        return;
+      }
       const openRow = e.target.closest('[data-open-order]');
       if (openRow) return window.openOrder(openRow.dataset.openOrder);
 

@@ -1877,8 +1877,130 @@ t('admin console APIs: dashboard, orders (pack/note/cancel), stock (256 SKUs), c
 
   const adminPage = src('src/pages/admin.astro');
   assert.ok(adminPage.includes('noindex, nofollow'));
+  assert.ok(adminPage.includes('<style is:global>'));
   assert.ok(adminPage.includes('/api/admin/fulfill'));
+  assert.ok(adminPage.includes('/api/admin/products'));
   assert.ok(!adminPage.includes('onclick='));
+});
+
+t('POST /api/coupon validates discount & minimum order and GET /api/catalog + /api/admin/products work', async () => {
+  const { onRequestPost: couponPost } = await import('../functions/api/coupon.js');
+  const { onRequestGet: catalogGet } = await import('../functions/api/catalog.js');
+  const { onRequestGet: adminProductsGet, onRequestPost: adminProductsPost } = await import('../functions/api/admin/products.js');
+  const { onRequestPost: adminLoginPost } = await import('../functions/api/admin/login.js');
+  const { mergeCatalogProducts } = await import('../functions/lib/pricing.js');
+
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async first() {
+              if (/FROM coupons WHERE code = \?/.test(sql) && args[0] === 'SAVE10') {
+                return { code: 'SAVE10', type: 'percentage', value: 10, min_order: 2000, expires_at: null, usage_limit: 50, used_count: 1 };
+              }
+              return null;
+            },
+            async all() { return { results: [] }; },
+            async run() { return { success: true, meta: { changes: 1 } }; },
+          };
+        },
+        async all() { return { results: [] }; },
+      };
+    },
+    async batch() { return []; },
+  };
+
+  const rCpn = await couponPost({
+    request: new Request('https://aasra.shop/api/coupon', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: 'save10', subtotal: 5000 }),
+    }),
+    env: { DB: db },
+  });
+  const bCpn = await rCpn.json();
+  assert.strictEqual(bCpn.ok, true);
+  assert.strictEqual(bCpn.valid, true);
+  assert.strictEqual(bCpn.discount, 500);
+
+  const rLow = await couponPost({
+    request: new Request('https://aasra.shop/api/coupon', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: 'SAVE10', subtotal: 1000 }),
+    }),
+    env: { DB: db },
+  });
+  const bLow = await rLow.json();
+  assert.strictEqual(bLow.valid, false);
+  assert.strictEqual(bLow.reason, 'min_order_not_met');
+
+  const rCat = await catalogGet({ request: new Request('https://aasra.shop/api/catalog'), env: { DB: db } });
+  assert.strictEqual((await rCat.json()).ok, true);
+
+  const merged = mergeCatalogProducts(productsData, [
+    { id: productsData.products[0].id, price_pkr: 9999, category: 'knitwear', visible: 0, updated_at: '2026-12-01T00:00:00Z' },
+    {
+      id: 'AS-CUSTOM-99',
+      slug: 'raw-silk-kurta',
+      name: 'Raw Silk Kurta',
+      gender: 'women',
+      category: 'dresses',
+      price_pkr: 14500,
+      visible: 1,
+      images_json: '["/images/look/banner-runway.jpg"]',
+      variants_json: '[{"sku":"AS-CUSTOM-99-NAT-M","size":"M","color":"Natural"}]',
+      updated_at: '2026-12-01T00:00:00Z',
+    },
+  ]);
+  assert.strictEqual(merged.products[0].price_pkr, 9999);
+  assert.strictEqual(merged.products[0].category, 'knitwear');
+  assert.strictEqual(merged.products[0].visible, false);
+  assert.ok(merged.products.some((p) => p.id === 'AS-CUSTOM-99' && p.slug === 'raw-silk-kurta'));
+  assert.ok(src('src/pages/item.astro').includes('/api/catalog'));
+
+  const unauthProd = await adminProductsGet({ request: new Request('https://aasra.shop/api/admin/products'), env: { DB: db, ADMIN_API_KEY: 'secret-test-key' } });
+  assert.strictEqual(unauthProd.status, 401);
+
+  const loginRes = await adminLoginPost({
+    request: new Request('https://aasra.shop/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: 'secret-test-key' }),
+    }),
+    env: { DB: db, ADMIN_API_KEY: 'secret-test-key' },
+  });
+  const cookie = loginRes.headers.get('Set-Cookie').split(';')[0];
+
+  const rProdUpd = await adminProductsPost({
+    request: new Request('https://aasra.shop/api/admin/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ action: 'update', id: productsData.products[0].id, price_pkr: 12500, visible: true }),
+    }),
+    env: { DB: db, ADMIN_API_KEY: 'secret-test-key' },
+  });
+  assert.strictEqual(rProdUpd.status, 200);
+  assert.strictEqual((await rProdUpd.json()).price_pkr, 12500);
+});
+
+t('storefront enforces online-only & amanah trust messaging with no physical studio or deposit claims', async () => {
+  const checkout = src('src/pages/checkout.astro');
+  assert.ok(checkout.includes('amanah'));
+  assert.ok(checkout.includes('/api/coupon'));
+
+  const boutiques = src('src/pages/boutiques.astro');
+  assert.ok(!boutiques.includes('Flagship studio'));
+  assert.ok(boutiques.includes('amanah'));
+
+  const deposit = src('src/pages/deposit-policy.astro');
+  assert.ok(!deposit.includes('30%'));
+  assert.ok(deposit.includes('amanah'));
+
+  const appt = src('src/pages/appointment.astro');
+  assert.ok(!appt.includes('Visit the Karachi studio'));
+  assert.ok(appt.includes('turnstile.render'));
 });
 
 // ============================================================

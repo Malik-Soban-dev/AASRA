@@ -22,6 +22,7 @@ import { validateCart, isValidPhone, isValidEmail, sanitizeString, requireFields
 import {
   setProducts,
   getProducts,
+  syncCatalogFromDb,
   findProductBySku,
   computeOrder,
   applyCoupon,
@@ -188,7 +189,10 @@ async function handleCheckoutPost(context) {
   // 7. Attach city to items for shipping computation (server-side)
   const itemsWithCity = items.map((it) => ({ ...it, _city: city }));
 
-  // 8. Compute order money server-side (prices from products.json, never client)
+  // 7.5 Sync any live /admin price or visibility overrides from D1
+  await syncCatalogFromDb(context.env.DB);
+
+  // 8. Compute order money server-side (prices from catalog, never client)
   let computed;
   try {
     computed = computeOrder({

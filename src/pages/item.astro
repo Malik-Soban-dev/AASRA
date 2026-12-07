@@ -1,0 +1,157 @@
+---
+/**
+ * Dynamic PDP (/item?slug=...) for newly added D1 catalog products created in /admin.
+ * Renders the product from GET /api/catalog, checks live stock via /api/stock,
+ * and adds to the shared local cart API (__aasra_addToCart).
+ */
+import StoreLayout from '../components/layout/StoreLayout.astro';
+import shippingRates from '../../data/shipping-rates.json';
+const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000).toLocaleString('en-PK');
+---
+
+<StoreLayout title="Product — AASRA" description="Handloom clothing made slowly in Pakistan.">
+  <div class="container" id="dyn-pdp-root" style="padding-top:2rem; padding-bottom:4rem;">
+    <p id="dyn-loading" class="as-muted">Loading product…</p>
+
+    <div id="dyn-notfound" hidden>
+      <h1 class="as-display-l">Product not found</h1>
+      <p class="as-muted" style="margin-top:0.75rem;">This piece may have been hidden or moved.</p>
+      <p style="margin-top:1.5rem;"><a href="/shop" class="as-btn as-btn--solid">Browse Shop</a></p>
+    </div>
+
+    <div id="dyn-view" class="as-pdp" hidden>
+      <div class="as-pdp-gallery" id="dyn-gallery"></div>
+      <div class="as-pdp-info">
+        <p class="as-kicker" id="dyn-fabric">Natural fibres</p>
+        <h1 class="as-display-l" id="dyn-name"></h1>
+        <p class="as-pdp-price" id="dyn-price"></p>
+        <p class="as-muted" id="dyn-desc" style="margin-top:var(--as-s4);max-width:44ch"></p>
+
+        <div class="as-pdp-attr">
+          <span class="as-kicker">Colour — <span id="dyn-color"></span></span>
+        </div>
+
+        <div class="as-pdp-attr">
+          <span class="as-kicker">Select your size</span>
+          <div class="as-sizes" id="dyn-sizes"></div>
+          <p class="as-stock-note" id="dyn-stock-note" aria-live="polite" hidden></p>
+          <p class="as-muted" style="margin-top:var(--as-s3);font-size:.8rem">
+            True to size. <a href="/size-guide" style="text-decoration:underline">Size guide</a>
+          </p>
+        </div>
+
+        <div class="as-pdp-actions">
+          <button type="button" class="as-btn as-btn--solid as-btn--block" id="dyn-add-btn" disabled>Select a size</button>
+          <ul class="as-pdp-reassure">
+            <li>Prepaid online only (no COD) — your money is our amanah</li>
+            <li>Complimentary shipping on orders above Rs {freeThreshold}</li>
+            <li>Returns accepted within 7 days of delivery</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // @ts-nocheck
+    (async () => {
+      const slug = new URLSearchParams(location.search).get('slug') || '';
+      const loadingEl = document.getElementById('dyn-loading');
+      const nfEl = document.getElementById('dyn-notfound');
+      const viewEl = document.getElementById('dyn-view');
+      if (!slug) { loadingEl.hidden = true; nfEl.hidden = false; return; }
+
+      try {
+        const res = await fetch('/api/catalog');
+        const data = await res.json();
+        const ov = (data?.overrides || []).find((p) => p.slug === slug && p.visible !== 0);
+        loadingEl.hidden = true;
+        if (!ov) { nfEl.hidden = false; return; }
+
+        let images = [];
+        let variants = [];
+        try { images = JSON.parse(ov.images_json || '[]'); } catch {}
+        try { variants = JSON.parse(ov.variants_json || '[]'); } catch {}
+        const mainImg = images[0] || '/images/look/banner-runway.jpg';
+
+        document.title = `${ov.name} — AASRA`;
+        document.getElementById('dyn-fabric').textContent = ov.fabric || 'Natural fibres';
+        document.getElementById('dyn-name').textContent = ov.name;
+        document.getElementById('dyn-price').textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
+        document.getElementById('dyn-desc').textContent = ov.description || '';
+        document.getElementById('dyn-color').textContent = variants[0]?.color || variants[0]?.colour || 'Natural';
+
+        const gal = document.getElementById('dyn-gallery');
+        gal.innerHTML = '';
+        (images.length ? images : [mainImg]).forEach((src) => {
+          const fig = document.createElement('figure');
+          fig.className = 'as-pdp-fig';
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = ov.name;
+          img.width = 900;
+          img.height = 1200;
+          fig.appendChild(img);
+          gal.appendChild(fig);
+        });
+
+        let selectedVariant = null;
+        let stockMap = {};
+        const sizesWrap = document.getElementById('dyn-sizes');
+        const addBtn = document.getElementById('dyn-add-btn');
+        const noteEl = document.getElementById('dyn-stock-note');
+
+        variants.forEach((v) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'as-size';
+          btn.textContent = v.size;
+          btn.dataset.sku = v.sku;
+          btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            selectedVariant = v;
+            sizesWrap.querySelectorAll('.as-size').forEach((b) => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            addBtn.disabled = false;
+            addBtn.textContent = 'Add to bag';
+            const st = stockMap[v.sku];
+            if (st === 'low') {
+              noteEl.hidden = false;
+              noteEl.textContent = 'Low stock — few pieces left';
+            } else {
+              noteEl.hidden = true;
+            }
+          });
+          sizesWrap.appendChild(btn);
+        });
+
+        viewEl.hidden = false;
+
+        const skus = variants.map((v) => v.sku).filter(Boolean);
+        if (skus.length) {
+          const sr = await fetch(`/api/stock?skus=${encodeURIComponent(skus.join(','))}`);
+          if (sr.ok) {
+            const sd = await sr.json();
+            if (sd?.ok && sd.stock) {
+              stockMap = sd.stock;
+              sizesWrap.querySelectorAll('.as-size').forEach((btn) => {
+                if (stockMap[btn.dataset.sku] === 'out') {
+                  btn.disabled = true;
+                  btn.classList.add('is-unavailable');
+                }
+              });
+            }
+          }
+        }
+
+        addBtn.addEventListener('click', async () => {
+          if (!selectedVariant) return;
+          await window.__aasra_addToCart?.(selectedVariant.sku, ov.name, Number(ov.price_pkr), 1, mainImg);
+        });
+      } catch {
+        loadingEl.hidden = true;
+        nfEl.hidden = false;
+      }
+    })();
+  </script>
+</StoreLayout>

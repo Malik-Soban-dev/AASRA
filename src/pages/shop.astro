@@ -1,11 +1,7 @@
 ---
 /**
- * Shop — all products, filterable by category and search, sortable.
- * Store design system: same card, grid and chips as the category pages.
- * The site is statically built, so the query string (category, q, sort) is
- * applied in the browser. Every product is rendered once; the script hides,
- * sorts and counts them from the URL. Chips and sort keep real hrefs/URLs,
- * so every view is shareable and the back button works.
+ * Shop — all products, filterable by category, subcategory, search, colour, size,
+ * in-stock status, and sortable. URL query params keep every view shareable.
  */
 import StoreLayout from '../components/layout/StoreLayout.astro';
 import ProductCard from '../components/store/ProductCard.astro';
@@ -15,7 +11,6 @@ import productsData from '../../data/products.json';
 const visible = productsData.products.filter((p) => p.visible);
 const categories = getCategories(productsData);
 
-// Sub-categories per category, merged across women and men (same keys and labels).
 const subsByCategory = {};
 for (const gender of ['women', 'men']) {
   for (const c of productsData.categories[gender] || []) {
@@ -26,6 +21,8 @@ for (const gender of ['women', 'men']) {
   }
 }
 
+const allColors = [...new Map(visible.flatMap((p) => p.colors || []).map((c) => [c.name, c])).values()];
+const allSizes = [...new Set(visible.flatMap((p) => p.sizes || []))];
 const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', ' ');
 ---
 
@@ -59,8 +56,26 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
       </nav>
     ))}
 
-    <div class="as-filterbar">
+    <div class="as-filterbar" style="display:flex;flex-wrap:wrap;gap:0.75rem 1.25rem;align-items:center;">
       <div class="as-filter-group">
+        <label class="as-filter-legend" for="filter-size">Size</label>
+        <select class="as-sort" id="filter-size" aria-label="Filter by size">
+          <option value="">All sizes</option>
+          {allSizes.map((sz) => <option value={sz}>{sz}</option>)}
+        </select>
+      </div>
+      <div class="as-filter-group">
+        <label class="as-filter-legend" for="filter-color">Colour</label>
+        <select class="as-sort" id="filter-color" aria-label="Filter by colour">
+          <option value="">All colours</option>
+          {allColors.map((c) => <option value={c.name}>{c.name}</option>)}
+        </select>
+      </div>
+      <label class="as-filter-group" style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.85rem;">
+        <input type="checkbox" id="filter-instock" />
+        <span>In stock only</span>
+      </label>
+      <div class="as-filter-group" style="margin-left:auto;">
         <label class="as-filter-legend" for="sort-select">Sort</label>
         <select class="as-sort" id="sort-select" aria-label="Sort products">
           <option value="" selected>Featured</option>
@@ -75,21 +90,33 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
 
     <div class="as-grid" id="as-grid">
       {visible.map((p, i) => (
-        <div class="as-reveal as-grid-item" style={`--i:${i}`} data-cat={p.category} data-sub={p.subcategory} data-name={p.name} data-price={p.price_pkr} data-search={[p.name, p.description, ...(p.tags || [])].join('\n').toLowerCase()}>
+        <div
+          class="as-reveal as-grid-item"
+          style={`--i:${i}`}
+          data-id={p.id}
+          data-cat={p.category}
+          data-sub={p.subcategory}
+          data-name={p.name}
+          data-price={p.price_pkr}
+          data-colors={(p.colors || []).map((c) => c.name).join(',')}
+          data-sizes={(p.sizes || []).join(',')}
+          data-skus={(p.variants || []).map((v) => v.sku).join(',')}
+          data-search={[p.name, p.description, ...(p.tags || [])].join('\n').toLowerCase()}
+        >
           <ProductCard product={p} />
         </div>
       ))}
       <div class="as-empty" id="as-empty" style="display:none">
         <h2 class="as-h2">Nothing matches yet</h2>
-        <p class="as-muted">Try another category, or see what just landed.</p>
-        <p style="margin-top:var(--as-s5)"><a class="as-btn as-btn--outline" href="/women/new-in">New in</a></p>
+        <p class="as-muted">Try clearing a filter, or see what just landed.</p>
+        <p style="margin-top:var(--as-s5)">
+          <button type="button" class="as-btn as-btn--outline" id="shop-clear-filters">Clear filters</button>
+        </p>
       </div>
     </div>
   </div>
 
   <script>
-    // Shop: category, type, search and sort are read from the URL and applied in the browser.
-    // Re-initialised on each client-side navigation; the back button re-applies the URL.
     let cleanupShop = null;
     const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
     const readState = () => {
@@ -99,6 +126,9 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
         q: (u.searchParams.get('q') || '').trim(),
         sort: u.searchParams.get('sort') || '',
         type: u.searchParams.get('type') || '',
+        size: u.searchParams.get('size') || '',
+        color: u.searchParams.get('color') || '',
+        instock: u.searchParams.get('instock') === '1',
       };
     };
 
@@ -111,18 +141,55 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
       const countHead = document.getElementById('as-count-head');
       const countItems = document.getElementById('as-count-items');
       const sortSel = document.getElementById('sort-select');
+      const sizeSel = document.getElementById('filter-size');
+      const colorSel = document.getElementById('filter-color');
+      const instockCb = document.getElementById('filter-instock');
       const chips = [...document.querySelectorAll('.as-subcats .as-chip[data-cat]')];
+
+      let stockMap = null;
+      let stockPromise = null;
+      const loadStock = () => {
+        if (stockMap) return Promise.resolve(stockMap);
+        if (stockPromise) return stockPromise;
+        const allSkus = [...new Set(items.flatMap((el) => (el.dataset.skus || '').split(',').filter(Boolean)))];
+        stockPromise = (async () => {
+          const merged = {};
+          for (let i = 0; i < allSkus.length; i += 50) {
+            const chunk = allSkus.slice(i, i + 50);
+            try {
+              const res = await fetch(`/api/stock?skus=${encodeURIComponent(chunk.join(','))}`);
+              if (!res.ok) continue;
+              const d = await res.json();
+              if (d?.ok && d.stock) Object.assign(merged, d.stock);
+            } catch {}
+          }
+          stockMap = merged;
+          return stockMap;
+        })();
+        return stockPromise;
+      };
+
+      const isItemInStock = (el) => {
+        if (!stockMap || Object.keys(stockMap).length === 0) return true;
+        const skus = (el.dataset.skus || '').split(',').filter(Boolean);
+        if (skus.length === 0) return true;
+        return skus.some((s) => stockMap[s] && stockMap[s] !== 'out');
+      };
 
       const apply = () => {
         const s = readState();
         const needle = s.q.toLowerCase();
 
-        const shown = items.filter(
-          (el) =>
-            (!s.cat || el.dataset.cat === s.cat) &&
-            (!s.type || el.dataset.sub === s.type) &&
-            (!needle || el.dataset.search.includes(needle))
-        );
+        const shown = items.filter((el) => {
+          if (el.dataset.hiddenByAdmin === '1') return false;
+          if (s.cat && el.dataset.cat !== s.cat) return false;
+          if (s.type && el.dataset.sub !== s.type) return false;
+          if (s.size && !(el.dataset.sizes || '').split(',').includes(s.size)) return false;
+          if (s.color && !(el.dataset.colors || '').split(',').includes(s.color)) return false;
+          if (s.instock && !isItemInStock(el)) return false;
+          if (needle && !el.dataset.search.includes(needle)) return false;
+          return true;
+        });
 
         const ordered = items.slice();
         if (s.sort === 'price-asc') ordered.sort((a, b) => Number(a.dataset.price) - Number(b.dataset.price));
@@ -165,6 +232,9 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           });
         });
         if (sortSel) sortSel.value = s.sort;
+        if (sizeSel) sizeSel.value = s.size;
+        if (colorSel) colorSel.value = s.color;
+        if (instockCb) instockCb.checked = s.instock;
       };
 
       const go = (mutate) => {
@@ -202,17 +272,98 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
         });
       });
 
-      const onSort = (e) => {
-        const value = e.target.value;
+      sortSel?.addEventListener('change', (e) => go((sp) => { e.target.value ? sp.set('sort', e.target.value) : sp.delete('sort'); }));
+      sizeSel?.addEventListener('change', (e) => go((sp) => { e.target.value ? sp.set('size', e.target.value) : sp.delete('size'); }));
+      colorSel?.addEventListener('change', (e) => go((sp) => { e.target.value ? sp.set('color', e.target.value) : sp.delete('color'); }));
+      instockCb?.addEventListener('change', async (e) => {
+        const on = e.target.checked;
+        if (on) await loadStock();
+        go((sp) => { on ? sp.set('instock', '1') : sp.delete('instock'); });
+      });
+
+      document.getElementById('shop-clear-filters')?.addEventListener('click', () => {
         go((sp) => {
-          if (value) sp.set('sort', value);
-          else sp.delete('sort');
+          sp.delete('category'); sp.delete('type'); sp.delete('size'); sp.delete('color'); sp.delete('instock'); sp.delete('q');
         });
-      };
-      sortSel?.addEventListener('change', onSort);
+      });
 
       const onPop = () => apply();
       window.addEventListener('popstate', onPop);
+
+      if (readState().instock) loadStock().then(apply);
+      fetch('/api/catalog').then((r) => r.ok ? r.json() : null).then((cat) => {
+        if (!cat?.overrides?.length) return;
+        const map = new Map(cat.overrides.map((o) => [o.id, o]));
+        const existingIds = new Set(items.map((el) => el.dataset.id));
+        items.forEach((el) => {
+          const ov = map.get(el.dataset.id);
+          if (!ov) return;
+          if (ov.visible === 0) el.dataset.hiddenByAdmin = '1';
+          if (ov.category) el.dataset.cat = ov.category;
+          if (ov.name) {
+            el.dataset.name = ov.name;
+            const nameEl = el.querySelector('.as-card-name a');
+            if (nameEl) nameEl.textContent = ov.name;
+          }
+          if (Number(ov.price_pkr) > 0) {
+            el.dataset.price = String(ov.price_pkr);
+            const priceEl = el.querySelector('.as-price');
+            if (priceEl) priceEl.textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
+          }
+        });
+        for (const ov of cat.overrides) {
+          if (existingIds.has(ov.id) || ov.visible === 0) continue;
+          let imgs = [], vars = [];
+          try { imgs = JSON.parse(ov.images_json || '[]'); } catch {}
+          try { vars = JSON.parse(ov.variants_json || '[]'); } catch {}
+          const wrap = document.createElement('div');
+          wrap.className = 'as-grid-item';
+          wrap.dataset.id = ov.id;
+          wrap.dataset.cat = ov.category || 'new-in';
+          wrap.dataset.sub = ov.subcategory || '';
+          wrap.dataset.name = ov.name;
+          wrap.dataset.price = String(ov.price_pkr);
+          wrap.dataset.colors = [...new Set(vars.map((v) => v.color || v.colour).filter(Boolean))].join(',');
+          wrap.dataset.sizes = [...new Set(vars.map((v) => v.size).filter(Boolean))].join(',');
+          wrap.dataset.skus = vars.map((v) => v.sku).filter(Boolean).join(',');
+          wrap.dataset.search = `${ov.name}\n${ov.description || ''}`.toLowerCase();
+
+          const href = `/item?slug=${encodeURIComponent(ov.slug)}`;
+          const art = document.createElement('article');
+          art.className = 'as-card';
+          const media = document.createElement('a');
+          media.className = 'as-card-media';
+          media.href = href;
+          media.setAttribute('aria-label', ov.name);
+          const img = document.createElement('img');
+          img.src = imgs[0] || '/images/look/banner-runway.jpg';
+          img.alt = ov.name;
+          img.loading = 'lazy';
+          img.width = 600;
+          img.height = 800;
+          media.appendChild(img);
+          const body = document.createElement('div');
+          body.className = 'as-card-body';
+          const h3 = document.createElement('h3');
+          h3.className = 'as-card-name';
+          const titleA = document.createElement('a');
+          titleA.href = href;
+          titleA.textContent = ov.name;
+          h3.appendChild(titleA);
+          const meta = document.createElement('div');
+          meta.className = 'as-card-meta';
+          const priceSpan = document.createElement('span');
+          priceSpan.className = 'as-price';
+          priceSpan.textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
+          meta.appendChild(priceSpan);
+          body.append(h3, meta);
+          art.append(media, body);
+          wrap.appendChild(art);
+          grid.insertBefore(wrap, empty);
+          items.push(wrap);
+        }
+        apply();
+      }).catch(() => {});
 
       apply();
       return () => {

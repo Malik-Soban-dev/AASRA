@@ -3,14 +3,15 @@
  */
 
 import { requireAdminAuth, jsonResponse } from '../../lib/admin-auth.js';
-import { getProducts } from '../../lib/pricing.js';
+import { syncCatalogFromDb } from '../../lib/pricing.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
   const auth = await requireAdminAuth(request, env);
   if (!auth.ok) return auth.response;
 
-  const catalog = getProducts();
+  const catalog = await syncCatalogFromDb(env.DB);
+  const access2faUser = request.headers.get('Cf-Access-Authenticated-User-Email') || '';
   const catalogSkus = [];
   for (const p of (catalog && catalog.products) || []) {
     for (const v of p.variants || []) catalogSkus.push(v.sku);
@@ -85,5 +86,6 @@ export async function onRequestGet(context) {
     },
     newsletter_count: Number(newsletterRow?.cnt) || 0,
     email_failed_7d: Number(emailFailRow?.cnt) || 0,
+    access_2fa_user: access2faUser || null,
   });
 }

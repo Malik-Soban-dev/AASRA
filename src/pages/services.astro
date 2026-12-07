@@ -1,5 +1,7 @@
 ---
 import Layout from '../components/Layout.astro';
+import shippingRates from '../../data/shipping-rates.json';
+const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000).toLocaleString();
 
 const services = [
   {
@@ -11,7 +13,7 @@ const services = [
   {
     no: '02',
     title: 'Shipping & delivery',
-    body: 'We deliver across Pakistan via TCS. Dispatch within 2 business days of payment confirmation, delivery in 2–7 days by city. Complimentary shipping on orders above Rs 20,000. No Cash on Delivery.',
+    body: `We deliver across Pakistan via TCS. Dispatch within 2 business days of payment confirmation, delivery in 2–7 days by city. Complimentary shipping on orders above Rs ${freeThreshold}.`,
     links: [
       { label: 'Shipping information', href: '/shipping' },
       { label: 'Delivery areas', href: '/boutiques' },
@@ -19,27 +21,36 @@ const services = [
   },
   {
     no: '03',
-    title: 'Returns & exchanges',
-    body: 'Returns are accepted within 7 days of delivery — unused, in original packaging. Write to us or message on Email and we arrange the courier from your door.',
-    links: [{ label: 'Return & refund policy', href: '/return-policy' }],
+    title: 'Online payment only (no COD) — our amanah',
+    body: 'We do not offer Cash on Delivery. All orders are prepaid online via Safepay (cards, Raast, mobile wallets). Every rupee paid is treated as an amanah and protected by our 7-day return & full refund guarantee.',
+    links: [
+      { label: 'Payment policy', href: '/deposit-policy' },
+      { label: 'Return & refund policy', href: '/return-policy' },
+    ],
   },
   {
     no: '04',
+    title: 'Returns & exchanges',
+    body: 'Returns are accepted within 7 days of delivery — unused, in original packaging. Write to us and we arrange return instructions promptly with full refunds to your original payment method.',
+    links: [{ label: 'Return & refund policy', href: '/return-policy' }],
+  },
+  {
+    no: '05',
     title: 'Order tracking',
-    body: 'Track any order with your order ID and phone number — no account needed. If a payment is still due, you can pay it from the lookup page.',
+    body: 'Track any order with your order ID and phone number — no account needed. View live progress and your TCS tracking number from the lookup page.',
     links: [{ label: 'Order lookup', href: '/order-lookup' }],
   },
   {
     no: '06',
     title: 'Care & maintenance',
-    body: 'Natural materials want a little care. Wash linens cool and line-dry, vacuum dhurries without a beater bar, oil teak twice a year. Full care notes arrive with every order.',
+    body: 'Natural materials want a little care. Wash linens cool and line-dry, air natural wool, and wash indigo garments cold separately. Full care notes arrive with every order.',
     links: [{ label: 'Size & care guide', href: '/size-guide' }],
   },
   {
     no: '07',
-    title: 'Personal appointment',
-    body: 'Choosing for a whole room, or sending a significant gift? Book a private appointment at our Karachi studio, or a video call — we will lay out the pieces for you.',
-    links: [{ label: 'Book an appointment', href: '/appointment' }],
+    title: 'Video styling consultation',
+    body: 'AASRA is exclusively online — book a private 1-on-1 video call for sizing advice, weave & true-colour walkthroughs, or gifting.',
+    links: [{ label: 'Book video consultation', href: '/appointment' }],
   },
 ];
 ---

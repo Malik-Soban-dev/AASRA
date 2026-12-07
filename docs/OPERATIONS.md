@@ -286,9 +286,21 @@ Blockers (all must be closed, and recorded here):
 | Stock counts set to real inventory | **Not done** (`KNOWN_ISSUES.md` #14) |
 | Backups scheduled and a restore tested | **Not done** (`KNOWN_ISSUES.md` #27) |
 
-## 16. Owner items still needed
+## 16. Owner items & optional enhancements
 
-Before public launch, the owner supplies (or confirms):
+### Cloudflare Zero Trust Access (2FA for `/admin*`)
+To add email/OTP or TOTP two-factor authentication in front of `/admin` and `/api/admin/*`:
+1. In **Cloudflare Dashboard → Zero Trust → Access → Applications**, create a **Self-hosted** application covering `aasra.shop/admin*` and `aasra.shop/api/admin/*`.
+2. Add an Allow policy for your owner email(s).
+3. Once active, Cloudflare injects `Cf-Access-Authenticated-User-Email`; `/admin` automatically displays a green **2FA Protected** badge alongside the `ADMIN_API_KEY` login.
+
+### Live Product Edits in `/admin` (`0004_catalog_overrides.sql`)
+Apply `migrations/0004_catalog_overrides.sql` to D1 (`npm run d1:migrate`) to enable editing product names, prices, badges, and visibility or creating new catalog products directly from `/admin → Products`.
+
+### Optional WhatsApp Concierge
+Set `PUBLIC_WHATSAPP_NUMBER` (digits only with country code, e.g. `923001234567`) as a Cloudflare build/environment variable to enable the WhatsApp concierge button and `/contact` card without committing any phone number to Git.
+
+### Remaining launch checklist
 
 1. Live Safepay merchant onboarding and keys (currently step 1 of 6).
 2. Written confirmation of Safepay's checkout, webhook and return contract, including the webhook event names and state values (`KNOWN_ISSUES.md` #2).
