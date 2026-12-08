@@ -1,0 +1,243 @@
+/**
+ * Admin Media Library API:
+ *   GET    /api/admin/media -> returns uploaded media (D1), product images, and built-in site assets
+ *   POST   /api/admin/media -> chunked upload (`init` -> `chunk` -> `complete`), `rename`, `delete`
+ *   DELETE /api/admin/media?id=... -> deletes uploaded media + chunks
+ */
+
+import {
+  requireAdminAuth,
+  jsonResponse,
+  errorResponse,
+} from '../../lib/admin-auth.js';
+import { syncCatalogFromDb } from '../../lib/pricing.js';
+import {
+  MEDIA_CHUNK_SIZE,
+  SITE_LOOKBOOK_MEDIA,
+  cleanMediaFolder,
+  cleanMediaTitle,
+  ensureMediaTables,
+  mediaPublicUrl,
+  normalizeMediaMeta,
+} from '../../lib/media.js';
+
+function newMediaId() {
+  const bytes = new Uint8Array(5);
+  crypto.getRandomValues(bytes);
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `med_${Date.now().toString(36)}_${hex}`;
+}
+
+export async function onRequestGet({ request, env }) {
+  const auth = await requireAdminAuth(request, env);
+  if (!auth.ok) return auth.response;
+
+  await ensureMediaTables(env.DB);
+  let uploaded = [];
+  try {
+    const res = await env.DB.prepare(
+      "SELECT id, filename, title, kind, mime_type, ext, size_bytes, folder, created_at FROM media_files WHERE status = 'ready' ORDER BY created_at DESC LIMIT 500"
+    ).all();
+    uploaded = (res && res.results ? res.results : []).map((row) => ({
+      id: row.id,
+      filename: row.filename,
+      title: row.title,
+      kind: row.kind,
+      mime_type: row.mime_type,
+      ext: row.ext,
+      size_bytes: Number(row.size_bytes) || 0,
+      folder: row.folder || 'uploads',
+      url: mediaPublicUrl(row),
+      created_at: row.created_at,
+      source: 'uploaded',
+    }));
+  } catch (err) {
+    console.warn('[ADMIN_MEDIA] list failed:', err && err.message ? err.message : err);
+  }
+
+  // Extract all product images from live merged catalog (base + D1 overrides)
+  const productMedia = [];
+  const seenProdUrl = new Set();
+  try {
+    const catalog = await syncCatalogFromDb(env.DB);
+    for (const p of (catalog.products || [])) {
+      if (p.deleted_at) continue;
+      const urls = new Set();
+      (p.images || []).forEach((u) => { if (u) urls.add(u); });
+      (p.colors || []).forEach((c) => {
+        if (c && c.image) urls.add(c.image);
+        (c && c.images || []).forEach((u) => { if (u) urls.add(u); });
+      });
+      for (const u of urls) {
+        if (!u || seenProdUrl.has(`${p.id}:${u}`)) continue;
+        seenProdUrl.add(`${p.id}:${u}`);
+        productMedia.push({
+          url: u,
+          title: p.name,
+          product_id: p.id,
+          category: p.category,
+          gender: p.gender,
+          kind: /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u) ? 'video' : 'image',
+          source: 'product',
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('[ADMIN_MEDIA] product extraction failed:', err && err.message ? err.message : err);
+  }
+
+  return jsonResponse({
+    ok: true,
+    uploaded,
+    product_media: productMedia,
+    site_assets: SITE_LOOKBOOK_MEDIA.map((m) => ({
+      url: m.url,
+      title: m.label,
+      cat: m.cat,
+      kind: 'image',
+      source: 'site',
+    })),
+  });
+}
+
+export async function onRequestPost({ request, env }) {
+  const auth = await requireAdminAuth(request, env);
+  if (!auth.ok) return auth.response;
+
+  await ensureMediaTables(env.DB);
+  const url = new URL(request.url);
+  const contentType = (request.headers.get('Content-Type') || '').toLowerCase();
+
+  // Binary chunk upload: POST /api/admin/media?action=chunk&id=med_...&index=0
+  if (url.searchParams.get('action') === 'chunk' || contentType.includes('application/octet-stream')) {
+    const id = String(url.searchParams.get('id') || '').trim();
+    const idx = Number(url.searchParams.get('index'));
+    if (!/^med_[a-z0-9_]{6,48}$/i.test(id) || !Number.isInteger(idx) || idx < 0 || idx > 500) {
+      return errorResponse('invalid media id or chunk index', 400);
+    }
+    const meta = await env.DB.prepare(
+      'SELECT id, chunk_count FROM media_files WHERE id = ?'
+    ).bind(id).first();
+    if (!meta) return errorResponse('upload session not found', 404);
+    if (idx >= Number(meta.chunk_count)) return errorResponse('chunk index out of range', 400);
+
+    const buf = await request.arrayBuffer();
+    if (!buf || buf.byteLength === 0 || buf.byteLength > 524288) {
+      return errorResponse('invalid chunk payload size', 400);
+    }
+    const bytes = new Uint8Array(buf);
+    await env.DB.prepare(
+      'INSERT OR REPLACE INTO media_chunks (media_id, chunk_index, data) VALUES (?, ?, ?)'
+    ).bind(id, idx, bytes).run();
+
+    return jsonResponse({ ok: true, id, index: idx, bytes: bytes.byteLength });
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return errorResponse('invalid JSON body', 400);
+  }
+
+  const action = String(body.action || '').trim();
+
+  if (action === 'init') {
+    const filename = String(body.filename || 'upload').trim().slice(0, 140);
+    const meta = normalizeMediaMeta(body.mime_type, filename);
+    if (!meta) {
+      return errorResponse('Unsupported file type. Allowed: JPG, PNG, WebP, AVIF, GIF, MP4, WebM, MOV.', 400);
+    }
+    const sizeBytes = Number(body.size_bytes);
+    if (!Number.isFinite(sizeBytes) || sizeBytes <= 0 || sizeBytes > meta.maxBytes) {
+      const mbLimit = Math.round(meta.maxBytes / (1024 * 1024));
+      return errorResponse(`File too large. Max ${mbLimit} MB for ${meta.kind}s.`, 400);
+    }
+
+    const chunkSize = MEDIA_CHUNK_SIZE;
+    const chunkCount = Math.max(1, Math.ceil(sizeBytes / chunkSize));
+    const id = newMediaId();
+    const title = cleanMediaTitle(body.title || filename, 'Media Asset');
+    const folder = cleanMediaFolder(body.folder);
+
+    await env.DB.prepare(
+      `INSERT INTO media_files (id, filename, title, kind, mime_type, ext, size_bytes, chunk_size, chunk_count, folder, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'uploading', datetime('now'))`
+    ).bind(id, filename, title, meta.kind, meta.mimeType, meta.ext, Math.round(sizeBytes), chunkSize, chunkCount, folder).run();
+
+    return jsonResponse({
+      ok: true,
+      id,
+      url: mediaPublicUrl({ id, ext: meta.ext }),
+      chunk_size: chunkSize,
+      chunk_count: chunkCount,
+      kind: meta.kind,
+    });
+  }
+
+  if (action === 'complete') {
+    const id = String(body.id || '').trim();
+    const row = await env.DB.prepare('SELECT * FROM media_files WHERE id = ?').bind(id).first();
+    if (!row) return errorResponse('media item not found', 404);
+
+    const cnt = await env.DB.prepare(
+      'SELECT COUNT(*) AS c FROM media_chunks WHERE media_id = ?'
+    ).bind(id).first();
+    if (!cnt || Number(cnt.c) < Number(row.chunk_count)) {
+      return errorResponse('upload incomplete; missing chunks', 400);
+    }
+
+    await env.DB.prepare("UPDATE media_files SET status = 'ready' WHERE id = ?").bind(id).run();
+    return jsonResponse({
+      ok: true,
+      item: {
+        id: row.id,
+        filename: row.filename,
+        title: row.title,
+        kind: row.kind,
+        mime_type: row.mime_type,
+        ext: row.ext,
+        size_bytes: Number(row.size_bytes) || 0,
+        folder: row.folder,
+        url: mediaPublicUrl(row),
+        created_at: row.created_at,
+        source: 'uploaded',
+      },
+    });
+  }
+
+  if (action === 'rename') {
+    const id = String(body.id || '').trim();
+    const title = cleanMediaTitle(body.title, '');
+    if (!id || !title) return errorResponse('id and title required', 400);
+    const folder = body.folder ? cleanMediaFolder(body.folder) : null;
+    if (folder) {
+      await env.DB.prepare('UPDATE media_files SET title = ?, folder = ? WHERE id = ?').bind(title, folder, id).run();
+    } else {
+      await env.DB.prepare('UPDATE media_files SET title = ? WHERE id = ?').bind(title, id).run();
+    }
+    return jsonResponse({ ok: true });
+  }
+
+  if (action === 'delete') {
+    const id = String(body.id || '').trim();
+    if (!id) return errorResponse('media id required', 400);
+    await env.DB.prepare('DELETE FROM media_chunks WHERE media_id = ?').bind(id).run();
+    await env.DB.prepare('DELETE FROM media_files WHERE id = ?').bind(id).run();
+    return jsonResponse({ ok: true });
+  }
+
+  return errorResponse('unknown action', 400);
+}
+
+export async function onRequestDelete({ request, env }) {
+  const auth = await requireAdminAuth(request, env);
+  if (!auth.ok) return auth.response;
+
+  await ensureMediaTables(env.DB);
+  const id = String(new URL(request.url).searchParams.get('id') || '').trim();
+  if (!id) return errorResponse('media id required', 400);
+  await env.DB.prepare('DELETE FROM media_chunks WHERE media_id = ?').bind(id).run();
+  await env.DB.prepare('DELETE FROM media_files WHERE id = ?').bind(id).run();
+  return jsonResponse({ ok: true });
+}

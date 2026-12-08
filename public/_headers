@@ -2,16 +2,16 @@
 /*
   # HTTPS everywhere: HSTS (min 1 year), minimum TLS 1.2 enforced at the edge
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
-  # Framing
-  X-Frame-Options: DENY
+  # Framing: allow same-origin (so /admin Storefront Studio Live Preview iframe works) while blocking third-party framing
+  X-Frame-Options: SAMEORIGIN
   # Content type sniffing
   X-Content-Type-Options: nosniff
   # Referrer
   Referrer-Policy: no-referrer
   # Permissions
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
-  # Content Security Policy (allows our inline cart/Turnstile scripts; restricts other sources)
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none';
+  # Content Security Policy (allows our inline cart/Turnstile scripts, same-origin preview iframe, and HTTPS video_hero media)
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com; frame-ancestors 'self';
   # HTML/content pages: always revalidate so deploys are visible immediately
   Cache-Control: no-cache, must-revalidate
 
@@ -32,13 +32,17 @@
 /*.html
   Cache-Control: no-store, no-cache, must-revalidate
 
-# Admin dashboard — never cached or indexed
+# Admin dashboard — never cached, indexed, or framed
 /admin
   Cache-Control: no-store, no-cache, must-revalidate
   X-Robots-Tag: noindex, nofollow
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com; frame-ancestors 'none';
 /admin/*
   Cache-Control: no-store, no-cache, must-revalidate
   X-Robots-Tag: noindex, nofollow
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com; frame-ancestors 'none';
 
 # API — never cached
 /api/*
