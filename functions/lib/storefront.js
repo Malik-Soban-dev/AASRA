@@ -1,17 +1,28 @@
 /**
- * Shared storefront flexible layout defaults, block factories, normalizer, and D1 helper.
- * Supports ACF-style flexible content blocks across Home, Women, and Men pages
- * plus backwards-compatibility with v1 section objects.
+ * Shared storefront flexible layout defaults, block factories, normalizer, scheduler, and D1 helpers.
+ * Supports Tiers 1, 2, and 3:
+ *  - 11 ACF-style flexible block types (hero, video_hero, collections, product_rail, campaign_drop,
+ *    focus, promo_strip, marquee, split_lookbook, editorial_grid, faq_notice)
+ *  - Scheduled campaigns/blocks/presets (start_at, end_at) + live countdown timers (countdown_end)
+ *  - Hand-picked product curation (source: 'manual', product_ids[])
+ *  - Separate desktop (img) and mobile (mobile_img) banner assets
+ *  - Global header_nav, facts strip, footer columns/newsletter/legal, default seo, and custom_pages (/campaign/<slug>)
  */
 import { sanitizeString } from './validation.js';
+import siteDefaults from '../../data/catalog/site.json' with { type: 'json' };
 
 export const STOREFRONT_BLOCK_TYPES = [
   'hero',
+  'video_hero',
   'collections',
   'product_rail',
   'campaign_drop',
   'focus',
   'promo_strip',
+  'marquee',
+  'split_lookbook',
+  'editorial_grid',
+  'faq_notice',
 ];
 
 export const STOREFRONT_SECTIONS = ['hero', 'collections', 'featured_rail', 'campaign_drop', 'focus'];
@@ -22,6 +33,14 @@ function safeUrlOrData(val, fallback = '') {
   if (s.startsWith('/') && !s.startsWith('//')) return s.slice(0, 500);
   if (/^https?:\/\//i.test(s)) return s.slice(0, 500);
   if (/^data:image\/(png|jpe?g|webp|avif|gif);base64,/i.test(s) && s.length <= 500000) return s;
+  return fallback;
+}
+
+function safeVideoUrl(val, fallback = '') {
+  const s = typeof val === 'string' ? val.trim() : '';
+  if (!s) return fallback;
+  if (s.startsWith('/') && !s.startsWith('//')) return s.slice(0, 500);
+  if (/^https?:\/\//i.test(s)) return s.slice(0, 500);
   return fallback;
 }
 
@@ -37,13 +56,49 @@ function cleanStr(val, fallback, max = 140) {
   return sanitizeString(String(val), max);
 }
 
+function cleanDateTime(val) {
+  const s = typeof val === 'string' ? val.trim() : '';
+  if (!s) return '';
+  const ts = Date.parse(s);
+  return Number.isFinite(ts) ? new Date(ts).toISOString() : '';
+}
+
+export function slugifyCampaignSlug(val) {
+  return String(val || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+}
+
 function cleanSource(val, fallback = 'new-in') {
   const s = sanitizeString(String(val || ''), 60).trim();
   if (!s) return fallback;
-  if (s === 'new-in' || s === 'all' || /^category:[a-z0-9-]+$/i.test(s) || /^badge:[a-z0-9 -]+$/i.test(s)) {
+  if (
+    s === 'new-in' ||
+    s === 'all' ||
+    s === 'manual' ||
+    /^category:[a-z0-9-]+$/i.test(s) ||
+    /^badge:[a-z0-9 -]+$/i.test(s)
+  ) {
     return s;
   }
   return fallback;
+}
+
+function cleanProductIds(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const id of raw.slice(0, 24)) {
+    const s = sanitizeString(String(id || ''), 48).trim();
+    if (s && !seen.has(s)) {
+      seen.add(s);
+      out.push(s);
+    }
+  }
+  return out;
 }
 
 function cleanSort(val, fallback = 'featured') {
@@ -59,6 +114,19 @@ function cleanLimit(val, fallback = 6) {
   return Number.isFinite(n) ? Math.min(16, Math.max(2, Math.round(n))) : fallback;
 }
 
+export function isWithinSchedule(item, nowMs = Date.now()) {
+  if (!item || item.enabled === false) return false;
+  if (item.start_at) {
+    const s = Date.parse(item.start_at);
+    if (Number.isFinite(s) && nowMs < s) return false;
+  }
+  if (item.end_at) {
+    const e = Date.parse(item.end_at);
+    if (Number.isFinite(e) && nowMs > e) return false;
+  }
+  return true;
+}
+
 export function createDefaultBlock(type, id = '') {
   const uid = id || `${type}_${Date.now().toString(36)}`;
   if (type === 'hero') {
@@ -66,7 +134,10 @@ export function createDefaultBlock(type, id = '') {
       id: uid,
       type: 'hero',
       enabled: true,
+      start_at: '',
+      end_at: '',
       img: '/images/look/banner-runway.jpg',
+      mobile_img: '',
       alt: 'Two models in handloom linen on a sunlit runway',
       kicker: 'Spring / Summer — The Handloom Edit',
       title: 'Wear the slow made',
@@ -77,11 +148,32 @@ export function createDefaultBlock(type, id = '') {
       cta2_href: '/men',
     };
   }
+  if (type === 'video_hero') {
+    return {
+      id: uid,
+      type: 'video_hero',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      video_url: '',
+      poster_img: '/images/look/banner-runway.jpg',
+      mobile_img: '',
+      kicker: 'Runway Film',
+      title: 'Movement in Natural Fibre',
+      lede: 'Muted motion from our seasonal studio presentation.',
+      cta1_label: 'Explore Drop',
+      cta1_href: '/shop',
+      cta2_label: '',
+      cta2_href: '',
+    };
+  }
   if (type === 'collections') {
     return {
       id: uid,
       type: 'collections',
       enabled: true,
+      start_at: '',
+      end_at: '',
       items: [
         {
           id: 'c1',
@@ -90,7 +182,7 @@ export function createDefaultBlock(type, id = '') {
           href: '/women/dresses',
           img1: '/images/garments/w-dress-clay.jpg',
           img2: '/images/garments/w-kurta-ivory.jpg',
-          alt: 'Clay wrap dress and ivory kurta',
+          alt: 'Women dresses and kurtas',
           enabled: true,
         },
         {
@@ -131,11 +223,14 @@ export function createDefaultBlock(type, id = '') {
       id: uid,
       type: 'product_rail',
       enabled: true,
+      start_at: '',
+      end_at: '',
       kicker: 'Fresh off the loom',
       title: 'New in',
       link_label: 'View all',
       link_href: '/women/new-in',
       source: 'new-in',
+      product_ids: [],
       gender: 'all',
       sort: 'featured',
       limit: 6,
@@ -146,7 +241,10 @@ export function createDefaultBlock(type, id = '') {
       id: uid,
       type: 'campaign_drop',
       enabled: true,
+      start_at: '',
+      end_at: '',
       img: '/images/look/denim-drop-banner.jpg',
+      mobile_img: '',
       alt: 'Two models in indigo denim walking on a sunlit street',
       kicker: 'New season',
       title: 'New Denim Drop',
@@ -159,6 +257,7 @@ export function createDefaultBlock(type, id = '') {
       rail_link_label: 'View all',
       rail_link_href: '/shop',
       source: 'category:denim',
+      product_ids: [],
       gender: 'all',
       sort: 'featured',
       limit: 8,
@@ -169,12 +268,14 @@ export function createDefaultBlock(type, id = '') {
       id: uid,
       type: 'focus',
       enabled: true,
+      start_at: '',
+      end_at: '',
       title: 'Categories in Focus',
-      mode: 'auto', // 'auto' (built-in categories) | 'custom' (admin query tabs)
+      mode: 'auto',
       tabs: [
-        { id: 'tab_new', label: 'New Arrivals', source: 'new-in', gender: 'all', sort: 'featured', limit: 8, feature_img: '/images/look/banner-runway.jpg' },
-        { id: 'tab_sale', label: 'On Sale', source: 'badge:SALE', gender: 'all', sort: 'featured', limit: 8, feature_img: '/images/garments/w-dress-clay.jpg' },
-        { id: 'tab_dresses', label: 'Dresses & Kurtas', source: 'category:dresses', gender: 'women', sort: 'featured', limit: 8, feature_img: '/images/garments/w-kurta-ivory.jpg' },
+        { id: 'tab_new', label: 'New Arrivals', source: 'new-in', product_ids: [], gender: 'all', sort: 'featured', limit: 8, feature_img: '/images/look/banner-runway.jpg' },
+        { id: 'tab_sale', label: 'On Sale', source: 'badge:SALE', product_ids: [], gender: 'all', sort: 'featured', limit: 8, feature_img: '/images/garments/w-dress-clay.jpg' },
+        { id: 'tab_dresses', label: 'Dresses & Kurtas', source: 'category:dresses', product_ids: [], gender: 'women', sort: 'featured', limit: 8, feature_img: '/images/garments/w-kurta-ivory.jpg' },
       ],
     };
   }
@@ -183,18 +284,85 @@ export function createDefaultBlock(type, id = '') {
       id: uid,
       type: 'promo_strip',
       enabled: true,
+      start_at: '',
+      end_at: '',
+      countdown_end: '',
       eyebrow: 'Limited Season',
       title: 'Complimentary Express Delivery on Orders Over PKR 10,000',
       text: 'Small-batch handloom pieces, dispatched across Pakistan in 2 days.',
       cta_label: 'Shop the edit',
       cta_href: '/shop',
-      tone: 'sand', // 'sand' | 'ink' | 'paper'
+      tone: 'sand',
     };
   }
-  return createDefaultBlock('promo_strip', uid);
+  if (type === 'marquee') {
+    return {
+      id: uid,
+      type: 'marquee',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      items: ['Slow made in Pakistan', 'Handwoven', 'Natural dyes', 'Fair wages', 'Small runs'],
+      tone: 'ink',
+    };
+  }
+  if (type === 'split_lookbook') {
+    return {
+      id: uid,
+      type: 'split_lookbook',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      img: '/images/look/banner-runway.jpg',
+      alt: 'Shop the look',
+      kicker: 'Shop the Look',
+      title: 'The Sunlit Linen Edit',
+      text: 'Pair breathable handloom separates crafted for warm Pakistani afternoons.',
+      cta_label: 'View all pieces',
+      cta_href: '/shop',
+      source: 'new-in',
+      product_ids: [],
+      gender: 'all',
+      sort: 'featured',
+      limit: 4,
+      align: 'left',
+    };
+  }
+  if (type === 'editorial_grid') {
+    return {
+      id: uid,
+      type: 'editorial_grid',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      heading: 'Seasonal Stories',
+      columns: 3,
+      cards: [
+        { id: 'eg1', img: '/images/garments/w-dress-clay.jpg', kicker: 'Edit 01', title: 'Natural Dye Dresses', href: '/women/dresses' },
+        { id: 'eg2', img: '/images/garments/m-kurta-indigo.jpg', kicker: 'Edit 02', title: 'Artisanal Menswear', href: '/men/shirts' },
+        { id: 'eg3', img: '/images/look/denim-drop-banner.jpg', kicker: 'Edit 03', title: 'Indigo & Denim', href: '/women/denim' },
+      ],
+    };
+  }
+  if (type === 'faq_notice') {
+    return {
+      id: uid,
+      type: 'faq_notice',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'Dispatch & Care',
+      title: 'Good to know before you order',
+      items: [
+        { q: 'How fast do you dispatch across Pakistan?', a: 'Orders are packed and dispatched within 2 working days via TCS courier (2–7 days delivery depending on city).' },
+        { q: 'What is your return & exchange window?', a: 'Unused items with original tags can be returned or exchanged within 7 days of delivery.' },
+      ],
+    };
+  }
+  return null;
 }
 
-export const DEFAULT_HOME_BLOCKS = [
+const DEFAULT_HOME_BLOCKS = [
   createDefaultBlock('hero', 'home_hero'),
   createDefaultBlock('collections', 'home_collections'),
   createDefaultBlock('product_rail', 'home_featured_rail'),
@@ -202,107 +370,150 @@ export const DEFAULT_HOME_BLOCKS = [
   createDefaultBlock('focus', 'home_focus'),
 ];
 
-export const DEFAULT_WOMEN_BLOCKS = [
+const DEFAULT_WOMEN_BLOCKS = [
   {
     ...createDefaultBlock('hero', 'women_hero'),
-    img: '/images/look/hero-women.jpg',
-    alt: 'Women, spring campaign',
-    kicker: 'The handloom edit',
-    title: 'Women',
-    lede: 'Dresses, kurtas, shawls and everyday layers woven in Pakistan.',
-    cta1_label: 'Shop new in',
+    img: '/images/look/banner-runway.jpg',
+    alt: 'Women — The Handloom Edit',
+    kicker: 'Women',
+    title: 'Handwoven, in natural shades',
+    lede: 'Dresses, kurtas, denim and knitwear in handloom cotton, silk and linen.',
+    cta1_label: 'Shop New In',
     cta1_href: '/women/new-in',
-    cta2_label: 'Shop denim',
-    cta2_href: '/women/denim',
+    cta2_label: 'Dresses & Kurtas',
+    cta2_href: '/women/dresses',
   },
   {
     ...createDefaultBlock('collections', 'women_collections'),
-    items: createDefaultBlock('collections').items.filter((x) => x.kicker === 'Women'),
+    items: [
+      { id: 'wc1', kicker: 'Women', title: 'Dresses & Kurtas', href: '/women/dresses', img1: '/images/garments/w-dress-clay.jpg', img2: '/images/garments/w-kurta-ivory.jpg', alt: 'Dresses and kurtas', enabled: true },
+      { id: 'wc2', kicker: 'Women', title: 'Outerwear & Shawls', href: '/women/outerwear', img1: '/images/garments/w-coat-sand.jpg', img2: '/images/garments/w-cardigan-olive.jpg', alt: 'Outerwear and shawls', enabled: true },
+    ],
   },
   {
-    ...createDefaultBlock('product_rail', 'women_new_in'),
-    kicker: 'Fresh off the loom',
-    title: 'New in women',
+    ...createDefaultBlock('product_rail', 'women_rail'),
+    kicker: 'Women',
+    title: 'New in for Women',
+    link_label: 'View all',
     link_href: '/women/new-in',
     source: 'new-in',
     gender: 'women',
+    sort: 'featured',
     limit: 6,
   },
   {
-    ...createDefaultBlock('campaign_drop', 'women_drop'),
-    cta1_label: 'Shop women denim',
+    ...createDefaultBlock('campaign_drop', 'women_denim'),
+    kicker: 'Women · Denim',
+    title: "Women's Denim Drop",
+    cta1_label: 'Shop Denim',
     cta1_href: '/women/denim',
-    cta2_label: '',
-    cta2_href: '',
+    cta2_label: 'Shop All Women',
+    cta2_href: '/women/new-in',
+    rail_kicker: 'Denim',
+    rail_title: 'Indigo & selvedge',
+    rail_link_label: 'View all',
     rail_link_href: '/women/denim',
+    source: 'category:denim',
     gender: 'women',
     limit: 6,
   },
-  {
-    ...createDefaultBlock('focus', 'women_focus'),
-    gender_scope: 'women',
-  },
 ];
 
-export const DEFAULT_MEN_BLOCKS = [
+const DEFAULT_MEN_BLOCKS = [
   {
     ...createDefaultBlock('hero', 'men_hero'),
-    img: '/images/look/hero-men.jpg',
-    alt: 'Men, spring campaign',
-    kicker: 'Quiet menswear',
-    title: 'Men',
-    lede: 'Structured shirts, kurtas, knitwear and leather footwear.',
-    cta1_label: 'Shop new in',
+    img: '/images/look/banner-runway.jpg',
+    alt: 'Men — The Handloom Edit',
+    kicker: 'Men',
+    title: 'Easy tailoring, woven slow',
+    lede: 'Workwear shirts, kurtas, denim and merino-cotton knitwear made in Pakistan.',
+    cta1_label: 'Shop New In',
     cta1_href: '/men/new-in',
-    cta2_label: 'Shop denim',
-    cta2_href: '/men/denim',
+    cta2_label: 'Shirts & Kurtas',
+    cta2_href: '/men/shirts',
   },
   {
     ...createDefaultBlock('collections', 'men_collections'),
-    items: createDefaultBlock('collections').items.filter((x) => x.kicker === 'Men'),
+    items: [
+      { id: 'mc1', kicker: 'Men', title: 'Shirts & Kurtas', href: '/men/shirts', img1: '/images/garments/m-shirt-slate.jpg', img2: '/images/garments/m-kurta-indigo.jpg', alt: 'Shirts and kurtas', enabled: true },
+      { id: 'mc2', kicker: 'Men', title: 'Knitwear', href: '/men/knitwear', img1: '/images/garments/m-crew-charcoal.jpg', img2: '/images/garments/m-shirt-slate.jpg', alt: 'Knitwear', enabled: true },
+    ],
   },
   {
-    ...createDefaultBlock('product_rail', 'men_new_in'),
-    kicker: 'Fresh off the loom',
-    title: 'New in men',
+    ...createDefaultBlock('product_rail', 'men_rail'),
+    kicker: 'Men',
+    title: 'New in for Men',
+    link_label: 'View all',
     link_href: '/men/new-in',
     source: 'new-in',
     gender: 'men',
+    sort: 'featured',
     limit: 6,
   },
   {
-    ...createDefaultBlock('campaign_drop', 'men_drop'),
-    cta1_label: 'Shop men denim',
+    ...createDefaultBlock('campaign_drop', 'men_denim'),
+    kicker: 'Men · Denim',
+    title: "Men's Denim Drop",
+    cta1_label: 'Shop Denim',
     cta1_href: '/men/denim',
-    cta2_label: '',
-    cta2_href: '',
+    cta2_label: 'Shop All Men',
+    cta2_href: '/men/new-in',
+    rail_kicker: 'Denim',
+    rail_title: 'Indigo & selvedge',
+    rail_link_label: 'View all',
     rail_link_href: '/men/denim',
+    source: 'category:denim',
     gender: 'men',
     limit: 6,
   },
-  {
-    ...createDefaultBlock('focus', 'men_focus'),
-    gender_scope: 'men',
-  },
 ];
+
+const SITE_DATA = siteDefaults?.default || siteDefaults;
 
 export const DEFAULT_STOREFRONT_CONFIG = {
   announcement: {
     enabled: true,
-    text: 'Free delivery on orders over PKR 10,000 · Dispatched in 2 days · Returns within 7 days',
-    href: '',
+    text: 'Free delivery on orders over PKR 20,000 · Dispatched across Pakistan in 2 days',
+    href: '/women/new-in',
+    start_at: '',
+    end_at: '',
+    countdown_end: '',
   },
   mega_feature: {
     img: '/images/look/banner-runway.jpg',
-    kicker: 'The campaign',
-    title: 'Spring / Summer, slowly made',
+    kicker: 'The Spring Edit',
+    title: 'Handwoven in Pakistan',
     href: '/women/new-in',
+  },
+  header_nav: {
+    women: (SITE_DATA?.nav?.women || []).map((l) => ({ label: l.label, href: l.href })),
+    men: (SITE_DATA?.nav?.men || []).map((l) => ({ label: l.label, href: l.href })),
+  },
+  facts: [
+    { title: 'Free delivery', detail: 'on orders over PKR 20,000' },
+    { title: 'Dispatched in 2 days', detail: 'by TCS courier, 2–7 days by city' },
+    { title: 'Returns within 7 days', detail: 'of delivery, unused and with tags' },
+  ],
+  footer: {
+    columns: (SITE_DATA?.footer?.columns || []).map((col) => ({
+      title: col.title,
+      links: (col.links || []).map((l) => ({ label: l.label, href: l.href })),
+    })),
+    newsletter_title: 'Stay in touch',
+    newsletter_copy: 'New work and small drops, a few times a year.',
+    legal: SITE_DATA?.footer?.legal || '© AASRA. Made in Pakistan.',
+  },
+  seo: {
+    default_title: 'AASRA — Wear the slow made',
+    default_description: 'Handloom linen, natural dyes and small runs, made close to home in Pakistan.',
+    og_image: '/images/look/banner-runway.jpg',
   },
   pages: {
     home: DEFAULT_HOME_BLOCKS,
     women: DEFAULT_WOMEN_BLOCKS,
     men: DEFAULT_MEN_BLOCKS,
   },
+  custom_pages: [],
 };
 
 export function cloneDefaultStorefrontConfig() {
@@ -333,16 +544,30 @@ function normalizeCollectionItems(rawItems, fallbackItems) {
   return out.length ? out : fallbackItems;
 }
 
-function normalizeBlock(raw, idx = 0) {
+export function normalizeBlock(raw, idx = 0) {
   if (!raw || typeof raw !== 'object') return null;
   const type = STOREFRONT_BLOCK_TYPES.includes(raw.type) ? raw.type : null;
   if (!type) return null;
   const def = createDefaultBlock(type, cleanStr(raw.id, `${type}_${idx + 1}`, 48) || `${type}_${idx + 1}`);
   def.enabled = raw.enabled !== false;
+  def.start_at = cleanDateTime(raw.start_at);
+  def.end_at = cleanDateTime(raw.end_at);
 
   if (type === 'hero') {
     def.img = safeUrlOrData(raw.img, def.img);
+    def.mobile_img = safeUrlOrData(raw.mobile_img, '');
     def.alt = cleanStr(raw.alt, def.alt, 180);
+    def.kicker = cleanStr(raw.kicker, def.kicker, 100);
+    def.title = cleanStr(raw.title, def.title, 120);
+    def.lede = cleanStr(raw.lede, def.lede, 240);
+    def.cta1_label = cleanStr(raw.cta1_label, def.cta1_label, 48);
+    def.cta1_href = safeHref(raw.cta1_href, def.cta1_href);
+    def.cta2_label = cleanStr(raw.cta2_label, def.cta2_label, 48);
+    def.cta2_href = safeHref(raw.cta2_href, def.cta2_href);
+  } else if (type === 'video_hero') {
+    def.video_url = safeVideoUrl(raw.video_url, '');
+    def.poster_img = safeUrlOrData(raw.poster_img || raw.poster, def.poster_img);
+    def.mobile_img = safeUrlOrData(raw.mobile_img, '');
     def.kicker = cleanStr(raw.kicker, def.kicker, 100);
     def.title = cleanStr(raw.title, def.title, 120);
     def.lede = cleanStr(raw.lede, def.lede, 240);
@@ -358,11 +583,13 @@ function normalizeBlock(raw, idx = 0) {
     def.link_label = cleanStr(raw.link_label, def.link_label, 40);
     def.link_href = safeHref(raw.link_href, def.link_href);
     def.source = cleanSource(raw.source, def.source);
+    def.product_ids = cleanProductIds(raw.product_ids);
     def.gender = cleanGender(raw.gender, def.gender);
     def.sort = cleanSort(raw.sort, def.sort);
     def.limit = cleanLimit(raw.limit, def.limit);
   } else if (type === 'campaign_drop') {
     def.img = safeUrlOrData(raw.img, def.img);
+    def.mobile_img = safeUrlOrData(raw.mobile_img, '');
     def.alt = cleanStr(raw.alt, def.alt, 180);
     def.kicker = cleanStr(raw.kicker, def.kicker, 80);
     def.title = cleanStr(raw.title, def.title, 100);
@@ -370,21 +597,21 @@ function normalizeBlock(raw, idx = 0) {
     def.cta1_href = safeHref(raw.cta1_href, def.cta1_href);
     def.cta2_label = cleanStr(raw.cta2_label, def.cta2_label, 48);
     def.cta2_href = safeHref(raw.cta2_href, def.cta2_href);
-    def.rail_kicker = cleanStr(raw.rail_kicker, def.rail_kicker, 80);
+    def.rail_kicker = cleanStr(raw.rail_kicker, def.rail_kicker, 60);
     def.rail_title = cleanStr(raw.rail_title, def.rail_title, 80);
     def.rail_link_label = cleanStr(raw.rail_link_label, def.rail_link_label, 40);
     def.rail_link_href = safeHref(raw.rail_link_href, def.rail_link_href);
     def.source = cleanSource(raw.source, def.source);
+    def.product_ids = cleanProductIds(raw.product_ids);
     def.gender = cleanGender(raw.gender, def.gender);
     def.sort = cleanSort(raw.sort, def.sort);
     def.limit = cleanLimit(raw.limit, def.limit);
   } else if (type === 'focus') {
     def.title = cleanStr(raw.title, def.title, 80);
     def.mode = raw.mode === 'custom' ? 'custom' : 'auto';
-    if (raw.gender_scope && ['women', 'men'].includes(raw.gender_scope)) def.gender_scope = raw.gender_scope;
     if (Array.isArray(raw.tabs)) {
       const tabs = raw.tabs
-        .slice(0, 12)
+        .slice(0, 8)
         .map((t, ti) => {
           if (!t || typeof t !== 'object') return null;
           const label = cleanStr(t.label, '', 50);
@@ -393,6 +620,7 @@ function normalizeBlock(raw, idx = 0) {
             id: cleanStr(t.id, `tab_${ti + 1}`, 32) || `tab_${ti + 1}`,
             label,
             source: cleanSource(t.source, 'all'),
+            product_ids: cleanProductIds(t.product_ids),
             gender: cleanGender(t.gender, 'all'),
             sort: cleanSort(t.sort, 'featured'),
             limit: cleanLimit(t.limit, 8),
@@ -409,21 +637,90 @@ function normalizeBlock(raw, idx = 0) {
     def.cta_label = cleanStr(raw.cta_label, def.cta_label, 48);
     def.cta_href = safeHref(raw.cta_href, def.cta_href);
     def.tone = ['sand', 'ink', 'paper'].includes(raw.tone) ? raw.tone : 'sand';
+    def.countdown_end = cleanDateTime(raw.countdown_end);
+  } else if (type === 'marquee') {
+    if (Array.isArray(raw.items)) {
+      const items = raw.items.map((x) => cleanStr(x, '', 60)).filter(Boolean).slice(0, 12);
+      if (items.length) def.items = items;
+    }
+    def.tone = ['ink', 'sand', 'paper'].includes(raw.tone) ? raw.tone : 'ink';
+  } else if (type === 'split_lookbook') {
+    def.img = safeUrlOrData(raw.img, def.img);
+    def.alt = cleanStr(raw.alt, def.alt, 160);
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.title = cleanStr(raw.title, def.title, 100);
+    def.text = cleanStr(raw.text || raw.lede, def.text, 240);
+    def.cta_label = cleanStr(raw.cta_label, def.cta_label, 48);
+    def.cta_href = safeHref(raw.cta_href, def.cta_href);
+    def.source = cleanSource(raw.source, def.source);
+    def.product_ids = cleanProductIds(raw.product_ids);
+    def.gender = cleanGender(raw.gender, def.gender);
+    def.sort = cleanSort(raw.sort, def.sort);
+    def.limit = Math.min(8, Math.max(2, Number(raw.limit) || 4));
+    def.align = (raw.align || raw.layout) === 'right' ? 'right' : 'left';
+  } else if (type === 'editorial_grid') {
+    def.heading = cleanStr(raw.heading || raw.title, def.heading, 80);
+    def.columns = Number(raw.columns) === 2 ? 2 : 3;
+    const rawCards = Array.isArray(raw.cards) ? raw.cards : (Array.isArray(raw.items) ? raw.items : null);
+    if (rawCards) {
+      const cards = rawCards
+        .slice(0, 6)
+        .map((c, ci) => {
+          if (!c || typeof c !== 'object') return null;
+          const title = cleanStr(c.title, '', 80);
+          if (!title) return null;
+          return {
+            id: cleanStr(c.id, `eg${ci + 1}`, 32) || `eg${ci + 1}`,
+            img: safeUrlOrData(c.img, '/images/garments/w-dress-clay.jpg'),
+            kicker: cleanStr(c.kicker, '', 40),
+            title,
+            href: safeHref(c.href, '/shop'),
+          };
+        })
+        .filter(Boolean);
+      if (cards.length) def.cards = cards;
+    }
+  } else if (type === 'faq_notice') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.title = cleanStr(raw.title, def.title, 100);
+    if (Array.isArray(raw.items)) {
+      const items = raw.items
+        .slice(0, 10)
+        .map((it) => {
+          if (!it || typeof it !== 'object') return null;
+          const q = cleanStr(it.q, '', 140);
+          const a = cleanStr(it.a, '', 400);
+          return q && a ? { q, a } : null;
+        })
+        .filter(Boolean);
+      if (items.length) def.items = items;
+    }
   }
   return def;
 }
 
 function migrateLegacyHomeBlocks(raw) {
-  const order = Array.isArray(raw.section_order) ? raw.section_order : STOREFRONT_SECTIONS;
-  const fullOrder = [...new Set([...order.filter((s) => STOREFRONT_SECTIONS.includes(s)), ...STOREFRONT_SECTIONS])];
   const map = {
     hero: normalizeBlock({ ...(raw.hero || {}), id: 'home_hero', type: 'hero' }),
-    collections: normalizeBlock({ ...(raw.collections || {}), id: 'home_collections', type: 'collections' }),
+    collections: normalizeBlock({ items: raw.collections, id: 'home_collections', type: 'collections' }),
     featured_rail: normalizeBlock({ ...(raw.featured_rail || {}), id: 'home_featured_rail', type: 'product_rail' }),
     campaign_drop: normalizeBlock({ ...(raw.campaign_drop || {}), id: 'home_campaign_drop', type: 'campaign_drop' }),
     focus: normalizeBlock({ ...(raw.focus || {}), id: 'home_focus', type: 'focus' }),
   };
-  return fullOrder.map((k) => map[k]).filter(Boolean);
+  const seen = new Set();
+  const order = [];
+  if (Array.isArray(raw.section_order)) {
+    for (const k of raw.section_order) {
+      if (STOREFRONT_SECTIONS.includes(k) && !seen.has(k)) {
+        seen.add(k);
+        order.push(k);
+      }
+    }
+  }
+  for (const k of STOREFRONT_SECTIONS) {
+    if (!seen.has(k)) order.push(k);
+  }
+  return order.map((k) => map[k]).filter(Boolean);
 }
 
 export function normalizeStorefrontConfig(raw) {
@@ -432,22 +729,84 @@ export function normalizeStorefrontConfig(raw) {
 
   if (raw.announcement && typeof raw.announcement === 'object') {
     base.announcement.enabled = raw.announcement.enabled !== false;
-    base.announcement.text = cleanStr(raw.announcement.text, base.announcement.text, 220);
+    base.announcement.text = cleanStr(raw.announcement.text, base.announcement.text, 180);
     base.announcement.href = safeHref(raw.announcement.href, '');
+    base.announcement.start_at = cleanDateTime(raw.announcement.start_at);
+    base.announcement.end_at = cleanDateTime(raw.announcement.end_at);
+    base.announcement.countdown_end = cleanDateTime(raw.announcement.countdown_end);
   }
 
   if (raw.mega_feature && typeof raw.mega_feature === 'object') {
     base.mega_feature.img = safeUrlOrData(raw.mega_feature.img, base.mega_feature.img);
     base.mega_feature.kicker = cleanStr(raw.mega_feature.kicker, base.mega_feature.kicker, 60);
-    base.mega_feature.title = cleanStr(raw.mega_feature.title, base.mega_feature.title, 100);
+    base.mega_feature.title = cleanStr(raw.mega_feature.title, base.mega_feature.title, 80);
     base.mega_feature.href = safeHref(raw.mega_feature.href, base.mega_feature.href);
+  }
+
+  if (raw.header_nav && typeof raw.header_nav === 'object') {
+    ['women', 'men'].forEach((g) => {
+      if (Array.isArray(raw.header_nav[g])) {
+        const links = raw.header_nav[g]
+          .slice(0, 12)
+          .map((l) => {
+            const label = cleanStr(l?.label, '', 48);
+            const href = safeHref(l?.href, '');
+            return label && href ? { label, href } : null;
+          })
+          .filter(Boolean);
+        if (links.length) base.header_nav[g] = links;
+      }
+    });
+  }
+
+  if (Array.isArray(raw.facts)) {
+    const facts = raw.facts
+      .slice(0, 4)
+      .map((f) => {
+        const title = cleanStr(f?.title, '', 60);
+        const detail = cleanStr(f?.detail, '', 100);
+        return title && detail ? { title, detail } : null;
+      })
+      .filter(Boolean);
+    if (facts.length) base.facts = facts;
+  }
+
+  if (raw.footer && typeof raw.footer === 'object') {
+    if (Array.isArray(raw.footer.columns)) {
+      const cols = raw.footer.columns
+        .slice(0, 4)
+        .map((c) => {
+          const title = cleanStr(c?.title, '', 50);
+          const links = Array.isArray(c?.links)
+            ? c.links
+                .slice(0, 10)
+                .map((l) => {
+                  const label = cleanStr(l?.label, '', 50);
+                  const href = safeHref(l?.href, '');
+                  return label && href ? { label, href } : null;
+                })
+                .filter(Boolean)
+            : [];
+          return title && links.length ? { title, links } : null;
+        })
+        .filter(Boolean);
+      if (cols.length) base.footer.columns = cols;
+    }
+    if (raw.footer.newsletter_title !== undefined) base.footer.newsletter_title = cleanStr(raw.footer.newsletter_title, base.footer.newsletter_title, 60);
+    if (raw.footer.newsletter_copy !== undefined) base.footer.newsletter_copy = cleanStr(raw.footer.newsletter_copy, base.footer.newsletter_copy, 160);
+    if (raw.footer.legal !== undefined) base.footer.legal = cleanStr(raw.footer.legal, base.footer.legal, 120);
+  }
+
+  if (raw.seo && typeof raw.seo === 'object') {
+    base.seo.default_title = cleanStr(raw.seo.default_title, base.seo.default_title, 100);
+    base.seo.default_description = cleanStr(raw.seo.default_description, base.seo.default_description, 200);
+    base.seo.og_image = safeUrlOrData(raw.seo.og_image, base.seo.og_image);
   }
 
   if (raw.pages && typeof raw.pages === 'object') {
     ['home', 'women', 'men'].forEach((pageKey) => {
       if (Array.isArray(raw.pages[pageKey])) {
-        const blocks = raw.pages[pageKey].slice(0, 24).map((b, i) => normalizeBlock(b, i)).filter(Boolean);
-        base.pages[pageKey] = blocks;
+        base.pages[pageKey] = raw.pages[pageKey].slice(0, 24).map((b, i) => normalizeBlock(b, i)).filter(Boolean);
       }
     });
   } else if (Array.isArray(raw.blocks)) {
@@ -456,7 +815,75 @@ export function normalizeStorefrontConfig(raw) {
     base.pages.home = migrateLegacyHomeBlocks(raw);
   }
 
+  if (Array.isArray(raw.custom_pages)) {
+    const seenSlugs = new Set();
+    base.custom_pages = raw.custom_pages
+      .slice(0, 20)
+      .map((cp, ci) => {
+        if (!cp || typeof cp !== 'object') return null;
+        const slug = slugifyCampaignSlug(cp.slug || cp.title || `campaign-${ci + 1}`);
+        if (!slug || seenSlugs.has(slug)) return null;
+        seenSlugs.add(slug);
+        return {
+          slug,
+          title: cleanStr(cp.title, slug, 100) || slug,
+          description: cleanStr(cp.description || cp.seo_description, '', 200),
+          enabled: cp.enabled !== false,
+          start_at: cleanDateTime(cp.start_at),
+          end_at: cleanDateTime(cp.end_at),
+          blocks: Array.isArray(cp.blocks) ? cp.blocks.slice(0, 24).map((b, i) => normalizeBlock(b, i)).filter(Boolean) : [createDefaultBlock('hero', `cp_${slug}_hero`)],
+        };
+      })
+      .filter(Boolean);
+  }
+
   return base;
+}
+
+/**
+ * Resolves the effective storefront layout for public visitors:
+ * - Honors admin-authenticated previewDraft when requested
+ * - Checks if any preset has an active schedule (start_at <= now <= end_at) and applies it
+ */
+export function resolveEffectiveStorefrontConfig(rows = [], { previewDraft = false, nowMs = Date.now() } = {}) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (previewDraft) {
+    const draftRow = list.find((r) => r.id === 'draft');
+    if (draftRow?.config_json) {
+      try {
+        return { config: normalizeStorefrontConfig(JSON.parse(draftRow.config_json)), source: 'draft' };
+      } catch {}
+    }
+  }
+
+  const scheduledPreset = list
+    .filter((r) => r.id && r.id.startsWith('preset:') && r.config_json)
+    .map((r) => {
+      try {
+        const parsed = JSON.parse(r.config_json);
+        return { row: r, parsed, schedule: parsed?._schedule || null };
+      } catch {
+        return null;
+      }
+    })
+    .filter((x) => x && x.schedule && (x.schedule.start_at || x.schedule.end_at) && isWithinSchedule(x.schedule, nowMs))
+    .sort((a, b) => (Date.parse(b.schedule.start_at || 0) || 0) - (Date.parse(a.schedule.start_at || 0) || 0))[0];
+
+  if (scheduledPreset) {
+    return {
+      config: normalizeStorefrontConfig(scheduledPreset.parsed),
+      source: scheduledPreset.row.id,
+    };
+  }
+
+  const activeRow = list.find((r) => r.id === 'active');
+  if (activeRow?.config_json) {
+    try {
+      return { config: normalizeStorefrontConfig(JSON.parse(activeRow.config_json)), source: 'active' };
+    } catch {}
+  }
+
+  return { config: cloneDefaultStorefrontConfig(), source: 'default' };
 }
 
 export async function ensureStorefrontLayoutTable(db) {

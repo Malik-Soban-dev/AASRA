@@ -197,6 +197,24 @@
     .timeline-list { display: grid; gap: 8px; }
     .timeline-item { padding: 8px 10px; background: #faf8f4; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; }
     .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .sf-studio-grid { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 16px; align-items: start; }
+    .sf-studio-grid.no-preview { grid-template-columns: 1fr; }
+    .sf-preview-pane { position: sticky; top: 72px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: 0 2px 10px rgba(24,22,21,0.06); }
+    .sf-preview-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: #faf8f4; }
+    .sf-preview-stage { background: #e8e3d9; padding: 10px; display: flex; justify-content: center; height: calc(100vh - 150px); min-height: 520px; }
+    .sf-preview-frame { width: 100%; height: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; transition: width 0.2s ease; }
+    .sf-preview-frame.is-mobile { width: 375px; max-width: 100%; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.16); }
+    .sf-block-card.is-dragging { opacity: 0.55; }
+    .sf-block-card.is-drag-over { outline: 2px dashed var(--ink); outline-offset: 2px; }
+    .sf-drag-handle { cursor: grab; color: var(--muted); font-size: 14px; padding: 2px 4px; user-select: none; }
+    .sf-picker-box { border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: #faf8f4; display: grid; gap: 8px; }
+    .sf-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sf-chip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; }
+    @media (max-width: 1120px) {
+      .sf-studio-grid { grid-template-columns: 1fr; }
+      .sf-preview-pane { position: static; }
+      .sf-preview-stage { height: 520px; }
+    }
     .toast {
       position: fixed;
       bottom: 20px;
@@ -494,91 +512,188 @@
         </div>
       </section>
 
-      <!-- STOREFRONT LAYOUT & CAMPAIGNS (ACF-Style Flexible Content) -->
+      <!-- STOREFRONT STUDIO (Tier 1/2/3: Live Split Preview, Drafts/History, 11 Blocks, Campaign Pages & Site Settings) -->
       <section id="tab-storefront" hidden>
         <div class="card" style="margin-bottom:16px;">
           <div class="toolbar" style="margin-bottom:12px;">
             <div>
-              <strong style="font-size:15px;">Storefront Layout &amp; Flexible Content Builder</strong>
-              <div class="muted">Add, duplicate, reorder, hide, or customize layout blocks &amp; product queries live across Home, Women &amp; Men — 0s delay, no code needed.</div>
+              <strong style="font-size:15px;">Storefront Studio &amp; Page Builder</strong>
+              <div class="muted">Build pages with live split-screen preview, drag-and-drop blocks, seasonal scheduling, drafts, version history &amp; custom campaign URLs.</div>
             </div>
             <div class="toolbar-group">
               <span id="sf-active-badge" class="badge b-packed">Active: default</span>
-              <button type="button" id="sf-reset-btn" class="btn btn-ghost btn-sm">Reset to Default</button>
+              <span id="sf-draft-badge" class="badge b-warn" hidden>Draft Unsaved</span>
+              <button type="button" id="sf-toggle-preview-btn" class="btn btn-ghost btn-sm">Hide Preview</button>
+              <a id="sf-open-draft-link" href="/?preview=draft" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Preview Draft ↗</a>
+              <button type="button" id="sf-save-draft-btn" class="btn btn-ghost btn-sm">Save Draft</button>
+              <button type="button" id="sf-discard-draft-btn" class="btn btn-ghost btn-sm" hidden>Discard Draft</button>
+              <button type="button" id="sf-reset-btn" class="btn btn-ghost btn-sm">Reset</button>
               <button type="button" id="sf-save-btn" class="btn btn-sm">Save &amp; Publish</button>
             </div>
           </div>
 
           <div class="action-box" style="margin-top:0; margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
-              <strong>Saved Seasonal Presets (1-Click Switch)</strong>
+              <strong>Seasonal Presets &amp; Auto-Schedule</strong>
               <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                <input id="sf-preset-name" type="text" placeholder="e.g. Eid Edit, Winter Sale" style="min-width:190px;" />
-                <button type="button" id="sf-save-preset-btn" class="btn btn-ghost btn-sm">Save Current as Preset</button>
+                <input id="sf-preset-name" type="text" placeholder="Preset name (e.g. Eid Edit)" style="min-width:160px;" />
+                <input id="sf-preset-start" type="datetime-local" title="Auto-activate at (optional)" />
+                <input id="sf-preset-end" type="datetime-local" title="Auto-end at (optional)" />
+                <button type="button" id="sf-save-preset-btn" class="btn btn-ghost btn-sm">Save Preset</button>
               </div>
             </div>
             <div id="sf-presets-bar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"></div>
           </div>
 
+          <details style="margin-bottom:12px; border:1px solid var(--line); border-radius:8px; padding:8px 12px; background:#faf8f5;">
+            <summary style="cursor:pointer; font-weight:600; font-size:13px;">Publish Version History (Last 10 Snapshots · 1-Click Rollback)</summary>
+            <div id="sf-history-bar" style="display:grid; gap:6px; margin-top:8px;"></div>
+          </details>
+
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div class="toolbar-group" id="sf-page-tabs">
-              <span class="muted" style="font-weight:600; margin-right:4px;">Editing Page:</span>
+              <span class="muted" style="font-weight:600; margin-right:4px;">Editing:</span>
               <button type="button" class="btn btn-sm" data-sf-page="home">Homepage (/)</button>
               <button type="button" class="btn btn-ghost btn-sm" data-sf-page="women">Women (/women)</button>
               <button type="button" class="btn btn-ghost btn-sm" data-sf-page="men">Men (/men)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-sf-page="campaigns">Campaign Pages</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-sf-page="settings">Header, Footer &amp; SEO</button>
             </div>
             <span class="muted" id="sf-block-count">0 blocks</span>
           </div>
         </div>
 
-        <details class="card" style="margin-bottom:16px;">
-          <summary style="cursor:pointer; font-weight:600; font-size:14px;">Global Header: Top Announcement Bar &amp; Navigation Featured Card</summary>
-          <div style="margin-top:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <strong>Top Announcement Bar</strong>
-              <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer;"><input type="checkbox" id="sf-ann-enabled" checked /> Show bar</label>
+        <div id="sf-studio-grid" class="sf-studio-grid">
+          <div id="sf-editor-col">
+            <div id="sf-campaigns-panel" class="card" style="margin-bottom:14px;" hidden>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                <div>
+                  <strong>Custom Campaign Landing Pages (<span class="mono">/campaign/&lt;slug&gt;</span>)</strong>
+                  <div class="muted">Create standalone drop or lookbook pages with their own URL, schedule, and flexible blocks.</div>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  <input id="sf-new-camp-title" type="text" placeholder="Title (e.g. Eid Capsule)" style="min-width:160px;" />
+                  <input id="sf-new-camp-slug" type="text" placeholder="slug (e.g. eid-2026)" style="min-width:140px;" />
+                  <button type="button" id="sf-add-camp-btn" class="btn btn-sm">+ Create Page</button>
+                </div>
+              </div>
+              <div id="sf-campaigns-list" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;"></div>
+              <div id="sf-campaign-meta" class="action-box" hidden></div>
             </div>
-            <div class="form-row">
-              <div><label class="muted">Announcement Text</label><input id="sf-ann-text" type="text" placeholder="Free delivery on orders over PKR 10,000..." style="width:100%;" /></div>
-              <div><label class="muted">Optional Click Link</label><input id="sf-ann-href" type="text" placeholder="/women/new-in" style="width:100%;" /></div>
-            </div>
-            <div class="action-box">
-              <strong style="display:block; margin-bottom:8px;">Women / Men Dropdown Featured Card</strong>
-              <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-                <img id="sf-mega-preview" src="/images/look/banner-runway.jpg" alt="" style="width:74px; height:94px; object-fit:cover; border-radius:6px; border:1px solid var(--line); background:#f5f2ec;" />
-                <div style="flex:1; min-width:240px;">
-                  <div class="form-row">
-                    <div><label class="muted">Kicker</label><input id="sf-mega-kicker" type="text" style="width:100%;" /></div>
-                    <div><label class="muted">Title</label><input id="sf-mega-title" type="text" style="width:100%;" /></div>
-                    <div><label class="muted">Destination URL</label><input id="sf-mega-href" type="text" style="width:100%;" /></div>
+
+            <div id="sf-settings-panel" style="display:grid; gap:14px;" hidden>
+              <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                  <strong>Top Announcement Bar &amp; Live Countdown</strong>
+                  <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer;"><input type="checkbox" id="sf-ann-enabled" checked /> Show bar</label>
+                </div>
+                <div class="form-row">
+                  <div><label class="muted">Announcement Text</label><input id="sf-ann-text" type="text" placeholder="Free delivery on orders over PKR 10,000..." style="width:100%;" /></div>
+                  <div><label class="muted">Optional Click Link</label><input id="sf-ann-href" type="text" placeholder="/women/new-in" style="width:100%;" /></div>
+                </div>
+                <div class="form-row">
+                  <div><label class="muted">Schedule Start (optional)</label><input id="sf-ann-start" type="datetime-local" style="width:100%;" /></div>
+                  <div><label class="muted">Schedule End (optional)</label><input id="sf-ann-end" type="datetime-local" style="width:100%;" /></div>
+                  <div><label class="muted">Countdown Timer Ends At</label><input id="sf-ann-countdown" type="datetime-local" style="width:100%;" /></div>
+                </div>
+                <div class="action-box">
+                  <strong style="display:block; margin-bottom:8px;">Women / Men Dropdown Featured Card</strong>
+                  <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                    <img id="sf-mega-preview" src="/images/look/banner-runway.jpg" alt="" style="width:74px; height:94px; object-fit:cover; border-radius:6px; border:1px solid var(--line); background:#f5f2ec;" />
+                    <div style="flex:1; min-width:240px;">
+                      <div class="form-row">
+                        <div><label class="muted">Kicker</label><input id="sf-mega-kicker" type="text" style="width:100%;" /></div>
+                        <div><label class="muted">Title</label><input id="sf-mega-title" type="text" style="width:100%;" /></div>
+                        <div><label class="muted">Destination URL</label><input id="sf-mega-href" type="text" style="width:100%;" /></div>
+                      </div>
+                      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                        <input id="sf-mega-img" type="text" placeholder="/images/look/banner-runway.jpg" style="flex:1; min-width:200px;" />
+                        <label class="btn btn-ghost btn-sm" style="cursor:pointer;">+ Upload<input id="sf-mega-file" type="file" accept="image/*" hidden /></label>
+                      </div>
+                    </div>
                   </div>
-                  <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                    <input id="sf-mega-img" type="text" placeholder="/images/look/banner-runway.jpg" style="flex:1; min-width:200px;" />
-                    <label class="btn btn-ghost btn-sm" style="cursor:pointer;">+ Upload<input id="sf-mega-file" type="file" accept="image/*" hidden /></label>
+                </div>
+              </div>
+
+              <div class="card">
+                <strong style="display:block; margin-bottom:8px;">Header Navigation Links (Women &amp; Men Mega Menus)</strong>
+                <div class="form-row">
+                  <div class="action-box" style="margin-top:0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><strong>Women Links</strong><button type="button" class="btn btn-ghost btn-sm" id="sf-add-nav-women">+ Link</button></div>
+                    <div id="sf-nav-women" style="display:grid; gap:6px;"></div>
+                  </div>
+                  <div class="action-box" style="margin-top:0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><strong>Men Links</strong><button type="button" class="btn btn-ghost btn-sm" id="sf-add-nav-men">+ Link</button></div>
+                    <div id="sf-nav-men" style="display:grid; gap:6px;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <strong style="display:block; margin-bottom:8px;">Delivery &amp; Returns Facts Strip (3 Items)</strong>
+                <div id="sf-facts-editor" style="display:grid; gap:8px;"></div>
+              </div>
+
+              <div class="card">
+                <strong style="display:block; margin-bottom:8px;">Global Footer Columns, Newsletter &amp; Legal</strong>
+                <div class="form-row">
+                  <div><label class="muted">Newsletter Heading</label><input id="sf-ft-nl-title" type="text" style="width:100%;" /></div>
+                  <div><label class="muted">Newsletter Copy</label><input id="sf-ft-nl-copy" type="text" style="width:100%;" /></div>
+                  <div><label class="muted">Copyright / Legal Line</label><input id="sf-ft-legal" type="text" style="width:100%;" /></div>
+                </div>
+                <div id="sf-footer-cols-editor" style="display:grid; gap:10px; margin-top:8px;"></div>
+              </div>
+
+              <div class="card">
+                <strong style="display:block; margin-bottom:8px;">Default Storefront SEO &amp; OpenGraph</strong>
+                <div class="form-row">
+                  <div><label class="muted">Default Home Title</label><input id="sf-seo-title" type="text" style="width:100%;" /></div>
+                  <div><label class="muted">Default OG Share Image</label><input id="sf-seo-og" type="text" style="width:100%;" /></div>
+                </div>
+                <div><label class="muted">Default Meta Description</label><input id="sf-seo-desc" type="text" style="width:100%;" /></div>
+              </div>
+            </div>
+
+            <div id="sf-blocks-wrap">
+              <div id="sf-blocks-list" style="display:grid; gap:14px; margin-bottom:16px;"></div>
+
+              <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                  <div>
+                    <strong>+ Add Flexible Content Layout Block</strong>
+                    <div class="muted">Drag blocks to reorder, schedule start/end times, or pick hand-selected products.</div>
+                  </div>
+                  <div class="toolbar-group">
+                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="hero">+ Hero Banner</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="video_hero">+ Video Hero</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="product_rail">+ Product Rail</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="campaign_drop">+ Campaign Drop</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="collections">+ Collection Tiles</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="focus">+ Focus Showcase</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="promo_strip">+ Promo Strip</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="marquee">+ Marquee</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="split_lookbook">+ Split Lookbook</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="editorial_grid">+ Editorial Grid</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="faq_notice">+ FAQ / Policy</button>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        </details>
 
-        <div id="sf-blocks-list" style="display:grid; gap:14px; margin-bottom:16px;"></div>
-
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <div>
-              <strong>+ Add Flexible Content Layout Block</strong>
-              <div class="muted">Insert a new section anywhere on the selected page, then drag/move ↑↓ or duplicate it.</div>
+          <aside id="sf-preview-pane" class="sf-preview-pane">
+            <div class="sf-preview-bar">
+              <div style="display:flex; gap:6px; align-items:center;">
+                <strong style="font-size:12px;">Live Preview</strong>
+                <button type="button" class="btn btn-sm" id="sf-prev-desk">Desktop</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="sf-prev-mob">Mobile</button>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="sf-prev-reload" title="Reload iframe">↻</button>
             </div>
-            <div class="toolbar-group">
-              <button type="button" class="btn btn-ghost btn-sm" data-sf-add="hero">+ Hero Banner</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-sf-add="product_rail">+ Product Rail (Query)</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-sf-add="campaign_drop">+ Campaign Drop</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-sf-add="collections">+ Collection Tiles</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-sf-add="focus">+ Categories in Focus</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-sf-add="promo_strip">+ Promo Strip</button>
+            <div class="sf-preview-stage">
+              <iframe id="sf-preview-iframe" class="sf-preview-frame" src="/?preview=draft" title="Live Storefront Preview"></iframe>
             </div>
-          </div>
+          </aside>
         </div>
       </section>
 
@@ -1903,20 +2018,85 @@
       }
     });
 
-    // ---- Storefront ACF-Style Flexible Content Builder ----
+    // ---- Storefront Studio (Tier 1/2/3: Live Preview, Drafts/History, 11 Blocks, Campaign Pages & Site Settings) ----
     let sfConfig = null;
     let sfActivePreset = 'default';
+    let sfHasDraft = false;
     let sfPresets = [];
+    let sfHistory = [];
     let sfPageKey = 'home';
+    let sfActiveCampSlug = '';
+    let sfPreviewVisible = true;
+    let sfDragIdx = null;
+    let sfPreviewTimer = null;
 
     const SF_TYPE_LABELS = {
       hero: 'Hero Banner',
+      video_hero: 'Video Hero',
       collections: 'Collection Tiles',
-      product_rail: 'Product Rail (Query)',
+      product_rail: 'Product Rail',
       campaign_drop: 'Campaign Drop',
       focus: 'Categories in Focus',
       promo_strip: 'Promo Strip',
+      marquee: 'Marquee Ticker',
+      split_lookbook: 'Split Lookbook',
+      editorial_grid: 'Editorial Grid',
+      faq_notice: 'FAQ / Policy',
     };
+
+    function sfIsoToLocal(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function sfLocalToIso(val) {
+      if (!val) return '';
+      const d = new Date(val);
+      return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+    }
+
+    function sfGetTargetBlocks() {
+      if (!sfConfig) return [];
+      if (sfPageKey === 'campaigns') {
+        const cp = (sfConfig.custom_pages || []).find((p) => p.slug === sfActiveCampSlug);
+        return cp ? cp.blocks : [];
+      }
+      if (sfPageKey === 'settings') return [];
+      return sfConfig.pages?.[sfPageKey] || [];
+    }
+
+    function sfGetPreviewPath() {
+      if (sfPageKey === 'women') return '/women?preview=draft';
+      if (sfPageKey === 'men') return '/men?preview=draft';
+      if (sfPageKey === 'campaigns' && sfActiveCampSlug) return `/campaign/${encodeURIComponent(sfActiveCampSlug)}?preview=draft`;
+      return '/?preview=draft';
+    }
+
+    function sfPushLivePreview(navigate = false) {
+      const link = document.getElementById('sf-open-draft-link');
+      const path = sfGetPreviewPath();
+      if (link) link.href = path;
+      if (!sfPreviewVisible || !sfConfig) return;
+      const iframe = document.getElementById('sf-preview-iframe');
+      if (!iframe) return;
+      if (navigate) {
+        iframe.src = path;
+        return;
+      }
+      clearTimeout(sfPreviewTimer);
+      sfPreviewTimer = setTimeout(() => {
+        try {
+          const layout = collectStorefrontConfig();
+          iframe.contentWindow?.postMessage({
+            type: 'aasra:preview-layout',
+            layout,
+            campaignSlug: sfPageKey === 'campaigns' ? sfActiveCampSlug : '',
+          }, window.location.origin);
+        } catch {}
+      }, 90);
+    }
 
     function sfSourceOptionsHtml(selectedVal) {
       const catOpts = [];
@@ -1936,6 +2116,7 @@
       const opts = [
         { val: 'new-in', label: 'New In (Category or NEW badge)' },
         { val: 'all', label: 'All Visible Products' },
+        { val: 'manual', label: 'Hand-Picked Products (Manual Selection)' },
         { val: 'badge:SALE', label: 'Badge: SALE' },
         { val: 'badge:HOT', label: 'Badge: HOT' },
         { val: 'badge:FEATURED', label: 'Badge: FEATURED' },
@@ -1947,62 +2128,282 @@
       return opts.map((o) => `<option value="${esc(o.val)}" ${selectedVal === o.val ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
     }
 
+    function sfRenderManualPicker(hostEl, obj, onUpdated) {
+      if (!hostEl) return;
+      if (!Array.isArray(obj.product_ids)) obj.product_ids = [];
+      const allProds = productsList || [];
+      const prodMap = new Map(allProds.map((p) => [p.id, p]));
+      const renderInner = () => {
+        const chipsHtml = obj.product_ids.length
+          ? obj.product_ids.map((id, idx) => {
+              const p = prodMap.get(id);
+              return `<span class="sf-chip"><span>${esc(p ? p.name : id)}</span><button type="button" data-pick-up="${idx}" style="border:none;background:none;cursor:pointer;padding:0 2px;">←</button><button type="button" data-pick-rm="${idx}" style="border:none;background:none;cursor:pointer;color:var(--bad-fg);padding:0 2px;">×</button></span>`;
+            }).join('')
+          : '<span class="muted">No products picked yet. Select below to add in order.</span>';
+        const optsHtml = allProds
+          .filter((p) => !obj.product_ids.includes(p.id))
+          .slice(0, 80)
+          .map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.gender)} · PKR ${Number(p.price_pkr || 0).toLocaleString('en-PK')})</option>`)
+          .join('');
+        hostEl.innerHTML = `
+          <div class="sf-picker-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong style="font-size:12px;">Hand-Picked Products (${obj.product_ids.length})</strong>
+              <div style="display:flex; gap:6px; flex:1; max-width:340px;">
+                <select class="sf-pick-sel" style="flex:1;"><option value="">+ Choose product to add…</option>${optsHtml}</select>
+              </div>
+            </div>
+            <div class="sf-chip-list">${chipsHtml}</div>
+          </div>`;
+        hostEl.querySelector('.sf-pick-sel')?.addEventListener('change', (e) => {
+          const val = e.target.value;
+          if (!val) return;
+          if (!obj.product_ids.includes(val)) obj.product_ids.push(val);
+          renderInner();
+          onUpdated?.();
+        });
+        hostEl.querySelectorAll('[data-pick-rm]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            obj.product_ids.splice(Number(btn.dataset.pickRm), 1);
+            renderInner();
+            onUpdated?.();
+          });
+        });
+        hostEl.querySelectorAll('[data-pick-up]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.pickUp);
+            if (idx > 0) {
+              [obj.product_ids[idx - 1], obj.product_ids[idx]] = [obj.product_ids[idx], obj.product_ids[idx - 1]];
+              renderInner();
+              onUpdated?.();
+            }
+          });
+        });
+      };
+      renderInner();
+    }
+
     function sfMakeBlock(type) {
       const id = `${type}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
-      if (type === 'hero') return { id, type, enabled: true, img: '/images/look/banner-runway.jpg', alt: 'Campaign Hero', kicker: 'New Season', title: 'Wear the slow made', lede: 'Handloom linen, natural dyes and small runs.', cta1_label: 'Shop Women', cta1_href: '/women', cta2_label: 'Shop Men', cta2_href: '/men' };
-      if (type === 'collections') return { id, type, enabled: true, items: [{ id: 'c' + Date.now(), kicker: sfPageKey === 'men' ? 'Men' : 'Women', title: 'New Collection', href: '/shop', img1: '/images/garments/w-dress-clay.jpg', img2: '/images/garments/w-kurta-ivory.jpg', alt: 'New Collection', enabled: true }] };
-      if (type === 'product_rail') return { id, type, enabled: true, kicker: 'Curated', title: 'Featured Edit', link_label: 'View all', link_href: '/shop', source: 'badge:FEATURED', gender: sfPageKey === 'home' ? 'all' : sfPageKey, sort: 'featured', limit: 6 };
-      if (type === 'campaign_drop') return { id, type, enabled: true, img: '/images/look/denim-drop-banner.jpg', alt: 'Seasonal Drop', kicker: 'New season', title: 'Seasonal Drop', cta1_label: 'Shop now', cta1_href: '/shop', cta2_label: '', cta2_href: '', rail_kicker: 'The edit', rail_title: 'Shop the drop', rail_link_label: 'View all', rail_link_href: '/shop', source: 'new-in', gender: sfPageKey === 'home' ? 'all' : sfPageKey, sort: 'featured', limit: 8 };
-      if (type === 'focus') return { id, type, enabled: true, title: 'Categories in Focus', mode: 'custom', tabs: [{ id: 'tab_' + Date.now(), label: 'New Arrivals', source: 'new-in', gender: sfPageKey === 'home' ? 'all' : sfPageKey, sort: 'featured', limit: 8, feature_img: '/images/look/banner-runway.jpg' }, { id: 'tab_sale_' + Date.now(), label: 'On Sale', source: 'badge:SALE', gender: sfPageKey === 'home' ? 'all' : sfPageKey, sort: 'featured', limit: 8, feature_img: '/images/garments/w-dress-clay.jpg' }] };
-      return { id, type: 'promo_strip', enabled: true, eyebrow: 'Limited Season', title: 'Complimentary Express Delivery on Orders Over PKR 10,000', text: 'Small-batch handloom pieces, dispatched across Pakistan in 2 days.', cta_label: 'Shop the edit', cta_href: '/shop', tone: 'sand' };
+      const gDef = sfPageKey === 'women' || sfPageKey === 'men' ? sfPageKey : 'all';
+      if (type === 'hero') return { id, type, enabled: true, start_at: '', end_at: '', img: '/images/look/banner-runway.jpg', mobile_img: '', alt: 'Campaign Hero', kicker: 'New Season', title: 'Wear the slow made', lede: 'Handloom linen, natural dyes and small runs.', cta1_label: 'Shop Women', cta1_href: '/women', cta2_label: 'Shop Men', cta2_href: '/men' };
+      if (type === 'video_hero') return { id, type, enabled: true, start_at: '', end_at: '', video_url: '', poster_img: '/images/look/banner-runway.jpg', kicker: 'Runway Film', title: 'Movement in Natural Fibre', lede: 'Muted motion from the Lahore workshop.', cta1_label: 'Explore Drop', cta1_href: '/shop', cta2_label: '', cta2_href: '' };
+      if (type === 'collections') return { id, type, enabled: true, start_at: '', end_at: '', items: [{ id: 'c' + Date.now(), kicker: sfPageKey === 'men' ? 'Men' : 'Women', title: 'New Collection', href: '/shop', img1: '/images/garments/w-dress-clay.jpg', img2: '/images/garments/w-kurta-ivory.jpg', alt: 'New Collection', enabled: true }] };
+      if (type === 'product_rail') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Curated', title: 'Featured Edit', link_label: 'View all', link_href: '/shop', source: 'badge:FEATURED', product_ids: [], gender: gDef, sort: 'featured', limit: 6 };
+      if (type === 'campaign_drop') return { id, type, enabled: true, start_at: '', end_at: '', img: '/images/look/denim-drop-banner.jpg', mobile_img: '', alt: 'Seasonal Drop', kicker: 'New season', title: 'Seasonal Drop', cta1_label: 'Shop now', cta1_href: '/shop', cta2_label: '', cta2_href: '', rail_kicker: 'The edit', rail_title: 'Shop the drop', rail_link_label: 'View all', rail_link_href: '/shop', source: 'new-in', product_ids: [], gender: gDef, sort: 'featured', limit: 8 };
+      if (type === 'focus') return { id, type, enabled: true, start_at: '', end_at: '', title: 'Categories in Focus', mode: 'custom', tabs: [{ id: 'tab_' + Date.now(), label: 'New Arrivals', source: 'new-in', product_ids: [], gender: gDef, sort: 'featured', limit: 8, feature_img: '/images/look/banner-runway.jpg' }, { id: 'tab_sale_' + Date.now(), label: 'On Sale', source: 'badge:SALE', product_ids: [], gender: gDef, sort: 'featured', limit: 8, feature_img: '/images/garments/w-dress-clay.jpg' }] };
+      if (type === 'marquee') return { id, type, enabled: true, start_at: '', end_at: '', tone: 'ink', items: ['Handloom in Pakistan', 'Free delivery over PKR 20,000', 'Small-batch natural dye', '7-day returns'] };
+      if (type === 'split_lookbook') return { id, type, enabled: true, start_at: '', end_at: '', align: 'left', img: '/images/look/banner-runway.jpg', kicker: 'Shop the Look', title: 'Monsoon Linen Pairing', text: 'Curated pairings from the seasonal capsule.', cta_label: 'Shop Capsule', cta_href: '/shop', source: 'manual', product_ids: [] };
+      if (type === 'editorial_grid') return { id, type, enabled: true, start_at: '', end_at: '', heading: 'Editorial Highlights', columns: 3, cards: [{ id: 'ed1', img: '/images/garments/w-dress-clay.jpg', kicker: 'Women', title: 'Raw Silk Edit', href: '/women/dresses' }, { id: 'ed2', img: '/images/garments/m-shirt-indigo.jpg', kicker: 'Men', title: 'Indigo Loom', href: '/men/shirts' }, { id: 'ed3', img: '/images/look/denim-drop-banner.jpg', kicker: 'Archive', title: 'Selvedge Denim', href: '/women/denim' }] };
+      if (type === 'faq_notice') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Atelier Guide', title: 'Sizing, Care & Delivery', items: [{ q: 'How long does delivery take across Pakistan?', a: 'Orders are dispatched within 2 working days via TCS courier and arrive in 2–7 days depending on city.' }, { q: 'What is your return & exchange policy?', a: 'Unused garments with original tags can be returned or exchanged within 7 days of delivery.' }] };
+      return { id, type: 'promo_strip', enabled: true, start_at: '', end_at: '', countdown_end: '', eyebrow: 'Limited Season', title: 'Complimentary Express Delivery on Orders Over PKR 10,000', text: 'Small-batch handloom pieces, dispatched across Pakistan in 2 days.', cta_label: 'Shop the edit', cta_href: '/shop', tone: 'sand' };
     }
 
     function bindSfGlobalPreviews() {
       const megaInp = document.getElementById('sf-mega-img');
       const megaPrev = document.getElementById('sf-mega-preview');
       const megaFile = document.getElementById('sf-mega-file');
-      megaInp?.addEventListener('input', () => { if (megaPrev) megaPrev.src = megaInp.value.trim() || '/images/look/banner-runway.jpg'; });
+      megaInp?.addEventListener('input', () => { if (megaPrev) megaPrev.src = megaInp.value.trim() || '/images/look/banner-runway.jpg'; sfPushLivePreview(); });
       megaFile?.addEventListener('change', async (e) => {
         const f = e.target.files?.[0]; if (!f) return;
-        try { const d = await compressImageFile(f, 900); megaInp.value = d; megaPrev.src = d; showToast('Image uploaded'); } catch (err) { showToast(err.message); }
+        try { const d = await compressImageFile(f, 900); megaInp.value = d; megaPrev.src = d; sfPushLivePreview(); showToast('Image uploaded'); } catch (err) { showToast(err.message); }
         e.target.value = '';
       });
+      document.getElementById('sf-settings-panel')?.addEventListener('input', () => sfPushLivePreview());
+      document.getElementById('sf-settings-panel')?.addEventListener('change', () => sfPushLivePreview());
     }
     bindSfGlobalPreviews();
 
-    function renderSfPresets() {
+    function renderSfPresetsAndHistory() {
       const badge = document.getElementById('sf-active-badge');
       if (badge) badge.textContent = 'Active: ' + (sfActivePreset || 'custom');
+      const dBadge = document.getElementById('sf-draft-badge');
+      const dBtn = document.getElementById('sf-discard-draft-btn');
+      if (dBadge) dBadge.hidden = !sfHasDraft;
+      if (dBtn) dBtn.hidden = !sfHasDraft;
+
       const bar = document.getElementById('sf-presets-bar');
-      if (!bar) return;
-      const items = [{ slug: 'default', name: 'Default (Regular Season)', builtIn: true }, ...sfPresets];
-      bar.innerHTML = items.map((p) => {
-        const isAct = sfActivePreset === p.slug;
-        return `
-          <span style="display:inline-flex; align-items:center; gap:4px; background:${isAct ? '#181615' : '#fff'}; color:${isAct ? '#fff' : 'inherit'}; border:1px solid var(--line); border-radius:999px; padding:4px 10px; font-size:12px;">
-            <button type="button" data-sf-apply="${esc(p.slug)}" style="background:none; border:none; color:inherit; font:inherit; font-weight:600; cursor:pointer; padding:0;">${esc(p.name)}</button>
-            ${p.builtIn ? '' : `<button type="button" data-sf-del-preset="${esc(p.slug)}" title="Delete preset" style="background:none; border:none; color:inherit; opacity:0.75; cursor:pointer; padding:0 2px; font-size:13px;">&times;</button>`}
-          </span>`;
-      }).join('');
+      if (bar) {
+        const items = [{ slug: 'default', name: 'Default (Regular Season)', builtIn: true }, ...sfPresets];
+        bar.innerHTML = items.map((p) => {
+          const isAct = sfActivePreset === p.slug;
+          const pStart = p.start_at || p.schedule?.start_at;
+          const pEnd = p.end_at || p.schedule?.end_at;
+          const sched = pStart || pEnd
+            ? ` · ⏱ ${pStart ? sfIsoToLocal(pStart).replace('T', ' ') : 'now'} → ${pEnd ? sfIsoToLocal(pEnd).replace('T', ' ') : '∞'}`
+            : '';
+          return `
+            <span style="display:inline-flex; align-items:center; gap:4px; background:${isAct ? '#181615' : '#fff'}; color:${isAct ? '#fff' : 'inherit'}; border:1px solid var(--line); border-radius:999px; padding:4px 10px; font-size:12px;">
+              <button type="button" data-sf-apply="${esc(p.slug)}" style="background:none; border:none; color:inherit; font:inherit; font-weight:600; cursor:pointer; padding:0;">${esc(p.name)}${esc(sched)}</button>
+              ${p.builtIn ? '' : `<button type="button" data-sf-del-preset="${esc(p.slug)}" title="Delete preset" style="background:none; border:none; color:inherit; opacity:0.75; cursor:pointer; padding:0 2px; font-size:13px;">&times;</button>`}
+            </span>`;
+        }).join('');
+      }
+
+      const hBar = document.getElementById('sf-history-bar');
+      if (hBar) {
+        hBar.innerHTML = sfHistory.length ? sfHistory.map((h) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 10px; background:#fff; border:1px solid var(--line); border-radius:6px; font-size:12px;">
+            <span><strong>${esc(h.name || h.label || h.active_preset || 'Snapshot')}</strong> <span class="muted">· ${esc(fmtDate(h.updated_at || h.created_at))}</span></span>
+            <button type="button" class="btn btn-ghost btn-sm" data-sf-restore="${esc(h.id)}">Restore</button>
+          </div>`).join('') : '<span class="muted">No saved snapshots yet. Every Publish creates a rollback snapshot here.</span>';
+      }
     }
 
     function sfBlockSummary(b) {
-      if (b.type === 'hero') return b.title || 'Hero Banner';
+      if (b.type === 'hero' || b.type === 'video_hero') return b.title || SF_TYPE_LABELS[b.type];
       if (b.type === 'collections') return `${(b.items || []).length} tile(s)`;
-      if (b.type === 'product_rail') return `${b.title || 'Rail'} (${b.source || 'new-in'})`;
+      if (b.type === 'product_rail') return `${b.title || 'Rail'} (${b.source === 'manual' ? `${(b.product_ids || []).length} picked` : b.source || 'new-in'})`;
       if (b.type === 'campaign_drop') return `${b.title || 'Drop'} (${b.source || 'category:denim'})`;
-      if (b.type === 'focus') return `${b.title || 'Categories in Focus'} · ${b.mode === 'custom' ? `${(b.tabs || []).length} custom tab(s)` : 'Auto categories'}`;
+      if (b.type === 'focus') return `${b.title || 'Categories in Focus'} · ${b.mode === 'custom' ? `${(b.tabs || []).length} custom tab(s)` : 'Auto'}`;
       if (b.type === 'promo_strip') return b.title || 'Promo Strip';
+      if (b.type === 'marquee') return `${(b.items || []).length} ticker phrase(s)`;
+      if (b.type === 'split_lookbook') return `${b.title || 'Lookbook'} (${(b.product_ids || []).length} products)`;
+      if (b.type === 'editorial_grid') return `${b.heading || b.title || 'Editorial Grid'} (${(b.cards || b.items || []).length} cards)`;
+      if (b.type === 'faq_notice') return `${b.title || 'FAQ'} (${(b.items || []).length} Q&As)`;
       return '';
     }
 
+    function renderSfSettingsPanel() {
+      if (!sfConfig) return;
+      document.getElementById('sf-ann-enabled').checked = sfConfig.announcement?.enabled !== false;
+      document.getElementById('sf-ann-text').value = sfConfig.announcement?.text || '';
+      document.getElementById('sf-ann-href').value = sfConfig.announcement?.href || '';
+      document.getElementById('sf-ann-start').value = sfIsoToLocal(sfConfig.announcement?.start_at);
+      document.getElementById('sf-ann-end').value = sfIsoToLocal(sfConfig.announcement?.end_at);
+      document.getElementById('sf-ann-countdown').value = sfIsoToLocal(sfConfig.announcement?.countdown_end);
+      document.getElementById('sf-mega-kicker').value = sfConfig.mega_feature?.kicker || '';
+      document.getElementById('sf-mega-title').value = sfConfig.mega_feature?.title || '';
+      document.getElementById('sf-mega-href').value = sfConfig.mega_feature?.href || '';
+      document.getElementById('sf-mega-img').value = sfConfig.mega_feature?.img || '';
+      document.getElementById('sf-mega-preview').src = sfConfig.mega_feature?.img || '/images/look/banner-runway.jpg';
+
+      ['women', 'men'].forEach((g) => {
+        const host = document.getElementById(`sf-nav-${g}`);
+        if (!host) return;
+        const arr = sfConfig.header_nav?.[g] || [];
+        host.innerHTML = '';
+        arr.forEach((lk, i) => {
+          const r = document.createElement('div');
+          r.style.cssText = 'display:flex; gap:6px; align-items:center;';
+          r.innerHTML = `<input type="text" class="sfn-lbl" value="${esc(lk.label)}" placeholder="Label" style="flex:1;" /><input type="text" class="sfn-href" value="${esc(lk.href)}" placeholder="/women/..." style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfn-del" style="color:var(--bad-fg);">×</button>`;
+          r.querySelector('.sfn-lbl').addEventListener('input', (e) => { lk.label = e.target.value; sfPushLivePreview(); });
+          r.querySelector('.sfn-href').addEventListener('input', (e) => { lk.href = e.target.value; sfPushLivePreview(); });
+          r.querySelector('.sfn-del').addEventListener('click', () => { arr.splice(i, 1); renderSfSettingsPanel(); sfPushLivePreview(); });
+          host.appendChild(r);
+        });
+      });
+
+      const factsHost = document.getElementById('sf-facts-editor');
+      if (factsHost) {
+        factsHost.innerHTML = '';
+        (sfConfig.facts || []).forEach((f) => {
+          const r = document.createElement('div');
+          r.className = 'form-row';
+          r.innerHTML = `<div><label class="muted">Title</label><input type="text" class="sff-t" value="${esc(f.title)}" style="width:100%;" /></div><div><label class="muted">Detail</label><input type="text" class="sff-d" value="${esc(f.detail)}" style="width:100%;" /></div>`;
+          r.querySelector('.sff-t').addEventListener('input', (e) => { f.title = e.target.value; sfPushLivePreview(); });
+          r.querySelector('.sff-d').addEventListener('input', (e) => { f.detail = e.target.value; sfPushLivePreview(); });
+          factsHost.appendChild(r);
+        });
+      }
+
+      document.getElementById('sf-ft-nl-title').value = sfConfig.footer?.newsletter_title || '';
+      document.getElementById('sf-ft-nl-copy').value = sfConfig.footer?.newsletter_copy || '';
+      document.getElementById('sf-ft-legal').value = sfConfig.footer?.legal || '';
+      const fColsHost = document.getElementById('sf-footer-cols-editor');
+      if (fColsHost) {
+        fColsHost.innerHTML = '';
+        (sfConfig.footer?.columns || []).forEach((col) => {
+          const box = document.createElement('div');
+          box.className = 'action-box';
+          box.style.marginTop = '0';
+          box.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;"><input type="text" class="sffc-title" value="${esc(col.title)}" style="font-weight:600; flex:1;" /><button type="button" class="btn btn-ghost btn-sm sffc-add">+ Link</button></div><div class="sffc-links" style="display:grid; gap:6px;"></div>`;
+          box.querySelector('.sffc-title').addEventListener('input', (e) => { col.title = e.target.value; sfPushLivePreview(); });
+          const lHost = box.querySelector('.sffc-links');
+          const renderLinks = () => {
+            lHost.innerHTML = '';
+            (col.links || []).forEach((lk, li) => {
+              const row = document.createElement('div');
+              row.style.cssText = 'display:flex; gap:6px; align-items:center;';
+              row.innerHTML = `<input type="text" class="sffcl-l" value="${esc(lk.label)}" style="flex:1;" /><input type="text" class="sffcl-h" value="${esc(lk.href)}" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sffcl-d" style="color:var(--bad-fg);">×</button>`;
+              row.querySelector('.sffcl-l').addEventListener('input', (e) => { lk.label = e.target.value; sfPushLivePreview(); });
+              row.querySelector('.sffcl-h').addEventListener('input', (e) => { lk.href = e.target.value; sfPushLivePreview(); });
+              row.querySelector('.sffcl-d').addEventListener('click', () => { col.links.splice(li, 1); renderLinks(); sfPushLivePreview(); });
+              lHost.appendChild(row);
+            });
+          };
+          renderLinks();
+          box.querySelector('.sffc-add').addEventListener('click', () => { col.links.push({ label: 'New Link', href: '/' }); renderLinks(); sfPushLivePreview(); });
+          fColsHost.appendChild(box);
+        });
+      }
+
+      document.getElementById('sf-seo-title').value = sfConfig.seo?.default_title || '';
+      document.getElementById('sf-seo-desc').value = sfConfig.seo?.default_description || '';
+      document.getElementById('sf-seo-og').value = sfConfig.seo?.og_image || '';
+    }
+
+    function renderSfCampaignsPanel() {
+      const listEl = document.getElementById('sf-campaigns-list');
+      const metaEl = document.getElementById('sf-campaign-meta');
+      const pages = sfConfig?.custom_pages || [];
+      if (!sfActiveCampSlug && pages.length) sfActiveCampSlug = pages[0].slug;
+      if (listEl) {
+        listEl.innerHTML = pages.length ? pages.map((cp) => {
+          const on = cp.slug === sfActiveCampSlug;
+          return `
+            <span style="display:inline-flex; align-items:center; gap:6px; background:${on ? '#181615' : '#fff'}; color:${on ? '#fff' : 'inherit'}; border:1px solid var(--line); border-radius:999px; padding:5px 12px; font-size:12px;">
+              <button type="button" data-sf-camp="${esc(cp.slug)}" style="background:none;border:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:0;">${esc(cp.title)} <span style="opacity:0.75;">/campaign/${esc(cp.slug)}</span></button>
+              <button type="button" data-sf-del-camp="${esc(cp.slug)}" style="background:none;border:none;color:inherit;cursor:pointer;padding:0 2px;">&times;</button>
+            </span>`;
+        }).join('') : '<span class="muted">No custom campaign pages yet. Create one above!</span>';
+      }
+      const cur = pages.find((p) => p.slug === sfActiveCampSlug);
+      if (!metaEl) return;
+      if (!cur) {
+        metaEl.hidden = true;
+        return;
+      }
+      metaEl.hidden = false;
+      metaEl.innerHTML = `
+        <div class="form-row">
+          <div><label class="muted">Campaign Title</label><input type="text" id="sf-cp-title" value="${esc(cur.title)}" style="width:100%;" /></div>
+          <div><label class="muted">URL</label><div class="mono" style="padding:7px 0;"><a href="/campaign/${esc(cur.slug)}?preview=draft" target="_blank" rel="noopener">/campaign/${esc(cur.slug)} ↗</a></div></div>
+          <div><label class="muted">Visible</label><div style="padding:6px 0;"><label style="display:inline-flex;gap:6px;align-items:center;"><input type="checkbox" id="sf-cp-en" ${cur.enabled !== false ? 'checked' : ''} /> Active</label></div></div>
+        </div>
+        <div class="form-row">
+          <div><label class="muted">Start Schedule</label><input type="datetime-local" id="sf-cp-start" value="${esc(sfIsoToLocal(cur.start_at))}" style="width:100%;" /></div>
+          <div><label class="muted">End Schedule</label><input type="datetime-local" id="sf-cp-end" value="${esc(sfIsoToLocal(cur.end_at))}" style="width:100%;" /></div>
+          <div><label class="muted">SEO Description</label><input type="text" id="sf-cp-seo" value="${esc(cur.description || cur.seo_description || '')}" style="width:100%;" /></div>
+        </div>`;
+      metaEl.querySelector('#sf-cp-title').addEventListener('input', (e) => { cur.title = e.target.value; sfPushLivePreview(); });
+      metaEl.querySelector('#sf-cp-en').addEventListener('change', (e) => { cur.enabled = e.target.checked; sfPushLivePreview(); });
+      metaEl.querySelector('#sf-cp-start').addEventListener('change', (e) => { cur.start_at = sfLocalToIso(e.target.value); sfPushLivePreview(); });
+      metaEl.querySelector('#sf-cp-end').addEventListener('change', (e) => { cur.end_at = sfLocalToIso(e.target.value); sfPushLivePreview(); });
+      metaEl.querySelector('#sf-cp-seo').addEventListener('input', (e) => { cur.description = e.target.value; });
+    }
+
     function renderSfBlocks() {
-      const listEl = document.getElementById('sf-blocks-list');
-      if (!listEl || !sfConfig) return;
-      const blocks = sfConfig.pages?.[sfPageKey] || [];
       document.querySelectorAll('#sf-page-tabs [data-sf-page]').forEach((btn) => {
         btn.className = btn.dataset.sfPage === sfPageKey ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
       });
+      const isSettings = sfPageKey === 'settings';
+      const isCampaigns = sfPageKey === 'campaigns';
+      document.getElementById('sf-settings-panel').hidden = !isSettings;
+      document.getElementById('sf-campaigns-panel').hidden = !isCampaigns;
+      const showBlocks = !isSettings && (!isCampaigns || !!(sfConfig?.custom_pages || []).find((p) => p.slug === sfActiveCampSlug));
+      document.getElementById('sf-blocks-wrap').hidden = !showBlocks;
+
+      if (isSettings) {
+        renderSfSettingsPanel();
+        document.getElementById('sf-block-count').textContent = 'Site Settings';
+        return;
+      }
+      if (isCampaigns) renderSfCampaignsPanel();
+
+      const listEl = document.getElementById('sf-blocks-list');
+      if (!listEl || !sfConfig) return;
+      const blocks = sfGetTargetBlocks();
       const cntEl = document.getElementById('sf-block-count');
       if (cntEl) cntEl.textContent = `${blocks.length} layout block${blocks.length === 1 ? '' : 's'}`;
 
@@ -2014,23 +2415,54 @@
 
       blocks.forEach((b, idx) => {
         const card = document.createElement('details');
-        card.className = 'card';
-        card.open = idx < 3 || b._open === true;
+        card.className = 'card sf-block-card';
+        card.draggable = true;
+        card.open = idx < 2 || b._open === true;
         card.style.cssText = 'padding:14px 16px;';
         card.addEventListener('toggle', () => { b._open = card.open; });
 
+        card.addEventListener('dragstart', (e) => {
+          sfDragIdx = idx;
+          card.classList.add('is-dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragend', () => {
+          sfDragIdx = null;
+          card.classList.remove('is-dragging');
+          listEl.querySelectorAll('.is-drag-over').forEach((el) => el.classList.remove('is-drag-over'));
+        });
+        card.addEventListener('dragover', (e) => {
+          if (sfDragIdx === null || sfDragIdx === idx) return;
+          e.preventDefault();
+          card.classList.add('is-drag-over');
+        });
+        card.addEventListener('dragleave', () => card.classList.remove('is-drag-over'));
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('is-drag-over');
+          if (sfDragIdx === null || sfDragIdx === idx) return;
+          const [moved] = blocks.splice(sfDragIdx, 1);
+          blocks.splice(idx, 0, moved);
+          sfDragIdx = null;
+          renderSfBlocks();
+          sfPushLivePreview();
+        });
+
+        const schedActive = b.start_at || b.end_at;
         const sum = document.createElement('summary');
         sum.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; cursor:pointer; list-style:none;';
         sum.innerHTML = `
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="sf-drag-handle" title="Drag to reorder">⋮⋮</span>
             <span class="badge ${b.enabled !== false ? 'b-paid' : 'b-warn'}">${esc(SF_TYPE_LABELS[b.type] || b.type)}</span>
+            ${schedActive ? '<span class="badge b-packed">Scheduled</span>' : ''}
             <strong class="sf-blk-summary" style="font-size:14px;">${esc(sfBlockSummary(b))}</strong>
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;"><input type="checkbox" class="sfb-enabled" ${b.enabled !== false ? 'checked' : ''} /> Visible</label>
             <button type="button" class="btn btn-ghost btn-sm sfb-up" ${idx === 0 ? 'disabled' : ''}>&uarr;</button>
             <button type="button" class="btn btn-ghost btn-sm sfb-dn" ${idx === blocks.length - 1 ? 'disabled' : ''}>&darr;</button>
-            <button type="button" class="btn btn-ghost btn-sm sfb-dup" title="Duplicate block">Duplicate</button>
+            <button type="button" class="btn btn-ghost btn-sm sfb-dup">Duplicate</button>
             <button type="button" class="btn btn-ghost btn-sm sfb-del" style="color:var(--bad-fg);">Remove</button>
           </div>`;
 
@@ -2042,7 +2474,8 @@
             <div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;">
               <div style="display:grid; gap:6px; width:165px;">
                 <img class="sfb-prev" src="${esc(b.img)}" alt="" style="width:165px; height:100px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:#f5f2ec;" />
-                <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Upload Photo<input type="file" accept="image/*" class="sfb-file" hidden /></label>
+                <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Desktop Photo<input type="file" accept="image/*" class="sfb-file" hidden /></label>
+                <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Mobile Photo<input type="file" accept="image/*" class="sfb-mfile" hidden /></label>
               </div>
               <div style="flex:1; min-width:250px; display:grid; gap:8px;">
                 <div class="form-row">
@@ -2051,7 +2484,8 @@
                 </div>
                 <div class="form-row">
                   <div><label class="muted">Subtitle / Lede</label><input type="text" class="sfb-lede" value="${esc(b.lede)}" style="width:100%;" /></div>
-                  <div><label class="muted">Image Path / URL</label><input type="text" class="sfb-img" value="${esc(b.img)}" style="width:100%;" /></div>
+                  <div><label class="muted">Desktop Image URL</label><input type="text" class="sfb-img" value="${esc(b.img)}" style="width:100%;" /></div>
+                  <div><label class="muted">Mobile Image URL (optional)</label><input type="text" class="sfb-mimg" value="${esc(b.mobile_img || '')}" placeholder="Vertical 9:16 crop" style="width:100%;" /></div>
                 </div>
                 <div class="form-row">
                   <div><label class="muted">Button 1 Label</label><input type="text" class="sfb-c1l" value="${esc(b.cta1_label)}" style="width:100%;" /></div>
@@ -2066,19 +2500,57 @@
             b.title = body.querySelector('.sfb-title').value;
             b.lede = body.querySelector('.sfb-lede').value;
             b.img = body.querySelector('.sfb-img').value;
+            b.mobile_img = body.querySelector('.sfb-mimg').value;
             b.cta1_label = body.querySelector('.sfb-c1l').value;
             b.cta1_href = body.querySelector('.sfb-c1h').value;
             b.cta2_label = body.querySelector('.sfb-c2l').value;
             b.cta2_href = body.querySelector('.sfb-c2h').value;
             sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
           };
           body.querySelectorAll('input[type="text"]').forEach((i) => i.addEventListener('input', syncHero));
           body.querySelector('.sfb-img').addEventListener('input', (e) => { body.querySelector('.sfb-prev').src = e.target.value || '/images/look/banner-runway.jpg'; });
           body.querySelector('.sfb-file').addEventListener('change', async (e) => {
             const f = e.target.files?.[0]; if (!f) return;
-            try { const d = await compressImageFile(f, 1600); body.querySelector('.sfb-img').value = d; body.querySelector('.sfb-prev').src = d; syncHero(); showToast('Hero image uploaded'); } catch (err) { showToast(err.message); }
+            try { const d = await compressImageFile(f, 1600); body.querySelector('.sfb-img').value = d; body.querySelector('.sfb-prev').src = d; syncHero(); showToast('Desktop image uploaded'); } catch (err) { showToast(err.message); }
             e.target.value = '';
           });
+          body.querySelector('.sfb-mfile').addEventListener('change', async (e) => {
+            const f = e.target.files?.[0]; if (!f) return;
+            try { const d = await compressImageFile(f, 900); body.querySelector('.sfb-mimg').value = d; syncHero(); showToast('Mobile image uploaded'); } catch (err) { showToast(err.message); }
+            e.target.value = '';
+          });
+        } else if (b.type === 'video_hero') {
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">MP4 Video URL</label><input type="text" class="sfb-vurl" value="${esc(b.video_url || '')}" placeholder="https://.../campaign.mp4" style="width:100%;" /></div>
+              <div><label class="muted">Poster Fallback Image URL</label><input type="text" class="sfb-vpos" value="${esc(b.poster_img || b.poster || '')}" style="width:100%;" /></div>
+            </div>
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-vk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Headline</label><input type="text" class="sfb-vt" value="${esc(b.title || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Subtitle / Lede</label><input type="text" class="sfb-vl" value="${esc(b.lede || '')}" style="width:100%;" /></div>
+            </div>
+            <div class="form-row">
+              <div><label class="muted">Button 1 Label</label><input type="text" class="sfb-vc1l" value="${esc(b.cta1_label || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Button 1 Link</label><input type="text" class="sfb-vc1h" value="${esc(b.cta1_href || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Button 2 Label</label><input type="text" class="sfb-vc2l" value="${esc(b.cta2_label || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Button 2 Link</label><input type="text" class="sfb-vc2h" value="${esc(b.cta2_href || '')}" style="width:100%;" /></div>
+            </div>`;
+          const syncVid = () => {
+            b.video_url = body.querySelector('.sfb-vurl').value;
+            b.poster_img = body.querySelector('.sfb-vpos').value;
+            b.kicker = body.querySelector('.sfb-vk').value;
+            b.title = body.querySelector('.sfb-vt').value;
+            b.lede = body.querySelector('.sfb-vl').value;
+            b.cta1_label = body.querySelector('.sfb-vc1l').value;
+            b.cta1_href = body.querySelector('.sfb-vc1h').value;
+            b.cta2_label = body.querySelector('.sfb-vc2l').value;
+            b.cta2_href = body.querySelector('.sfb-vc2h').value;
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
+          };
+          body.querySelectorAll('input').forEach((i) => i.addEventListener('input', syncVid));
         } else if (b.type === 'collections') {
           body.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><span class="muted">2-photo editorial collection tiles</span><button type="button" class="btn btn-ghost btn-sm sfb-add-tile">+ Add Tile</button></div><div class="sfb-tiles" style="display:grid; gap:8px;"></div>`;
           const tilesWrap = body.querySelector('.sfb-tiles');
@@ -2112,15 +2584,17 @@
                 t.href = tb.querySelector('.sft-h').value;
                 t.img1 = tb.querySelector('.sft-i1').value;
                 t.img2 = tb.querySelector('.sft-i2').value;
+                sfPushLivePreview();
               };
               tb.querySelectorAll('input,select').forEach((el) => el.addEventListener('change', syncT));
+              tb.querySelectorAll('input[type="text"]').forEach((el) => el.addEventListener('input', syncT));
               tb.querySelector('.sft-i1').addEventListener('input', (e) => { tb.querySelector('.sft-p1').src = e.target.value; syncT(); });
               tb.querySelector('.sft-i2').addEventListener('input', (e) => { tb.querySelector('.sft-p2').src = e.target.value; syncT(); });
               tb.querySelector('.sft-f1').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const d = await compressImageFile(f, 900); tb.querySelector('.sft-i1').value = d; tb.querySelector('.sft-p1').src = d; syncT(); } catch (err) { showToast(err.message); } e.target.value = ''; });
               tb.querySelector('.sft-f2').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const d = await compressImageFile(f, 900); tb.querySelector('.sft-i2').value = d; tb.querySelector('.sft-p2').src = d; syncT(); } catch (err) { showToast(err.message); } e.target.value = ''; });
-              tb.querySelector('.sft-up').addEventListener('click', () => { if (ti > 0) { [b.items[ti - 1], b.items[ti]] = [b.items[ti], b.items[ti - 1]]; renderTiles(); } });
-              tb.querySelector('.sft-dn').addEventListener('click', () => { if (ti < b.items.length - 1) { [b.items[ti + 1], b.items[ti]] = [b.items[ti], b.items[ti + 1]]; renderTiles(); } });
-              tb.querySelector('.sft-del').addEventListener('click', () => { if (b.items.length <= 1) return showToast('Keep at least one tile.'); b.items.splice(ti, 1); renderTiles(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); });
+              tb.querySelector('.sft-up').addEventListener('click', () => { if (ti > 0) { [b.items[ti - 1], b.items[ti]] = [b.items[ti], b.items[ti - 1]]; renderTiles(); sfPushLivePreview(); } });
+              tb.querySelector('.sft-dn').addEventListener('click', () => { if (ti < b.items.length - 1) { [b.items[ti + 1], b.items[ti]] = [b.items[ti], b.items[ti + 1]]; renderTiles(); sfPushLivePreview(); } });
+              tb.querySelector('.sft-del').addEventListener('click', () => { if (b.items.length <= 1) return showToast('Keep at least one tile.'); b.items.splice(ti, 1); renderTiles(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
               tilesWrap.appendChild(tb);
             });
           };
@@ -2129,6 +2603,7 @@
             b.items.push({ id: 'c' + Date.now(), kicker: sfPageKey === 'men' ? 'Men' : 'Women', title: 'New Collection', href: '/shop', img1: '/images/garments/w-dress-clay.jpg', img2: '/images/garments/w-kurta-ivory.jpg', alt: 'New Collection', enabled: true });
             renderTiles();
             sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
           });
         } else if (b.type === 'product_rail') {
           body.innerHTML = `
@@ -2143,7 +2618,10 @@
               <div><label class="muted">Gender</label><select class="sfb-gen" style="width:100%;"><option value="all" ${b.gender === 'all' ? 'selected' : ''}>Women &amp; Men</option><option value="women" ${b.gender === 'women' ? 'selected' : ''}>Women Only</option><option value="men" ${b.gender === 'men' ? 'selected' : ''}>Men Only</option></select></div>
               <div><label class="muted">Sort Order</label><select class="sfb-sort" style="width:100%;"><option value="featured" ${b.sort === 'featured' ? 'selected' : ''}>Featured / Default</option><option value="newest" ${b.sort === 'newest' ? 'selected' : ''}>Newest First</option><option value="price-asc" ${b.sort === 'price-asc' ? 'selected' : ''}>Price: Low to High</option><option value="price-desc" ${b.sort === 'price-desc' ? 'selected' : ''}>Price: High to Low</option></select></div>
               <div><label class="muted">Max Products</label><input type="number" min="2" max="16" class="sfb-lim" value="${esc(b.limit || 6)}" style="width:100%;" /></div>
-            </div>`;
+            </div>
+            <div class="sfb-manual-host" ${b.source === 'manual' ? '' : 'hidden'}></div>`;
+          const manHost = body.querySelector('.sfb-manual-host');
+          sfRenderManualPicker(manHost, b, () => { sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
           const syncRail = () => {
             b.kicker = body.querySelector('.sfb-rk').value;
             b.title = body.querySelector('.sfb-rt').value;
@@ -2153,22 +2631,26 @@
             b.gender = body.querySelector('.sfb-gen').value;
             b.sort = body.querySelector('.sfb-sort').value;
             b.limit = Number(body.querySelector('.sfb-lim').value) || 6;
+            manHost.hidden = b.source !== 'manual';
             sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
           };
-          body.querySelectorAll('input,select').forEach((el) => el.addEventListener('change', syncRail));
+          body.querySelectorAll('input,select').forEach((el) => { if (!el.closest('.sfb-manual-host')) el.addEventListener('change', syncRail); });
           body.querySelectorAll('input[type="text"]').forEach((el) => el.addEventListener('input', syncRail));
         } else if (b.type === 'campaign_drop') {
           body.innerHTML = `
             <div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;">
               <div style="display:grid; gap:6px; width:165px;">
                 <img class="sfb-prev" src="${esc(b.img)}" alt="" style="width:165px; height:100px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:#f5f2ec;" />
-                <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Upload Banner<input type="file" accept="image/*" class="sfb-file" hidden /></label>
+                <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Desktop Banner<input type="file" accept="image/*" class="sfb-file" hidden /></label>
+                <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Mobile Banner<input type="file" accept="image/*" class="sfb-mfile" hidden /></label>
               </div>
               <div style="flex:1; min-width:250px; display:grid; gap:8px;">
                 <div class="form-row">
                   <div><label class="muted">Banner Kicker</label><input type="text" class="sfb-k" value="${esc(b.kicker)}" style="width:100%;" /></div>
                   <div><label class="muted">Banner Title</label><input type="text" class="sfb-t" value="${esc(b.title)}" style="width:100%;" /></div>
-                  <div><label class="muted">Banner Image URL</label><input type="text" class="sfb-img" value="${esc(b.img)}" style="width:100%;" /></div>
+                  <div><label class="muted">Desktop Banner URL</label><input type="text" class="sfb-img" value="${esc(b.img)}" style="width:100%;" /></div>
+                  <div><label class="muted">Mobile Banner URL</label><input type="text" class="sfb-mimg" value="${esc(b.mobile_img || '')}" placeholder="Optional vertical crop" style="width:100%;" /></div>
                 </div>
                 <div class="form-row">
                   <div><label class="muted">Button 1 Label</label><input type="text" class="sfb-c1l" value="${esc(b.cta1_label)}" style="width:100%;" /></div>
@@ -2192,11 +2674,15 @@
                 <div><label class="muted">Sort Order</label><select class="sfb-sort" style="width:100%;"><option value="featured" ${b.sort === 'featured' ? 'selected' : ''}>Featured / Default</option><option value="newest" ${b.sort === 'newest' ? 'selected' : ''}>Newest First</option><option value="price-asc" ${b.sort === 'price-asc' ? 'selected' : ''}>Price: Low to High</option><option value="price-desc" ${b.sort === 'price-desc' ? 'selected' : ''}>Price: High to Low</option></select></div>
                 <div><label class="muted">Max Products</label><input type="number" min="2" max="16" class="sfb-lim" value="${esc(b.limit || 8)}" style="width:100%;" /></div>
               </div>
+              <div class="sfb-manual-host" ${b.source === 'manual' ? '' : 'hidden'}></div>
             </div>`;
+          const manHost = body.querySelector('.sfb-manual-host');
+          sfRenderManualPicker(manHost, b, () => sfPushLivePreview());
           const syncDrop = () => {
             b.kicker = body.querySelector('.sfb-k').value;
             b.title = body.querySelector('.sfb-t').value;
             b.img = body.querySelector('.sfb-img').value;
+            b.mobile_img = body.querySelector('.sfb-mimg').value;
             b.cta1_label = body.querySelector('.sfb-c1l').value;
             b.cta1_href = body.querySelector('.sfb-c1h').value;
             b.cta2_label = body.querySelector('.sfb-c2l').value;
@@ -2209,14 +2695,21 @@
             b.gender = body.querySelector('.sfb-gen').value;
             b.sort = body.querySelector('.sfb-sort').value;
             b.limit = Number(body.querySelector('.sfb-lim').value) || 8;
+            manHost.hidden = b.source !== 'manual';
             sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
           };
-          body.querySelectorAll('input,select').forEach((el) => el.addEventListener('change', syncDrop));
+          body.querySelectorAll('input,select').forEach((el) => { if (!el.closest('.sfb-manual-host')) el.addEventListener('change', syncDrop); });
           body.querySelectorAll('input[type="text"]').forEach((el) => el.addEventListener('input', syncDrop));
           body.querySelector('.sfb-img').addEventListener('input', (e) => { body.querySelector('.sfb-prev').src = e.target.value || '/images/look/denim-drop-banner.jpg'; });
           body.querySelector('.sfb-file').addEventListener('change', async (e) => {
             const f = e.target.files?.[0]; if (!f) return;
             try { const d = await compressImageFile(f, 1600); body.querySelector('.sfb-img').value = d; body.querySelector('.sfb-prev').src = d; syncDrop(); showToast('Banner uploaded'); } catch (err) { showToast(err.message); }
+            e.target.value = '';
+          });
+          body.querySelector('.sfb-mfile').addEventListener('change', async (e) => {
+            const f = e.target.files?.[0]; if (!f) return;
+            try { const d = await compressImageFile(f, 900); body.querySelector('.sfb-mimg').value = d; syncDrop(); showToast('Mobile banner uploaded'); } catch (err) { showToast(err.message); }
             e.target.value = '';
           });
         } else if (b.type === 'focus') {
@@ -2227,7 +2720,7 @@
                 <label class="muted">Tabs &amp; Products Mode</label>
                 <select class="sfb-fmode" style="width:100%;">
                   <option value="auto" ${b.mode !== 'custom' ? 'selected' : ''}>Auto (Built-in Store Categories)</option>
-                  <option value="custom" ${b.mode === 'custom' ? 'selected' : ''}>Custom Query Tabs (Choose Categories, Badges &amp; Feature Photos)</option>
+                  <option value="custom" ${b.mode === 'custom' ? 'selected' : ''}>Custom Query Tabs (Categories, Badges, Manual Picks &amp; Photos)</option>
                 </select>
               </div>
             </div>
@@ -2261,11 +2754,14 @@
                   <div><label class="muted">Sort</label><select class="sftb-sort" style="width:100%;"><option value="featured" ${t.sort === 'featured' ? 'selected' : ''}>Featured</option><option value="newest" ${t.sort === 'newest' ? 'selected' : ''}>Newest</option><option value="price-asc" ${t.sort === 'price-asc' ? 'selected' : ''}>Price Low-High</option><option value="price-desc" ${t.sort === 'price-desc' ? 'selected' : ''}>Price High-Low</option></select></div>
                   <div><label class="muted">Max Items</label><input type="number" min="2" max="16" class="sftb-lim" value="${esc(t.limit || 8)}" style="width:100%;" /></div>
                 </div>
+                <div class="sftb-man" ${t.source === 'manual' ? '' : 'hidden'}></div>
                 <div style="display:flex; gap:8px; align-items:center;">
                   <img class="sftb-prev" src="${esc(t.feature_img || '/images/look/banner-runway.jpg')}" style="width:44px;height:56px;object-fit:cover;border-radius:5px;border:1px solid var(--line);" />
-                  <input type="text" class="sftb-img" value="${esc(t.feature_img || '')}" placeholder="Left feature photo URL (optional — auto-fills from 1st product if empty)" style="flex:1;" />
+                  <input type="text" class="sftb-img" value="${esc(t.feature_img || '')}" placeholder="Left feature photo URL (optional)" style="flex:1;" />
                   <label class="btn btn-ghost btn-sm" style="cursor:pointer;">+ Upload Photo<input type="file" accept="image/*" class="sftb-file" hidden /></label>
                 </div>`;
+              const tManHost = row.querySelector('.sftb-man');
+              sfRenderManualPicker(tManHost, t, () => sfPushLivePreview());
               const syncTab = () => {
                 t.label = row.querySelector('.sftb-lbl').value;
                 t.source = row.querySelector('.sftb-src').value;
@@ -2273,8 +2769,10 @@
                 t.sort = row.querySelector('.sftb-sort').value;
                 t.limit = Number(row.querySelector('.sftb-lim').value) || 8;
                 t.feature_img = row.querySelector('.sftb-img').value;
+                tManHost.hidden = t.source !== 'manual';
+                sfPushLivePreview();
               };
-              row.querySelectorAll('input,select').forEach((el) => el.addEventListener('change', syncTab));
+              row.querySelectorAll('input,select').forEach((el) => { if (!el.closest('.sftb-man')) el.addEventListener('change', syncTab); });
               row.querySelector('.sftb-lbl').addEventListener('input', syncTab);
               row.querySelector('.sftb-img').addEventListener('input', (e) => { row.querySelector('.sftb-prev').src = e.target.value || '/images/look/banner-runway.jpg'; syncTab(); });
               row.querySelector('.sftb-file').addEventListener('change', async (e) => {
@@ -2282,8 +2780,8 @@
                 try { const d = await compressImageFile(f, 900); row.querySelector('.sftb-img').value = d; row.querySelector('.sftb-prev').src = d; syncTab(); } catch (err) { showToast(err.message); }
                 e.target.value = '';
               });
-              row.querySelector('.sftb-up').addEventListener('click', () => { if (ti > 0) { [b.tabs[ti - 1], b.tabs[ti]] = [b.tabs[ti], b.tabs[ti - 1]]; renderFocusTabs(); } });
-              row.querySelector('.sftb-dn').addEventListener('click', () => { if (ti < b.tabs.length - 1) { [b.tabs[ti + 1], b.tabs[ti]] = [b.tabs[ti], b.tabs[ti + 1]]; renderFocusTabs(); } });
+              row.querySelector('.sftb-up').addEventListener('click', () => { if (ti > 0) { [b.tabs[ti - 1], b.tabs[ti]] = [b.tabs[ti], b.tabs[ti - 1]]; renderFocusTabs(); sfPushLivePreview(); } });
+              row.querySelector('.sftb-dn').addEventListener('click', () => { if (ti < b.tabs.length - 1) { [b.tabs[ti + 1], b.tabs[ti]] = [b.tabs[ti], b.tabs[ti + 1]]; renderFocusTabs(); sfPushLivePreview(); } });
               row.querySelector('.sftb-dup').addEventListener('click', () => {
                 const clone = JSON.parse(JSON.stringify(t));
                 clone.id = 'tab_' + Date.now();
@@ -2291,28 +2789,32 @@
                 b.tabs.splice(ti + 1, 0, clone);
                 renderFocusTabs();
                 sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+                sfPushLivePreview();
               });
               row.querySelector('.sftb-del').addEventListener('click', () => {
                 if (b.tabs.length <= 1) return showToast('Keep at least one tab in custom mode.');
                 b.tabs.splice(ti, 1);
                 renderFocusTabs();
                 sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+                sfPushLivePreview();
               });
               tabsList.appendChild(row);
             });
           };
           renderFocusTabs();
-          body.querySelector('.sfb-ft').addEventListener('input', (e) => { b.title = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); });
+          body.querySelector('.sfb-ft').addEventListener('input', (e) => { b.title = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
           body.querySelector('.sfb-fmode').addEventListener('change', (e) => {
             b.mode = e.target.value;
             body.querySelector('.sfb-tabs-box').hidden = b.mode !== 'custom';
             sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
           });
           body.querySelector('.sfb-add-tab').addEventListener('click', () => {
             if (!Array.isArray(b.tabs)) b.tabs = [];
-            b.tabs.push({ id: 'tab_' + Date.now(), label: 'Hot & Trending', source: 'badge:HOT', gender: sfPageKey === 'home' ? 'all' : sfPageKey, sort: 'featured', limit: 8, feature_img: '' });
+            b.tabs.push({ id: 'tab_' + Date.now(), label: 'Hot & Trending', source: 'badge:HOT', product_ids: [], gender: sfPageKey === 'home' ? 'all' : sfPageKey, sort: 'featured', limit: 8, feature_img: '' });
             renderFocusTabs();
             sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
           });
         } else if (b.type === 'promo_strip') {
           body.innerHTML = `
@@ -2323,8 +2825,9 @@
             </div>
             <div class="form-row">
               <div><label class="muted">Body Copy</label><input type="text" class="sfb-px" value="${esc(b.text)}" style="width:100%;" /></div>
-              <div><label class="muted">Button Label (optional)</label><input type="text" class="sfb-pcl" value="${esc(b.cta_label)}" style="width:100%;" /></div>
+              <div><label class="muted">Button Label</label><input type="text" class="sfb-pcl" value="${esc(b.cta_label)}" style="width:100%;" /></div>
               <div><label class="muted">Button Link</label><input type="text" class="sfb-pch" value="${esc(b.cta_href)}" style="width:100%;" /></div>
+              <div><label class="muted">Live Countdown Ends At</label><input type="datetime-local" class="sfb-pcd" value="${esc(sfIsoToLocal(b.countdown_end))}" style="width:100%;" /></div>
             </div>`;
           const syncPromo = () => {
             b.eyebrow = body.querySelector('.sfb-pe').value;
@@ -2333,25 +2836,156 @@
             b.text = body.querySelector('.sfb-px').value;
             b.cta_label = body.querySelector('.sfb-pcl').value;
             b.cta_href = body.querySelector('.sfb-pch').value;
+            b.countdown_end = sfLocalToIso(body.querySelector('.sfb-pcd').value);
             sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
           };
           body.querySelectorAll('input,select').forEach((el) => el.addEventListener('change', syncPromo));
           body.querySelectorAll('input[type="text"]').forEach((el) => el.addEventListener('input', syncPromo));
+        } else if (b.type === 'marquee') {
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Tone</label><select class="sfb-mtone" style="width:100%;"><option value="ink" ${b.tone === 'ink' ? 'selected' : ''}>Dark Ink</option><option value="sand" ${b.tone === 'sand' ? 'selected' : ''}>Warm Sand</option><option value="paper" ${b.tone === 'paper' ? 'selected' : ''}>Minimal Paper</option></select></div>
+              <div style="grid-column:span 2;"><label class="muted">Ticker Phrases (one per line)</label><textarea class="sfb-mitems" rows="3" style="width:100%;">${esc((b.items || []).join('\n'))}</textarea></div>
+            </div>`;
+          const syncMarq = () => {
+            b.tone = body.querySelector('.sfb-mtone').value;
+            b.items = body.querySelector('.sfb-mitems').value.split(/\n/).map((s) => s.trim()).filter(Boolean);
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
+          };
+          body.querySelector('.sfb-mtone').addEventListener('change', syncMarq);
+          body.querySelector('.sfb-mitems').addEventListener('input', syncMarq);
+        } else if (b.type === 'split_lookbook') {
+          const curAlign = b.align || b.layout || 'left';
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Image Side</label><select class="sfb-slay" style="width:100%;"><option value="left" ${curAlign !== 'right' ? 'selected' : ''}>Image Left</option><option value="right" ${curAlign === 'right' ? 'selected' : ''}>Image Right</option></select></div>
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-sk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Title</label><input type="text" class="sfb-st" value="${esc(b.title || '')}" style="width:100%;" /></div>
+            </div>
+            <div class="form-row">
+              <div><label class="muted">Description</label><input type="text" class="sfb-sl" value="${esc(b.text || b.lede || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Button Label</label><input type="text" class="sfb-scl" value="${esc(b.cta_label || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Button Link</label><input type="text" class="sfb-sch" value="${esc(b.cta_href || '')}" style="width:100%;" /></div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <img class="sfb-sprev" src="${esc(b.img || '/images/look/banner-runway.jpg')}" style="width:48px;height:60px;object-fit:cover;border-radius:5px;border:1px solid var(--line);" />
+              <input type="text" class="sfb-simg" value="${esc(b.img || '')}" placeholder="Lookbook photo URL" style="flex:1;" />
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer;">+ Upload<input type="file" accept="image/*" class="sfb-sfile" hidden /></label>
+            </div>
+            <div class="sfb-sman"></div>`;
+          const sMan = body.querySelector('.sfb-sman');
+          sfRenderManualPicker(sMan, b, () => { sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+          const syncSplit = () => {
+            b.align = body.querySelector('.sfb-slay').value;
+            b.kicker = body.querySelector('.sfb-sk').value;
+            b.title = body.querySelector('.sfb-st').value;
+            b.text = body.querySelector('.sfb-sl').value;
+            b.cta_label = body.querySelector('.sfb-scl').value;
+            b.cta_href = body.querySelector('.sfb-sch').value;
+            b.img = body.querySelector('.sfb-simg').value;
+            b.source = 'manual';
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
+          };
+          body.querySelectorAll('input,select').forEach((el) => { if (!el.closest('.sfb-sman')) el.addEventListener('input', syncSplit); el.addEventListener('change', syncSplit); });
+          body.querySelector('.sfb-simg').addEventListener('input', (e) => { body.querySelector('.sfb-sprev').src = e.target.value; });
+          body.querySelector('.sfb-sfile').addEventListener('change', async (e) => {
+            const f = e.target.files?.[0]; if (!f) return;
+            try { const d = await compressImageFile(f, 1200); body.querySelector('.sfb-simg').value = d; body.querySelector('.sfb-sprev').src = d; syncSplit(); } catch (err) { showToast(err.message); }
+            e.target.value = '';
+          });
+        } else if (b.type === 'editorial_grid') {
+          if (!Array.isArray(b.cards)) b.cards = Array.isArray(b.items) ? b.items : [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Heading</label><input type="text" class="sfb-et" value="${esc(b.heading || b.title || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Columns</label><select class="sfb-ecol" style="width:100%;"><option value="3" ${Number(b.columns) !== 2 ? 'selected' : ''}>3 Columns</option><option value="2" ${Number(b.columns) === 2 ? 'selected' : ''}>2 Columns</option></select></div>
+              <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-ghost btn-sm sfb-eadd">+ Add Card</button></div>
+            </div>
+            <div class="sfb-ecards" style="display:grid; gap:8px;"></div>`;
+          const eHost = body.querySelector('.sfb-ecards');
+          const renderCards = () => {
+            eHost.innerHTML = '';
+            (b.cards || []).forEach((it, ci) => {
+              const c = document.createElement('div');
+              c.style.cssText = 'border:1px solid var(--line);border-radius:8px;padding:10px;background:#faf8f5;display:grid;gap:6px;';
+              c.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:12px;">Card #${ci + 1}</strong><button type="button" class="btn btn-ghost btn-sm sfe-del" style="color:var(--bad-fg);">Remove</button></div>
+                <div class="form-row">
+                  <div><label class="muted">Kicker</label><input type="text" class="sfe-k" value="${esc(it.kicker || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">Title</label><input type="text" class="sfe-t" value="${esc(it.title || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">Href</label><input type="text" class="sfe-h" value="${esc(it.href || '')}" style="width:100%;" /></div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;"><img class="sfe-p" src="${esc(it.img)}" style="width:40px;height:50px;object-fit:cover;border-radius:4px;" /><input type="text" class="sfe-i" value="${esc(it.img)}" style="flex:1;" /><label class="btn btn-ghost btn-sm" style="cursor:pointer;">+<input type="file" accept="image/*" class="sfe-f" hidden /></label></div>`;
+              const syncC = () => { it.kicker = c.querySelector('.sfe-k').value; it.title = c.querySelector('.sfe-t').value; it.href = c.querySelector('.sfe-h').value; it.img = c.querySelector('.sfe-i').value; sfPushLivePreview(); };
+              c.querySelectorAll('input[type="text"]').forEach((x) => x.addEventListener('input', syncC));
+              c.querySelector('.sfe-i').addEventListener('input', (e) => { c.querySelector('.sfe-p').src = e.target.value; });
+              c.querySelector('.sfe-f').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const d = await compressImageFile(f, 900); c.querySelector('.sfe-i').value = d; c.querySelector('.sfe-p').src = d; syncC(); } catch (err) { showToast(err.message); } e.target.value = ''; });
+              c.querySelector('.sfe-del').addEventListener('click', () => { b.cards.splice(ci, 1); renderCards(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+              eHost.appendChild(c);
+            });
+          };
+          renderCards();
+          body.querySelector('.sfb-ecol').addEventListener('change', (e) => { b.columns = Number(e.target.value) === 2 ? 2 : 3; sfPushLivePreview(); });
+          body.querySelector('.sfb-et').addEventListener('input', (e) => { b.heading = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+          body.querySelector('.sfb-eadd').addEventListener('click', () => { b.cards.push({ id: 'ed_' + Date.now(), img: '/images/garments/w-dress-clay.jpg', kicker: 'Edit', title: 'New Story', href: '/shop' }); renderCards(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+        } else if (b.type === 'faq_notice') {
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-fk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Heading</label><input type="text" class="sfb-ft" value="${esc(b.title || '')}" style="width:100%;" /></div>
+              <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-ghost btn-sm sfb-qadd">+ Add Q&amp;A</button></div>
+            </div>
+            <div class="sfb-qlist" style="display:grid; gap:8px;"></div>`;
+          const qHost = body.querySelector('.sfb-qlist');
+          const renderQs = () => {
+            qHost.innerHTML = '';
+            (b.items || []).forEach((it, qi) => {
+              const q = document.createElement('div');
+              q.style.cssText = 'border:1px solid var(--line);border-radius:8px;padding:10px;background:#faf8f5;display:grid;gap:6px;';
+              q.innerHTML = `
+                <div style="display:flex;gap:8px;align-items:center;"><input type="text" class="sfq-q" value="${esc(it.q || '')}" placeholder="Question" style="flex:1;font-weight:600;" /><button type="button" class="btn btn-ghost btn-sm sfq-d" style="color:var(--bad-fg);">×</button></div>
+                <textarea class="sfq-a" rows="2" placeholder="Answer" style="width:100%;">${esc(it.a || '')}</textarea>`;
+              q.querySelector('.sfq-q').addEventListener('input', (e) => { it.q = e.target.value; sfPushLivePreview(); });
+              q.querySelector('.sfq-a').addEventListener('input', (e) => { it.a = e.target.value; sfPushLivePreview(); });
+              q.querySelector('.sfq-d').addEventListener('click', () => { b.items.splice(qi, 1); renderQs(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+              qHost.appendChild(q);
+            });
+          };
+          renderQs();
+          body.querySelector('.sfb-fk').addEventListener('input', (e) => { b.kicker = e.target.value; sfPushLivePreview(); });
+          body.querySelector('.sfb-ft').addEventListener('input', (e) => { b.title = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+          body.querySelector('.sfb-qadd').addEventListener('click', () => { b.items.push({ q: 'New question', a: 'Answer details...' }); renderQs(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
         }
+
+        const schedBox = document.createElement('details');
+        schedBox.style.cssText = 'border-top:1px dashed var(--line); padding-top:8px; font-size:12px;';
+        schedBox.innerHTML = `
+          <summary style="cursor:pointer; color:var(--muted);">⏱ Schedule Visibility Window (optional start/end)</summary>
+          <div class="form-row" style="margin-top:8px;">
+            <div><label class="muted">Show From</label><input type="datetime-local" class="sfb-start" value="${esc(sfIsoToLocal(b.start_at))}" style="width:100%;" /></div>
+            <div><label class="muted">Hide After</label><input type="datetime-local" class="sfb-end" value="${esc(sfIsoToLocal(b.end_at))}" style="width:100%;" /></div>
+          </div>`;
+        schedBox.querySelector('.sfb-start').addEventListener('change', (e) => { b.start_at = sfLocalToIso(e.target.value); sfPushLivePreview(); });
+        schedBox.querySelector('.sfb-end').addEventListener('change', (e) => { b.end_at = sfLocalToIso(e.target.value); sfPushLivePreview(); });
+        body.appendChild(schedBox);
 
         sum.querySelector('.sfb-enabled').addEventListener('click', (e) => e.stopPropagation());
         sum.querySelector('.sfb-enabled').addEventListener('change', (e) => {
           b.enabled = e.target.checked;
           const badgeEl = sum.querySelector('.badge');
           if (badgeEl) badgeEl.className = `badge ${b.enabled ? 'b-paid' : 'b-warn'}`;
+          sfPushLivePreview();
         });
         sum.querySelector('.sfb-up').addEventListener('click', (e) => {
           e.preventDefault(); e.stopPropagation();
-          if (idx > 0) { [blocks[idx - 1], blocks[idx]] = [blocks[idx], blocks[idx - 1]]; renderSfBlocks(); }
+          if (idx > 0) { [blocks[idx - 1], blocks[idx]] = [blocks[idx], blocks[idx - 1]]; renderSfBlocks(); sfPushLivePreview(); }
         });
         sum.querySelector('.sfb-dn').addEventListener('click', (e) => {
           e.preventDefault(); e.stopPropagation();
-          if (idx < blocks.length - 1) { [blocks[idx + 1], blocks[idx]] = [blocks[idx], blocks[idx + 1]]; renderSfBlocks(); }
+          if (idx < blocks.length - 1) { [blocks[idx + 1], blocks[idx]] = [blocks[idx], blocks[idx + 1]]; renderSfBlocks(); sfPushLivePreview(); }
         });
         sum.querySelector('.sfb-dup').addEventListener('click', (e) => {
           e.preventDefault(); e.stopPropagation();
@@ -2360,6 +2994,7 @@
           clone._open = true;
           blocks.splice(idx + 1, 0, clone);
           renderSfBlocks();
+          sfPushLivePreview();
           showToast(`Duplicated ${SF_TYPE_LABELS[b.type] || 'block'}`);
         });
         sum.querySelector('.sfb-del').addEventListener('click', (e) => {
@@ -2367,6 +3002,7 @@
           if (!confirm(`Remove "${sfBlockSummary(b)}" from this page?`)) return;
           blocks.splice(idx, 1);
           renderSfBlocks();
+          sfPushLivePreview();
         });
 
         card.appendChild(sum);
@@ -2377,29 +3013,31 @@
 
     function populateStorefrontForm() {
       if (!sfConfig) return;
-      renderSfPresets();
-      document.getElementById('sf-ann-enabled').checked = sfConfig.announcement?.enabled !== false;
-      document.getElementById('sf-ann-text').value = sfConfig.announcement?.text || '';
-      document.getElementById('sf-ann-href').value = sfConfig.announcement?.href || '';
-      document.getElementById('sf-mega-kicker').value = sfConfig.mega_feature?.kicker || '';
-      document.getElementById('sf-mega-title').value = sfConfig.mega_feature?.title || '';
-      document.getElementById('sf-mega-href').value = sfConfig.mega_feature?.href || '';
-      document.getElementById('sf-mega-img').value = sfConfig.mega_feature?.img || '';
-      document.getElementById('sf-mega-preview').src = sfConfig.mega_feature?.img || '/images/look/banner-runway.jpg';
+      renderSfPresetsAndHistory();
+      renderSfSettingsPanel();
       renderSfBlocks();
+      sfPushLivePreview();
     }
 
     function collectStorefrontConfig() {
       const cur = JSON.parse(JSON.stringify(sfConfig || {}));
+      const cleanBlock = ({ _open, ...rest }) => rest;
       const cleanPages = {};
       ['home', 'women', 'men'].forEach((pk) => {
-        cleanPages[pk] = (cur.pages?.[pk] || []).map(({ _open, ...rest }) => rest);
+        cleanPages[pk] = (cur.pages?.[pk] || []).map(cleanBlock);
       });
+      const cleanCustomPages = (cur.custom_pages || []).map((cp) => ({
+        ...cp,
+        blocks: (cp.blocks || []).map(cleanBlock),
+      }));
       return {
         announcement: {
           enabled: document.getElementById('sf-ann-enabled').checked,
           text: document.getElementById('sf-ann-text').value.trim(),
           href: document.getElementById('sf-ann-href').value.trim(),
+          start_at: sfLocalToIso(document.getElementById('sf-ann-start').value),
+          end_at: sfLocalToIso(document.getElementById('sf-ann-end').value),
+          countdown_end: sfLocalToIso(document.getElementById('sf-ann-countdown').value),
         },
         mega_feature: {
           kicker: document.getElementById('sf-mega-kicker').value.trim(),
@@ -2407,20 +3045,38 @@
           href: document.getElementById('sf-mega-href').value.trim(),
           img: document.getElementById('sf-mega-img').value.trim(),
         },
+        header_nav: cur.header_nav,
+        facts: cur.facts,
+        footer: {
+          ...(cur.footer || {}),
+          newsletter_title: document.getElementById('sf-ft-nl-title').value.trim(),
+          newsletter_copy: document.getElementById('sf-ft-nl-copy').value.trim(),
+          legal: document.getElementById('sf-ft-legal').value.trim(),
+        },
+        seo: {
+          default_title: document.getElementById('sf-seo-title').value.trim(),
+          default_description: document.getElementById('sf-seo-desc').value.trim(),
+          og_image: document.getElementById('sf-seo-og').value.trim(),
+        },
         pages: cleanPages,
+        custom_pages: cleanCustomPages,
       };
     }
 
     async function loadStorefront() {
       try {
-        const [d, catsRes] = await Promise.all([
+        const [d, catsRes, prodsRes] = await Promise.all([
           api('/api/admin/layout'),
           catalogCategories?.women?.length ? Promise.resolve(null) : api('/api/admin/categories').catch(() => null),
+          productsList?.length ? Promise.resolve(null) : api('/api/admin/products').catch(() => null),
         ]);
         if (catsRes?.categories) catalogCategories = catsRes.categories;
-        sfConfig = d.config;
+        if (prodsRes?.products) productsList = prodsRes.products;
+        sfHasDraft = !!d.has_draft;
+        sfConfig = d.draft || d.config;
         sfActivePreset = d.active_preset || 'default';
         sfPresets = d.presets || [];
+        sfHistory = d.history || [];
         populateStorefrontForm();
       } catch (e) {
         if (e.message !== 'unauthorized') showToast(e.message);
@@ -2432,19 +3088,122 @@
       if (!btn || !sfConfig) return;
       sfPageKey = btn.dataset.sfPage;
       renderSfBlocks();
+      sfPushLivePreview(true);
+    });
+
+    document.getElementById('sf-add-nav-women')?.addEventListener('click', () => {
+      sfConfig.header_nav.women.push({ label: 'New Link', href: '/women' });
+      renderSfSettingsPanel(); sfPushLivePreview();
+    });
+    document.getElementById('sf-add-nav-men')?.addEventListener('click', () => {
+      sfConfig.header_nav.men.push({ label: 'New Link', href: '/men' });
+      renderSfSettingsPanel(); sfPushLivePreview();
+    });
+
+    document.getElementById('sf-add-camp-btn')?.addEventListener('click', () => {
+      const tInp = document.getElementById('sf-new-camp-title');
+      const sInp = document.getElementById('sf-new-camp-slug');
+      const title = (tInp?.value || '').trim() || 'New Campaign';
+      const slug = ((sInp?.value || '').trim() || title).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
+      if (!slug) return showToast('Enter a valid campaign slug');
+      if (!Array.isArray(sfConfig.custom_pages)) sfConfig.custom_pages = [];
+      if (sfConfig.custom_pages.some((p) => p.slug === slug)) return showToast('Slug already exists');
+      sfConfig.custom_pages.push({
+        slug,
+        title,
+        enabled: true,
+        start_at: '',
+        end_at: '',
+        description: '',
+        blocks: [sfMakeBlock('hero'), sfMakeBlock('product_rail')],
+      });
+      sfActiveCampSlug = slug;
+      if (tInp) tInp.value = '';
+      if (sInp) sInp.value = '';
+      renderSfBlocks();
+      sfPushLivePreview(true);
+      showToast(`Created /campaign/${slug}`);
+    });
+
+    document.getElementById('sf-campaigns-list')?.addEventListener('click', (e) => {
+      const pick = e.target.closest('[data-sf-camp]');
+      if (pick) {
+        sfActiveCampSlug = pick.dataset.sfCamp;
+        renderSfBlocks();
+        sfPushLivePreview(true);
+        return;
+      }
+      const del = e.target.closest('[data-sf-del-camp]');
+      if (del) {
+        const slug = del.dataset.sfDelCamp;
+        if (!confirm(`Delete campaign page /campaign/${slug}?`)) return;
+        sfConfig.custom_pages = (sfConfig.custom_pages || []).filter((p) => p.slug !== slug);
+        if (sfActiveCampSlug === slug) sfActiveCampSlug = sfConfig.custom_pages[0]?.slug || '';
+        renderSfBlocks();
+        sfPushLivePreview(true);
+      }
     });
 
     document.querySelectorAll('[data-sf-add]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (!sfConfig) return;
-        if (!sfConfig.pages) sfConfig.pages = { home: [], women: [], men: [] };
-        if (!Array.isArray(sfConfig.pages[sfPageKey])) sfConfig.pages[sfPageKey] = [];
         const nb = sfMakeBlock(btn.dataset.sfAdd);
         nb._open = true;
-        sfConfig.pages[sfPageKey].push(nb);
+        if (sfPageKey === 'campaigns') {
+          const cp = (sfConfig.custom_pages || []).find((p) => p.slug === sfActiveCampSlug);
+          if (!cp) return showToast('Select or create a campaign page first.');
+          cp.blocks.push(nb);
+        } else {
+          if (!sfConfig.pages) sfConfig.pages = { home: [], women: [], men: [] };
+          if (!Array.isArray(sfConfig.pages[sfPageKey])) sfConfig.pages[sfPageKey] = [];
+          sfConfig.pages[sfPageKey].push(nb);
+        }
         renderSfBlocks();
+        sfPushLivePreview();
         showToast(`Added ${SF_TYPE_LABELS[btn.dataset.sfAdd] || 'block'}`);
       });
+    });
+
+    document.getElementById('sf-toggle-preview-btn')?.addEventListener('click', (e) => {
+      sfPreviewVisible = !sfPreviewVisible;
+      document.getElementById('sf-preview-pane').hidden = !sfPreviewVisible;
+      document.getElementById('sf-studio-grid').classList.toggle('no-preview', !sfPreviewVisible);
+      e.target.textContent = sfPreviewVisible ? 'Hide Preview' : 'Show Preview';
+      if (sfPreviewVisible) sfPushLivePreview(true);
+    });
+    document.getElementById('sf-prev-desk')?.addEventListener('click', () => {
+      document.getElementById('sf-preview-iframe').classList.remove('is-mobile');
+      document.getElementById('sf-prev-desk').className = 'btn btn-sm';
+      document.getElementById('sf-prev-mob').className = 'btn btn-ghost btn-sm';
+    });
+    document.getElementById('sf-prev-mob')?.addEventListener('click', () => {
+      document.getElementById('sf-preview-iframe').classList.add('is-mobile');
+      document.getElementById('sf-prev-mob').className = 'btn btn-sm';
+      document.getElementById('sf-prev-desk').className = 'btn btn-ghost btn-sm';
+    });
+    document.getElementById('sf-prev-reload')?.addEventListener('click', () => sfPushLivePreview(true));
+    document.getElementById('sf-preview-iframe')?.addEventListener('load', () => sfPushLivePreview(false));
+
+    document.getElementById('sf-save-draft-btn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('sf-save-draft-btn');
+      btn.disabled = true;
+      try {
+        const payload = collectStorefrontConfig();
+        await api('/api/admin/layout', { method: 'POST', body: JSON.stringify({ action: 'save_draft', config: payload }) });
+        sfHasDraft = true;
+        renderSfPresetsAndHistory();
+        showToast('Saved Draft (previewable via ?preview=draft)');
+      } catch (e) { showToast(e.message); }
+      finally { btn.disabled = false; }
+    });
+
+    document.getElementById('sf-discard-draft-btn')?.addEventListener('click', async () => {
+      if (!confirm('Discard unpublished draft and revert editor to the currently live published layout?')) return;
+      try {
+        await api('/api/admin/layout', { method: 'POST', body: JSON.stringify({ action: 'discard_draft' }) });
+        showToast('Draft discarded');
+        await loadStorefront();
+      } catch (e) { showToast(e.message); }
     });
 
     document.getElementById('sf-save-btn')?.addEventListener('click', async () => {
@@ -2459,8 +3218,9 @@
         });
         sfConfig = res.config;
         sfActivePreset = res.active_preset || 'custom';
-        populateStorefrontForm();
+        sfHasDraft = false;
         showToast('Storefront layout published live (0s delay)!');
+        await loadStorefront();
       } catch (e) { showToast(e.message); }
       finally { btn.disabled = false; btn.textContent = 'Save & Publish'; }
     });
@@ -2469,20 +3229,22 @@
       const nameInp = document.getElementById('sf-preset-name');
       const name = (nameInp?.value || '').trim();
       if (!name) { nameInp?.focus(); return showToast('Enter a preset name (e.g. Eid Edit).'); }
+      const startAt = sfLocalToIso(document.getElementById('sf-preset-start')?.value);
+      const endAt = sfLocalToIso(document.getElementById('sf-preset-end')?.value);
       try {
         const payload = collectStorefrontConfig();
         await api('/api/admin/layout', {
           method: 'POST',
-          body: JSON.stringify({ action: 'save_preset', name, config: payload, activate: true }),
+          body: JSON.stringify({ action: 'save_preset', name, config: payload, activate: !startAt, schedule: { start_at: startAt, end_at: endAt } }),
         });
         if (nameInp) nameInp.value = '';
-        showToast(`Saved & activated preset "${name}"`);
+        showToast(startAt ? `Scheduled preset "${name}"` : `Saved & activated preset "${name}"`);
         await loadStorefront();
       } catch (e) { showToast(e.message); }
     });
 
     document.getElementById('sf-reset-btn')?.addEventListener('click', async () => {
-      if (!confirm('Reset the live storefront layout back to the original default? Saved presets will stay safe.')) return;
+      if (!confirm('Reset the live storefront layout back to the original default? Saved presets & history stay safe.')) return;
       try {
         await api('/api/admin/layout', { method: 'POST', body: JSON.stringify({ action: 'reset' }) });
         showToast('Reset storefront to default');
@@ -2511,6 +3273,17 @@
           await loadStorefront();
         } catch (err) { showToast(err.message); }
       }
+    });
+
+    document.getElementById('sf-history-bar')?.addEventListener('click', async (e) => {
+      const rBtn = e.target.closest('[data-sf-restore]');
+      if (!rBtn) return;
+      if (!confirm('Roll back the live storefront to this saved version snapshot?')) return;
+      try {
+        await api('/api/admin/layout', { method: 'POST', body: JSON.stringify({ action: 'restore_history', id: rBtn.dataset.sfRestore }) });
+        showToast('Rolled back storefront to snapshot');
+        await loadStorefront();
+      } catch (err) { showToast(err.message); }
     });
 
     // ---- Boot ----

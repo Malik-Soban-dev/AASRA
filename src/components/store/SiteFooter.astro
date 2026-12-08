@@ -9,16 +9,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
 <footer class="as-footer" transition:persist>
   <div class="container">
-    <div class="as-footer-cols">
-      {columns.map((col) => (
-        <div>
+    <div class="as-footer-cols" data-footer-cols>
+      {columns.map((col, idx) => (
+        <div data-footer-col={idx}>
           <h2>{col.title}</h2>
           {col.links.map((l) => <a href={l.href}>{l.label}</a>)}
         </div>
       ))}
-      <div>
-        <h2>Stay in touch</h2>
-        <p style="opacity:.85;font-size:.9rem">New work and small drops, a few times a year.</p>
+      <div data-footer-newsletter>
+        <h2 data-footer-nl-title>Stay in touch</h2>
+        <p data-footer-nl-copy style="opacity:.85;font-size:.9rem">New work and small drops, a few times a year.</p>
         <form class="as-newsletter" id="as-newsletter">
           <label class="sr-only" for="as-newsletter-email">Email address</label>
           <input id="as-newsletter-email" type="email" name="email" placeholder="Email address" required autocomplete="email" />
@@ -31,7 +31,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       </div>
     </div>
     <div class="as-footer-legal">
-      <span>{legal}</span>
+      <span data-footer-legal>{legal}</span>
       <span>Pakistan · PKR</span>
       <span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/shipping">Shipping</a></span>
     </div>

@@ -1,16 +1,30 @@
 /**
- * GET /api/catalog -> returns live D1 catalog overrides + merged categories/subcategories
- * so /admin edits reflect immediately on storefront pages without waiting for a rebuild.
+ * GET /api/catalog -> returns live D1 catalog overrides + merged categories + effective storefront layout
+ * Supports ?preview=draft when called by an authenticated admin session.
  */
 import { mergeCatalogCategories } from '../lib/pricing.js';
-import { cloneDefaultStorefrontConfig, normalizeStorefrontConfig } from '../lib/storefront.js';
+import { requireAdminAuth } from '../lib/admin-auth.js';
+import { cloneDefaultStorefrontConfig, resolveEffectiveStorefrontConfig } from '../lib/storefront.js';
 import defaultProductsData from '../../data/products.json' with { type: 'json' };
 
 export async function onRequestGet(context) {
-  const { env } = context;
+  const { request, env } = context;
   let overrides = [];
   let categoryRows = [];
   let layout = cloneDefaultStorefrontConfig();
+  let layoutSource = 'default';
+
+  let previewDraft = false;
+  try {
+    if (request) {
+      const u = new URL(request.url);
+      if (u.searchParams.get('preview') === 'draft') {
+        const auth = await requireAdminAuth(request, env);
+        if (auth.ok) previewDraft = true;
+      }
+    }
+  } catch {}
+
   if (env && env.DB) {
     try {
       const res = await env.DB.prepare(
@@ -25,16 +39,18 @@ export async function onRequestGet(context) {
       categoryRows = (cres && cres.results) || [];
     } catch {}
     try {
-      const lrow = await env.DB.prepare("SELECT config_json FROM storefront_layout WHERE id = 'active'").first();
-      if (lrow && lrow.config_json) {
-        layout = normalizeStorefrontConfig(JSON.parse(lrow.config_json));
-      }
+      const lres = await env.DB.prepare(
+        "SELECT id, name, config_json, active_preset, updated_at FROM storefront_layout WHERE id IN ('active', 'draft') OR id LIKE 'preset:%'"
+      ).all();
+      const resolved = resolveEffectiveStorefrontConfig((lres && lres.results) || [], { previewDraft });
+      layout = resolved.config;
+      layoutSource = resolved.source;
     } catch {}
   }
   const baseCats = (defaultProductsData.default || defaultProductsData).categories;
   const categories = mergeCatalogCategories(baseCats, categoryRows);
 
-  return new Response(JSON.stringify({ ok: true, overrides, categories, layout }), {
+  return new Response(JSON.stringify({ ok: true, overrides, categories, layout, layout_source: layoutSource }), {
     status: 200,
     headers: {
       'Content-Type': 'application/json',
