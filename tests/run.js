@@ -2194,9 +2194,24 @@ t('Storefront layout CMS: normalizer, /api/admin/layout presets, /api/catalog la
   });
   assert.strictEqual(norm.announcement.text, 'Eid Edit Live');
   assert.strictEqual(norm.announcement.href, '');
-  assert.strictEqual(norm.hero.title, 'Eid Collection');
-  assert.strictEqual(norm.section_order[0], 'campaign_drop');
-  assert.strictEqual(norm.section_order.length, STOREFRONT_SECTIONS.length);
+  assert.strictEqual(norm.pages.home[0].type, 'campaign_drop');
+  assert.strictEqual(norm.pages.home[1].type, 'hero');
+  assert.strictEqual(norm.pages.home[1].title, 'Eid Collection');
+  assert.strictEqual(norm.pages.home.length, STOREFRONT_SECTIONS.length);
+
+  const flexNorm = normalizeStorefrontConfig({
+    pages: {
+      home: [
+        { id: 'b1', type: 'promo_strip', title: 'Flash Eid Offer', tone: 'ink' },
+        { id: 'b2', type: 'focus', mode: 'custom', tabs: [{ id: 't1', label: 'Hot Drops', source: 'badge:HOT', sort: 'price-asc' }] },
+      ],
+    },
+  });
+  assert.strictEqual(flexNorm.pages.home.length, 2);
+  assert.strictEqual(flexNorm.pages.home[0].tone, 'ink');
+  assert.strictEqual(flexNorm.pages.home[1].mode, 'custom');
+  assert.strictEqual(flexNorm.pages.home[1].tabs[0].source, 'badge:HOT');
+  assert.strictEqual(flexNorm.pages.home[1].tabs[0].sort, 'price-asc');
 
   const layoutRows = new Map();
   const db = {
@@ -2259,11 +2274,12 @@ t('Storefront layout CMS: normalizer, /api/admin/layout presets, /api/catalog la
   assert.strictEqual(rSavePreset.status, 200);
   const bPreset = await rSavePreset.json();
   assert.strictEqual(bPreset.slug, 'eid-edit');
-  assert.strictEqual(bPreset.config.hero.title, 'Eid Collection 2026');
+  assert.strictEqual(bPreset.config.pages.home.find((b) => b.type === 'hero').title, 'Eid Collection 2026');
 
   const rCat = await catalogGet({ env });
+  assert.ok((rCat.headers.get('Cache-Control') || '').includes('no-store'));
   const bCat = await rCat.json();
-  assert.strictEqual(bCat.layout.hero.title, 'Eid Collection 2026');
+  assert.strictEqual(bCat.layout.pages.home.find((b) => b.type === 'hero').title, 'Eid Collection 2026');
   assert.strictEqual(bCat.layout.announcement.text, 'Eid Delivery Guarantee');
 
   const rGet = await layoutGet({
@@ -2292,11 +2308,14 @@ t('Storefront layout CMS: normalizer, /api/admin/layout presets, /api/catalog la
     }),
     env,
   });
-  assert.strictEqual((await rApply.json()).config.hero.title, 'Eid Collection 2026');
+  assert.strictEqual((await rApply.json()).config.pages.home.find((b) => b.type === 'hero').title, 'Eid Collection 2026');
 
   assert.ok(src('src/pages/admin.astro').includes('data-tab="storefront"'));
+  assert.ok(src('src/pages/admin.astro').includes('data-sf-page="women"'));
+  assert.ok(src('src/pages/admin.astro').includes('data-sf-add="promo_strip"'));
   assert.ok(src('src/pages/admin.astro').includes('/api/admin/layout'));
-  assert.ok(src('src/pages/index.astro').includes('data-home-sections'));
+  assert.ok(src('src/pages/index.astro').includes('data-page-sections="home"'));
+  assert.ok(src('src/pages/[gender]/index.astro').includes('data-page-sections={gender}'));
   assert.ok(src('src/components/store/SiteHeader.astro').includes('data-announce'));
   assert.ok(src('src/components/layout/StoreLayout.astro').includes('window.__AASRA_LAYOUT__'));
   assert.ok(src('src/index.js').includes('window.__AASRA_LAYOUT__'));

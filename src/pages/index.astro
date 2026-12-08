@@ -21,8 +21,8 @@ const collections = collectionsList;
 ---
 
 <StoreLayout spa>
-  <div data-home-sections>
-    <section class="as-home-hero" data-home-section="hero" aria-labelledby="home-title">
+  <div data-page-sections="home" data-home-sections>
+    <section class="as-home-hero" data-block-id="home_hero" data-block-type="hero" data-home-section="hero" aria-labelledby="home-title">
       <div class="as-home-hero-media">
         <img data-hero-img src="/images/look/banner-runway.jpg" alt="Two models in handloom linen on a sunlit runway" width="2000" height="1125" fetchpriority="high" />
       </div>
@@ -37,7 +37,7 @@ const collections = collectionsList;
       </div>
     </section>
 
-    <section class="as-home-section container" data-home-section="collections" aria-labelledby="tiles-title">
+    <section class="as-home-section container" data-block-id="home_collections" data-block-type="collections" data-home-section="collections" aria-labelledby="tiles-title">
       <h2 class="as-h2 as-visually-hidden" id="tiles-title">Collections</h2>
       <div data-collections-wrap>
         {['Women', 'Men'].map((g) => (
@@ -61,7 +61,7 @@ const collections = collectionsList;
       </div>
     </section>
 
-    <div data-home-section="featured_rail">
+    <div data-block-id="home_featured_rail" data-block-type="product_rail" data-home-section="featured_rail">
       <ProductRail
         class="as-home-rail"
         kicker="Fresh off the loom"
@@ -71,7 +71,7 @@ const collections = collectionsList;
       />
     </div>
 
-    <div class="as-denim-drop" data-home-section="campaign_drop">
+    <div class="as-denim-drop" data-block-id="home_campaign_drop" data-block-type="campaign_drop" data-home-section="campaign_drop">
       <div class="as-denim-banner">
         <img data-drop-img src="/images/look/denim-drop-banner.jpg" alt="Two models in indigo denim walking on a sunlit street" width="1600" height="900" loading="lazy" />
         <div class="as-denim-banner-copy">
@@ -92,7 +92,7 @@ const collections = collectionsList;
       />
     </div>
 
-    <div data-home-section="focus">
+    <div data-block-id="home_focus" data-block-type="focus" data-home-section="focus">
       <CategoriesFocus />
     </div>
   </div>

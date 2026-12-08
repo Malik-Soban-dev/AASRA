@@ -494,13 +494,13 @@
         </div>
       </section>
 
-      <!-- STOREFRONT LAYOUT & CAMPAIGNS -->
+      <!-- STOREFRONT LAYOUT & CAMPAIGNS (ACF-Style Flexible Content) -->
       <section id="tab-storefront" hidden>
         <div class="card" style="margin-bottom:16px;">
           <div class="toolbar" style="margin-bottom:12px;">
             <div>
-              <strong style="font-size:15px;">Storefront Layout &amp; Seasonal Campaigns</strong>
-              <div class="muted">Edit homepage banners, seasonal drops, announcement bar, collections &amp; section order live — no code deploy needed.</div>
+              <strong style="font-size:15px;">Storefront Layout &amp; Flexible Content Builder</strong>
+              <div class="muted">Add, duplicate, reorder, hide, or customize layout blocks &amp; product queries live across Home, Women &amp; Men — 0s delay, no code needed.</div>
             </div>
             <div class="toolbar-group">
               <span id="sf-active-badge" class="badge b-packed">Active: default</span>
@@ -509,7 +509,7 @@
             </div>
           </div>
 
-          <div class="action-box" style="margin-top:0;">
+          <div class="action-box" style="margin-top:0; margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
               <strong>Saved Seasonal Presets (1-Click Switch)</strong>
               <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -519,173 +519,65 @@
             </div>
             <div id="sf-presets-bar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"></div>
           </div>
-        </div>
 
-        <div class="card" style="margin-bottom:16px;">
-          <strong style="display:block; margin-bottom:6px;">Homepage Section Order &amp; Visibility</strong>
-          <p class="muted" style="margin:0 0 10px;">Toggle sections on/off or reorder how they appear from top to bottom on the homepage.</p>
-          <div id="sf-order-list" style="display:grid; gap:8px;"></div>
-        </div>
-
-        <div class="card" style="margin-bottom:16px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <strong>Top Announcement Bar &amp; Navigation Feature</strong>
-            <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer;"><input type="checkbox" id="sf-ann-enabled" checked /> Show announcement bar</label>
-          </div>
-          <div class="form-row">
-            <div><label class="muted">Announcement Text</label><input id="sf-ann-text" type="text" placeholder="Free delivery on orders over PKR 10,000..." style="width:100%;" /></div>
-            <div><label class="muted">Optional Click Link (leave blank for plain text)</label><input id="sf-ann-href" type="text" placeholder="/women/new-in" style="width:100%;" /></div>
-          </div>
-          <div class="action-box">
-            <strong style="display:block; margin-bottom:8px;">Women / Men Dropdown Featured Card</strong>
-            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-              <img id="sf-mega-preview" src="/images/look/banner-runway.jpg" alt="" style="width:74px; height:94px; object-fit:cover; border-radius:6px; border:1px solid var(--line); background:#f5f2ec;" />
-              <div style="flex:1; min-width:240px;">
-                <div class="form-row">
-                  <div><label class="muted">Kicker</label><input id="sf-mega-kicker" type="text" style="width:100%;" /></div>
-                  <div><label class="muted">Title</label><input id="sf-mega-title" type="text" style="width:100%;" /></div>
-                  <div><label class="muted">Destination URL</label><input id="sf-mega-href" type="text" style="width:100%;" /></div>
-                </div>
-                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                  <input id="sf-mega-img" type="text" placeholder="/images/look/banner-runway.jpg" style="flex:1; min-width:200px;" />
-                  <label class="btn btn-ghost btn-sm" style="cursor:pointer;">+ Upload<input id="sf-mega-file" type="file" accept="image/*" hidden /></label>
-                </div>
-              </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div class="toolbar-group" id="sf-page-tabs">
+              <span class="muted" style="font-weight:600; margin-right:4px;">Editing Page:</span>
+              <button type="button" class="btn btn-sm" data-sf-page="home">Homepage (/)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-sf-page="women">Women (/women)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-sf-page="men">Men (/men)</button>
             </div>
+            <span class="muted" id="sf-block-count">0 blocks</span>
           </div>
         </div>
 
-        <div class="card" style="margin-bottom:16px;">
-          <strong style="display:block; margin-bottom:10px;">1. Hero Banner (Top of Homepage)</strong>
-          <div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;">
-            <div style="display:grid; gap:6px; width:170px;">
-              <img id="sf-hero-preview" src="/images/look/banner-runway.jpg" alt="" style="width:170px; height:104px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:#f5f2ec;" />
-              <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Upload Hero Photo<input id="sf-hero-file" type="file" accept="image/*" hidden /></label>
-            </div>
-            <div style="flex:1; min-width:260px;">
-              <div class="form-row">
-                <div><label class="muted">Kicker</label><input id="sf-hero-kicker" type="text" style="width:100%;" /></div>
-                <div><label class="muted">Headline</label><input id="sf-hero-title" type="text" style="width:100%;" /></div>
-              </div>
-              <div class="form-row">
-                <div><label class="muted">Subtitle / Lede</label><input id="sf-hero-lede" type="text" style="width:100%;" /></div>
-                <div><label class="muted">Image Path / URL</label><input id="sf-hero-img" type="text" style="width:100%;" /></div>
-              </div>
-              <div class="form-row">
-                <div><label class="muted">Button 1 Label</label><input id="sf-hero-cta1-label" type="text" style="width:100%;" /></div>
-                <div><label class="muted">Button 1 Link</label><input id="sf-hero-cta1-href" type="text" style="width:100%;" /></div>
-                <div><label class="muted">Button 2 Label</label><input id="sf-hero-cta2-label" type="text" style="width:100%;" /></div>
-                <div><label class="muted">Button 2 Link</label><input id="sf-hero-cta2-href" type="text" style="width:100%;" /></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card" style="margin-bottom:16px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <div>
-              <strong>2. Collection Tile Pairs (Editorial 2-Photo Cards)</strong>
-              <div class="muted">Each tile shows two side-by-side photos with a title and destination link.</div>
-            </div>
-            <button type="button" id="sf-add-tile" class="btn btn-ghost btn-sm">+ Add Collection Tile</button>
-          </div>
-          <div id="sf-tiles-list" style="display:grid; gap:10px;"></div>
-        </div>
-
-        <div class="card" style="margin-bottom:16px;">
-          <strong style="display:block; margin-bottom:10px;">3. Featured Product Rail (Default: &ldquo;New in&rdquo;)</strong>
-          <div class="form-row">
-            <div><label class="muted">Kicker</label><input id="sf-fr-kicker" type="text" style="width:100%;" /></div>
-            <div><label class="muted">Heading</label><input id="sf-fr-title" type="text" style="width:100%;" /></div>
-            <div><label class="muted">Link Label</label><input id="sf-fr-link-label" type="text" style="width:100%;" /></div>
-            <div><label class="muted">Link URL</label><input id="sf-fr-link-href" type="text" style="width:100%;" /></div>
-          </div>
-          <div class="form-row">
-            <div>
-              <label class="muted">Which Products to Show</label>
-              <select id="sf-fr-source" style="width:100%;">
-                <option value="new-in">New In (Category or NEW badge)</option>
-                <option value="all">All Visible Products</option>
-                <option value="badge:SALE">Badge: SALE</option>
-                <option value="badge:HOT">Badge: HOT</option>
-                <option value="badge:FEATURED">Badge: FEATURED</option>
-                <option value="badge:LIMITED">Badge: LIMITED</option>
-                <option value="category:dresses">Category: Dresses &amp; Kurtas</option>
-                <option value="category:denim">Category: Denim</option>
-                <option value="category:outerwear">Category: Outerwear &amp; Shawls</option>
-                <option value="category:knitwear">Category: Knitwear</option>
-                <option value="category:shirts">Category: Shirts &amp; Kurtas</option>
-                <option value="category:footwear">Category: Footwear</option>
-              </select>
-            </div>
-            <div>
-              <label class="muted">Gender Filter</label>
-              <select id="sf-fr-gender" style="width:100%;"><option value="all">Women &amp; Men</option><option value="women">Women Only</option><option value="men">Men Only</option></select>
-            </div>
-            <div><label class="muted">Max Products</label><input id="sf-fr-limit" type="number" min="2" max="16" value="6" style="width:100%;" /></div>
-          </div>
-        </div>
-
-        <div class="card" style="margin-bottom:16px;">
-          <strong style="display:block; margin-bottom:10px;">4. Campaign / Seasonal Drop Banner &amp; Rail (Default: &ldquo;New Denim Drop&rdquo;)</strong>
-          <div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; margin-bottom:10px;">
-            <div style="display:grid; gap:6px; width:170px;">
-              <img id="sf-drop-preview" src="/images/look/denim-drop-banner.jpg" alt="" style="width:170px; height:104px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:#f5f2ec;" />
-              <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Upload Drop Banner<input id="sf-drop-file" type="file" accept="image/*" hidden /></label>
-            </div>
-            <div style="flex:1; min-width:260px;">
-              <div class="form-row">
-                <div><label class="muted">Banner Kicker</label><input id="sf-drop-kicker" type="text" style="width:100%;" /></div>
-                <div><label class="muted">Banner Title</label><input id="sf-drop-title" type="text" style="width:100%;" /></div>
-                <div><label class="muted">Banner Image Path / URL</label><input id="sf-drop-img" type="text" style="width:100%;" /></div>
-              </div>
-              <div class="form-row">
-                <div><label class="muted">Button 1 Label</label><input id="sf-drop-cta1-label" type="text" style="width:100%;" /></div>
-                <div><label class="muted">Button 1 Link</label><input id="sf-drop-cta1-href" type="text" style="width:100%;" /></div>
-                <div><label class="muted">Button 2 Label</label><input id="sf-drop-cta2-label" type="text" style="width:100%;" /></div>
-                <div><label class="muted">Button 2 Link</label><input id="sf-drop-cta2-href" type="text" style="width:100%;" /></div>
-              </div>
-            </div>
-          </div>
-          <div class="action-box">
-            <strong style="display:block; margin-bottom:8px;">Drop Product Rail (Right Below Banner)</strong>
-            <div class="form-row">
-              <div><label class="muted">Rail Kicker</label><input id="sf-drop-rail-kicker" type="text" style="width:100%;" /></div>
-              <div><label class="muted">Rail Heading</label><input id="sf-drop-rail-title" type="text" style="width:100%;" /></div>
-              <div><label class="muted">Link Label</label><input id="sf-drop-rail-link-label" type="text" style="width:100%;" /></div>
-              <div><label class="muted">Link URL</label><input id="sf-drop-rail-link-href" type="text" style="width:100%;" /></div>
+        <details class="card" style="margin-bottom:16px;">
+          <summary style="cursor:pointer; font-weight:600; font-size:14px;">Global Header: Top Announcement Bar &amp; Navigation Featured Card</summary>
+          <div style="margin-top:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong>Top Announcement Bar</strong>
+              <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer;"><input type="checkbox" id="sf-ann-enabled" checked /> Show bar</label>
             </div>
             <div class="form-row">
-              <div>
-                <label class="muted">Which Products to Show</label>
-                <select id="sf-drop-source" style="width:100%;">
-                  <option value="category:denim">Category: Denim</option>
-                  <option value="new-in">New In (Category or NEW badge)</option>
-                  <option value="all">All Visible Products</option>
-                  <option value="badge:SALE">Badge: SALE</option>
-                  <option value="badge:HOT">Badge: HOT</option>
-                  <option value="badge:FEATURED">Badge: FEATURED</option>
-                  <option value="badge:LIMITED">Badge: LIMITED</option>
-                  <option value="category:dresses">Category: Dresses &amp; Kurtas</option>
-                  <option value="category:outerwear">Category: Outerwear &amp; Shawls</option>
-                  <option value="category:knitwear">Category: Knitwear</option>
-                  <option value="category:shirts">Category: Shirts &amp; Kurtas</option>
-                  <option value="category:footwear">Category: Footwear</option>
-                </select>
+              <div><label class="muted">Announcement Text</label><input id="sf-ann-text" type="text" placeholder="Free delivery on orders over PKR 10,000..." style="width:100%;" /></div>
+              <div><label class="muted">Optional Click Link</label><input id="sf-ann-href" type="text" placeholder="/women/new-in" style="width:100%;" /></div>
+            </div>
+            <div class="action-box">
+              <strong style="display:block; margin-bottom:8px;">Women / Men Dropdown Featured Card</strong>
+              <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                <img id="sf-mega-preview" src="/images/look/banner-runway.jpg" alt="" style="width:74px; height:94px; object-fit:cover; border-radius:6px; border:1px solid var(--line); background:#f5f2ec;" />
+                <div style="flex:1; min-width:240px;">
+                  <div class="form-row">
+                    <div><label class="muted">Kicker</label><input id="sf-mega-kicker" type="text" style="width:100%;" /></div>
+                    <div><label class="muted">Title</label><input id="sf-mega-title" type="text" style="width:100%;" /></div>
+                    <div><label class="muted">Destination URL</label><input id="sf-mega-href" type="text" style="width:100%;" /></div>
+                  </div>
+                  <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <input id="sf-mega-img" type="text" placeholder="/images/look/banner-runway.jpg" style="flex:1; min-width:200px;" />
+                    <label class="btn btn-ghost btn-sm" style="cursor:pointer;">+ Upload<input id="sf-mega-file" type="file" accept="image/*" hidden /></label>
+                  </div>
+                </div>
               </div>
-              <div>
-                <label class="muted">Gender Filter</label>
-                <select id="sf-drop-gender" style="width:100%;"><option value="all">Women &amp; Men</option><option value="women">Women Only</option><option value="men">Men Only</option></select>
-              </div>
-              <div><label class="muted">Max Products</label><input id="sf-drop-limit" type="number" min="2" max="16" value="8" style="width:100%;" /></div>
             </div>
           </div>
-        </div>
+        </details>
+
+        <div id="sf-blocks-list" style="display:grid; gap:14px; margin-bottom:16px;"></div>
 
         <div class="card">
-          <strong style="display:block; margin-bottom:8px;">5. Categories in Focus</strong>
-          <div class="form-row">
-            <div><label class="muted">Section Heading</label><input id="sf-focus-title" type="text" value="Categories in Focus" style="width:100%;" /></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <strong>+ Add Flexible Content Layout Block</strong>
+              <div class="muted">Insert a new section anywhere on the selected page, then drag/move ↑↓ or duplicate it.</div>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-ghost btn-sm" data-sf-add="hero">+ Hero Banner</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-sf-add="product_rail">+ Product Rail (Query)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-sf-add="campaign_drop">+ Campaign Drop</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-sf-add="collections">+ Collection Tiles</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-sf-add="focus">+ Categories in Focus</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-sf-add="promo_strip">+ Promo Strip</button>
+            </div>
           </div>
         </div>
       </section>
@@ -2011,257 +1903,498 @@
       }
     });
 
-    // ---- Storefront Layout & Seasonal Campaigns ----
+    // ---- Storefront ACF-Style Flexible Content Builder ----
     let sfConfig = null;
     let sfActivePreset = 'default';
     let sfPresets = [];
-    const SF_SECTION_LABELS = {
-      hero: '1. Hero Banner',
-      collections: '2. Collection Tile Pairs (Women & Men)',
-      featured_rail: '3. Featured Product Rail',
-      campaign_drop: '4. Campaign / Seasonal Drop Banner & Rail',
-      focus: '5. Categories in Focus',
+    let sfPageKey = 'home';
+
+    const SF_TYPE_LABELS = {
+      hero: 'Hero Banner',
+      collections: 'Collection Tiles',
+      product_rail: 'Product Rail (Query)',
+      campaign_drop: 'Campaign Drop',
+      focus: 'Categories in Focus',
+      promo_strip: 'Promo Strip',
     };
 
-    function bindSfImagePreview(inputId, previewId, fileId, maxW = 1600) {
-      const inp = document.getElementById(inputId);
-      const prev = document.getElementById(previewId);
-      const file = document.getElementById(fileId);
-      if (inp && prev) {
-        inp.addEventListener('input', () => {
-          prev.src = inp.value.trim() || '/images/look/banner-runway.jpg';
+    function sfSourceOptionsHtml(selectedVal) {
+      const catOpts = [];
+      const seenCat = new Set();
+      ['women', 'men'].forEach((g) => {
+        (catalogCategories?.[g] || []).forEach((c) => {
+          if (c.category === 'new-in' || seenCat.has(c.category)) return;
+          seenCat.add(c.category);
+          catOpts.push({ val: `category:${c.category}`, label: `Category: ${c.label || c.category}` });
+        });
+      });
+      if (!seenCat.size) {
+        ['dresses', 'denim', 'outerwear', 'knitwear', 'shirts', 'footwear'].forEach((k) => {
+          catOpts.push({ val: `category:${k}`, label: `Category: ${k}` });
         });
       }
-      if (file && inp && prev) {
-        file.addEventListener('change', async (e) => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          try {
-            const dataUrl = await compressImageFile(f, maxW);
-            inp.value = dataUrl;
-            prev.src = dataUrl;
-            showToast('Image uploaded & compressed');
-          } catch (err) { showToast(err.message); }
-          e.target.value = '';
-        });
-      }
+      const opts = [
+        { val: 'new-in', label: 'New In (Category or NEW badge)' },
+        { val: 'all', label: 'All Visible Products' },
+        { val: 'badge:SALE', label: 'Badge: SALE' },
+        { val: 'badge:HOT', label: 'Badge: HOT' },
+        { val: 'badge:FEATURED', label: 'Badge: FEATURED' },
+        { val: 'badge:LIMITED', label: 'Badge: LIMITED' },
+        { val: 'badge:RESTOCKING', label: 'Badge: RESTOCKING' },
+        { val: 'badge:COMING SOON', label: 'Badge: COMING SOON' },
+        ...catOpts,
+      ];
+      return opts.map((o) => `<option value="${esc(o.val)}" ${selectedVal === o.val ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
     }
-    bindSfImagePreview('sf-mega-img', 'sf-mega-preview', 'sf-mega-file', 900);
-    bindSfImagePreview('sf-hero-img', 'sf-hero-preview', 'sf-hero-file', 1600);
-    bindSfImagePreview('sf-drop-img', 'sf-drop-preview', 'sf-drop-file', 1600);
+
+    function sfMakeBlock(type) {
+      const id = `${type}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+      if (type === 'hero') return { id, type, enabled: true, img: '/images/look/banner-runway.jpg', alt: 'Campaign Hero', kicker: 'New Season', title: 'Wear the slow made', lede: 'Handloom linen, natural dyes and small runs.', cta1_label: 'Shop Women', cta1_href: '/women', cta2_label: 'Shop Men', cta2_href: '/men' };
+      if (type === 'collections') return { id, type, enabled: true, items: [{ id: 'c' + Date.now(), kicker: sfPageKey === 'men' ? 'Men' : 'Women', title: 'New Collection', href: '/shop', img1: '/images/garments/w-dress-clay.jpg', img2: '/images/garments/w-kurta-ivory.jpg', alt: 'New Collection', enabled: true }] };
+      if (type === 'product_rail') return { id, type, enabled: true, kicker: 'Curated', title: 'Featured Edit', link_label: 'View all', link_href: '/shop', source: 'badge:FEATURED', gender: sfPageKey === 'home' ? 'all' : sfPageKey, sort: 'featured', limit: 6 };
+      if (type === 'campaign_drop') return { id, type, enabled: true, img: '/images/look/denim-drop-banner.jpg', alt: 'Seasonal Drop', kicker: 'New season', title: 'Seasonal Drop', cta1_label: 'Shop now', cta1_href: '/shop', cta2_label: '', cta2_href: '', rail_kicker: 'The edit', rail_title: 'Shop the drop', rail_link_label: 'View all', rail_link_href: '/shop', source: 'new-in', gender: sfPageKey === 'home' ? 'all' : sfPageKey, sort: 'featured', limit: 8 };
+      if (type === 'focus') return { id, type, enabled: true, title: 'Categories in Focus', mode: 'custom', tabs: [{ id: 'tab_' + Date.now(), label: 'New Arrivals', source: 'new-in', gender: sfPageKey === 'home' ? 'all' : sfPageKey, sort: 'featured', limit: 8, feature_img: '/images/look/banner-runway.jpg' }, { id: 'tab_sale_' + Date.now(), label: 'On Sale', source: 'badge:SALE', gender: sfPageKey === 'home' ? 'all' : sfPageKey, sort: 'featured', limit: 8, feature_img: '/images/garments/w-dress-clay.jpg' }] };
+      return { id, type: 'promo_strip', enabled: true, eyebrow: 'Limited Season', title: 'Complimentary Express Delivery on Orders Over PKR 10,000', text: 'Small-batch handloom pieces, dispatched across Pakistan in 2 days.', cta_label: 'Shop the edit', cta_href: '/shop', tone: 'sand' };
+    }
+
+    function bindSfGlobalPreviews() {
+      const megaInp = document.getElementById('sf-mega-img');
+      const megaPrev = document.getElementById('sf-mega-preview');
+      const megaFile = document.getElementById('sf-mega-file');
+      megaInp?.addEventListener('input', () => { if (megaPrev) megaPrev.src = megaInp.value.trim() || '/images/look/banner-runway.jpg'; });
+      megaFile?.addEventListener('change', async (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        try { const d = await compressImageFile(f, 900); megaInp.value = d; megaPrev.src = d; showToast('Image uploaded'); } catch (err) { showToast(err.message); }
+        e.target.value = '';
+      });
+    }
+    bindSfGlobalPreviews();
 
     function renderSfPresets() {
       const badge = document.getElementById('sf-active-badge');
       if (badge) badge.textContent = 'Active: ' + (sfActivePreset || 'custom');
       const bar = document.getElementById('sf-presets-bar');
       if (!bar) return;
-      const items = [
-        { slug: 'default', name: 'Default (Regular Season)', builtIn: true },
-        ...sfPresets,
-      ];
+      const items = [{ slug: 'default', name: 'Default (Regular Season)', builtIn: true }, ...sfPresets];
       bar.innerHTML = items.map((p) => {
         const isAct = sfActivePreset === p.slug;
         return `
           <span style="display:inline-flex; align-items:center; gap:4px; background:${isAct ? '#181615' : '#fff'}; color:${isAct ? '#fff' : 'inherit'}; border:1px solid var(--line); border-radius:999px; padding:4px 10px; font-size:12px;">
             <button type="button" data-sf-apply="${esc(p.slug)}" style="background:none; border:none; color:inherit; font:inherit; font-weight:600; cursor:pointer; padding:0;">${esc(p.name)}</button>
             ${p.builtIn ? '' : `<button type="button" data-sf-del-preset="${esc(p.slug)}" title="Delete preset" style="background:none; border:none; color:inherit; opacity:0.75; cursor:pointer; padding:0 2px; font-size:13px;">&times;</button>`}
-          </span>
-        `;
+          </span>`;
       }).join('');
     }
 
-    function isSfSectionEnabled(key) {
-      if (!sfConfig) return true;
-      if (key === 'hero') return sfConfig.hero?.enabled !== false;
-      if (key === 'collections') return sfConfig.collections?.enabled !== false;
-      if (key === 'featured_rail') return sfConfig.featured_rail?.enabled !== false;
-      if (key === 'campaign_drop') return sfConfig.campaign_drop?.enabled !== false;
-      if (key === 'focus') return sfConfig.focus?.enabled !== false;
-      return true;
+    function sfBlockSummary(b) {
+      if (b.type === 'hero') return b.title || 'Hero Banner';
+      if (b.type === 'collections') return `${(b.items || []).length} tile(s)`;
+      if (b.type === 'product_rail') return `${b.title || 'Rail'} (${b.source || 'new-in'})`;
+      if (b.type === 'campaign_drop') return `${b.title || 'Drop'} (${b.source || 'category:denim'})`;
+      if (b.type === 'focus') return `${b.title || 'Categories in Focus'} · ${b.mode === 'custom' ? `${(b.tabs || []).length} custom tab(s)` : 'Auto categories'}`;
+      if (b.type === 'promo_strip') return b.title || 'Promo Strip';
+      return '';
     }
 
-    function setSfSectionEnabled(key, val) {
-      if (!sfConfig) return;
-      if (key === 'hero') sfConfig.hero.enabled = val;
-      if (key === 'collections') sfConfig.collections.enabled = val;
-      if (key === 'featured_rail') sfConfig.featured_rail.enabled = val;
-      if (key === 'campaign_drop') sfConfig.campaign_drop.enabled = val;
-      if (key === 'focus') sfConfig.focus.enabled = val;
-    }
+    function renderSfBlocks() {
+      const listEl = document.getElementById('sf-blocks-list');
+      if (!listEl || !sfConfig) return;
+      const blocks = sfConfig.pages?.[sfPageKey] || [];
+      document.querySelectorAll('#sf-page-tabs [data-sf-page]').forEach((btn) => {
+        btn.className = btn.dataset.sfPage === sfPageKey ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
+      });
+      const cntEl = document.getElementById('sf-block-count');
+      if (cntEl) cntEl.textContent = `${blocks.length} layout block${blocks.length === 1 ? '' : 's'}`;
 
-    function renderSfOrderList() {
-      const wrap = document.getElementById('sf-order-list');
-      if (!wrap || !sfConfig) return;
-      const order = sfConfig.section_order || ['hero', 'collections', 'featured_rail', 'campaign_drop', 'focus'];
-      wrap.innerHTML = order.map((key, idx) => {
-        const checked = isSfSectionEnabled(key) ? 'checked' : '';
-        return `
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:#faf8f5;">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:600;">
-              <input type="checkbox" data-sf-toggle="${esc(key)}" ${checked} />
-              <span>${esc(SF_SECTION_LABELS[key] || key)}</span>
-            </label>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="btn btn-ghost btn-sm" data-sf-move="${idx}" data-sf-dir="-1" ${idx === 0 ? 'disabled' : ''}>&uarr;</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-sf-move="${idx}" data-sf-dir="1" ${idx === order.length - 1 ? 'disabled' : ''}>&darr;</button>
+      listEl.innerHTML = '';
+      if (!blocks.length) {
+        listEl.innerHTML = '<div class="card muted" style="text-align:center; padding:24px;">No blocks on this page yet. Add a layout block below.</div>';
+        return;
+      }
+
+      blocks.forEach((b, idx) => {
+        const card = document.createElement('details');
+        card.className = 'card';
+        card.open = idx < 3 || b._open === true;
+        card.style.cssText = 'padding:14px 16px;';
+        card.addEventListener('toggle', () => { b._open = card.open; });
+
+        const sum = document.createElement('summary');
+        sum.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; cursor:pointer; list-style:none;';
+        sum.innerHTML = `
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="badge ${b.enabled !== false ? 'b-paid' : 'b-warn'}">${esc(SF_TYPE_LABELS[b.type] || b.type)}</span>
+            <strong class="sf-blk-summary" style="font-size:14px;">${esc(sfBlockSummary(b))}</strong>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;"><input type="checkbox" class="sfb-enabled" ${b.enabled !== false ? 'checked' : ''} /> Visible</label>
+            <button type="button" class="btn btn-ghost btn-sm sfb-up" ${idx === 0 ? 'disabled' : ''}>&uarr;</button>
+            <button type="button" class="btn btn-ghost btn-sm sfb-dn" ${idx === blocks.length - 1 ? 'disabled' : ''}>&darr;</button>
+            <button type="button" class="btn btn-ghost btn-sm sfb-dup" title="Duplicate block">Duplicate</button>
+            <button type="button" class="btn btn-ghost btn-sm sfb-del" style="color:var(--bad-fg);">Remove</button>
+          </div>`;
+
+        const body = document.createElement('div');
+        body.style.cssText = 'margin-top:12px; padding-top:12px; border-top:1px solid var(--line); display:grid; gap:10px;';
+
+        if (b.type === 'hero') {
+          body.innerHTML = `
+            <div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;">
+              <div style="display:grid; gap:6px; width:165px;">
+                <img class="sfb-prev" src="${esc(b.img)}" alt="" style="width:165px; height:100px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:#f5f2ec;" />
+                <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Upload Photo<input type="file" accept="image/*" class="sfb-file" hidden /></label>
+              </div>
+              <div style="flex:1; min-width:250px; display:grid; gap:8px;">
+                <div class="form-row">
+                  <div><label class="muted">Kicker</label><input type="text" class="sfb-kicker" value="${esc(b.kicker)}" style="width:100%;" /></div>
+                  <div><label class="muted">Headline</label><input type="text" class="sfb-title" value="${esc(b.title)}" style="width:100%;" /></div>
+                </div>
+                <div class="form-row">
+                  <div><label class="muted">Subtitle / Lede</label><input type="text" class="sfb-lede" value="${esc(b.lede)}" style="width:100%;" /></div>
+                  <div><label class="muted">Image Path / URL</label><input type="text" class="sfb-img" value="${esc(b.img)}" style="width:100%;" /></div>
+                </div>
+                <div class="form-row">
+                  <div><label class="muted">Button 1 Label</label><input type="text" class="sfb-c1l" value="${esc(b.cta1_label)}" style="width:100%;" /></div>
+                  <div><label class="muted">Button 1 Link</label><input type="text" class="sfb-c1h" value="${esc(b.cta1_href)}" style="width:100%;" /></div>
+                  <div><label class="muted">Button 2 Label</label><input type="text" class="sfb-c2l" value="${esc(b.cta2_label)}" style="width:100%;" /></div>
+                  <div><label class="muted">Button 2 Link</label><input type="text" class="sfb-c2h" value="${esc(b.cta2_href)}" style="width:100%;" /></div>
+                </div>
+              </div>
+            </div>`;
+          const syncHero = () => {
+            b.kicker = body.querySelector('.sfb-kicker').value;
+            b.title = body.querySelector('.sfb-title').value;
+            b.lede = body.querySelector('.sfb-lede').value;
+            b.img = body.querySelector('.sfb-img').value;
+            b.cta1_label = body.querySelector('.sfb-c1l').value;
+            b.cta1_href = body.querySelector('.sfb-c1h').value;
+            b.cta2_label = body.querySelector('.sfb-c2l').value;
+            b.cta2_href = body.querySelector('.sfb-c2h').value;
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+          };
+          body.querySelectorAll('input[type="text"]').forEach((i) => i.addEventListener('input', syncHero));
+          body.querySelector('.sfb-img').addEventListener('input', (e) => { body.querySelector('.sfb-prev').src = e.target.value || '/images/look/banner-runway.jpg'; });
+          body.querySelector('.sfb-file').addEventListener('change', async (e) => {
+            const f = e.target.files?.[0]; if (!f) return;
+            try { const d = await compressImageFile(f, 1600); body.querySelector('.sfb-img').value = d; body.querySelector('.sfb-prev').src = d; syncHero(); showToast('Hero image uploaded'); } catch (err) { showToast(err.message); }
+            e.target.value = '';
+          });
+        } else if (b.type === 'collections') {
+          body.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><span class="muted">2-photo editorial collection tiles</span><button type="button" class="btn btn-ghost btn-sm sfb-add-tile">+ Add Tile</button></div><div class="sfb-tiles" style="display:grid; gap:8px;"></div>`;
+          const tilesWrap = body.querySelector('.sfb-tiles');
+          const renderTiles = () => {
+            tilesWrap.innerHTML = '';
+            (b.items || []).forEach((t, ti) => {
+              const tb = document.createElement('div');
+              tb.style.cssText = 'border:1px solid var(--line); border-radius:8px; padding:10px; background:#faf8f5; display:grid; gap:8px;';
+              tb.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600;"><input type="checkbox" class="sft-en" ${t.enabled !== false ? 'checked' : ''} /> Tile #${ti + 1}: ${esc(t.title)}</label>
+                  <div style="display:flex; gap:4px;">
+                    <button type="button" class="btn btn-ghost btn-sm sft-up" ${ti === 0 ? 'disabled' : ''}>&uarr;</button>
+                    <button type="button" class="btn btn-ghost btn-sm sft-dn" ${ti === b.items.length - 1 ? 'disabled' : ''}>&darr;</button>
+                    <button type="button" class="btn btn-ghost btn-sm sft-del" style="color:var(--bad-fg);">Remove</button>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div><label class="muted">Group</label><select class="sft-k" style="width:100%;"><option value="Women" ${t.kicker === 'Women' ? 'selected' : ''}>Women</option><option value="Men" ${t.kicker === 'Men' ? 'selected' : ''}>Men</option></select></div>
+                  <div><label class="muted">Title</label><input type="text" class="sft-t" value="${esc(t.title)}" style="width:100%;" /></div>
+                  <div><label class="muted">Link URL</label><input type="text" class="sft-h" value="${esc(t.href)}" style="width:100%;" /></div>
+                </div>
+                <div class="form-row">
+                  <div style="display:flex; gap:6px; align-items:center;"><img class="sft-p1" src="${esc(t.img1)}" style="width:44px;height:56px;object-fit:cover;border-radius:5px;border:1px solid var(--line);" /><input type="text" class="sft-i1" value="${esc(t.img1)}" style="flex:1;" /><label class="btn btn-ghost btn-sm" style="cursor:pointer;">+<input type="file" accept="image/*" class="sft-f1" hidden /></label></div>
+                  <div style="display:flex; gap:6px; align-items:center;"><img class="sft-p2" src="${esc(t.img2)}" style="width:44px;height:56px;object-fit:cover;border-radius:5px;border:1px solid var(--line);" /><input type="text" class="sft-i2" value="${esc(t.img2)}" style="flex:1;" /><label class="btn btn-ghost btn-sm" style="cursor:pointer;">+<input type="file" accept="image/*" class="sft-f2" hidden /></label></div>
+                </div>`;
+              const syncT = () => {
+                t.enabled = tb.querySelector('.sft-en').checked;
+                t.kicker = tb.querySelector('.sft-k').value;
+                t.title = tb.querySelector('.sft-t').value;
+                t.href = tb.querySelector('.sft-h').value;
+                t.img1 = tb.querySelector('.sft-i1').value;
+                t.img2 = tb.querySelector('.sft-i2').value;
+              };
+              tb.querySelectorAll('input,select').forEach((el) => el.addEventListener('change', syncT));
+              tb.querySelector('.sft-i1').addEventListener('input', (e) => { tb.querySelector('.sft-p1').src = e.target.value; syncT(); });
+              tb.querySelector('.sft-i2').addEventListener('input', (e) => { tb.querySelector('.sft-p2').src = e.target.value; syncT(); });
+              tb.querySelector('.sft-f1').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const d = await compressImageFile(f, 900); tb.querySelector('.sft-i1').value = d; tb.querySelector('.sft-p1').src = d; syncT(); } catch (err) { showToast(err.message); } e.target.value = ''; });
+              tb.querySelector('.sft-f2').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const d = await compressImageFile(f, 900); tb.querySelector('.sft-i2').value = d; tb.querySelector('.sft-p2').src = d; syncT(); } catch (err) { showToast(err.message); } e.target.value = ''; });
+              tb.querySelector('.sft-up').addEventListener('click', () => { if (ti > 0) { [b.items[ti - 1], b.items[ti]] = [b.items[ti], b.items[ti - 1]]; renderTiles(); } });
+              tb.querySelector('.sft-dn').addEventListener('click', () => { if (ti < b.items.length - 1) { [b.items[ti + 1], b.items[ti]] = [b.items[ti], b.items[ti + 1]]; renderTiles(); } });
+              tb.querySelector('.sft-del').addEventListener('click', () => { if (b.items.length <= 1) return showToast('Keep at least one tile.'); b.items.splice(ti, 1); renderTiles(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); });
+              tilesWrap.appendChild(tb);
+            });
+          };
+          renderTiles();
+          body.querySelector('.sfb-add-tile').addEventListener('click', () => {
+            b.items.push({ id: 'c' + Date.now(), kicker: sfPageKey === 'men' ? 'Men' : 'Women', title: 'New Collection', href: '/shop', img1: '/images/garments/w-dress-clay.jpg', img2: '/images/garments/w-kurta-ivory.jpg', alt: 'New Collection', enabled: true });
+            renderTiles();
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+          });
+        } else if (b.type === 'product_rail') {
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-rk" value="${esc(b.kicker)}" style="width:100%;" /></div>
+              <div><label class="muted">Heading</label><input type="text" class="sfb-rt" value="${esc(b.title)}" style="width:100%;" /></div>
+              <div><label class="muted">Link Label</label><input type="text" class="sfb-rll" value="${esc(b.link_label)}" style="width:100%;" /></div>
+              <div><label class="muted">Link URL</label><input type="text" class="sfb-rlh" value="${esc(b.link_href)}" style="width:100%;" /></div>
             </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderSfTiles() {
-      const wrap = document.getElementById('sf-tiles-list');
-      if (!wrap || !sfConfig) return;
-      const items = sfConfig.collections?.items || [];
-      wrap.innerHTML = '';
-      items.forEach((t, idx) => {
-        const box = document.createElement('div');
-        box.style.cssText = 'border:1px solid var(--line); border-radius:8px; padding:12px; background:#faf8f5; display:grid; gap:10px;';
-        box.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; cursor:pointer;">
-              <input type="checkbox" class="sft-enabled" ${t.enabled !== false ? 'checked' : ''} />
-              <span>Tile #${idx + 1}: ${esc(t.title || 'Collection Tile')}</span>
-            </label>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="btn btn-ghost btn-sm sft-up" ${idx === 0 ? 'disabled' : ''}>&uarr;</button>
-              <button type="button" class="btn btn-ghost btn-sm sft-dn" ${idx === items.length - 1 ? 'disabled' : ''}>&darr;</button>
-              <button type="button" class="btn btn-ghost btn-sm sft-del" style="color:var(--bad-fg);">Remove</button>
-            </div>
-          </div>
-          <div class="form-row">
-            <div><label class="muted">Group</label><select class="sft-kicker" style="width:100%;"><option value="Women" ${t.kicker === 'Women' ? 'selected' : ''}>Women</option><option value="Men" ${t.kicker === 'Men' ? 'selected' : ''}>Men</option></select></div>
-            <div><label class="muted">Title</label><input type="text" class="sft-title" value="${esc(t.title)}" style="width:100%;" /></div>
-            <div><label class="muted">Destination URL</label><input type="text" class="sft-href" value="${esc(t.href)}" style="width:100%;" /></div>
-          </div>
-          <div class="form-row">
-            <div style="display:flex; gap:8px; align-items:center;">
-              <img class="sft-prev1" src="${esc(t.img1)}" alt="" style="width:52px; height:68px; object-fit:cover; border-radius:6px; border:1px solid var(--line); background:#fff;" />
-              <div style="flex:1; display:grid; gap:4px;">
-                <label class="muted">Left Photo</label>
-                <div style="display:flex; gap:4px;">
-                  <input type="text" class="sft-img1" value="${esc(t.img1)}" style="width:100%;" />
-                  <label class="btn btn-ghost btn-sm" style="cursor:pointer; white-space:nowrap;">+<input type="file" accept="image/*" class="sft-file1" hidden /></label>
+            <div class="form-row">
+              <div><label class="muted">Query Filter (Source)</label><select class="sfb-src" style="width:100%;">${sfSourceOptionsHtml(b.source)}</select></div>
+              <div><label class="muted">Gender</label><select class="sfb-gen" style="width:100%;"><option value="all" ${b.gender === 'all' ? 'selected' : ''}>Women &amp; Men</option><option value="women" ${b.gender === 'women' ? 'selected' : ''}>Women Only</option><option value="men" ${b.gender === 'men' ? 'selected' : ''}>Men Only</option></select></div>
+              <div><label class="muted">Sort Order</label><select class="sfb-sort" style="width:100%;"><option value="featured" ${b.sort === 'featured' ? 'selected' : ''}>Featured / Default</option><option value="newest" ${b.sort === 'newest' ? 'selected' : ''}>Newest First</option><option value="price-asc" ${b.sort === 'price-asc' ? 'selected' : ''}>Price: Low to High</option><option value="price-desc" ${b.sort === 'price-desc' ? 'selected' : ''}>Price: High to Low</option></select></div>
+              <div><label class="muted">Max Products</label><input type="number" min="2" max="16" class="sfb-lim" value="${esc(b.limit || 6)}" style="width:100%;" /></div>
+            </div>`;
+          const syncRail = () => {
+            b.kicker = body.querySelector('.sfb-rk').value;
+            b.title = body.querySelector('.sfb-rt').value;
+            b.link_label = body.querySelector('.sfb-rll').value;
+            b.link_href = body.querySelector('.sfb-rlh').value;
+            b.source = body.querySelector('.sfb-src').value;
+            b.gender = body.querySelector('.sfb-gen').value;
+            b.sort = body.querySelector('.sfb-sort').value;
+            b.limit = Number(body.querySelector('.sfb-lim').value) || 6;
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+          };
+          body.querySelectorAll('input,select').forEach((el) => el.addEventListener('change', syncRail));
+          body.querySelectorAll('input[type="text"]').forEach((el) => el.addEventListener('input', syncRail));
+        } else if (b.type === 'campaign_drop') {
+          body.innerHTML = `
+            <div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;">
+              <div style="display:grid; gap:6px; width:165px;">
+                <img class="sfb-prev" src="${esc(b.img)}" alt="" style="width:165px; height:100px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:#f5f2ec;" />
+                <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Upload Banner<input type="file" accept="image/*" class="sfb-file" hidden /></label>
+              </div>
+              <div style="flex:1; min-width:250px; display:grid; gap:8px;">
+                <div class="form-row">
+                  <div><label class="muted">Banner Kicker</label><input type="text" class="sfb-k" value="${esc(b.kicker)}" style="width:100%;" /></div>
+                  <div><label class="muted">Banner Title</label><input type="text" class="sfb-t" value="${esc(b.title)}" style="width:100%;" /></div>
+                  <div><label class="muted">Banner Image URL</label><input type="text" class="sfb-img" value="${esc(b.img)}" style="width:100%;" /></div>
+                </div>
+                <div class="form-row">
+                  <div><label class="muted">Button 1 Label</label><input type="text" class="sfb-c1l" value="${esc(b.cta1_label)}" style="width:100%;" /></div>
+                  <div><label class="muted">Button 1 Link</label><input type="text" class="sfb-c1h" value="${esc(b.cta1_href)}" style="width:100%;" /></div>
+                  <div><label class="muted">Button 2 Label</label><input type="text" class="sfb-c2l" value="${esc(b.cta2_label)}" style="width:100%;" /></div>
+                  <div><label class="muted">Button 2 Link</label><input type="text" class="sfb-c2h" value="${esc(b.cta2_href)}" style="width:100%;" /></div>
                 </div>
               </div>
             </div>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <img class="sft-prev2" src="${esc(t.img2)}" alt="" style="width:52px; height:68px; object-fit:cover; border-radius:6px; border:1px solid var(--line); background:#fff;" />
-              <div style="flex:1; display:grid; gap:4px;">
-                <label class="muted">Right Photo</label>
-                <div style="display:flex; gap:4px;">
-                  <input type="text" class="sft-img2" value="${esc(t.img2)}" style="width:100%;" />
-                  <label class="btn btn-ghost btn-sm" style="cursor:pointer; white-space:nowrap;">+<input type="file" accept="image/*" class="sft-file2" hidden /></label>
-                </div>
+            <div class="action-box">
+              <strong style="display:block; margin-bottom:8px;">Drop Product Rail Query (Below Banner)</strong>
+              <div class="form-row">
+                <div><label class="muted">Rail Kicker</label><input type="text" class="sfb-rk" value="${esc(b.rail_kicker)}" style="width:100%;" /></div>
+                <div><label class="muted">Rail Heading</label><input type="text" class="sfb-rt" value="${esc(b.rail_title)}" style="width:100%;" /></div>
+                <div><label class="muted">Link Label</label><input type="text" class="sfb-rll" value="${esc(b.rail_link_label)}" style="width:100%;" /></div>
+                <div><label class="muted">Link URL</label><input type="text" class="sfb-rlh" value="${esc(b.rail_link_href)}" style="width:100%;" /></div>
+              </div>
+              <div class="form-row">
+                <div><label class="muted">Query Filter (Source)</label><select class="sfb-src" style="width:100%;">${sfSourceOptionsHtml(b.source)}</select></div>
+                <div><label class="muted">Gender</label><select class="sfb-gen" style="width:100%;"><option value="all" ${b.gender === 'all' ? 'selected' : ''}>Women &amp; Men</option><option value="women" ${b.gender === 'women' ? 'selected' : ''}>Women Only</option><option value="men" ${b.gender === 'men' ? 'selected' : ''}>Men Only</option></select></div>
+                <div><label class="muted">Sort Order</label><select class="sfb-sort" style="width:100%;"><option value="featured" ${b.sort === 'featured' ? 'selected' : ''}>Featured / Default</option><option value="newest" ${b.sort === 'newest' ? 'selected' : ''}>Newest First</option><option value="price-asc" ${b.sort === 'price-asc' ? 'selected' : ''}>Price: Low to High</option><option value="price-desc" ${b.sort === 'price-desc' ? 'selected' : ''}>Price: High to Low</option></select></div>
+                <div><label class="muted">Max Products</label><input type="number" min="2" max="16" class="sfb-lim" value="${esc(b.limit || 8)}" style="width:100%;" /></div>
+              </div>
+            </div>`;
+          const syncDrop = () => {
+            b.kicker = body.querySelector('.sfb-k').value;
+            b.title = body.querySelector('.sfb-t').value;
+            b.img = body.querySelector('.sfb-img').value;
+            b.cta1_label = body.querySelector('.sfb-c1l').value;
+            b.cta1_href = body.querySelector('.sfb-c1h').value;
+            b.cta2_label = body.querySelector('.sfb-c2l').value;
+            b.cta2_href = body.querySelector('.sfb-c2h').value;
+            b.rail_kicker = body.querySelector('.sfb-rk').value;
+            b.rail_title = body.querySelector('.sfb-rt').value;
+            b.rail_link_label = body.querySelector('.sfb-rll').value;
+            b.rail_link_href = body.querySelector('.sfb-rlh').value;
+            b.source = body.querySelector('.sfb-src').value;
+            b.gender = body.querySelector('.sfb-gen').value;
+            b.sort = body.querySelector('.sfb-sort').value;
+            b.limit = Number(body.querySelector('.sfb-lim').value) || 8;
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+          };
+          body.querySelectorAll('input,select').forEach((el) => el.addEventListener('change', syncDrop));
+          body.querySelectorAll('input[type="text"]').forEach((el) => el.addEventListener('input', syncDrop));
+          body.querySelector('.sfb-img').addEventListener('input', (e) => { body.querySelector('.sfb-prev').src = e.target.value || '/images/look/denim-drop-banner.jpg'; });
+          body.querySelector('.sfb-file').addEventListener('change', async (e) => {
+            const f = e.target.files?.[0]; if (!f) return;
+            try { const d = await compressImageFile(f, 1600); body.querySelector('.sfb-img').value = d; body.querySelector('.sfb-prev').src = d; syncDrop(); showToast('Banner uploaded'); } catch (err) { showToast(err.message); }
+            e.target.value = '';
+          });
+        } else if (b.type === 'focus') {
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Section Heading</label><input type="text" class="sfb-ft" value="${esc(b.title)}" style="width:100%;" /></div>
+              <div>
+                <label class="muted">Tabs &amp; Products Mode</label>
+                <select class="sfb-fmode" style="width:100%;">
+                  <option value="auto" ${b.mode !== 'custom' ? 'selected' : ''}>Auto (Built-in Store Categories)</option>
+                  <option value="custom" ${b.mode === 'custom' ? 'selected' : ''}>Custom Query Tabs (Choose Categories, Badges &amp; Feature Photos)</option>
+                </select>
               </div>
             </div>
-          </div>
-        `;
-        const syncTileFromDom = () => {
-          t.enabled = box.querySelector('.sft-enabled').checked;
-          t.kicker = box.querySelector('.sft-kicker').value;
-          t.title = box.querySelector('.sft-title').value;
-          t.href = box.querySelector('.sft-href').value;
-          t.img1 = box.querySelector('.sft-img1').value;
-          t.img2 = box.querySelector('.sft-img2').value;
-        };
-        box.querySelector('.sft-img1').addEventListener('input', (e) => { box.querySelector('.sft-prev1').src = e.target.value || '/images/garments/w-dress-clay.jpg'; syncTileFromDom(); });
-        box.querySelector('.sft-img2').addEventListener('input', (e) => { box.querySelector('.sft-prev2').src = e.target.value || '/images/garments/w-kurta-ivory.jpg'; syncTileFromDom(); });
-        box.querySelector('.sft-file1').addEventListener('change', async (e) => {
-          const f = e.target.files?.[0]; if (!f) return;
-          try { const d = await compressImageFile(f, 900); box.querySelector('.sft-img1').value = d; box.querySelector('.sft-prev1').src = d; syncTileFromDom(); showToast('Tile photo 1 uploaded'); } catch (err) { showToast(err.message); }
-          e.target.value = '';
+            <div class="sfb-tabs-box action-box" ${b.mode === 'custom' ? '' : 'hidden'}>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong>Custom Showcase Tabs</strong>
+                <button type="button" class="btn btn-ghost btn-sm sfb-add-tab">+ Add Tab</button>
+              </div>
+              <div class="sfb-tabs-list" style="display:grid; gap:8px;"></div>
+            </div>`;
+          const tabsList = body.querySelector('.sfb-tabs-list');
+          const renderFocusTabs = () => {
+            tabsList.innerHTML = '';
+            (b.tabs || []).forEach((t, ti) => {
+              const row = document.createElement('div');
+              row.style.cssText = 'border:1px solid var(--line); border-radius:8px; padding:10px; background:#fff; display:grid; gap:8px;';
+              row.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <strong style="font-size:12px;">Tab #${ti + 1}: ${esc(t.label)}</strong>
+                  <div style="display:flex; gap:4px;">
+                    <button type="button" class="btn btn-ghost btn-sm sftb-up" ${ti === 0 ? 'disabled' : ''}>&uarr;</button>
+                    <button type="button" class="btn btn-ghost btn-sm sftb-dn" ${ti === b.tabs.length - 1 ? 'disabled' : ''}>&darr;</button>
+                    <button type="button" class="btn btn-ghost btn-sm sftb-dup">Duplicate</button>
+                    <button type="button" class="btn btn-ghost btn-sm sftb-del" style="color:var(--bad-fg);">Remove</button>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div><label class="muted">Tab Label</label><input type="text" class="sftb-lbl" value="${esc(t.label)}" style="width:100%;" /></div>
+                  <div><label class="muted">Query Filter (Source)</label><select class="sftb-src" style="width:100%;">${sfSourceOptionsHtml(t.source)}</select></div>
+                  <div><label class="muted">Gender</label><select class="sftb-gen" style="width:100%;"><option value="all" ${t.gender === 'all' ? 'selected' : ''}>Women &amp; Men</option><option value="women" ${t.gender === 'women' ? 'selected' : ''}>Women Only</option><option value="men" ${t.gender === 'men' ? 'selected' : ''}>Men Only</option></select></div>
+                  <div><label class="muted">Sort</label><select class="sftb-sort" style="width:100%;"><option value="featured" ${t.sort === 'featured' ? 'selected' : ''}>Featured</option><option value="newest" ${t.sort === 'newest' ? 'selected' : ''}>Newest</option><option value="price-asc" ${t.sort === 'price-asc' ? 'selected' : ''}>Price Low-High</option><option value="price-desc" ${t.sort === 'price-desc' ? 'selected' : ''}>Price High-Low</option></select></div>
+                  <div><label class="muted">Max Items</label><input type="number" min="2" max="16" class="sftb-lim" value="${esc(t.limit || 8)}" style="width:100%;" /></div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <img class="sftb-prev" src="${esc(t.feature_img || '/images/look/banner-runway.jpg')}" style="width:44px;height:56px;object-fit:cover;border-radius:5px;border:1px solid var(--line);" />
+                  <input type="text" class="sftb-img" value="${esc(t.feature_img || '')}" placeholder="Left feature photo URL (optional — auto-fills from 1st product if empty)" style="flex:1;" />
+                  <label class="btn btn-ghost btn-sm" style="cursor:pointer;">+ Upload Photo<input type="file" accept="image/*" class="sftb-file" hidden /></label>
+                </div>`;
+              const syncTab = () => {
+                t.label = row.querySelector('.sftb-lbl').value;
+                t.source = row.querySelector('.sftb-src').value;
+                t.gender = row.querySelector('.sftb-gen').value;
+                t.sort = row.querySelector('.sftb-sort').value;
+                t.limit = Number(row.querySelector('.sftb-lim').value) || 8;
+                t.feature_img = row.querySelector('.sftb-img').value;
+              };
+              row.querySelectorAll('input,select').forEach((el) => el.addEventListener('change', syncTab));
+              row.querySelector('.sftb-lbl').addEventListener('input', syncTab);
+              row.querySelector('.sftb-img').addEventListener('input', (e) => { row.querySelector('.sftb-prev').src = e.target.value || '/images/look/banner-runway.jpg'; syncTab(); });
+              row.querySelector('.sftb-file').addEventListener('change', async (e) => {
+                const f = e.target.files?.[0]; if (!f) return;
+                try { const d = await compressImageFile(f, 900); row.querySelector('.sftb-img').value = d; row.querySelector('.sftb-prev').src = d; syncTab(); } catch (err) { showToast(err.message); }
+                e.target.value = '';
+              });
+              row.querySelector('.sftb-up').addEventListener('click', () => { if (ti > 0) { [b.tabs[ti - 1], b.tabs[ti]] = [b.tabs[ti], b.tabs[ti - 1]]; renderFocusTabs(); } });
+              row.querySelector('.sftb-dn').addEventListener('click', () => { if (ti < b.tabs.length - 1) { [b.tabs[ti + 1], b.tabs[ti]] = [b.tabs[ti], b.tabs[ti + 1]]; renderFocusTabs(); } });
+              row.querySelector('.sftb-dup').addEventListener('click', () => {
+                const clone = JSON.parse(JSON.stringify(t));
+                clone.id = 'tab_' + Date.now();
+                clone.label = (clone.label || 'Tab') + ' Copy';
+                b.tabs.splice(ti + 1, 0, clone);
+                renderFocusTabs();
+                sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+              });
+              row.querySelector('.sftb-del').addEventListener('click', () => {
+                if (b.tabs.length <= 1) return showToast('Keep at least one tab in custom mode.');
+                b.tabs.splice(ti, 1);
+                renderFocusTabs();
+                sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+              });
+              tabsList.appendChild(row);
+            });
+          };
+          renderFocusTabs();
+          body.querySelector('.sfb-ft').addEventListener('input', (e) => { b.title = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); });
+          body.querySelector('.sfb-fmode').addEventListener('change', (e) => {
+            b.mode = e.target.value;
+            body.querySelector('.sfb-tabs-box').hidden = b.mode !== 'custom';
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+          });
+          body.querySelector('.sfb-add-tab').addEventListener('click', () => {
+            if (!Array.isArray(b.tabs)) b.tabs = [];
+            b.tabs.push({ id: 'tab_' + Date.now(), label: 'Hot & Trending', source: 'badge:HOT', gender: sfPageKey === 'home' ? 'all' : sfPageKey, sort: 'featured', limit: 8, feature_img: '' });
+            renderFocusTabs();
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+          });
+        } else if (b.type === 'promo_strip') {
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Eyebrow</label><input type="text" class="sfb-pe" value="${esc(b.eyebrow)}" style="width:100%;" /></div>
+              <div><label class="muted">Title</label><input type="text" class="sfb-pt" value="${esc(b.title)}" style="width:100%;" /></div>
+              <div><label class="muted">Style Tone</label><select class="sfb-ptone" style="width:100%;"><option value="sand" ${b.tone === 'sand' ? 'selected' : ''}>Warm Sand</option><option value="ink" ${b.tone === 'ink' ? 'selected' : ''}>Dark Ink</option><option value="paper" ${b.tone === 'paper' ? 'selected' : ''}>Minimal Paper</option></select></div>
+            </div>
+            <div class="form-row">
+              <div><label class="muted">Body Copy</label><input type="text" class="sfb-px" value="${esc(b.text)}" style="width:100%;" /></div>
+              <div><label class="muted">Button Label (optional)</label><input type="text" class="sfb-pcl" value="${esc(b.cta_label)}" style="width:100%;" /></div>
+              <div><label class="muted">Button Link</label><input type="text" class="sfb-pch" value="${esc(b.cta_href)}" style="width:100%;" /></div>
+            </div>`;
+          const syncPromo = () => {
+            b.eyebrow = body.querySelector('.sfb-pe').value;
+            b.title = body.querySelector('.sfb-pt').value;
+            b.tone = body.querySelector('.sfb-ptone').value;
+            b.text = body.querySelector('.sfb-px').value;
+            b.cta_label = body.querySelector('.sfb-pcl').value;
+            b.cta_href = body.querySelector('.sfb-pch').value;
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+          };
+          body.querySelectorAll('input,select').forEach((el) => el.addEventListener('change', syncPromo));
+          body.querySelectorAll('input[type="text"]').forEach((el) => el.addEventListener('input', syncPromo));
+        }
+
+        sum.querySelector('.sfb-enabled').addEventListener('click', (e) => e.stopPropagation());
+        sum.querySelector('.sfb-enabled').addEventListener('change', (e) => {
+          b.enabled = e.target.checked;
+          const badgeEl = sum.querySelector('.badge');
+          if (badgeEl) badgeEl.className = `badge ${b.enabled ? 'b-paid' : 'b-warn'}`;
         });
-        box.querySelector('.sft-file2').addEventListener('change', async (e) => {
-          const f = e.target.files?.[0]; if (!f) return;
-          try { const d = await compressImageFile(f, 900); box.querySelector('.sft-img2').value = d; box.querySelector('.sft-prev2').src = d; syncTileFromDom(); showToast('Tile photo 2 uploaded'); } catch (err) { showToast(err.message); }
-          e.target.value = '';
+        sum.querySelector('.sfb-up').addEventListener('click', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          if (idx > 0) { [blocks[idx - 1], blocks[idx]] = [blocks[idx], blocks[idx - 1]]; renderSfBlocks(); }
         });
-        ['.sft-enabled', '.sft-kicker', '.sft-title', '.sft-href'].forEach((sel) => box.querySelector(sel).addEventListener('change', syncTileFromDom));
-        box.querySelector('.sft-up').addEventListener('click', () => {
-          syncTileFromDom();
-          if (idx > 0) { [items[idx - 1], items[idx]] = [items[idx], items[idx - 1]]; renderSfTiles(); }
+        sum.querySelector('.sfb-dn').addEventListener('click', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          if (idx < blocks.length - 1) { [blocks[idx + 1], blocks[idx]] = [blocks[idx], blocks[idx + 1]]; renderSfBlocks(); }
         });
-        box.querySelector('.sft-dn').addEventListener('click', () => {
-          syncTileFromDom();
-          if (idx < items.length - 1) { [items[idx + 1], items[idx]] = [items[idx], items[idx + 1]]; renderSfTiles(); }
+        sum.querySelector('.sfb-dup').addEventListener('click', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          const clone = JSON.parse(JSON.stringify(b));
+          clone.id = `${b.type}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+          clone._open = true;
+          blocks.splice(idx + 1, 0, clone);
+          renderSfBlocks();
+          showToast(`Duplicated ${SF_TYPE_LABELS[b.type] || 'block'}`);
         });
-        box.querySelector('.sft-del').addEventListener('click', () => {
-          if (items.length <= 1) return showToast('Keep at least one collection tile (or hide the Collections section above).');
-          items.splice(idx, 1);
-          renderSfTiles();
+        sum.querySelector('.sfb-del').addEventListener('click', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          if (!confirm(`Remove "${sfBlockSummary(b)}" from this page?`)) return;
+          blocks.splice(idx, 1);
+          renderSfBlocks();
         });
-        wrap.appendChild(box);
+
+        card.appendChild(sum);
+        card.appendChild(body);
+        listEl.appendChild(card);
       });
     }
 
     function populateStorefrontForm() {
       if (!sfConfig) return;
       renderSfPresets();
-      renderSfOrderList();
-      renderSfTiles();
-
       document.getElementById('sf-ann-enabled').checked = sfConfig.announcement?.enabled !== false;
       document.getElementById('sf-ann-text').value = sfConfig.announcement?.text || '';
       document.getElementById('sf-ann-href').value = sfConfig.announcement?.href || '';
-
       document.getElementById('sf-mega-kicker').value = sfConfig.mega_feature?.kicker || '';
       document.getElementById('sf-mega-title').value = sfConfig.mega_feature?.title || '';
       document.getElementById('sf-mega-href').value = sfConfig.mega_feature?.href || '';
       document.getElementById('sf-mega-img').value = sfConfig.mega_feature?.img || '';
       document.getElementById('sf-mega-preview').src = sfConfig.mega_feature?.img || '/images/look/banner-runway.jpg';
-
-      document.getElementById('sf-hero-kicker').value = sfConfig.hero?.kicker || '';
-      document.getElementById('sf-hero-title').value = sfConfig.hero?.title || '';
-      document.getElementById('sf-hero-lede').value = sfConfig.hero?.lede || '';
-      document.getElementById('sf-hero-img').value = sfConfig.hero?.img || '';
-      document.getElementById('sf-hero-preview').src = sfConfig.hero?.img || '/images/look/banner-runway.jpg';
-      document.getElementById('sf-hero-cta1-label').value = sfConfig.hero?.cta1_label || '';
-      document.getElementById('sf-hero-cta1-href').value = sfConfig.hero?.cta1_href || '';
-      document.getElementById('sf-hero-cta2-label').value = sfConfig.hero?.cta2_label || '';
-      document.getElementById('sf-hero-cta2-href').value = sfConfig.hero?.cta2_href || '';
-
-      document.getElementById('sf-fr-kicker').value = sfConfig.featured_rail?.kicker || '';
-      document.getElementById('sf-fr-title').value = sfConfig.featured_rail?.title || '';
-      document.getElementById('sf-fr-link-label').value = sfConfig.featured_rail?.link_label || '';
-      document.getElementById('sf-fr-link-href').value = sfConfig.featured_rail?.link_href || '';
-      document.getElementById('sf-fr-source').value = sfConfig.featured_rail?.source || 'new-in';
-      document.getElementById('sf-fr-gender').value = sfConfig.featured_rail?.gender || 'all';
-      document.getElementById('sf-fr-limit').value = String(sfConfig.featured_rail?.limit || 6);
-
-      document.getElementById('sf-drop-kicker').value = sfConfig.campaign_drop?.kicker || '';
-      document.getElementById('sf-drop-title').value = sfConfig.campaign_drop?.title || '';
-      document.getElementById('sf-drop-img').value = sfConfig.campaign_drop?.img || '';
-      document.getElementById('sf-drop-preview').src = sfConfig.campaign_drop?.img || '/images/look/denim-drop-banner.jpg';
-      document.getElementById('sf-drop-cta1-label').value = sfConfig.campaign_drop?.cta1_label || '';
-      document.getElementById('sf-drop-cta1-href').value = sfConfig.campaign_drop?.cta1_href || '';
-      document.getElementById('sf-drop-cta2-label').value = sfConfig.campaign_drop?.cta2_label || '';
-      document.getElementById('sf-drop-cta2-href').value = sfConfig.campaign_drop?.cta2_href || '';
-      document.getElementById('sf-drop-rail-kicker').value = sfConfig.campaign_drop?.rail_kicker || '';
-      document.getElementById('sf-drop-rail-title').value = sfConfig.campaign_drop?.rail_title || '';
-      document.getElementById('sf-drop-rail-link-label').value = sfConfig.campaign_drop?.rail_link_label || '';
-      document.getElementById('sf-drop-rail-link-href').value = sfConfig.campaign_drop?.rail_link_href || '';
-      document.getElementById('sf-drop-source').value = sfConfig.campaign_drop?.source || 'category:denim';
-      document.getElementById('sf-drop-gender').value = sfConfig.campaign_drop?.gender || 'all';
-      document.getElementById('sf-drop-limit').value = String(sfConfig.campaign_drop?.limit || 8);
-
-      document.getElementById('sf-focus-title').value = sfConfig.focus?.title || 'Categories in Focus';
+      renderSfBlocks();
     }
 
     function collectStorefrontConfig() {
-      const cur = sfConfig || {};
-      const tileCards = [...document.querySelectorAll('#sf-tiles-list > div')];
-      const items = tileCards.map((box, i) => ({
-        id: cur.collections?.items?.[i]?.id || `c${i + 1}`,
-        enabled: box.querySelector('.sft-enabled').checked,
-        kicker: box.querySelector('.sft-kicker').value,
-        title: box.querySelector('.sft-title').value.trim() || 'Collection',
-        href: box.querySelector('.sft-href').value.trim() || '/shop',
-        img1: box.querySelector('.sft-img1').value.trim() || '/images/garments/w-dress-clay.jpg',
-        img2: box.querySelector('.sft-img2').value.trim() || '/images/garments/w-kurta-ivory.jpg',
-        alt: box.querySelector('.sft-title').value.trim() || 'Collection',
-      }));
+      const cur = JSON.parse(JSON.stringify(sfConfig || {}));
+      const cleanPages = {};
+      ['home', 'women', 'men'].forEach((pk) => {
+        cleanPages[pk] = (cur.pages?.[pk] || []).map(({ _open, ...rest }) => rest);
+      });
       return {
         announcement: {
           enabled: document.getElementById('sf-ann-enabled').checked,
@@ -2274,61 +2407,17 @@
           href: document.getElementById('sf-mega-href').value.trim(),
           img: document.getElementById('sf-mega-img').value.trim(),
         },
-        hero: {
-          enabled: cur.hero?.enabled !== false,
-          kicker: document.getElementById('sf-hero-kicker').value.trim(),
-          title: document.getElementById('sf-hero-title').value.trim(),
-          lede: document.getElementById('sf-hero-lede').value.trim(),
-          img: document.getElementById('sf-hero-img').value.trim(),
-          alt: document.getElementById('sf-hero-title').value.trim() || 'Hero banner',
-          cta1_label: document.getElementById('sf-hero-cta1-label').value.trim(),
-          cta1_href: document.getElementById('sf-hero-cta1-href').value.trim(),
-          cta2_label: document.getElementById('sf-hero-cta2-label').value.trim(),
-          cta2_href: document.getElementById('sf-hero-cta2-href').value.trim(),
-        },
-        collections: {
-          enabled: cur.collections?.enabled !== false,
-          items,
-        },
-        featured_rail: {
-          enabled: cur.featured_rail?.enabled !== false,
-          kicker: document.getElementById('sf-fr-kicker').value.trim(),
-          title: document.getElementById('sf-fr-title').value.trim(),
-          link_label: document.getElementById('sf-fr-link-label').value.trim(),
-          link_href: document.getElementById('sf-fr-link-href').value.trim(),
-          source: document.getElementById('sf-fr-source').value,
-          gender: document.getElementById('sf-fr-gender').value,
-          limit: Number(document.getElementById('sf-fr-limit').value) || 6,
-        },
-        campaign_drop: {
-          enabled: cur.campaign_drop?.enabled !== false,
-          kicker: document.getElementById('sf-drop-kicker').value.trim(),
-          title: document.getElementById('sf-drop-title').value.trim(),
-          img: document.getElementById('sf-drop-img').value.trim(),
-          alt: document.getElementById('sf-drop-title').value.trim() || 'Campaign drop',
-          cta1_label: document.getElementById('sf-drop-cta1-label').value.trim(),
-          cta1_href: document.getElementById('sf-drop-cta1-href').value.trim(),
-          cta2_label: document.getElementById('sf-drop-cta2-label').value.trim(),
-          cta2_href: document.getElementById('sf-drop-cta2-href').value.trim(),
-          rail_kicker: document.getElementById('sf-drop-rail-kicker').value.trim(),
-          rail_title: document.getElementById('sf-drop-rail-title').value.trim(),
-          rail_link_label: document.getElementById('sf-drop-rail-link-label').value.trim(),
-          rail_link_href: document.getElementById('sf-drop-rail-link-href').value.trim(),
-          source: document.getElementById('sf-drop-source').value,
-          gender: document.getElementById('sf-drop-gender').value,
-          limit: Number(document.getElementById('sf-drop-limit').value) || 8,
-        },
-        focus: {
-          enabled: cur.focus?.enabled !== false,
-          title: document.getElementById('sf-focus-title').value.trim() || 'Categories in Focus',
-        },
-        section_order: cur.section_order || ['hero', 'collections', 'featured_rail', 'campaign_drop', 'focus'],
+        pages: cleanPages,
       };
     }
 
     async function loadStorefront() {
       try {
-        const d = await api('/api/admin/layout');
+        const [d, catsRes] = await Promise.all([
+          api('/api/admin/layout'),
+          catalogCategories?.women?.length ? Promise.resolve(null) : api('/api/admin/categories').catch(() => null),
+        ]);
+        if (catsRes?.categories) catalogCategories = catsRes.categories;
         sfConfig = d.config;
         sfActivePreset = d.active_preset || 'default';
         sfPresets = d.presets || [];
@@ -2338,38 +2427,24 @@
       }
     }
 
-    document.getElementById('sf-order-list')?.addEventListener('change', (e) => {
-      const cb = e.target.closest('[data-sf-toggle]');
-      if (!cb || !sfConfig) return;
-      setSfSectionEnabled(cb.dataset.sfToggle, cb.checked);
-    });
-
-    document.getElementById('sf-order-list')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-sf-move]');
+    document.getElementById('sf-page-tabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sf-page]');
       if (!btn || !sfConfig) return;
-      const idx = Number(btn.dataset.sfMove);
-      const dir = Number(btn.dataset.sfDir);
-      const arr = sfConfig.section_order || [];
-      const nxt = idx + dir;
-      if (nxt < 0 || nxt >= arr.length) return;
-      [arr[idx], arr[nxt]] = [arr[nxt], arr[idx]];
-      renderSfOrderList();
+      sfPageKey = btn.dataset.sfPage;
+      renderSfBlocks();
     });
 
-    document.getElementById('sf-add-tile')?.addEventListener('click', () => {
-      if (!sfConfig) return;
-      sfConfig = collectStorefrontConfig();
-      sfConfig.collections.items.push({
-        id: 'c' + Date.now(),
-        kicker: 'Women',
-        title: 'New Collection',
-        href: '/women/new-in',
-        img1: '/images/garments/w-dress-clay.jpg',
-        img2: '/images/garments/w-kurta-ivory.jpg',
-        alt: 'New Collection',
-        enabled: true,
+    document.querySelectorAll('[data-sf-add]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!sfConfig) return;
+        if (!sfConfig.pages) sfConfig.pages = { home: [], women: [], men: [] };
+        if (!Array.isArray(sfConfig.pages[sfPageKey])) sfConfig.pages[sfPageKey] = [];
+        const nb = sfMakeBlock(btn.dataset.sfAdd);
+        nb._open = true;
+        sfConfig.pages[sfPageKey].push(nb);
+        renderSfBlocks();
+        showToast(`Added ${SF_TYPE_LABELS[btn.dataset.sfAdd] || 'block'}`);
       });
-      renderSfTiles();
     });
 
     document.getElementById('sf-save-btn')?.addEventListener('click', async () => {
@@ -2384,8 +2459,8 @@
         });
         sfConfig = res.config;
         sfActivePreset = res.active_preset || 'custom';
-        renderSfPresets();
-        showToast('Storefront layout published live!');
+        populateStorefrontForm();
+        showToast('Storefront layout published live (0s delay)!');
       } catch (e) { showToast(e.message); }
       finally { btn.disabled = false; btn.textContent = 'Save & Publish'; }
     });
@@ -2396,7 +2471,7 @@
       if (!name) { nameInp?.focus(); return showToast('Enter a preset name (e.g. Eid Edit).'); }
       try {
         const payload = collectStorefrontConfig();
-        const res = await api('/api/admin/layout', {
+        await api('/api/admin/layout', {
           method: 'POST',
           body: JSON.stringify({ action: 'save_preset', name, config: payload, activate: true }),
         });
