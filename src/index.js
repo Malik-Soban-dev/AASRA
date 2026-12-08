@@ -1,35 +1,41 @@
 /**
  * AASRA — Worker entry point (Cloudflare Workers with static assets).
- *
- * The /api/* Pages-Functions tree in functions/ is compiled at build time
- * (`npm run build` → `wrangler pages functions build`) into dist-worker/index.js.
- * That compiled router dispatches /api/* requests exactly like Cloudflare Pages
- * would (including functions/api/_middleware.js) and falls back to the ASSETS
- * binding (dist/) for every non-API route.
- *
- * This entry re-exports that fetch handler and adds the cron `scheduled`
- * handler — Workers support Cron Triggers (Pages did not), configured in
- * wrangler.toml [triggers].
  */
 
 // @ts-ignore — dist-worker/index.js is generated at build time
 import functionsRouter from '../dist-worker/index.js';
 import { onRequestScheduled } from '../functions/scheduled.js';
-import { normalizeStorefrontConfig } from '../functions/lib/storefront.js';
+import { requireAdminAuth } from '../functions/lib/admin-auth.js';
+import {
+  cloneDefaultStorefrontConfig,
+  resolveEffectiveStorefrontConfig,
+  isWithinSchedule,
+  slugifyCampaignSlug,
+} from '../functions/lib/storefront.js';
 
 export default {
   async fetch(request, env, ctx) {
-    // Defensive: if the compiled router is missing or malformed, serve static
-    // assets rather than throwing (which would 1101 every request).
+    const url = new URL(request.url);
+    let campaignSlug = null;
+    let fetchReq = request;
+
+    // Route /campaign/<slug> to the static /campaign shell so custom D1 campaign pages work with 0 rebuild
+    const campMatch = url.pathname.match(/^\/campaign\/([a-z0-9-]+)\/?$/i);
+    if (request.method === 'GET' && campMatch) {
+      campaignSlug = slugifyCampaignSlug(campMatch[1]);
+      const shellUrl = new URL(url.toString());
+      shellUrl.pathname = '/campaign';
+      fetchReq = new Request(shellUrl.toString(), request);
+    }
+
     let response;
     if (functionsRouter && typeof functionsRouter.fetch === 'function') {
-      response = await functionsRouter.fetch(request, env, ctx);
+      response = await functionsRouter.fetch(fetchReq, env, ctx);
     } else {
-      response = await env.ASSETS.fetch(request);
+      response = await env.ASSETS.fetch(fetchReq);
     }
 
     try {
-      const url = new URL(request.url);
       const ct = response.headers.get('content-type') || '';
       if (
         request.method === 'GET' &&
@@ -40,28 +46,45 @@ export default {
         env?.DB &&
         typeof HTMLRewriter !== 'undefined'
       ) {
-        const row = await env.DB.prepare("SELECT config_json FROM storefront_layout WHERE id = 'active'").first().catch(() => null);
-        if (row?.config_json) {
-          const cfg = normalizeStorefrontConfig(JSON.parse(row.config_json));
-          const safeJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
-          return new HTMLRewriter()
-            .on('head', {
-              element(el) {
-                el.append(`<script id="as-live-layout">window.__AASRA_LAYOUT__=${safeJson};</script>`, { html: true });
-              },
-            })
-            .transform(response);
+        let previewDraft = false;
+        if (url.searchParams.get('preview') === 'draft') {
+          const auth = await requireAdminAuth(request, env);
+          if (auth.ok) previewDraft = true;
         }
+        const lres = await env.DB.prepare(
+          "SELECT id, name, config_json, active_preset, updated_at FROM storefront_layout WHERE id IN ('active', 'draft') OR id LIKE 'preset:%'"
+        ).all().catch(() => null);
+        const rows = (lres && lres.results) || [];
+        const resolved = rows.length
+          ? resolveEffectiveStorefrontConfig(rows, { previewDraft })
+          : { config: cloneDefaultStorefrontConfig(), source: 'default' };
+        const cfg = resolved.config;
+
+        if (campaignSlug) {
+          const cp = (cfg.custom_pages || []).find((p) => p.slug === campaignSlug);
+          if (!cp || (!previewDraft && !isWithinSchedule(cp))) {
+            return new Response('Campaign not found', { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+          }
+        }
+
+        const safeJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
+        const safeSlug = campaignSlug ? JSON.stringify(campaignSlug) : 'null';
+        return new HTMLRewriter()
+          .on('head', {
+            element(el) {
+              el.append(
+                `<script id="as-live-layout">window.__AASRA_LAYOUT__=${safeJson};window.__AASRA_CAMPAIGN_SLUG__=${safeSlug};window.__AASRA_PREVIEW_DRAFT__=${previewDraft ? 'true' : 'false'};</script>`,
+                { html: true }
+              );
+            },
+          })
+          .transform(response);
       }
     } catch {}
 
     return response;
   },
 
-  /**
-   * Cron entry: adapts the Workers scheduled(controller, env, ctx) signature
-   * to the Pages-style onRequestScheduled(context) used in functions/scheduled.js.
-   */
   async scheduled(controller, env, ctx) {
     const context = {
       request: new Request('https://aasra.shop/api/__cron__', { method: 'POST' }),

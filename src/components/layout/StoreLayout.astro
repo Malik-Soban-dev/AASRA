@@ -63,10 +63,19 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
       (() => {
         const l = window.__AASRA_LAYOUT__;
         if (!l || typeof l !== 'object') return;
+        const isLiveNow = (it) => {
+          if (!it || it.enabled === false) return false;
+          const now = Date.now();
+          if (it.start_at) { const s = Date.parse(it.start_at); if (Number.isFinite(s) && now < s) return false; }
+          if (it.end_at) { const e = Date.parse(it.end_at); if (Number.isFinite(e) && now > e) return false; }
+          return true;
+        };
+        const isMob = window.matchMedia && window.matchMedia('(max-width: 720px)').matches;
         const ann = document.querySelector('[data-announce]');
         if (ann && l.announcement) {
-          ann.hidden = l.announcement.enabled === false || !l.announcement.text;
-          if (l.announcement.text) {
+          const annOk = isLiveNow(l.announcement) && !!l.announcement.text;
+          ann.hidden = !annOk;
+          if (annOk) {
             if (l.announcement.href) {
               ann.textContent = '';
               const a = document.createElement('a');
@@ -82,6 +91,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         const root = document.querySelector('[data-page-sections]');
         if (!root) return;
         const pageKey = root.dataset.pageSections || 'home';
+        if (pageKey === 'campaign') return;
         const blocks = l.pages && Array.isArray(l.pages[pageKey]) ? l.pages[pageKey] : null;
         if (!blocks) return;
         const byId = {};
@@ -92,10 +102,12 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           if (!el) return;
           seen[b.id] = true;
           root.appendChild(el);
-          el.hidden = b.enabled === false;
+          el.hidden = !isLiveNow(b);
+          if (el.hidden) return;
           if (b.type === 'hero') {
             const img = el.querySelector('[data-hero-img], .as-runway-slide img');
-            if (img && b.img) img.src = b.img;
+            const src = (isMob && b.mobile_img) ? b.mobile_img : b.img;
+            if (img && src) img.src = src;
             const hk = el.querySelector('[data-hero-kicker], .as-runway-copy .as-kicker'); if (hk) hk.textContent = b.kicker || '';
             const ht = el.querySelector('[data-hero-title], .as-runway-title'); if (ht) ht.textContent = b.title || '';
             const hl = el.querySelector('[data-hero-lede]'); if (hl) hl.textContent = b.lede || '';
@@ -104,7 +116,9 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
             const c2 = el.querySelector('[data-hero-cta2], .as-runway-actions .as-btn--outline');
             if (c2) { c2.textContent = b.cta2_label || ''; if (b.cta2_href) c2.href = b.cta2_href; c2.hidden = !b.cta2_label; }
           } else if (b.type === 'campaign_drop') {
-            const di = el.querySelector('[data-drop-img]'); if (di && b.img) di.src = b.img;
+            const di = el.querySelector('[data-drop-img]');
+            const src = (isMob && b.mobile_img) ? b.mobile_img : b.img;
+            if (di && src) di.src = src;
             const dk = el.querySelector('[data-drop-kicker]'); if (dk) dk.textContent = b.kicker || '';
             const dt = el.querySelector('[data-drop-title]'); if (dt) dt.textContent = b.title || '';
           }
@@ -503,12 +517,81 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         return out;
       };
 
+      const isWithinScheduleClient = (item) => {
+        if (!item || item.enabled === false) return false;
+        const now = Date.now();
+        if (item.start_at) { const s = Date.parse(item.start_at); if (Number.isFinite(s) && now < s) return false; }
+        if (item.end_at) { const e = Date.parse(item.end_at); if (Number.isFinite(e) && now > e) return false; }
+        return true;
+      };
+
+      const formatCountdown = (endStr) => {
+        if (!endStr) return '';
+        const diff = Date.parse(endStr) - Date.now();
+        if (!Number.isFinite(diff) || diff <= 0) return '';
+        const totalSec = Math.floor(diff / 1000);
+        const d = Math.floor(totalSec / 86400);
+        const h = Math.floor((totalSec % 86400) / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        const pad = (n) => String(n).padStart(2, '0');
+        return d > 0 ? `${d}d ${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(h)}:${pad(m)}:${pad(s)}`;
+      };
+
+      const ensureCountdownLoop = () => {
+        if (window.__aasra_countdownTimer) return;
+        window.__aasra_countdownTimer = setInterval(() => {
+          document.querySelectorAll('[data-countdown-end]').forEach((el) => {
+            const end = el.getAttribute('data-countdown-end');
+            const text = formatCountdown(end);
+            if (!text) {
+              el.hidden = true;
+              return;
+            }
+            el.hidden = false;
+            el.textContent = text;
+          });
+        }, 1000);
+      };
+
+      const applyBannerPicture = (container, imgEl, desktopSrc, mobileSrc, altText) => {
+        if (!imgEl) return;
+        if (altText !== undefined) imgEl.alt = altText || '';
+        const isMob = window.matchMedia && window.matchMedia('(max-width: 720px)').matches;
+        const chosen = (isMob && mobileSrc) ? mobileSrc : desktopSrc;
+        if (chosen) imgEl.src = chosen;
+        if (container) {
+          let pic = imgEl.closest('picture');
+          if (mobileSrc && desktopSrc) {
+            if (!pic) {
+              pic = document.createElement('picture');
+              imgEl.parentNode?.insertBefore(pic, imgEl);
+              const srcEl = document.createElement('source');
+              srcEl.media = '(max-width: 720px)';
+              pic.appendChild(srcEl);
+              pic.appendChild(imgEl);
+            }
+            const srcEl = pic.querySelector('source');
+            if (srcEl) srcEl.srcset = mobileSrc;
+            imgEl.src = desktopSrc;
+          } else if (pic) {
+            const srcEl = pic.querySelector('source');
+            if (srcEl) srcEl.remove();
+            if (desktopSrc) imgEl.src = desktopSrc;
+          }
+        }
+      };
+
       const filterRailProducts = (products, cfg) => {
         const src = String(cfg?.source || 'new-in');
         const g = cfg?.gender || 'all';
         const sort = cfg?.sort || 'featured';
         const lim = Number(cfg?.limit) || 6;
-        let list = products.filter((p) => g === 'all' || p.gender === g);
+        if (src === 'manual' && Array.isArray(cfg?.product_ids) && cfg.product_ids.length) {
+          const byId = new Map((products || []).map((p) => [p.id, p]));
+          return cfg.product_ids.map((id) => byId.get(id)).filter(Boolean).slice(0, lim);
+        }
+        let list = (products || []).filter((p) => g === 'all' || p.gender === g);
         if (src === 'new-in') {
           const nw = list.filter((p) => p.category === 'new-in' || String(p.badge || '').toUpperCase() === 'NEW');
           list = nw.length ? nw : list;
@@ -628,6 +711,74 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           </div>`;
       };
 
+      const renderSplitLookbook = (el, b, allProducts) => {
+        const side = b.align || b.layout;
+        const copy = b.text || b.lede || '';
+        el.className = `as-split-look container ${side === 'right' ? 'as-split-look--right' : ''}`;
+        const picked = allProducts ? filterRailProducts(allProducts, {
+          source: (Array.isArray(b.product_ids) && b.product_ids.length) ? 'manual' : (b.source || 'new-in'),
+          product_ids: b.product_ids || [],
+          gender: b.gender || 'all',
+          sort: b.sort || 'featured',
+          limit: b.limit || 4,
+        }) : [];
+        el.innerHTML = `
+          <div class="as-split-look-grid">
+            <div class="as-split-look-media">
+              <img src="${escapeHtml(b.img || '/images/look/banner-runway.jpg')}" alt="${escapeHtml(b.alt || b.title || '')}" loading="lazy" />
+            </div>
+            <div>
+              <div class="as-split-look-copy">
+                ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+                <h2 class="as-split-look-title">${escapeHtml(b.title || '')}</h2>
+                ${copy ? `<p class="as-lede">${escapeHtml(copy)}</p>` : ''}
+                ${b.cta_label ? `<div><a class="as-btn as-btn--outline" href="${escapeHtml(b.cta_href || '/shop')}">${escapeHtml(b.cta_label)}</a></div>` : ''}
+              </div>
+              <div class="as-split-look-products" data-split-products></div>
+            </div>
+          </div>`;
+        const pHost = el.querySelector('[data-split-products]');
+        if (pHost && picked.length) {
+          picked.forEach((p) => pHost.appendChild(buildLiveCardEl(p)));
+        }
+      };
+
+      const renderEditorialGrid = (el, b) => {
+        const items = Array.isArray(b.cards) ? b.cards : (Array.isArray(b.items) ? b.items : []);
+        const heading = b.heading || b.title || '';
+        const cols = Number(b.columns) === 2 || items.length === 2 ? 2 : 3;
+        el.className = 'as-ed-grid container';
+        el.innerHTML = `
+          ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+          ${heading ? `<h2 class="as-h2">${escapeHtml(heading)}</h2>` : ''}
+          <div class="as-ed-cards ${cols === 2 ? 'as-ed-cards--2' : ''}">
+            ${items.map((it) => `
+              <a class="as-ed-card" href="${escapeHtml(it.href || '/shop')}">
+                <span class="as-ed-card-img"><img src="${escapeHtml(it.img || '/images/look/banner-runway.jpg')}" alt="${escapeHtml(it.title || '')}" loading="lazy" /></span>
+                ${it.kicker ? `<span class="as-kicker">${escapeHtml(it.kicker)}</span>` : ''}
+                <h3 class="as-ed-card-title">${escapeHtml(it.title || '')}</h3>
+                ${it.lede ? `<span style="color:var(--as-graphite);font-size:0.9rem">${escapeHtml(it.lede)}</span>` : ''}
+              </a>`).join('')}
+          </div>`;
+      };
+
+      const renderFaqBlock = (el, b) => {
+        const items = Array.isArray(b.items) ? b.items : [];
+        el.className = 'as-faq-block container';
+        el.innerHTML = `
+          <div class="as-faq-inner">
+            ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+            ${b.title ? `<h2 class="as-h2">${escapeHtml(b.title)}</h2>` : ''}
+            <div class="as-faq-list">
+              ${items.map((it, i) => `
+                <details class="as-faq-item" ${i === 0 ? 'open' : ''}>
+                  <summary>${escapeHtml(it.q || '')}</summary>
+                  <p>${escapeHtml(it.a || '')}</p>
+                </details>`).join('')}
+            </div>
+          </div>`;
+      };
+
       const createDynamicBlockEl = (b) => {
         const wrap = document.createElement('div');
         wrap.dataset.blockId = b.id;
@@ -643,6 +794,23 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
               <div class="as-home-actions">
                 <a class="as-btn as-btn--solid" data-hero-cta1 href="${escapeHtml(b.cta1_href || '/shop')}">${escapeHtml(b.cta1_label)}</a>
                 <a class="as-btn as-btn--outline as-home-men" data-hero-cta2 href="${escapeHtml(b.cta2_href || '/shop')}">${escapeHtml(b.cta2_label)}</a>
+              </div>
+            </div>`;
+        } else if (b.type === 'video_hero') {
+          wrap.className = 'as-home-hero as-video-hero';
+          wrap.innerHTML = `
+            <div class="as-home-hero-media">
+              <video data-video-el autoplay muted loop playsinline poster="${escapeHtml(b.poster_img || b.poster || '')}">
+                ${b.video_url ? `<source src="${escapeHtml(b.video_url)}" type="video/mp4" />` : ''}
+              </video>
+            </div>
+            <div class="as-home-hero-copy">
+              <p class="as-kicker" data-hero-kicker>${escapeHtml(b.kicker || '')}</p>
+              <h2 class="as-home-title" data-hero-title>${escapeHtml(b.title || '')}</h2>
+              <p class="as-home-lede" data-hero-lede>${escapeHtml(b.lede || '')}</p>
+              <div class="as-home-actions">
+                <a class="as-btn as-btn--solid" data-hero-cta1 href="${escapeHtml(b.cta1_href || '/shop')}">${escapeHtml(b.cta1_label || '')}</a>
+                <a class="as-btn as-btn--outline as-home-men" data-hero-cta2 href="${escapeHtml(b.cta2_href || '/shop')}">${escapeHtml(b.cta2_label || '')}</a>
               </div>
             </div>`;
         } else if (b.type === 'collections') {
@@ -695,8 +863,12 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
               <p class="as-kicker" data-promo-eyebrow></p>
               <h2 class="as-promo-strip-title" data-promo-title></h2>
               <p class="as-promo-strip-text" data-promo-text></p>
+              <span class="as-countdown" data-promo-countdown hidden></span>
               <a class="as-btn as-btn--outline" data-promo-cta href="/shop"></a>
             </div>`;
+        } else if (b.type === 'marquee') {
+          wrap.className = `as-marquee-band as-marquee-band--${b.tone || 'ink'}`;
+          wrap.innerHTML = '<div class="as-marquee-track" data-marquee-track></div>';
         }
         return wrap;
       };
@@ -738,21 +910,73 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         });
       }
 
+      const applySiteChromeLayout = (layout) => {
+        if (!layout) return;
+        if (layout.header_nav) {
+          ['women', 'men'].forEach((g) => {
+            const links = layout.header_nav[g];
+            if (!Array.isArray(links) || !links.length) return;
+            const html = links.map((l) => `<a href="${escapeHtml(l.href || '/shop')}">${escapeHtml(l.label || '')}</a>`).join('');
+            document.querySelectorAll(`[data-nav-links="${g}"], [data-drawer-nav="${g}"]`).forEach((box) => {
+              box.innerHTML = html;
+            });
+          });
+        }
+        if (Array.isArray(layout.facts) && layout.facts.length) {
+          document.querySelectorAll('[data-facts-list]').forEach((ul) => {
+            ul.innerHTML = layout.facts.map((f) => `<li><strong>${escapeHtml(f.title || '')}</strong><span>${escapeHtml(f.detail || '')}</span></li>`).join('');
+          });
+        }
+        if (layout.footer) {
+          if (Array.isArray(layout.footer.columns)) {
+            layout.footer.columns.forEach((col, idx) => {
+              const colEl = document.querySelector(`[data-footer-col="${idx}"]`);
+              if (!colEl) return;
+              const linksHtml = (col.links || []).map((l) => `<a href="${escapeHtml(l.href || '/')}">${escapeHtml(l.label || '')}</a>`).join('');
+              colEl.innerHTML = `<h2>${escapeHtml(col.title || '')}</h2>${linksHtml}`;
+            });
+          }
+          const nlTitle = document.querySelector('[data-footer-nl-title]');
+          if (nlTitle && layout.footer.newsletter_title) nlTitle.textContent = layout.footer.newsletter_title;
+          const nlCopy = document.querySelector('[data-footer-nl-copy]');
+          if (nlCopy && layout.footer.newsletter_copy) nlCopy.textContent = layout.footer.newsletter_copy;
+          const leg = document.querySelector('[data-footer-legal]');
+          if (leg && layout.footer.legal) leg.textContent = layout.footer.legal;
+        }
+        if (layout.seo && (window.location.pathname === '/' || window.location.pathname === '/index.html')) {
+          if (layout.seo.default_title) document.title = layout.seo.default_title;
+          const md = document.querySelector('meta[name="description"]');
+          if (md && layout.seo.default_description) md.setAttribute('content', layout.seo.default_description);
+        }
+      };
+
+      const resolveCampaignSlugFromPath = () => {
+        if (window.__AASRA_CAMPAIGN_SLUG__) return String(window.__AASRA_CAMPAIGN_SLUG__);
+        const m = window.location.pathname.match(/^\/campaign\/([^/?#]+)\/?$/);
+        if (m) return decodeURIComponent(m[1]);
+        const qs = new URLSearchParams(window.location.search).get('slug');
+        return qs ? String(qs) : '';
+      };
+
       const applyStorefrontLayout = (layout, allProducts = null) => {
         if (!layout || typeof layout !== 'object') return;
-        // 1. Global Announcement Bar
+        applySiteChromeLayout(layout);
         const annEl = document.querySelector('[data-announce]');
         if (annEl && layout.announcement) {
-          annEl.hidden = layout.announcement.enabled === false || !layout.announcement.text;
-          if (layout.announcement.text) {
-            if (layout.announcement.href) {
-              annEl.innerHTML = `<a href="${escapeHtml(layout.announcement.href)}" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${escapeHtml(layout.announcement.text)}</a>`;
-            } else {
-              annEl.textContent = layout.announcement.text;
-            }
+          const annLive = isWithinScheduleClient(layout.announcement) && !!layout.announcement.text;
+          annEl.hidden = !annLive;
+          if (annLive) {
+            const textHtml = layout.announcement.href
+              ? `<a href="${escapeHtml(layout.announcement.href)}" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${escapeHtml(layout.announcement.text)}</a>`
+              : escapeHtml(layout.announcement.text);
+            const cd = layout.announcement.countdown_end ? formatCountdown(layout.announcement.countdown_end) : '';
+            const cdHtml = layout.announcement.countdown_end
+              ? `<span class="as-countdown" data-countdown-end="${escapeHtml(layout.announcement.countdown_end)}" ${cd ? '' : 'hidden'}>${escapeHtml(cd)}</span>`
+              : '';
+            annEl.innerHTML = textHtml + cdHtml;
+            if (layout.announcement.countdown_end) ensureCountdownLoop();
           }
         }
-        // 2. Mega-Menu Feature Card
         if (layout.mega_feature) {
           document.querySelectorAll('[data-mega-feature]').forEach((feat) => {
             if (layout.mega_feature.href) feat.setAttribute('href', layout.mega_feature.href);
@@ -764,11 +988,26 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
             if (fT && layout.mega_feature.title !== undefined) fT.textContent = layout.mega_feature.title;
           });
         }
-        // 3. Page Flexible Blocks (home / women / men)
         const pageRoot = document.querySelector('[data-page-sections]');
         if (!pageRoot) return;
         const pageKey = pageRoot.dataset.pageSections || 'home';
-        const blocks = layout.pages && Array.isArray(layout.pages[pageKey]) ? layout.pages[pageKey] : null;
+        let blocks = null;
+        if (pageKey === 'campaign') {
+          const cSlug = resolveCampaignSlugFromPath();
+          const cp = (layout.custom_pages || []).find((p) => p.slug === cSlug);
+          if (cp && (isWithinScheduleClient(cp) || window.__AASRA_PREVIEW_DRAFT__ || window.__AASRA_PREVIEW_LIVE__)) {
+            if (cp.title) document.title = `${cp.title} — AASRA`;
+            const md = document.querySelector('meta[name="description"]');
+            const cDesc = cp.description || cp.seo_description;
+            if (md && cDesc) md.setAttribute('content', cDesc);
+            blocks = Array.isArray(cp.blocks) ? cp.blocks : [];
+          } else {
+            pageRoot.innerHTML = `<section class="container" style="padding:140px 0 90px;text-align:center"><p class="as-kicker">Campaign</p><h1 class="as-h2" style="margin:12px 0 18px">This campaign is not currently active</h1><a class="as-btn as-btn--outline" href="/shop">Explore Shop</a></section>`;
+            return;
+          }
+        } else {
+          blocks = layout.pages && Array.isArray(layout.pages[pageKey]) ? layout.pages[pageKey] : null;
+        }
         if (!blocks) return;
 
         const existing = {};
@@ -780,12 +1019,13 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           if (!el) el = createDynamicBlockEl(b);
           usedIds.add(b.id);
           pageRoot.appendChild(el);
-          el.hidden = b.enabled === false;
-          if (b.enabled === false) return;
+          const live = isWithinScheduleClient(b);
+          el.hidden = !live;
+          if (!live) return;
 
           if (b.type === 'hero') {
             const hImg = el.querySelector('[data-hero-img], .as-runway-slide img');
-            if (hImg && b.img) { hImg.src = b.img; if (b.alt) hImg.alt = b.alt; }
+            applyBannerPicture(el.querySelector('.as-home-hero-media'), hImg, b.img, b.mobile_img, b.alt || b.title);
             const hK = el.querySelector('[data-hero-kicker], .as-runway-copy .as-kicker');
             if (hK) hK.textContent = b.kicker || '';
             const hT = el.querySelector('[data-hero-title], .as-runway-title');
@@ -796,6 +1036,31 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
             if (c1) { c1.textContent = b.cta1_label || ''; if (b.cta1_href) c1.setAttribute('href', b.cta1_href); c1.hidden = !b.cta1_label; }
             const c2 = el.querySelector('[data-hero-cta2], .as-runway-actions .as-btn--outline');
             if (c2) { c2.textContent = b.cta2_label || ''; if (b.cta2_href) c2.setAttribute('href', b.cta2_href); c2.hidden = !b.cta2_label; }
+          } else if (b.type === 'video_hero') {
+            const vid = el.querySelector('[data-video-el]');
+            if (vid) {
+              const pos = b.poster_img || b.poster;
+              if (pos) vid.setAttribute('poster', pos);
+              const srcEl = vid.querySelector('source');
+              if (b.video_url) {
+                if (!srcEl) {
+                  const ns = document.createElement('source');
+                  ns.src = b.video_url; ns.type = 'video/mp4';
+                  vid.appendChild(ns);
+                  vid.load();
+                } else if (srcEl.getAttribute('src') !== b.video_url) {
+                  srcEl.setAttribute('src', b.video_url);
+                  vid.load();
+                }
+              }
+            }
+            const hK = el.querySelector('[data-hero-kicker]'); if (hK) hK.textContent = b.kicker || '';
+            const hT = el.querySelector('[data-hero-title]'); if (hT) hT.textContent = b.title || '';
+            const hL = el.querySelector('[data-hero-lede]'); if (hL) hL.textContent = b.lede || '';
+            const c1 = el.querySelector('[data-hero-cta1]');
+            if (c1) { c1.textContent = b.cta1_label || ''; if (b.cta1_href) c1.setAttribute('href', b.cta1_href); c1.hidden = !b.cta1_label; }
+            const c2 = el.querySelector('[data-hero-cta2]');
+            if (c2) { c2.textContent = b.cta2_label || ''; if (b.cta2_href) c2.setAttribute('href', b.cta2_href); c2.hidden = !b.cta2_label; }
           } else if (b.type === 'collections') {
             const wrap = el.querySelector('[data-collections-wrap]');
             if (wrap && Array.isArray(b.items)) wrap.innerHTML = renderCollectionsHtml(b.items, pageKey);
@@ -803,7 +1068,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
             applyRailContent(el.querySelector('.as-section') || el, b, allProducts);
           } else if (b.type === 'campaign_drop') {
             const dImg = el.querySelector('[data-drop-img]');
-            if (dImg && b.img) { dImg.src = b.img; if (b.alt) dImg.alt = b.alt; }
+            applyBannerPicture(el.querySelector('.as-denim-banner'), dImg, b.img, b.mobile_img, b.alt || b.title);
             const dK = el.querySelector('[data-drop-kicker]'); if (dK) dK.textContent = b.kicker || '';
             const dT = el.querySelector('[data-drop-title]'); if (dT) dT.textContent = b.title || '';
             const dc1 = el.querySelector('[data-drop-cta1]');
@@ -816,6 +1081,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
               link_label: b.rail_link_label,
               link_href: b.rail_link_href,
               source: b.source,
+              product_ids: b.product_ids,
               gender: b.gender,
               sort: b.sort,
               limit: b.limit,
@@ -827,8 +1093,38 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
             const eb = el.querySelector('[data-promo-eyebrow]'); if (eb) { eb.textContent = b.eyebrow || ''; eb.hidden = !b.eyebrow; }
             const pt = el.querySelector('[data-promo-title]'); if (pt) pt.textContent = b.title || '';
             const tx = el.querySelector('[data-promo-text]'); if (tx) { tx.textContent = b.text || ''; tx.hidden = !b.text; }
+            let cdEl = el.querySelector('[data-promo-countdown]');
+            if (b.countdown_end) {
+              if (!cdEl) {
+                cdEl = document.createElement('span');
+                cdEl.className = 'as-countdown';
+                cdEl.setAttribute('data-promo-countdown', '');
+                el.querySelector('.as-promo-strip-inner')?.appendChild(cdEl);
+              }
+              cdEl.setAttribute('data-countdown-end', b.countdown_end);
+              const cdTxt = formatCountdown(b.countdown_end);
+              cdEl.textContent = cdTxt;
+              cdEl.hidden = !cdTxt;
+              ensureCountdownLoop();
+            } else if (cdEl) {
+              cdEl.hidden = true;
+            }
             const pc = el.querySelector('[data-promo-cta]');
             if (pc) { pc.textContent = b.cta_label || ''; if (b.cta_href) pc.setAttribute('href', b.cta_href); pc.hidden = !b.cta_label; }
+          } else if (b.type === 'marquee') {
+            el.className = `as-marquee-band as-marquee-band--${b.tone || 'ink'}`;
+            const tr = el.querySelector('[data-marquee-track]');
+            if (tr) {
+              const items = Array.isArray(b.items) && b.items.length ? b.items : ['AASRA Atelier'];
+              const seq = items.map((it) => `<span>${escapeHtml(it)}</span>`).join('<span>·</span>');
+              tr.innerHTML = `${seq}<span>·</span>${seq}<span>·</span>${seq}`;
+            }
+          } else if (b.type === 'split_lookbook') {
+            renderSplitLookbook(el, b, allProducts);
+          } else if (b.type === 'editorial_grid') {
+            renderEditorialGrid(el, b);
+          } else if (b.type === 'faq_notice') {
+            renderFaqBlock(el, b);
           }
         });
 
@@ -839,13 +1135,38 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
       window.__aasra_applyLayout = applyStorefrontLayout;
       if (window.__AASRA_LAYOUT__) applyStorefrontLayout(window.__AASRA_LAYOUT__);
 
+      if (!window.__aasra_previewListener) {
+        window.__aasra_previewListener = true;
+        window.addEventListener('message', async (ev) => {
+          if (ev.origin !== window.location.origin) return;
+          const msg = ev.data;
+          if (!msg || msg.type !== 'aasra:preview-layout' || !msg.layout) return;
+          window.__AASRA_PREVIEW_LIVE__ = true;
+          if (msg.campaignSlug) window.__AASRA_CAMPAIGN_SLUG__ = msg.campaignSlug;
+          window.__AASRA_LAYOUT__ = msg.layout;
+          if (!window.__aasra_allMergedProducts) {
+            try {
+              const [pr, cat] = await Promise.all([
+                fetch('/data/products.json').then((x) => x.ok ? x.json() : null),
+                fetch('/api/catalog').then((x) => x.ok ? x.json() : null),
+              ]);
+              window.__aasra_baseProducts = pr?.products || [];
+              window.__aasra_allMergedProducts = mergeCatalogProducts(window.__aasra_baseProducts, cat?.overrides || []);
+            } catch {}
+          }
+          applyStorefrontLayout(msg.layout, window.__aasra_allMergedProducts || null);
+        });
+      }
+
       // Hydrate static product cards & Categories-in-Focus cards across Home/PLPs with live D1 overrides
       const syncCardsFromCatalog = () => {
         if (window.__AASRA_LAYOUT__) applyStorefrontLayout(window.__AASRA_LAYOUT__);
         const hasPageSections = !!document.querySelector('[data-page-sections]');
         const cards = [...document.querySelectorAll('.as-card[data-product-id], .as-focus-card[data-product-id]')];
         if (!cards.length && !hasPageSections) return;
-        fetch('/api/catalog').then((r) => r.ok ? r.json() : null).then(async (cat) => {
+        const isDraftPreview = new URLSearchParams(window.location.search).get('preview') === 'draft' || !!window.__AASRA_PREVIEW_DRAFT__;
+        const catalogUrl = isDraftPreview ? '/api/catalog?preview=draft' : '/api/catalog';
+        fetch(catalogUrl).then((r) => r.ok ? r.json() : null).then(async (cat) => {
           if (!cat) return;
           if (cat.layout) {
             window.__AASRA_LAYOUT__ = cat.layout;
@@ -857,6 +1178,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
                   window.__aasra_baseProducts = pr?.products || [];
                 }
                 allMerged = mergeCatalogProducts(window.__aasra_baseProducts, cat.overrides || []);
+                window.__aasra_allMergedProducts = allMerged;
               } catch {}
             }
             applyStorefrontLayout(cat.layout, allMerged);

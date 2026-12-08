@@ -2181,37 +2181,73 @@ t('storefront enforces online-only & amanah trust messaging with no physical stu
   assert.ok(appt.includes('turnstile.render'));
 });
 
-t('Storefront layout CMS: normalizer, /api/admin/layout presets, /api/catalog layout, and UI wiring', async () => {
-  const { normalizeStorefrontConfig, STOREFRONT_SECTIONS } = await import('../functions/lib/storefront.js');
+t('Storefront Studio Tier 1/2/3: scheduling, drafts, history rollback, 11 blocks, custom campaigns & global site settings', async () => {
+  const {
+    normalizeStorefrontConfig,
+    STOREFRONT_SECTIONS,
+    STOREFRONT_BLOCK_TYPES,
+    isWithinSchedule,
+    resolveEffectiveStorefrontConfig,
+    slugifyCampaignSlug,
+  } = await import('../functions/lib/storefront.js');
   const { onRequestGet: layoutGet, onRequestPost: layoutPost } = await import('../functions/api/admin/layout.js');
   const { onRequestGet: catalogGet } = await import('../functions/api/catalog.js');
   const { onRequestPost: adminLoginPost } = await import('../functions/api/admin/login.js');
 
+  assert.strictEqual(STOREFRONT_BLOCK_TYPES.length, 11);
+  assert.strictEqual(slugifyCampaignSlug('Eid Capsule 2026!'), 'eid-capsule-2026');
+  assert.strictEqual(isWithinSchedule({ enabled: true, start_at: '2020-01-01T00:00:00Z', end_at: '2099-01-01T00:00:00Z' }, Date.parse('2026-12-01T00:00:00Z')), true);
+  assert.strictEqual(isWithinSchedule({ enabled: true, start_at: '2027-01-01T00:00:00Z' }, Date.parse('2026-12-01T00:00:00Z')), false);
+
   const norm = normalizeStorefrontConfig({
-    announcement: { enabled: true, text: 'Eid Edit Live', href: 'javascript:alert(1)' },
-    hero: { title: 'Eid Collection', img: '/images/look/eid.jpg' },
+    announcement: { enabled: true, text: 'Eid Edit Live', href: 'javascript:alert(1)', countdown_end: '2026-12-31T23:59:00Z' },
+    hero: { title: 'Eid Collection', img: '/images/look/eid.jpg', mobile_img: '/images/look/eid-mob.jpg' },
     section_order: ['campaign_drop', 'hero'],
   });
   assert.strictEqual(norm.announcement.text, 'Eid Edit Live');
   assert.strictEqual(norm.announcement.href, '');
+  assert.strictEqual(norm.announcement.countdown_end, '2026-12-31T23:59:00.000Z');
   assert.strictEqual(norm.pages.home[0].type, 'campaign_drop');
   assert.strictEqual(norm.pages.home[1].type, 'hero');
   assert.strictEqual(norm.pages.home[1].title, 'Eid Collection');
+  assert.strictEqual(norm.pages.home[1].mobile_img, '/images/look/eid-mob.jpg');
   assert.strictEqual(norm.pages.home.length, STOREFRONT_SECTIONS.length);
 
   const flexNorm = normalizeStorefrontConfig({
     pages: {
       home: [
-        { id: 'b1', type: 'promo_strip', title: 'Flash Eid Offer', tone: 'ink' },
+        { id: 'b1', type: 'promo_strip', title: 'Flash Eid Offer', tone: 'ink', countdown_end: '2026-12-20T00:00:00Z' },
         { id: 'b2', type: 'focus', mode: 'custom', tabs: [{ id: 't1', label: 'Hot Drops', source: 'badge:HOT', sort: 'price-asc' }] },
+        { id: 'b3', type: 'marquee', tone: 'sand', items: ['Handloom Pakistan', 'Small Batch'] },
+        { id: 'b4', type: 'split_lookbook', align: 'right', title: 'Monsoon Pair', product_ids: ['p1', 'p2'] },
+        { id: 'b5', type: 'editorial_grid', heading: 'Stories', cards: [{ title: 'Silk', href: '/women/dresses' }] },
+        { id: 'b6', type: 'faq_notice', title: 'Care', items: [{ q: 'Wash?', a: 'Cold hand wash' }] },
+        { id: 'b7', type: 'video_hero', title: 'Runway Film', video_url: 'https://cdn.example.com/film.mp4' },
+        { id: 'b8', type: 'product_rail', title: 'Hand Picked', source: 'manual', product_ids: ['w001', 'm001'] },
       ],
     },
+    custom_pages: [{ slug: 'Eid 2026', title: 'Eid Capsule', blocks: [{ type: 'hero', title: 'Eid Hero' }] }],
+    facts: [{ title: 'Free Delivery', detail: 'Over 20k' }],
   });
-  assert.strictEqual(flexNorm.pages.home.length, 2);
-  assert.strictEqual(flexNorm.pages.home[0].tone, 'ink');
-  assert.strictEqual(flexNorm.pages.home[1].mode, 'custom');
-  assert.strictEqual(flexNorm.pages.home[1].tabs[0].source, 'badge:HOT');
-  assert.strictEqual(flexNorm.pages.home[1].tabs[0].sort, 'price-asc');
+  assert.strictEqual(flexNorm.pages.home.length, 8);
+  assert.strictEqual(flexNorm.pages.home[2].type, 'marquee');
+  assert.strictEqual(flexNorm.pages.home[3].align, 'right');
+  assert.deepStrictEqual(flexNorm.pages.home[7].product_ids, ['w001', 'm001']);
+  assert.strictEqual(flexNorm.custom_pages[0].slug, 'eid-2026');
+  assert.strictEqual(flexNorm.facts[0].title, 'Free Delivery');
+
+  const eff = resolveEffectiveStorefrontConfig([
+    { id: 'active', config_json: JSON.stringify({ pages: { home: [{ id: 'h1', type: 'hero', title: 'Regular' }] } }) },
+    {
+      id: 'preset:winter-drop',
+      config_json: JSON.stringify({
+        pages: { home: [{ id: 'h1', type: 'hero', title: 'Winter Drop' }] },
+        _schedule: { start_at: '2026-11-01T00:00:00Z', end_at: '2026-12-31T00:00:00Z' },
+      }),
+    },
+  ], { nowMs: Date.parse('2026-12-01T00:00:00Z') });
+  assert.strictEqual(eff.source, 'preset:winter-drop');
+  assert.strictEqual(eff.config.pages.home[0].title, 'Winter Drop');
 
   const layoutRows = new Map();
   const db = {
@@ -2221,12 +2257,15 @@ t('Storefront layout CMS: normalizer, /api/admin/layout presets, /api/catalog la
           if (/INSERT INTO storefront_layout/.test(sql) && this._args) {
             if (sql.includes("VALUES ('active'")) {
               layoutRows.set('active', { id: 'active', name: 'Active Storefront', config_json: this._args[0], active_preset: sql.includes("'default'") ? 'default' : (this._args[1] || 'custom'), updated_at: this._args[this._args.length - 1] });
+            } else if (sql.includes("VALUES ('draft'")) {
+              layoutRows.set('draft', { id: 'draft', name: 'Draft Storefront', config_json: this._args[0], active_preset: 'draft', updated_at: this._args[1] });
             } else {
               layoutRows.set(this._args[0], { id: this._args[0], name: this._args[1], config_json: this._args[2], active_preset: this._args[3], updated_at: this._args[4] });
             }
           }
-          if (/DELETE FROM storefront_layout/.test(sql) && this._args) {
-            layoutRows.delete(this._args[0]);
+          if (/DELETE FROM storefront_layout/.test(sql)) {
+            if (sql.includes("WHERE id = 'draft'")) layoutRows.delete('draft');
+            else if (this._args) layoutRows.delete(this._args[0]);
           }
           return { success: true };
         },
@@ -2236,7 +2275,15 @@ t('Storefront layout CMS: normalizer, /api/admin/layout presets, /api/catalog la
           return null;
         },
         async all() {
-          if (/FROM storefront_layout/.test(sql)) return { results: [...layoutRows.values()] };
+          if (/FROM storefront_layout/.test(sql)) {
+            if (sql.includes("id IN ('active', 'draft')")) {
+              return { results: [...layoutRows.values()].filter((r) => r.id === 'active' || r.id === 'draft' || r.id.startsWith('preset:')) };
+            }
+            if (sql.includes("id LIKE 'history:%'")) {
+              return { results: [...layoutRows.values()].filter((r) => r.id.startsWith('history:')).sort((a, b) => (b.id > a.id ? 1 : -1)) };
+            }
+            return { results: [...layoutRows.values()] };
+          }
           return { results: [] };
         },
         bind(...args) { this._args = args; return this; },
@@ -2276,19 +2323,52 @@ t('Storefront layout CMS: normalizer, /api/admin/layout presets, /api/catalog la
   assert.strictEqual(bPreset.slug, 'eid-edit');
   assert.strictEqual(bPreset.config.pages.home.find((b) => b.type === 'hero').title, 'Eid Collection 2026');
 
-  const rCat = await catalogGet({ env });
-  assert.ok((rCat.headers.get('Cache-Control') || '').includes('no-store'));
-  const bCat = await rCat.json();
-  assert.strictEqual(bCat.layout.pages.home.find((b) => b.type === 'hero').title, 'Eid Collection 2026');
-  assert.strictEqual(bCat.layout.announcement.text, 'Eid Delivery Guarantee');
+  const rDraft = await layoutPost({
+    request: new Request('https://aasra.shop/api/admin/layout', {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: JSON.stringify({ action: 'save_draft', config: { hero: { title: 'UNPUBLISHED DRAFT' } } }),
+    }),
+    env,
+  });
+  assert.strictEqual(rDraft.status, 200);
 
-  const rGet = await layoutGet({
+  const rCatPublic = await catalogGet({ request: new Request('https://aasra.shop/api/catalog?preview=draft'), env });
+  assert.ok((rCatPublic.headers.get('Cache-Control') || '').includes('no-store'));
+  const bCatPublic = await rCatPublic.json();
+  assert.strictEqual(bCatPublic.layout.pages.home.find((b) => b.type === 'hero').title, 'Eid Collection 2026');
+
+  const rCatDraftAdmin = await catalogGet({ request: new Request('https://aasra.shop/api/catalog?preview=draft', { headers: { Cookie: cookieHeader } }), env });
+  const bCatDraftAdmin = await rCatDraftAdmin.json();
+  assert.strictEqual(bCatDraftAdmin.layout_source, 'draft');
+  assert.strictEqual(bCatDraftAdmin.layout.pages.home.find((b) => b.type === 'hero').title, 'UNPUBLISHED DRAFT');
+
+  await layoutPost({
+    request: new Request('https://aasra.shop/api/admin/layout', {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: JSON.stringify({ action: 'save', config: { hero: { title: 'Second Published Hero' } } }),
+    }),
+    env,
+  });
+  const rGetHist = await layoutGet({
     request: new Request('https://aasra.shop/api/admin/layout', { headers: { Cookie: cookieHeader } }),
     env,
   });
-  const bGet = await rGet.json();
-  assert.strictEqual(bGet.presets.length, 1);
-  assert.strictEqual(bGet.active_preset, 'eid-edit');
+  const bGetHist = await rGetHist.json();
+  assert.ok(bGetHist.history.length >= 1, 'publish snapshot created');
+  assert.strictEqual(bGetHist.has_draft, false, 'draft cleared on publish');
+
+  const snapId = bGetHist.history[0].id;
+  const rRollback = await layoutPost({
+    request: new Request('https://aasra.shop/api/admin/layout', {
+      method: 'POST',
+      headers: { Cookie: cookieHeader },
+      body: JSON.stringify({ action: 'restore_history', id: snapId }),
+    }),
+    env,
+  });
+  assert.strictEqual((await rRollback.json()).config.pages.home.find((b) => b.type === 'hero').title, 'Eid Collection 2026');
 
   const rReset = await layoutPost({
     request: new Request('https://aasra.shop/api/admin/layout', {
@@ -2311,14 +2391,17 @@ t('Storefront layout CMS: normalizer, /api/admin/layout presets, /api/catalog la
   assert.strictEqual((await rApply.json()).config.pages.home.find((b) => b.type === 'hero').title, 'Eid Collection 2026');
 
   assert.ok(src('src/pages/admin.astro').includes('data-tab="storefront"'));
-  assert.ok(src('src/pages/admin.astro').includes('data-sf-page="women"'));
-  assert.ok(src('src/pages/admin.astro').includes('data-sf-add="promo_strip"'));
-  assert.ok(src('src/pages/admin.astro').includes('/api/admin/layout'));
-  assert.ok(src('src/pages/index.astro').includes('data-page-sections="home"'));
-  assert.ok(src('src/pages/[gender]/index.astro').includes('data-page-sections={gender}'));
-  assert.ok(src('src/components/store/SiteHeader.astro').includes('data-announce'));
-  assert.ok(src('src/components/layout/StoreLayout.astro').includes('window.__AASRA_LAYOUT__'));
-  assert.ok(src('src/index.js').includes('window.__AASRA_LAYOUT__'));
+  assert.ok(src('src/pages/admin.astro').includes('sf-preview-iframe'));
+  assert.ok(src('src/pages/admin.astro').includes('data-sf-page="campaigns"'));
+  assert.ok(src('src/pages/admin.astro').includes('data-sf-page="settings"'));
+  assert.ok(src('src/pages/admin.astro').includes('data-sf-add="split_lookbook"'));
+  assert.ok(src('src/pages/admin.astro').includes('data-sf-add="marquee"'));
+  assert.ok(src('src/pages/campaign.astro').includes('data-page-sections="campaign"'));
+  assert.ok(src('src/pages/index.astro').includes('data-facts-list'));
+  assert.ok(src('src/components/store/SiteHeader.astro').includes('data-nav-links'));
+  assert.ok(src('src/components/store/SiteFooter.astro').includes('data-footer-cols'));
+  assert.ok(src('src/components/layout/StoreLayout.astro').includes('aasra:preview-layout'));
+  assert.ok(src('src/index.js').includes('__AASRA_CAMPAIGN_SLUG__'));
 });
 
 // ============================================================

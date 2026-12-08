@@ -1279,3 +1279,78 @@ html.hdr-hidden .as-plp-toolbar { top: 0; }
   .as-pdp-gallery .as-pdp-fig img { aspect-ratio: 3 / 4; }
   .as-pdp-dots { margin-top: var(--as-s2); }
 }
+
+/* Tier 1–3 Storefront Studio Flexible Blocks */
+.as-home-hero-media picture,
+.as-denim-banner picture { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.as-video-hero video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.as-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: 0.6rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(17, 17, 17, 0.14);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.as-marquee-band { overflow: hidden; padding: 0.85rem 0; border-top: 1px solid var(--as-rule); border-bottom: 1px solid var(--as-rule); }
+.as-marquee-band--ink { background: var(--as-ink); color: var(--as-paper); border-color: transparent; }
+.as-marquee-band--sand { background: var(--as-sand, #f4efe7); color: var(--as-ink); }
+.as-marquee-band--paper { background: var(--as-paper); color: var(--as-ink); }
+.as-marquee-track {
+  display: flex;
+  gap: 2.5rem;
+  white-space: nowrap;
+  width: max-content;
+  animation: as-marquee-scroll 28s linear infinite;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.as-marquee-band:hover .as-marquee-track { animation-play-state: paused; }
+@keyframes as-marquee-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.as-split-look { padding: var(--as-s9) 0; }
+.as-split-look-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
+.as-split-look--right .as-split-look-media { order: 2; }
+.as-split-look-media { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--as-sand, #f4efe7); }
+.as-split-look-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.as-split-look-copy { display: grid; gap: 0.65rem; margin-bottom: var(--as-s5); }
+.as-split-look-title { font-family: var(--as-display); font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 450; margin: 0; line-height: 1.1; }
+.as-split-look-products { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--as-s4); }
+@media (max-width: 860px) {
+  .as-split-look-grid { grid-template-columns: 1fr; }
+  .as-split-look--right .as-split-look-media { order: 0; }
+}
+
+.as-ed-grid { padding: var(--as-s8) 0; }
+.as-ed-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--as-s5); margin-top: var(--as-s5); }
+.as-ed-cards--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.as-ed-card { display: grid; gap: 0.6rem; color: inherit; text-decoration: none; }
+.as-ed-card-img { aspect-ratio: 4 / 5; overflow: hidden; background: var(--as-sand, #f4efe7); }
+.as-ed-card-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.55s ease; }
+.as-ed-card:hover .as-ed-card-img img { transform: scale(1.035); }
+.as-ed-card-title { font-family: var(--as-display); font-size: 1.25rem; font-weight: 450; margin: 0; }
+@media (max-width: 820px) {
+  .as-ed-cards, .as-ed-cards--2 { grid-template-columns: 1fr; }
+}
+
+.as-faq-block { padding: var(--as-s8) 0; }
+.as-faq-inner { max-width: 780px; margin: 0 auto; }
+.as-faq-list { margin-top: var(--as-s5); border-top: 1px solid var(--as-line); }
+.as-faq-item { border-bottom: 1px solid var(--as-line); padding: 1rem 0; }
+.as-faq-item summary { cursor: pointer; font-family: var(--as-display); font-size: 1.12rem; font-weight: 500; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.as-faq-item summary::after { content: '+'; font-size: 1.2rem; font-weight: 400; }
+.as-faq-item[open] summary::after { content: '−'; }
+.as-faq-item p { margin: 0.65rem 0 0; color: var(--as-graphite); line-height: 1.65; font-size: 0.95rem; }
+

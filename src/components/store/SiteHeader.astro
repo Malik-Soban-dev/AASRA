@@ -53,7 +53,9 @@ const megaFeature = {
       <div class="container as-mega-inner">
         <div class="as-mega-col">
           <h3>{gender === 'women' ? 'Shop Women' : 'Shop Men'}</h3>
-          {site.nav[gender].map((l) => <a href={l.href}>{l.label}</a>)}
+          <div data-nav-links={gender}>
+            {site.nav[gender].map((l) => <a href={l.href}>{l.label}</a>)}
+          </div>
         </div>
         <div class="as-mega-col">
           <h3>Explore</h3>
@@ -84,13 +86,13 @@ const megaFeature = {
     <ul>
       <li>
         <button type="button" class="as-drawer-link" data-acc>Women</button>
-        <div class="as-drawer-sub" hidden>
+        <div class="as-drawer-sub" data-drawer-nav="women" hidden>
           {site.nav.women.map((l) => <a href={l.href}>{l.label}</a>)}
         </div>
       </li>
       <li>
         <button type="button" class="as-drawer-link" data-acc>Men</button>
-        <div class="as-drawer-sub" hidden>
+        <div class="as-drawer-sub" data-drawer-nav="men" hidden>
           {site.nav.men.map((l) => <a href={l.href}>{l.label}</a>)}
         </div>
       </li>
