@@ -119,14 +119,36 @@ export async function onRequest(context) {
     }
   }
 
-  const response = await next();
+  let response;
+  try {
+    response = await next();
+  } catch (err) {
+    console.error('[API_ERROR]', path, err && err.stack ? err.stack : err);
+    return new Response(JSON.stringify({ ok: false, error: 'internal server error', code: 'internal_error' }), {
+      status: 500,
+      headers: {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': corsOrigin,
+        'Access-Control-Allow-Credentials': 'true',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+      },
+    });
+  }
 
-  // Apply CORS + security headers to all API responses
-  response.headers.set('Access-Control-Allow-Origin', corsOrigin);
-  response.headers.set('Access-Control-Allow-Credentials', 'true');
-  response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('Referrer-Policy', 'no-referrer');
-  response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  // Apply CORS + security headers to all API responses (clone if immutable, e.g. asset fallback 404s)
+  let out = response;
+  try {
+    out.headers.set('Access-Control-Allow-Origin', corsOrigin);
+  } catch {
+    out = new Response(response.body, response);
+    out.headers.set('Access-Control-Allow-Origin', corsOrigin);
+  }
+  out.headers.set('Access-Control-Allow-Credentials', 'true');
+  out.headers.set('X-Content-Type-Options', 'nosniff');
+  out.headers.set('Referrer-Policy', 'no-referrer');
+  out.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
 
-  return response;
+  return out;
 }

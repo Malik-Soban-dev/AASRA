@@ -29,6 +29,8 @@ export const RATE_LIMIT_RULES = {
   'POST:/api/admin/products': { limit: 30, windowSec: 60 },
   'GET:/api/admin/categories': { limit: 60, windowSec: 60 },
   'POST:/api/admin/categories': { limit: 30, windowSec: 60 },
+  'GET:/api/admin/layout': { limit: 60, windowSec: 60 },
+  'POST:/api/admin/layout': { limit: 30, windowSec: 60 },
   'GET:/api/admin/coupons': { limit: 60, windowSec: 60 },
   'POST:/api/admin/coupons': { limit: 30, windowSec: 60 },
   'GET:/api/admin/newsletter': { limit: 30, windowSec: 60 },

@@ -931,14 +931,18 @@ export function resolveEffectiveStorefrontConfig(rows = [], { previewDraft = fal
 }
 
 export async function ensureStorefrontLayoutTable(db) {
-  if (!db) return;
-  await db.prepare(
-    `CREATE TABLE IF NOT EXISTS storefront_layout (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL DEFAULT '',
-      config_json TEXT NOT NULL,
-      active_preset TEXT NOT NULL DEFAULT 'default',
-      updated_at TEXT NOT NULL
-    )`
-  ).run();
+  if (!db || typeof db.prepare !== 'function') return;
+  try {
+    await db.prepare(
+      `CREATE TABLE IF NOT EXISTS storefront_layout (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL DEFAULT '',
+        config_json TEXT NOT NULL,
+        active_preset TEXT NOT NULL DEFAULT 'default',
+        updated_at TEXT NOT NULL
+      )`
+    ).run();
+  } catch (err) {
+    console.warn('[STOREFRONT] ensureStorefrontLayoutTable warning:', err && err.message ? err.message : err);
+  }
 }

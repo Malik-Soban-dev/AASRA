@@ -1036,6 +1036,30 @@ t('api middleware: reads pass when the origin is configured (KNOWN #31)', async 
   const r = await mwCall('GET', 'https://x.test/api/stock', { ALLOWED_ORIGIN: 'https://aasra.shop' });
   assert.strictEqual(r.status, 200);
 });
+t('api middleware: clones immutable responses and catches handler errors cleanly (5xx guard)', async () => {
+  const { RATE_LIMIT_RULES } = await import('../functions/lib/rate-limit.js');
+  assert.ok(RATE_LIMIT_RULES['GET:/api/admin/layout'] && RATE_LIMIT_RULES['POST:/api/admin/layout']);
+  const immRes = new Response('not found', { status: 404 });
+  Object.defineProperty(immRes.headers, 'set', {
+    value() { throw new TypeError("Can't modify immutable headers"); },
+  });
+  const rImm = await apiMiddleware({
+    request: new Request('https://x.test/api/nonexistent', { method: 'GET' }),
+    env: { ALLOWED_ORIGIN: 'https://aasra.shop' },
+    next: async () => immRes,
+  });
+  assert.strictEqual(rImm.status, 404);
+  assert.strictEqual(rImm.headers.get('Access-Control-Allow-Origin'), 'https://aasra.shop');
+
+  const rErr = await apiMiddleware({
+    request: new Request('https://x.test/api/stock', { method: 'GET' }),
+    env: { ALLOWED_ORIGIN: 'https://aasra.shop' },
+    next: async () => { throw new Error('boom'); },
+  });
+  assert.strictEqual(rErr.status, 500);
+  const errBody = await rErr.json();
+  assert.strictEqual(errBody.code, 'internal_error');
+});
 t('catalogue: ids, slugs and SKUs are unique; every product has images and variants (KNOWN #11)', () => {
   const cat = JSON.parse(readFileSync(new URL('../data/products.json', import.meta.url), 'utf8'));
   assert.ok(cat.products.length > 0);
