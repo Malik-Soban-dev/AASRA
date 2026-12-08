@@ -2480,6 +2480,168 @@ t('Storefront Studio Tier 1/2/3: scheduling, drafts, history rollback, 11 blocks
   assert.ok(src('src/index.js').includes('__AASRA_CAMPAIGN_SLUG__'));
 });
 
+t('Media Library: chunked image/video upload, Range 206 streaming, middleware cache preservation & gallery UI', async () => {
+  const { normalizeMediaMeta, parseByteRange, extractMediaId } = await import('../functions/lib/media.js');
+  const adminMediaMod = await import('../functions/api/admin/media.js');
+  const publicMediaMod = await import('../functions/api/media/[file].js');
+  const { onRequest: apiMiddleware } = await import('../functions/api/_middleware.js');
+
+  assert.strictEqual(normalizeMediaMeta('video/mp4', 'runway.mp4')?.kind, 'video');
+  assert.strictEqual(normalizeMediaMeta('application/octet-stream', 'clip.webm')?.ext, 'webm');
+  assert.strictEqual(normalizeMediaMeta('application/pdf', 'doc.pdf'), null);
+  assert.strictEqual(extractMediaId('med_abc123_ff00.mp4'), 'med_abc123_ff00');
+  assert.strictEqual(extractMediaId('../etc/passwd'), '');
+  assert.deepStrictEqual(parseByteRange('bytes=0-4', 10), { start: 0, end: 4, length: 5 });
+  assert.strictEqual(parseByteRange('bytes=50-60', 10)?.invalid, true);
+
+  const filesMap = new Map();
+  const chunksMap = new Map(); // `${id}:${idx}` -> Uint8Array
+  const mediaDb = {
+    prepare(sql) {
+      const exec = {
+        _args: [],
+        bind(...args) { this._args = args; return this; },
+        async run() {
+          if (/INSERT INTO media_files/i.test(sql)) {
+            const [id, filename, title, kind, mime_type, ext, size_bytes, chunk_size, chunk_count, folder] = this._args;
+            filesMap.set(id, { id, filename, title, kind, mime_type, ext, size_bytes, chunk_size, chunk_count, folder, status: 'uploading', created_at: '2026-12-08T00:00:00Z' });
+          } else if (/INSERT OR REPLACE INTO media_chunks/i.test(sql)) {
+            const [media_id, chunk_index, data] = this._args;
+            chunksMap.set(`${media_id}:${chunk_index}`, new Uint8Array(data));
+          } else if (/UPDATE media_files SET status = 'ready'/i.test(sql)) {
+            const row = filesMap.get(this._args[0]);
+            if (row) row.status = 'ready';
+          } else if (/UPDATE media_files SET title/i.test(sql)) {
+            const row = filesMap.get(this._args[this._args.length - 1]);
+            if (row) row.title = this._args[0];
+          } else if (/DELETE FROM media_chunks/i.test(sql)) {
+            const id = this._args[0];
+            for (const k of [...chunksMap.keys()]) if (k.startsWith(`${id}:`)) chunksMap.delete(k);
+          } else if (/DELETE FROM media_files/i.test(sql)) {
+            filesMap.delete(this._args[0]);
+          }
+          return { success: true };
+        },
+        async first() {
+          if (/SELECT id, chunk_count FROM media_files/i.test(sql)) {
+            const r = filesMap.get(this._args[0]);
+            return r ? { id: r.id, chunk_count: r.chunk_count } : null;
+          }
+          if (/SELECT COUNT\(\*\) AS c FROM media_chunks/i.test(sql)) {
+            const id = this._args[0];
+            let c = 0;
+            for (const k of chunksMap.keys()) if (k.startsWith(`${id}:`)) c++;
+            return { c };
+          }
+          if (/SELECT \* FROM media_files WHERE id = \?/i.test(sql)) {
+            return filesMap.get(this._args[0]) || null;
+          }
+          if (/SELECT id, filename, kind/i.test(sql)) {
+            const r = filesMap.get(this._args[0]);
+            return r && r.status === 'ready' ? r : null;
+          }
+          if (/SELECT data FROM media_chunks/i.test(sql)) {
+            const data = chunksMap.get(`${this._args[0]}:${this._args[1]}`);
+            return data ? { data } : null;
+          }
+          return null;
+        },
+        async all() {
+          if (/FROM media_files WHERE status = 'ready'/i.test(sql)) {
+            return { results: [...filesMap.values()].filter((r) => r.status === 'ready') };
+          }
+          return { results: [] };
+        },
+      };
+      return exec;
+    },
+  };
+
+  const env = { DB: mediaDb, ADMIN_API_KEY: 'secret-admin-key', ALLOWED_ORIGIN: 'https://aasra.shop', RATE_LIMIT_ENABLED: 'false' };
+  const authHeaders = { Authorization: 'Bearer secret-admin-key' };
+
+  const sampleBytes = new TextEncoder().encode('HELLO-MP4-BYTES!');
+  const initRes = await adminMediaMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/media', {
+      method: 'POST',
+      headers: { ...authHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'init', filename: 'runway.mp4', title: 'Runway Clip', mime_type: 'video/mp4', size_bytes: sampleBytes.byteLength, folder: 'campaigns' }),
+    }),
+    env,
+  });
+  assert.strictEqual(initRes.status, 200);
+  const initJson = await initRes.json();
+  assert.ok(initJson.id.startsWith('med_'));
+  assert.ok(initJson.url.endsWith('.mp4'));
+
+  const chunkRes = await adminMediaMod.onRequestPost({
+    request: new Request(`https://aasra.shop/api/admin/media?action=chunk&id=${initJson.id}&index=0`, {
+      method: 'POST',
+      headers: { ...authHeaders, 'Content-Type': 'application/octet-stream' },
+      body: sampleBytes,
+    }),
+    env,
+  });
+  assert.strictEqual(chunkRes.status, 200);
+
+  const compRes = await adminMediaMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/media', {
+      method: 'POST',
+      headers: { ...authHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'complete', id: initJson.id }),
+    }),
+    env,
+  });
+  assert.strictEqual(compRes.status, 200);
+  const compJson = await compRes.json();
+  assert.strictEqual(compJson.item.kind, 'video');
+
+  // Admin gallery list returns uploaded video, product images & site assets
+  const listRes = await adminMediaMod.onRequestGet({
+    request: new Request('https://aasra.shop/api/admin/media', { headers: authHeaders }),
+    env,
+  });
+  assert.strictEqual(listRes.status, 200);
+  const listJson = await listRes.json();
+  assert.strictEqual(listJson.uploaded.length, 1);
+  assert.ok(listJson.product_media.length > 0);
+  assert.ok(listJson.site_assets.length > 0);
+
+  // Public serving via middleware preserves immutable cache + Range 206
+  const fileParam = `${initJson.id}.mp4`;
+  const rangeResp = await apiMiddleware({
+    request: new Request(`https://aasra.shop/api/media/${fileParam}`, { headers: { Range: 'bytes=0-4' } }),
+    env,
+    next: () => publicMediaMod.onRequestGet({
+      request: new Request(`https://aasra.shop/api/media/${fileParam}`, { headers: { Range: 'bytes=0-4' } }),
+      env,
+      params: { file: fileParam },
+    }),
+  });
+  assert.strictEqual(rangeResp.status, 206);
+  assert.strictEqual(rangeResp.headers.get('Content-Range'), `bytes 0-4/${sampleBytes.byteLength}`);
+  assert.strictEqual(rangeResp.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+  assert.strictEqual(await rangeResp.text(), 'HELLO');
+
+  // Delete cleans up file + chunks
+  const delRes = await adminMediaMod.onRequestDelete({
+    request: new Request(`https://aasra.shop/api/admin/media?id=${initJson.id}`, { method: 'DELETE', headers: authHeaders }),
+    env,
+  });
+  assert.strictEqual(delRes.status, 200);
+  assert.strictEqual(filesMap.size, 0);
+  assert.strictEqual(chunksMap.size, 0);
+
+  // Admin UI & StoreLayout wiring assertions
+  const adminSrc = src('src/pages/admin.astro');
+  assert.ok(adminSrc.includes('data-tab="media"'));
+  assert.ok(adminSrc.includes('id="tab-media"'));
+  assert.ok(adminSrc.includes('uploadMediaToLibrary'));
+  assert.ok(adminSrc.includes('sfb-vfile'));
+  assert.ok(adminSrc.includes('sfb-vbrowse'));
+  assert.ok(src('src/components/layout/StoreLayout.astro').includes('video/webm'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================

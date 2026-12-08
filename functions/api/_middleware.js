@@ -60,7 +60,7 @@ export async function onRequest(context) {
       status: 204,
       headers: {
         'Access-Control-Allow-Origin': corsOrigin,
-        'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+        'Access-Control-Allow-Methods': 'POST, GET, DELETE, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, X-CSRF-Token, X-SFPY-SIGNATURE, Authorization',
         'Access-Control-Max-Age': '86400',
       },
@@ -148,7 +148,10 @@ export async function onRequest(context) {
   out.headers.set('Access-Control-Allow-Credentials', 'true');
   out.headers.set('X-Content-Type-Options', 'nosniff');
   out.headers.set('Referrer-Policy', 'no-referrer');
-  out.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  const isPublicMedia = (method === 'GET' || method === 'HEAD') && path.startsWith('/api/media/');
+  if (!isPublicMedia) {
+    out.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  }
 
   return out;
 }

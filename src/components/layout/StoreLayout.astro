@@ -937,7 +937,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           wrap.innerHTML = `
             <div class="as-home-hero-media">
               <video data-video-el autoplay muted loop playsinline poster="${escapeHtml(b.poster_img || b.poster || '')}">
-                ${b.video_url ? `<source src="${escapeHtml(b.video_url)}" type="video/mp4" />` : ''}
+                ${b.video_url ? `<source src="${escapeHtml(b.video_url)}"${/\.webm(\?|$)/i.test(b.video_url) ? ' type="video/webm"' : /\.mp4(\?|$)/i.test(b.video_url) ? ' type="video/mp4"' : ''} />` : ''}
               </video>
             </div>
             <div class="as-home-hero-copy">
@@ -1170,11 +1170,16 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
               if (b.video_url) {
                 if (!srcEl) {
                   const ns = document.createElement('source');
-                  ns.src = b.video_url; ns.type = 'video/mp4';
+                  ns.src = b.video_url;
+                  if (/\.webm(\?|$)/i.test(b.video_url)) ns.type = 'video/webm';
+                  else if (/\.mp4(\?|$)/i.test(b.video_url)) ns.type = 'video/mp4';
                   vid.appendChild(ns);
                   vid.load();
                 } else if (srcEl.getAttribute('src') !== b.video_url) {
                   srcEl.setAttribute('src', b.video_url);
+                  if (/\.webm(\?|$)/i.test(b.video_url)) srcEl.setAttribute('type', 'video/webm');
+                  else if (/\.mp4(\?|$)/i.test(b.video_url)) srcEl.setAttribute('type', 'video/mp4');
+                  else srcEl.removeAttribute('type');
                   vid.load();
                 }
               }
