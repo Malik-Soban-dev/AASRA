@@ -79,32 +79,37 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
             }
           }
         }
-        const root = document.querySelector('[data-home-sections]');
+        const root = document.querySelector('[data-page-sections]');
         if (!root) return;
-        const map = {};
-        root.querySelectorAll(':scope > [data-home-section]').forEach((el) => { map[el.dataset.homeSection] = el; });
-        if (Array.isArray(l.section_order)) l.section_order.forEach((k) => { if (map[k]) root.appendChild(map[k]); });
-        if (map.hero && l.hero) {
-          map.hero.hidden = l.hero.enabled === false;
-          const img = map.hero.querySelector('[data-hero-img]');
-          if (img && l.hero.img) img.src = l.hero.img;
-          const hk = map.hero.querySelector('[data-hero-kicker]'); if (hk) hk.textContent = l.hero.kicker || '';
-          const ht = map.hero.querySelector('[data-hero-title]'); if (ht) ht.textContent = l.hero.title || '';
-          const hl = map.hero.querySelector('[data-hero-lede]'); if (hl) hl.textContent = l.hero.lede || '';
-          const c1 = map.hero.querySelector('[data-hero-cta1]');
-          if (c1) { c1.textContent = l.hero.cta1_label || ''; if (l.hero.cta1_href) c1.href = l.hero.cta1_href; c1.hidden = !l.hero.cta1_label; }
-          const c2 = map.hero.querySelector('[data-hero-cta2]');
-          if (c2) { c2.textContent = l.hero.cta2_label || ''; if (l.hero.cta2_href) c2.href = l.hero.cta2_href; c2.hidden = !l.hero.cta2_label; }
-        }
-        if (map.collections && l.collections) map.collections.hidden = l.collections.enabled === false;
-        if (map.featured_rail && l.featured_rail) map.featured_rail.hidden = l.featured_rail.enabled === false;
-        if (map.campaign_drop && l.campaign_drop) {
-          map.campaign_drop.hidden = l.campaign_drop.enabled === false;
-          const di = map.campaign_drop.querySelector('[data-drop-img]'); if (di && l.campaign_drop.img) di.src = l.campaign_drop.img;
-          const dk = map.campaign_drop.querySelector('[data-drop-kicker]'); if (dk) dk.textContent = l.campaign_drop.kicker || '';
-          const dt = map.campaign_drop.querySelector('[data-drop-title]'); if (dt) dt.textContent = l.campaign_drop.title || '';
-        }
-        if (map.focus && l.focus) map.focus.hidden = l.focus.enabled === false;
+        const pageKey = root.dataset.pageSections || 'home';
+        const blocks = l.pages && Array.isArray(l.pages[pageKey]) ? l.pages[pageKey] : null;
+        if (!blocks) return;
+        const byId = {};
+        root.querySelectorAll(':scope > [data-block-id]').forEach((el) => { byId[el.dataset.blockId] = el; });
+        const seen = {};
+        blocks.forEach((b) => {
+          const el = byId[b.id];
+          if (!el) return;
+          seen[b.id] = true;
+          root.appendChild(el);
+          el.hidden = b.enabled === false;
+          if (b.type === 'hero') {
+            const img = el.querySelector('[data-hero-img], .as-runway-slide img');
+            if (img && b.img) img.src = b.img;
+            const hk = el.querySelector('[data-hero-kicker], .as-runway-copy .as-kicker'); if (hk) hk.textContent = b.kicker || '';
+            const ht = el.querySelector('[data-hero-title], .as-runway-title'); if (ht) ht.textContent = b.title || '';
+            const hl = el.querySelector('[data-hero-lede]'); if (hl) hl.textContent = b.lede || '';
+            const c1 = el.querySelector('[data-hero-cta1], .as-runway-actions .as-btn--solid');
+            if (c1) { c1.textContent = b.cta1_label || ''; if (b.cta1_href) c1.href = b.cta1_href; c1.hidden = !b.cta1_label; }
+            const c2 = el.querySelector('[data-hero-cta2], .as-runway-actions .as-btn--outline');
+            if (c2) { c2.textContent = b.cta2_label || ''; if (b.cta2_href) c2.href = b.cta2_href; c2.hidden = !b.cta2_label; }
+          } else if (b.type === 'campaign_drop') {
+            const di = el.querySelector('[data-drop-img]'); if (di && b.img) di.src = b.img;
+            const dk = el.querySelector('[data-drop-kicker]'); if (dk) dk.textContent = b.kicker || '';
+            const dt = el.querySelector('[data-drop-title]'); if (dt) dt.textContent = b.title || '';
+          }
+        });
+        Object.keys(byId).forEach((id) => { if (!seen[id]) byId[id].hidden = true; });
       })();
     </script>
     <SiteFooter />
@@ -501,6 +506,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
       const filterRailProducts = (products, cfg) => {
         const src = String(cfg?.source || 'new-in');
         const g = cfg?.gender || 'all';
+        const sort = cfg?.sort || 'featured';
         const lim = Number(cfg?.limit) || 6;
         let list = products.filter((p) => g === 'all' || p.gender === g);
         if (src === 'new-in') {
@@ -513,6 +519,9 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           const bKey = src.slice('badge:'.length).toUpperCase();
           list = list.filter((p) => String(p.badge || '').toUpperCase() === bKey);
         }
+        if (sort === 'newest') list = [...list].reverse();
+        else if (sort === 'price-asc') list = [...list].sort((a, b) => (a.price_pkr || 0) - (b.price_pkr || 0));
+        else if (sort === 'price-desc') list = [...list].sort((a, b) => (b.price_pkr || 0) - (a.price_pkr || 0));
         return list.slice(0, lim);
       };
 
@@ -532,19 +541,202 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           const track = secEl.querySelector('[data-rail]');
           if (track) {
             const matched = filterRailProducts(allProducts, railCfg);
-            if (matched.length) {
-              track.innerHTML = '';
-              matched.forEach((p, idx) => {
-                const slide = document.createElement('div');
-                slide.className = 'as-reveal is-in';
-                slide.style.setProperty('--i', String(idx));
-                slide.appendChild(buildLiveCardEl(p));
-                track.appendChild(slide);
-              });
-            }
+            track.innerHTML = '';
+            matched.forEach((p, idx) => {
+              const slide = document.createElement('div');
+              slide.className = 'as-reveal is-in';
+              slide.style.setProperty('--i', String(idx));
+              slide.appendChild(buildLiveCardEl(p));
+              track.appendChild(slide);
+            });
           }
         }
       };
+
+      const renderCollectionsHtml = (items, pageKey = 'home') => {
+        const activeTiles = (items || []).filter((t) => t.enabled !== false);
+        const groups = pageKey === 'women' ? ['Women'] : pageKey === 'men' ? ['Men'] : ['Women', 'Men'];
+        return groups.map((g) => {
+          const gItems = pageKey === 'home' ? activeTiles.filter((t) => t.kicker === g) : activeTiles;
+          if (!gItems.length) return '';
+          return `<ul class="as-tiles as-tiles--${g.toLowerCase()}" role="list">${gItems.map((c) => `
+            <li class="as-reveal is-in">
+              <a class="as-tile" href="${escapeHtml(c.href)}">
+                <span class="as-tile-pair">
+                  <img src="${escapeHtml(c.img1)}" alt="${escapeHtml(c.alt || c.title)}" loading="lazy" width="600" height="800" />
+                  <img src="${escapeHtml(c.img2 || c.img1)}" alt="" loading="lazy" width="600" height="800" />
+                </span>
+                <span class="as-tile-meta">
+                  <span class="as-tile-kicker">${escapeHtml(c.kicker)}</span>
+                  <span class="as-tile-title">${escapeHtml(c.title)}</span>
+                </span>
+              </a>
+            </li>`).join('')}</ul>`;
+        }).join('');
+      };
+
+      const renderCustomFocusBlock = (focusHost, b, allProducts) => {
+        if (!focusHost || !b) return;
+        if (b.mode !== 'custom' || !Array.isArray(b.tabs) || !b.tabs.length) {
+          const ft = focusHost.querySelector('#focus-title, .as-focus-title');
+          if (ft && b.title) ft.textContent = b.title;
+          return;
+        }
+        const sec = focusHost.querySelector('.as-focus') || focusHost;
+        const tabsData = b.tabs.map((t, i) => {
+          const prods = allProducts ? filterRailProducts(allProducts, t) : [];
+          const fImg = t.feature_img || prods[0]?.images?.[0] || '/images/look/banner-runway.jpg';
+          return { ...t, key: `${b.id}_${t.id || i}`, prods, fImg };
+        });
+        sec.className = 'as-focus';
+        sec.innerHTML = `
+          <div class="as-focus-feature">
+            ${tabsData.map((t, i) => `<img data-focus-feature="${escapeHtml(t.key)}" src="${escapeHtml(t.fImg)}" alt="" loading="lazy" width="800" height="1000" ${i !== 0 ? 'hidden' : ''} />`).join('')}
+          </div>
+          <div class="as-focus-main">
+            <h2 class="as-focus-title">${escapeHtml(b.title || 'Categories in Focus')}</h2>
+            <div class="as-focus-nav">
+              <button type="button" class="as-rail-btn" data-dyn-focus-prev aria-label="Previous products"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>
+              <button type="button" class="as-rail-btn" data-dyn-focus-next aria-label="Next products"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>
+            </div>
+            <nav class="as-focus-list" aria-label="Categories"><ul role="list">
+              ${tabsData.map((t, i) => `<li><button type="button" class="as-focus-link${i === 0 ? ' is-active' : ''}" data-dyn-focus="${escapeHtml(t.key)}" aria-pressed="${i === 0 ? 'true' : 'false'}">${escapeHtml(t.label)}</button></li>`).join('')}
+            </ul></nav>
+            <div class="as-focus-panels">
+              ${tabsData.map((t, i) => `
+                <div class="as-focus-panel" data-focus-panel="${escapeHtml(t.key)}" ${i !== 0 ? 'hidden' : ''}>
+                  <div class="as-focus-track">
+                    ${t.prods.map((p) => {
+                      const cols = Array.isArray(p.colors) && p.colors.length ? p.colors : [{ name: 'Default', hex: '#b8b0a4', image: p.images?.[0] || '', images: p.images || [] }];
+                      return `
+                        <a class="as-focus-card" href="/product/${escapeHtml(p.slug)}" data-product-id="${escapeHtml(p.id)}">
+                          <span class="as-focus-img"><img src="${escapeHtml(p.images?.[0] || '/images/placeholder.svg')}" alt="${escapeHtml(p.name)}" loading="lazy" width="600" height="800" /></span>
+                          <span class="as-focus-name">${escapeHtml(p.name)}</span>
+                          <span class="as-focus-meta">${escapeHtml(p.gender === 'men' ? 'Men' : 'Women')} · ${escapeHtml(t.label)}</span>
+                          <span class="as-focus-price">PKR ${Number(p.price_pkr || 0).toLocaleString('en-PK')}</span>
+                          <span class="as-focus-swatches" aria-label="${cols.length} colours">
+                            ${cols.map((c, ci) => {
+                              const cImgs = Array.isArray(c.images) && c.images.length ? c.images : [c.image || p.images?.[0] || ''];
+                              return `<i style="background:${escapeHtml(c.hex)}" title="${escapeHtml(c.name)}" data-colour-image="${escapeHtml(cImgs[0])}" data-colour-images="${escapeHtml(JSON.stringify(cImgs))}" data-colour="${escapeHtml(c.name)}" role="button" tabindex="0" aria-label="Show ${escapeHtml(c.name)}" aria-pressed="${ci === 0 ? 'true' : 'false'}" class="as-dot${ci === 0 ? ' is-active' : ''}"></i>`;
+                            }).join('')}
+                          </span>
+                        </a>`;
+                    }).join('')}
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      };
+
+      const createDynamicBlockEl = (b) => {
+        const wrap = document.createElement('div');
+        wrap.dataset.blockId = b.id;
+        wrap.dataset.blockType = b.type;
+        if (b.type === 'hero') {
+          wrap.className = 'as-home-hero';
+          wrap.innerHTML = `
+            <div class="as-home-hero-media"><img data-hero-img src="${escapeHtml(b.img)}" alt="${escapeHtml(b.alt || b.title)}" width="2000" height="1125" /></div>
+            <div class="as-home-hero-copy">
+              <p class="as-kicker" data-hero-kicker>${escapeHtml(b.kicker)}</p>
+              <h2 class="as-home-title" data-hero-title>${escapeHtml(b.title)}</h2>
+              <p class="as-home-lede" data-hero-lede>${escapeHtml(b.lede)}</p>
+              <div class="as-home-actions">
+                <a class="as-btn as-btn--solid" data-hero-cta1 href="${escapeHtml(b.cta1_href || '/shop')}">${escapeHtml(b.cta1_label)}</a>
+                <a class="as-btn as-btn--outline as-home-men" data-hero-cta2 href="${escapeHtml(b.cta2_href || '/shop')}">${escapeHtml(b.cta2_label)}</a>
+              </div>
+            </div>`;
+        } else if (b.type === 'collections') {
+          wrap.className = 'as-home-section container';
+          wrap.innerHTML = '<div data-collections-wrap></div>';
+        } else if (b.type === 'product_rail') {
+          wrap.innerHTML = `
+            <section class="as-section container as-home-rail">
+              <div class="as-section-head as-reveal is-in">
+                <div><p class="as-kicker"></p><h2 class="as-h2"></h2></div>
+                <div class="as-rail-nav">
+                  <a class="as-link" href="/shop">View all</a>
+                  <button type="button" class="as-rail-btn" data-dyn-rail-prev aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>
+                  <button type="button" class="as-rail-btn" data-dyn-rail-next aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>
+                </div>
+              </div>
+              <div class="as-rail"><div class="as-rail-track" data-rail data-stagger></div></div>
+            </section>`;
+        } else if (b.type === 'campaign_drop') {
+          wrap.className = 'as-denim-drop';
+          wrap.innerHTML = `
+            <div class="as-denim-banner">
+              <img data-drop-img src="${escapeHtml(b.img)}" alt="${escapeHtml(b.alt || b.title)}" width="1600" height="900" loading="lazy" />
+              <div class="as-denim-banner-copy">
+                <p class="as-kicker" data-drop-kicker></p>
+                <h2 class="as-denim-title" data-drop-title></h2>
+                <div class="as-denim-actions">
+                  <a class="as-btn as-btn--solid" data-drop-cta1 href="/shop"></a>
+                  <a class="as-btn as-btn--outline" data-drop-cta2 href="/shop"></a>
+                </div>
+              </div>
+            </div>
+            <section class="as-section container as-denim-rail">
+              <div class="as-section-head as-reveal is-in">
+                <div><p class="as-kicker"></p><h2 class="as-h2"></h2></div>
+                <div class="as-rail-nav">
+                  <a class="as-link" href="/shop">View all</a>
+                  <button type="button" class="as-rail-btn" data-dyn-rail-prev aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>
+                  <button type="button" class="as-rail-btn" data-dyn-rail-next aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>
+                </div>
+              </div>
+              <div class="as-rail"><div class="as-rail-track" data-rail data-stagger></div></div>
+            </section>`;
+        } else if (b.type === 'focus') {
+          wrap.innerHTML = '<section class="as-focus"></section>';
+        } else if (b.type === 'promo_strip') {
+          wrap.className = `as-promo-strip as-promo-strip--${b.tone || 'sand'}`;
+          wrap.innerHTML = `
+            <div class="container as-promo-strip-inner">
+              <p class="as-kicker" data-promo-eyebrow></p>
+              <h2 class="as-promo-strip-title" data-promo-title></h2>
+              <p class="as-promo-strip-text" data-promo-text></p>
+              <a class="as-btn as-btn--outline" data-promo-cta href="/shop"></a>
+            </div>`;
+        }
+        return wrap;
+      };
+
+      // Delegated controls for dynamically rendered ACF rails & focus tabs
+      if (!window.__aasra_dynDelegated) {
+        window.__aasra_dynDelegated = true;
+        document.addEventListener('click', (e) => {
+          const rPrev = e.target.closest('[data-dyn-rail-prev]');
+          const rNext = e.target.closest('[data-dyn-rail-next]');
+          if (rPrev || rNext) {
+            const sec = (rPrev || rNext).closest('.as-section');
+            const tr = sec?.querySelector('[data-rail]');
+            const step = ((tr?.firstElementChild?.getBoundingClientRect().width) || 280) + 24;
+            tr?.scrollBy({ left: rPrev ? -step : step, behavior: 'smooth' });
+            return;
+          }
+          const fTab = e.target.closest('[data-dyn-focus]');
+          if (fTab) {
+            const sec = fTab.closest('.as-focus');
+            const key = fTab.dataset.dynFocus;
+            sec?.querySelectorAll('[data-dyn-focus]').forEach((b) => {
+              const on = b === fTab;
+              b.classList.toggle('is-active', on);
+              b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+            sec?.querySelectorAll('[data-focus-panel]').forEach((p) => { p.hidden = p.dataset.focusPanel !== key; });
+            sec?.querySelectorAll('[data-focus-feature]').forEach((im) => { im.hidden = im.dataset.focusFeature !== key; });
+            return;
+          }
+          const fPrev = e.target.closest('[data-dyn-focus-prev]');
+          const fNext = e.target.closest('[data-dyn-focus-next]');
+          if (fPrev || fNext) {
+            const sec = (fPrev || fNext).closest('.as-focus');
+            const tr = sec?.querySelector('.as-focus-panel:not([hidden]) .as-focus-track');
+            const step = (tr?.querySelector('.as-focus-card')?.getBoundingClientRect().width || 280) + 14;
+            tr?.scrollBy({ left: fPrev ? -step : step, behavior: 'smooth' });
+          }
+        });
+      }
 
       const applyStorefrontLayout = (layout, allProducts = null) => {
         if (!layout || typeof layout !== 'object') return;
@@ -572,94 +764,77 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
             if (fT && layout.mega_feature.title !== undefined) fT.textContent = layout.mega_feature.title;
           });
         }
-        // 3. Homepage Sections
-        const homeRoot = document.querySelector('[data-home-sections]');
-        if (!homeRoot) return;
-        const sectionMap = {};
-        homeRoot.querySelectorAll(':scope > [data-home-section]').forEach((el) => {
-          sectionMap[el.dataset.homeSection] = el;
-        });
-        if (Array.isArray(layout.section_order)) {
-          layout.section_order.forEach((key) => {
-            if (sectionMap[key]) homeRoot.appendChild(sectionMap[key]);
-          });
-        }
-        // Hero
-        if (sectionMap.hero && layout.hero) {
-          sectionMap.hero.hidden = layout.hero.enabled === false;
-          const hImg = sectionMap.hero.querySelector('[data-hero-img]');
-          if (hImg && layout.hero.img) { hImg.src = layout.hero.img; if (layout.hero.alt) hImg.alt = layout.hero.alt; }
-          const hK = sectionMap.hero.querySelector('[data-hero-kicker]');
-          if (hK) hK.textContent = layout.hero.kicker || '';
-          const hT = sectionMap.hero.querySelector('[data-hero-title]');
-          if (hT) hT.textContent = layout.hero.title || '';
-          const hL = sectionMap.hero.querySelector('[data-hero-lede]');
-          if (hL) hL.textContent = layout.hero.lede || '';
-          const c1 = sectionMap.hero.querySelector('[data-hero-cta1]');
-          if (c1) { c1.textContent = layout.hero.cta1_label || ''; if (layout.hero.cta1_href) c1.setAttribute('href', layout.hero.cta1_href); c1.hidden = !layout.hero.cta1_label; }
-          const c2 = sectionMap.hero.querySelector('[data-hero-cta2]');
-          if (c2) { c2.textContent = layout.hero.cta2_label || ''; if (layout.hero.cta2_href) c2.setAttribute('href', layout.hero.cta2_href); c2.hidden = !layout.hero.cta2_label; }
-        }
-        // Collection Tile Pairs
-        if (sectionMap.collections && layout.collections) {
-          sectionMap.collections.hidden = layout.collections.enabled === false;
-          const wrap = sectionMap.collections.querySelector('[data-collections-wrap]');
-          if (wrap && Array.isArray(layout.collections.items)) {
-            const activeTiles = layout.collections.items.filter((t) => t.enabled !== false);
-            wrap.innerHTML = ['Women', 'Men'].map((g) => {
-              const gItems = activeTiles.filter((t) => t.kicker === g);
-              if (!gItems.length) return '';
-              return `<ul class="as-tiles as-tiles--${g.toLowerCase()}" role="list">${gItems.map((c) => `
-                <li class="as-reveal is-in">
-                  <a class="as-tile" href="${escapeHtml(c.href)}">
-                    <span class="as-tile-pair">
-                      <img src="${escapeHtml(c.img1)}" alt="${escapeHtml(c.alt || c.title)}" loading="lazy" width="600" height="800" />
-                      <img src="${escapeHtml(c.img2 || c.img1)}" alt="" loading="lazy" width="600" height="800" />
-                    </span>
-                    <span class="as-tile-meta">
-                      <span class="as-tile-kicker">${escapeHtml(c.kicker)}</span>
-                      <span class="as-tile-title">${escapeHtml(c.title)}</span>
-                    </span>
-                  </a>
-                </li>`).join('')}</ul>`;
-            }).join('');
+        // 3. Page Flexible Blocks (home / women / men)
+        const pageRoot = document.querySelector('[data-page-sections]');
+        if (!pageRoot) return;
+        const pageKey = pageRoot.dataset.pageSections || 'home';
+        const blocks = layout.pages && Array.isArray(layout.pages[pageKey]) ? layout.pages[pageKey] : null;
+        if (!blocks) return;
+
+        const existing = {};
+        pageRoot.querySelectorAll(':scope > [data-block-id]').forEach((el) => { existing[el.dataset.blockId] = el; });
+        const usedIds = new Set();
+
+        blocks.forEach((b) => {
+          let el = existing[b.id];
+          if (!el) el = createDynamicBlockEl(b);
+          usedIds.add(b.id);
+          pageRoot.appendChild(el);
+          el.hidden = b.enabled === false;
+          if (b.enabled === false) return;
+
+          if (b.type === 'hero') {
+            const hImg = el.querySelector('[data-hero-img], .as-runway-slide img');
+            if (hImg && b.img) { hImg.src = b.img; if (b.alt) hImg.alt = b.alt; }
+            const hK = el.querySelector('[data-hero-kicker], .as-runway-copy .as-kicker');
+            if (hK) hK.textContent = b.kicker || '';
+            const hT = el.querySelector('[data-hero-title], .as-runway-title');
+            if (hT) hT.textContent = b.title || '';
+            const hL = el.querySelector('[data-hero-lede]');
+            if (hL) hL.textContent = b.lede || '';
+            const c1 = el.querySelector('[data-hero-cta1], .as-runway-actions .as-btn--solid');
+            if (c1) { c1.textContent = b.cta1_label || ''; if (b.cta1_href) c1.setAttribute('href', b.cta1_href); c1.hidden = !b.cta1_label; }
+            const c2 = el.querySelector('[data-hero-cta2], .as-runway-actions .as-btn--outline');
+            if (c2) { c2.textContent = b.cta2_label || ''; if (b.cta2_href) c2.setAttribute('href', b.cta2_href); c2.hidden = !b.cta2_label; }
+          } else if (b.type === 'collections') {
+            const wrap = el.querySelector('[data-collections-wrap]');
+            if (wrap && Array.isArray(b.items)) wrap.innerHTML = renderCollectionsHtml(b.items, pageKey);
+          } else if (b.type === 'product_rail') {
+            applyRailContent(el.querySelector('.as-section') || el, b, allProducts);
+          } else if (b.type === 'campaign_drop') {
+            const dImg = el.querySelector('[data-drop-img]');
+            if (dImg && b.img) { dImg.src = b.img; if (b.alt) dImg.alt = b.alt; }
+            const dK = el.querySelector('[data-drop-kicker]'); if (dK) dK.textContent = b.kicker || '';
+            const dT = el.querySelector('[data-drop-title]'); if (dT) dT.textContent = b.title || '';
+            const dc1 = el.querySelector('[data-drop-cta1]');
+            if (dc1) { dc1.textContent = b.cta1_label || ''; if (b.cta1_href) dc1.setAttribute('href', b.cta1_href); dc1.hidden = !b.cta1_label; }
+            const dc2 = el.querySelector('[data-drop-cta2]');
+            if (dc2) { dc2.textContent = b.cta2_label || ''; if (b.cta2_href) dc2.setAttribute('href', b.cta2_href); dc2.hidden = !b.cta2_label; }
+            applyRailContent(el.querySelector('.as-denim-rail'), {
+              kicker: b.rail_kicker,
+              title: b.rail_title,
+              link_label: b.rail_link_label,
+              link_href: b.rail_link_href,
+              source: b.source,
+              gender: b.gender,
+              sort: b.sort,
+              limit: b.limit,
+            }, allProducts);
+          } else if (b.type === 'focus') {
+            renderCustomFocusBlock(el, b, allProducts);
+          } else if (b.type === 'promo_strip') {
+            el.className = `as-promo-strip as-promo-strip--${b.tone || 'sand'}`;
+            const eb = el.querySelector('[data-promo-eyebrow]'); if (eb) { eb.textContent = b.eyebrow || ''; eb.hidden = !b.eyebrow; }
+            const pt = el.querySelector('[data-promo-title]'); if (pt) pt.textContent = b.title || '';
+            const tx = el.querySelector('[data-promo-text]'); if (tx) { tx.textContent = b.text || ''; tx.hidden = !b.text; }
+            const pc = el.querySelector('[data-promo-cta]');
+            if (pc) { pc.textContent = b.cta_label || ''; if (b.cta_href) pc.setAttribute('href', b.cta_href); pc.hidden = !b.cta_label; }
           }
-        }
-        // Featured Rail
-        if (sectionMap.featured_rail && layout.featured_rail) {
-          sectionMap.featured_rail.hidden = layout.featured_rail.enabled === false;
-          applyRailContent(sectionMap.featured_rail, layout.featured_rail, allProducts);
-        }
-        // Campaign Drop Banner + Rail
-        if (sectionMap.campaign_drop && layout.campaign_drop) {
-          const d = layout.campaign_drop;
-          sectionMap.campaign_drop.hidden = d.enabled === false;
-          const dImg = sectionMap.campaign_drop.querySelector('[data-drop-img]');
-          if (dImg && d.img) { dImg.src = d.img; if (d.alt) dImg.alt = d.alt; }
-          const dK = sectionMap.campaign_drop.querySelector('[data-drop-kicker]');
-          if (dK) dK.textContent = d.kicker || '';
-          const dT = sectionMap.campaign_drop.querySelector('[data-drop-title]');
-          if (dT) dT.textContent = d.title || '';
-          const dc1 = sectionMap.campaign_drop.querySelector('[data-drop-cta1]');
-          if (dc1) { dc1.textContent = d.cta1_label || ''; if (d.cta1_href) dc1.setAttribute('href', d.cta1_href); dc1.hidden = !d.cta1_label; }
-          const dc2 = sectionMap.campaign_drop.querySelector('[data-drop-cta2]');
-          if (dc2) { dc2.textContent = d.cta2_label || ''; if (d.cta2_href) dc2.setAttribute('href', d.cta2_href); dc2.hidden = !d.cta2_label; }
-          applyRailContent(sectionMap.campaign_drop.querySelector('.as-denim-rail'), {
-            kicker: d.rail_kicker,
-            title: d.rail_title,
-            link_label: d.rail_link_label,
-            link_href: d.rail_link_href,
-            source: d.source,
-            gender: d.gender,
-            limit: d.limit,
-          }, allProducts);
-        }
-        // Categories in Focus
-        if (sectionMap.focus && layout.focus) {
-          sectionMap.focus.hidden = layout.focus.enabled === false;
-          const ft = sectionMap.focus.querySelector('#focus-title');
-          if (ft && layout.focus.title) ft.textContent = layout.focus.title;
-        }
+        });
+
+        Object.keys(existing).forEach((id) => {
+          if (!usedIds.has(id)) existing[id].hidden = true;
+        });
       };
       window.__aasra_applyLayout = applyStorefrontLayout;
       if (window.__AASRA_LAYOUT__) applyStorefrontLayout(window.__AASRA_LAYOUT__);
@@ -667,15 +842,15 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
       // Hydrate static product cards & Categories-in-Focus cards across Home/PLPs with live D1 overrides
       const syncCardsFromCatalog = () => {
         if (window.__AASRA_LAYOUT__) applyStorefrontLayout(window.__AASRA_LAYOUT__);
-        const hasHomeSections = !!document.querySelector('[data-home-sections]');
+        const hasPageSections = !!document.querySelector('[data-page-sections]');
         const cards = [...document.querySelectorAll('.as-card[data-product-id], .as-focus-card[data-product-id]')];
-        if (!cards.length && !hasHomeSections) return;
+        if (!cards.length && !hasPageSections) return;
         fetch('/api/catalog').then((r) => r.ok ? r.json() : null).then(async (cat) => {
           if (!cat) return;
           if (cat.layout) {
             window.__AASRA_LAYOUT__ = cat.layout;
             let allMerged = null;
-            if (hasHomeSections) {
+            if (hasPageSections) {
               try {
                 if (!window.__aasra_baseProducts) {
                   const pr = await fetch('/data/products.json').then((x) => x.ok ? x.json() : null);

@@ -38,79 +38,89 @@ const slides = [
 ---
 
 <StoreLayout spa title={`${title} — AASRA`}>
-  <RunwayHero
-    slides={slides}
-    kicker={kicker}
-    headline={title}
-    ctas={[{ label: 'Shop new in', href: `/${gender}/new-in` }, { label: 'Shop denim', href: `/${gender}/denim` }]}
-    label={`${title} collection`}
-  />
+  <div data-page-sections={gender}>
+    <div data-block-id={`${gender}_hero`} data-block-type="hero">
+      <RunwayHero
+        slides={slides}
+        kicker={kicker}
+        headline={title}
+        ctas={[{ label: 'Shop new in', href: `/${gender}/new-in` }, { label: 'Shop denim', href: `/${gender}/denim` }]}
+        label={`${title} collection`}
+      />
+    </div>
 
-  <CategoryStrip items={stripItems} />
+    <CategoryStrip items={stripItems} />
 
-  <section class="as-home-section container" aria-labelledby="tiles-title">
-    <h2 class="as-h2 as-visually-hidden" id="tiles-title">Collections</h2>
-    <ul class={`as-tiles as-tiles--${gender}`} role="list">
-      {tiles.map((c) => (
-        <li class="as-reveal">
-          <a class="as-tile" href={c.href}>
-            <span class="as-tile-pair">
-              <img src={c.imgs[0]} alt={c.alt} loading="lazy" width="600" height="800" />
-              <img src={c.imgs[1]} alt="" loading="lazy" width="600" height="800" />
-            </span>
-            <span class="as-tile-meta">
-              <span class="as-tile-kicker">{c.kicker}</span>
-              <span class="as-tile-title">{c.title}</span>
-            </span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  </section>
+    <section class="as-home-section container" data-block-id={`${gender}_collections`} data-block-type="collections" aria-labelledby="tiles-title">
+      <h2 class="as-h2 as-visually-hidden" id="tiles-title">Collections</h2>
+      <div data-collections-wrap>
+        <ul class={`as-tiles as-tiles--${gender}`} role="list">
+          {tiles.map((c) => (
+            <li class="as-reveal">
+              <a class="as-tile" href={c.href}>
+                <span class="as-tile-pair">
+                  <img src={c.imgs[0]} alt={c.alt} loading="lazy" width="600" height="800" />
+                  <img src={c.imgs[1]} alt="" loading="lazy" width="600" height="800" />
+                </span>
+                <span class="as-tile-meta">
+                  <span class="as-tile-kicker">{c.kicker}</span>
+                  <span class="as-tile-title">{c.title}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
 
-  <ProductRail
-    class="as-home-rail"
-    kicker="Fresh off the loom"
-    title={`New in ${title.toLowerCase()}`}
-    products={newIn}
-    link={{ label: 'View all', href: `/${gender}/new-in` }}
-  />
+    <div data-block-id={`${gender}_new_in`} data-block-type="product_rail">
+      <ProductRail
+        class="as-home-rail"
+        kicker="Fresh off the loom"
+        title={`New in ${title.toLowerCase()}`}
+        products={newIn}
+        link={{ label: 'View all', href: `/${gender}/new-in` }}
+      />
+    </div>
 
-  <div class="as-denim-drop">
-    <div class="as-denim-banner">
-      <img src="/images/look/denim-drop-banner.jpg" alt="Two models in indigo denim walking on a sunlit street" width="1600" height="900" loading="lazy" />
-      <div class="as-denim-banner-copy">
-        <p class="as-kicker">New season</p>
-        <h2 class="as-denim-title" id="denim-drop-title">New Denim Drop</h2>
-        <div class="as-denim-actions">
-          <a class="as-btn as-btn--solid" href={`/${gender}/denim`}>{`Shop ${title.toLowerCase()} denim`}</a>
+    <div class="as-denim-drop" data-block-id={`${gender}_drop`} data-block-type="campaign_drop">
+      <div class="as-denim-banner">
+        <img data-drop-img src="/images/look/denim-drop-banner.jpg" alt="Two models in indigo denim walking on a sunlit street" width="1600" height="900" loading="lazy" />
+        <div class="as-denim-banner-copy">
+          <p class="as-kicker" data-drop-kicker>New season</p>
+          <h2 class="as-denim-title" id="denim-drop-title" data-drop-title>New Denim Drop</h2>
+          <div class="as-denim-actions">
+            <a class="as-btn as-btn--solid" data-drop-cta1 href={`/${gender}/denim`}>{`Shop ${title.toLowerCase()} denim`}</a>
+          </div>
         </div>
       </div>
+      <ProductRail
+        class="as-denim-rail"
+        kicker="Denim"
+        title="Shop the drop"
+        products={denim}
+        link={{ label: 'View all', href: `/${gender}/denim` }}
+      />
     </div>
-    <ProductRail
-      class="as-denim-rail"
-      kicker="Denim"
-      title="Shop the drop"
-      products={denim}
-      link={{ label: 'View all', href: `/${gender}/denim` }}
+
+    <FootwearFeature
+      gender={gender}
+      img={`/images/look/footwear-${gender}.jpg`}
+      lede="Leather, canvas and suede, made to walk in."
+      href={`/${gender}/footwear`}
     />
+    <ProductRail
+      class="as-footwear-rail"
+      kicker="Footwear"
+      title="Shop the pairs"
+      products={footwear}
+      link={{ label: 'View all', href: `/${gender}/footwear` }}
+    />
+
+    <div data-block-id={`${gender}_focus`} data-block-type="focus">
+      <CategoriesFocus genders={[gender]} />
+    </div>
   </div>
-
-  <FootwearFeature
-    gender={gender}
-    img={`/images/look/footwear-${gender}.jpg`}
-    lede="Leather, canvas and suede, made to walk in."
-    href={`/${gender}/footwear`}
-  />
-  <ProductRail
-    class="as-footwear-rail"
-    kicker="Footwear"
-    title="Shop the pairs"
-    products={footwear}
-    link={{ label: 'View all', href: `/${gender}/footwear` }}
-  />
-
-  <CategoriesFocus genders={[gender]} />
 
   <section class="as-home-facts container" aria-label="Delivery and returns">
     <ul role="list">
