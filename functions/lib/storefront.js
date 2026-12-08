@@ -136,6 +136,8 @@ export function createDefaultBlock(type, id = '') {
       enabled: true,
       start_at: '',
       end_at: '',
+      mode: 'single',
+      autoplay_ms: 5500,
       img: '/images/look/banner-runway.jpg',
       mobile_img: '',
       alt: 'Two models in handloom linen on a sunlit runway',
@@ -146,6 +148,7 @@ export function createDefaultBlock(type, id = '') {
       cta1_href: '/women',
       cta2_label: 'Shop Men',
       cta2_href: '/men',
+      slides: [],
     };
   }
   if (type === 'video_hero') {
@@ -564,6 +567,42 @@ export function normalizeBlock(raw, idx = 0) {
     def.cta1_href = safeHref(raw.cta1_href, def.cta1_href);
     def.cta2_label = cleanStr(raw.cta2_label, def.cta2_label, 48);
     def.cta2_href = safeHref(raw.cta2_href, def.cta2_href);
+    const ap = Number(raw.autoplay_ms);
+    def.autoplay_ms = Number.isFinite(ap) ? Math.min(15000, Math.max(2500, Math.round(ap))) : 5500;
+    const rawSlides = Array.isArray(raw.slides) ? raw.slides : [];
+    def.slides = rawSlides
+      .slice(0, 8)
+      .map((s, si) => {
+        if (!s || typeof s !== 'object') return null;
+        return {
+          id: cleanStr(s.id, `slide_${si + 1}`, 40) || `slide_${si + 1}`,
+          img: safeUrlOrData(s.img, def.img),
+          mobile_img: safeUrlOrData(s.mobile_img, ''),
+          alt: cleanStr(s.alt, def.alt, 180),
+          kicker: cleanStr(s.kicker, def.kicker, 100),
+          title: cleanStr(s.title, def.title, 120),
+          lede: cleanStr(s.lede, def.lede, 240),
+          cta1_label: cleanStr(s.cta1_label, '', 48),
+          cta1_href: safeHref(s.cta1_href, ''),
+          cta2_label: cleanStr(s.cta2_label, '', 48),
+          cta2_href: safeHref(s.cta2_href, ''),
+        };
+      })
+      .filter(Boolean);
+    def.mode = raw.mode === 'slider' || (raw.mode !== 'single' && def.slides.length > 1) ? 'slider' : 'single';
+    if (def.mode === 'slider' && def.slides.length > 0) {
+      const s0 = def.slides[0];
+      def.img = s0.img || def.img;
+      def.mobile_img = s0.mobile_img || def.mobile_img;
+      def.alt = s0.alt || def.alt;
+      def.kicker = s0.kicker;
+      def.title = s0.title;
+      def.lede = s0.lede;
+      def.cta1_label = s0.cta1_label;
+      def.cta1_href = s0.cta1_href;
+      def.cta2_label = s0.cta2_label;
+      def.cta2_href = s0.cta2_href;
+    }
   } else if (type === 'video_hero') {
     def.video_url = safeVideoUrl(raw.video_url, '');
     def.poster_img = safeUrlOrData(raw.poster_img || raw.poster, def.poster_img);

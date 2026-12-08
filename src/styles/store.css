@@ -1354,3 +1354,66 @@ html.hdr-hidden .as-plp-toolbar { top: 0; }
 .as-faq-item[open] summary::after { content: '−'; }
 .as-faq-item p { margin: 0.65rem 0 0; color: var(--as-graphite); line-height: 1.65; font-size: 0.95rem; }
 
+/* Hero Slider Mode */
+.as-home-hero--slider .as-home-hero-media::after { z-index: 2; pointer-events: none; }
+.as-hero-slider-slides { position: absolute; inset: 0; }
+.as-hero-slider-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 0.85s ease; pointer-events: none; }
+.as-hero-slider-slide.is-active { opacity: 1; z-index: 1; pointer-events: auto; }
+.as-hero-slider-slide picture,
+.as-hero-slider-slide img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
+.as-hero-slider-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(17, 17, 17, 0.32);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.as-hero-slider-arrow:hover { background: rgba(17, 17, 17, 0.65); border-color: rgba(255, 255, 255, 0.75); }
+.as-hero-slider-arrow--prev { left: clamp(12px, 2vw, 24px); }
+.as-hero-slider-arrow--next { right: clamp(12px, 2vw, 24px); }
+.as-hero-slider-arrow svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.75; fill: none; }
+.as-hero-slider-dots {
+  position: absolute;
+  right: var(--as-gutter);
+  bottom: var(--as-s7);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.as-hero-slider-dot {
+  width: 22px;
+  height: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+.as-hero-slider-dot.is-active { width: 34px; background: #fff; }
+@media (max-width: 720px) {
+  .as-home-hero--slider .as-hero-slider-dots {
+    top: 280px;
+    bottom: auto;
+    right: 50%;
+    transform: translateX(50%);
+  }
+  .as-home-hero--slider .as-hero-slider-arrow {
+    top: 160px;
+    width: 34px;
+    height: 34px;
+  }
+}
+
