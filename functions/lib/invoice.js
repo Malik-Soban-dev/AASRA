@@ -278,9 +278,10 @@ export function buildInvoiceHtml(opts) {
     </div>
 
     <div class="no-print">
-      <button onclick="window.print()">Print / Save as PDF</button>
+      <button type="button" id="as-print-invoice">Print / Save as PDF</button>
     </div>
   </div>
+  <script>document.getElementById('as-print-invoice')?.addEventListener('click',function(){window.print();});</script>
 </body>
 </html>`;
 }

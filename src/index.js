@@ -12,6 +12,7 @@ import {
   isWithinSchedule,
   slugifyCampaignSlug,
 } from '../functions/lib/storefront.js';
+import { generateCspNonce, buildStrictCsp } from '../functions/lib/security.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -57,43 +58,60 @@ export default {
         response.ok &&
         ct.includes('text/html') &&
         !url.pathname.startsWith('/api/') &&
-        !url.pathname.startsWith('/admin') &&
-        env?.DB &&
         typeof HTMLRewriter !== 'undefined'
       ) {
-        let previewDraft = false;
-        if (url.searchParams.get('preview') === 'draft') {
-          const auth = await requireAdminAuth(request, env);
-          if (auth.ok) previewDraft = true;
-        }
-        const lres = await env.DB.prepare(
-          "SELECT id, name, config_json, active_preset, updated_at FROM storefront_layout WHERE id IN ('active', 'draft') OR id LIKE 'preset:%'"
-        ).all().catch(() => null);
-        const rows = (lres && lres.results) || [];
-        const resolved = rows.length
-          ? resolveEffectiveStorefrontConfig(rows, { previewDraft })
-          : { config: cloneDefaultStorefrontConfig(), source: 'default' };
-        const cfg = resolved.config;
+        const isAdmin = url.pathname === '/admin' || url.pathname.startsWith('/admin/');
+        const nonce = generateCspNonce();
+        let liveScriptHtml = '';
 
-        if (campaignSlug) {
-          const cp = (cfg.custom_pages || []).find((p) => p.slug === campaignSlug);
-          if (!cp || (!previewDraft && !isWithinSchedule(cp))) {
-            return new Response('Campaign not found', { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        if (!isAdmin && env?.DB) {
+          let previewDraft = false;
+          if (url.searchParams.get('preview') === 'draft') {
+            const auth = await requireAdminAuth(request, env);
+            if (auth.ok) previewDraft = true;
           }
+          const lres = await env.DB.prepare(
+            "SELECT id, name, config_json, active_preset, updated_at FROM storefront_layout WHERE id IN ('active', 'draft') OR id LIKE 'preset:%'"
+          ).all().catch(() => null);
+          const rows = (lres && lres.results) || [];
+          const resolved = rows.length
+            ? resolveEffectiveStorefrontConfig(rows, { previewDraft })
+            : { config: cloneDefaultStorefrontConfig(), source: 'default' };
+          const cfg = resolved.config;
+
+          if (campaignSlug) {
+            const cp = (cfg.custom_pages || []).find((p) => p.slug === campaignSlug);
+            if (!cp || (!previewDraft && !isWithinSchedule(cp))) {
+              return new Response('Campaign not found', { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+            }
+          }
+
+          const safeJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
+          const safeSlug = campaignSlug ? JSON.stringify(campaignSlug) : 'null';
+          liveScriptHtml = `<script id="as-live-layout" nonce="${nonce}">window.__AASRA_LAYOUT__=${safeJson};window.__AASRA_CAMPAIGN_SLUG__=${safeSlug};window.__AASRA_PREVIEW_DRAFT__=${previewDraft ? 'true' : 'false'};</script>`;
         }
 
-        const safeJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
-        const safeSlug = campaignSlug ? JSON.stringify(campaignSlug) : 'null';
-        return new HTMLRewriter()
-          .on('head', {
+        const rewriter = new HTMLRewriter()
+          .on('script', {
             element(el) {
-              el.append(
-                `<script id="as-live-layout">window.__AASRA_LAYOUT__=${safeJson};window.__AASRA_CAMPAIGN_SLUG__=${safeSlug};window.__AASRA_PREVIEW_DRAFT__=${previewDraft ? 'true' : 'false'};</script>`,
-                { html: true }
-              );
+              if (!el.getAttribute('nonce')) el.setAttribute('nonce', nonce);
             },
-          })
-          .transform(response);
+          });
+        if (liveScriptHtml) {
+          rewriter.on('head', {
+            element(el) {
+              el.append(liveScriptHtml, { html: true });
+            },
+          });
+        }
+        const transformed = rewriter.transform(response);
+        const outHeaders = new Headers(transformed.headers);
+        outHeaders.set('Content-Security-Policy', buildStrictCsp(nonce, { isAdmin }));
+        return new Response(transformed.body, {
+          status: transformed.status,
+          statusText: transformed.statusText,
+          headers: outHeaders,
+        });
       }
     } catch {}
 

@@ -96,6 +96,15 @@ export async function requireAdminAuth(request, env) {
     return { ok: false, response: errorResponse('admin_not_configured', 503, 'admin_not_configured') };
   }
 
+  // Optional Zero Trust Cloudflare Access enforcement (set REQUIRE_CF_ACCESS=true once enabled in Cloudflare dashboard)
+  if (env && String(env.REQUIRE_CF_ACCESS || '').toLowerCase() === 'true') {
+    const cfEmail = request.headers.get('Cf-Access-Authenticated-User-Email') || '';
+    const cfJwt = request.headers.get('Cf-Access-Jwt-Assertion') || '';
+    if (!cfEmail.trim() || !cfJwt.trim()) {
+      return { ok: false, response: errorResponse('cloudflare access verification required', 403, 'access_required') };
+    }
+  }
+
   const auth = request.headers.get('Authorization') || '';
   const match = auth.match(/^Bearer\s+(.+)$/i);
   if (match) {

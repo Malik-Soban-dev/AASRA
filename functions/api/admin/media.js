@@ -12,6 +12,7 @@ import {
 } from '../../lib/admin-auth.js';
 import { syncCatalogFromDb } from '../../lib/pricing.js';
 import {
+  MAX_TOTAL_MEDIA_BYTES,
   MEDIA_CHUNK_SIZE,
   SITE_LOOKBOOK_MEDIA,
   cleanMediaFolder,
@@ -19,7 +20,9 @@ import {
   ensureMediaTables,
   mediaPublicUrl,
   normalizeMediaMeta,
+  verifyMediaMagicBytes,
 } from '../../lib/media.js';
+import { recordAuditEvent } from '../../lib/security.js';
 
 function newMediaId() {
   const bytes = new Uint8Array(5);
@@ -116,7 +119,7 @@ export async function onRequestPost({ request, env }) {
       return errorResponse('invalid media id or chunk index', 400);
     }
     const meta = await env.DB.prepare(
-      'SELECT id, chunk_count FROM media_files WHERE id = ?'
+      'SELECT id, ext, chunk_count FROM media_files WHERE id = ?'
     ).bind(id).first();
     if (!meta) return errorResponse('upload session not found', 404);
     if (idx >= Number(meta.chunk_count)) return errorResponse('chunk index out of range', 400);
@@ -126,6 +129,12 @@ export async function onRequestPost({ request, env }) {
       return errorResponse('invalid chunk payload size', 400);
     }
     const bytes = new Uint8Array(buf);
+    if (idx === 0 && !verifyMediaMagicBytes(meta.ext, bytes)) {
+      await env.DB.prepare('DELETE FROM media_chunks WHERE media_id = ?').bind(id).run().catch(() => {});
+      await env.DB.prepare('DELETE FROM media_files WHERE id = ?').bind(id).run().catch(() => {});
+      await recordAuditEvent(env.DB, request, 'media_rejected_magic', `${id}.${meta.ext}`);
+      return errorResponse('invalid file signature: contents do not match file type', 400, 'invalid_file_signature');
+    }
     await env.DB.prepare(
       'INSERT OR REPLACE INTO media_chunks (media_id, chunk_index, data) VALUES (?, ?, ?)'
     ).bind(id, idx, bytes).run();
@@ -152,6 +161,14 @@ export async function onRequestPost({ request, env }) {
     if (!Number.isFinite(sizeBytes) || sizeBytes <= 0 || sizeBytes > meta.maxBytes) {
       const mbLimit = Math.round(meta.maxBytes / (1024 * 1024));
       return errorResponse(`File too large. Max ${mbLimit} MB for ${meta.kind}s.`, 400);
+    }
+
+    const quotaLimit = Number(env.MEDIA_MAX_TOTAL_BYTES) > 0 ? Number(env.MEDIA_MAX_TOTAL_BYTES) : MAX_TOTAL_MEDIA_BYTES;
+    const usedRow = await env.DB.prepare(
+      "SELECT COALESCE(SUM(size_bytes), 0) AS total FROM media_files WHERE status = 'ready'"
+    ).first().catch(() => ({ total: 0 }));
+    if ((Number(usedRow?.total) || 0) + sizeBytes > quotaLimit) {
+      return errorResponse('Media library storage quota exceeded. Delete unused uploads first.', 413, 'media_quota_exceeded');
     }
 
     const chunkSize = MEDIA_CHUNK_SIZE;
@@ -188,6 +205,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     await env.DB.prepare("UPDATE media_files SET status = 'ready' WHERE id = ?").bind(id).run();
+    await recordAuditEvent(env.DB, request, 'media_upload', `${id}.${row.ext} (${row.size_bytes}B)`);
     return jsonResponse({
       ok: true,
       item: {
@@ -224,6 +242,7 @@ export async function onRequestPost({ request, env }) {
     if (!id) return errorResponse('media id required', 400);
     await env.DB.prepare('DELETE FROM media_chunks WHERE media_id = ?').bind(id).run();
     await env.DB.prepare('DELETE FROM media_files WHERE id = ?').bind(id).run();
+    await recordAuditEvent(env.DB, request, 'media_delete', id);
     return jsonResponse({ ok: true });
   }
 
@@ -239,5 +258,6 @@ export async function onRequestDelete({ request, env }) {
   if (!id) return errorResponse('media id required', 400);
   await env.DB.prepare('DELETE FROM media_chunks WHERE media_id = ?').bind(id).run();
   await env.DB.prepare('DELETE FROM media_files WHERE id = ?').bind(id).run();
+  await recordAuditEvent(env.DB, request, 'media_delete', id);
   return jsonResponse({ ok: true });
 }

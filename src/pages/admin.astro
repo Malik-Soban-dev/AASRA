@@ -1,5 +1,6 @@
 ---
-// Private Store Operations Console — protected by ADMIN_API_KEY (+ optional Cloudflare Access).
+// Private Store Operations Console — protected by ADMIN_API_KEY (+ optional Cloudflare Access & Turnstile).
+const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -258,6 +259,9 @@
       <form id="login-form">
         <label for="admin-key-input" style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Admin Password / Key</label>
         <input id="admin-key-input" type="password" autocomplete="current-password" required style="width:100%; margin-bottom:12px;" />
+        {TURNSTILE_SITEKEY ? (
+          <div id="admin-login-turnstile" data-sitekey={TURNSTILE_SITEKEY} style="margin-bottom:12px;"></div>
+        ) : null}
         <button id="login-btn" type="submit" class="btn" style="width:100%;">Sign in</button>
         <p id="login-err" class="muted" style="color:var(--bad-fg); margin:10px 0 0;" hidden></p>
       </form>
@@ -1039,6 +1043,28 @@
     }
 
     // ---- Auth ----
+    let adminTsWidgetId = null;
+    function ensureAdminTurnstile() {
+      const box = document.getElementById('admin-login-turnstile');
+      if (!box) return;
+      const sitekey = box.dataset.sitekey;
+      if (!sitekey) return;
+      const renderWidget = () => {
+        if (!window.turnstile || adminTsWidgetId !== null) return;
+        try { adminTsWidgetId = window.turnstile.render(box, { sitekey }); } catch {}
+      };
+      if (window.turnstile) { renderWidget(); return; }
+      if (!document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')) {
+        const s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        s.async = true;
+        s.defer = true;
+        s.onload = renderWidget;
+        document.head.appendChild(s);
+      }
+    }
+    ensureAdminTurnstile();
+
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('login-btn');
@@ -1047,13 +1073,23 @@
       err.hidden = true;
       btn.disabled = true;
       btn.textContent = 'Signing in…';
+      let turnstileToken = '';
+      if (window.turnstile && adminTsWidgetId !== null) {
+        try { turnstileToken = window.turnstile.getResponse(adminTsWidgetId) || ''; } catch {}
+      }
       try {
-        await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ api_key: key }) });
+        await api('/api/admin/login', {
+          method: 'POST',
+          body: JSON.stringify({ api_key: key, ...(turnstileToken ? { turnstile_token: turnstileToken } : {}) }),
+        });
         document.getElementById('admin-key-input').value = '';
         showApp();
       } catch (e2) {
         err.textContent = e2.message;
         err.hidden = false;
+        if (window.turnstile && adminTsWidgetId !== null) {
+          try { window.turnstile.reset(adminTsWidgetId); } catch {}
+        }
       } finally {
         btn.disabled = false;
         btn.textContent = 'Sign in';

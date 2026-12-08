@@ -343,6 +343,13 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
 
       // Apply live storefront layout (announcement, mega-feature, homepage hero, collections, rails, campaign drop, focus, section order)
       const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const safeHex = (h) => (/^#[0-9a-f]{3,8}$/i.test(String(h || '').trim()) ? String(h).trim() : '#b8b0a4');
+      const safeUrlClient = (u, fb = '') => {
+        const s = String(u || '').trim();
+        if (!s) return fb;
+        if ((s.startsWith('/') && !s.startsWith('//')) || /^https?:\/\//i.test(s)) return s;
+        return fb;
+      };
 
       const buildLiveCardEl = (p) => {
         const art = document.createElement('article');
@@ -700,7 +707,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
                           <span class="as-focus-swatches" aria-label="${cols.length} colours">
                             ${cols.map((c, ci) => {
                               const cImgs = Array.isArray(c.images) && c.images.length ? c.images : [c.image || p.images?.[0] || ''];
-                              return `<i style="background:${escapeHtml(c.hex)}" title="${escapeHtml(c.name)}" data-colour-image="${escapeHtml(cImgs[0])}" data-colour-images="${escapeHtml(JSON.stringify(cImgs))}" data-colour="${escapeHtml(c.name)}" role="button" tabindex="0" aria-label="Show ${escapeHtml(c.name)}" aria-pressed="${ci === 0 ? 'true' : 'false'}" class="as-dot${ci === 0 ? ' is-active' : ''}"></i>`;
+                              return `<i style="background:${escapeHtml(safeHex(c.hex))}" title="${escapeHtml(c.name)}" data-colour-image="${escapeHtml(cImgs[0])}" data-colour-images="${escapeHtml(JSON.stringify(cImgs))}" data-colour="${escapeHtml(c.name)}" role="button" tabindex="0" aria-label="Show ${escapeHtml(c.name)}" aria-pressed="${ci === 0 ? 'true' : 'false'}" class="as-dot${ci === 0 ? ' is-active' : ''}"></i>`;
                             }).join('')}
                           </span>
                         </a>`;
