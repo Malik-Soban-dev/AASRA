@@ -2456,6 +2456,13 @@ t('Storefront Studio Tier 1/2/3: scheduling, drafts, history rollback, 11 blocks
   assert.ok(src('src/pages/admin.astro').includes('sfb-hmode'));
   assert.ok(src('src/pages/admin.astro').includes('sfb-htrans'));
   assert.ok(src('src/pages/admin.astro').includes('sfb-add-slide'));
+  assert.ok(src('src/pages/admin.astro').includes('sf-media-modal'));
+  assert.ok(src('src/pages/admin.astro').includes('sfSyncPreviewScale'));
+  const hdrs = src('public/_headers');
+  assert.ok(hdrs.includes('X-Frame-Options: SAMEORIGIN'));
+  assert.ok(hdrs.includes("frame-ancestors 'self'"));
+  assert.ok(hdrs.includes("frame-src 'self' https://challenges.cloudflare.com"));
+  assert.ok(hdrs.includes('/admin\n  Cache-Control: no-store, no-cache, must-revalidate\n  X-Robots-Tag: noindex, nofollow\n  X-Frame-Options: DENY'));
   assert.ok(src('src/components/layout/StoreLayout.astro').includes('as-home-hero--slider'));
   assert.ok(src('src/components/layout/StoreLayout.astro').includes('--hero-trans-ms'));
   assert.ok(src('src/styles/store.css').includes('.as-home-hero--tr-slide'));
