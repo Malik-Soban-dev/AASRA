@@ -2398,9 +2398,22 @@ t('Storefront Studio Tier 1/2/3: scheduling, drafts, history rollback, 11 blocks
           type: 'hero',
           mode: 'slider',
           autoplay_ms: 4200,
+          transition: 'slide',
+          transition_ms: 650,
           slides: [
             { id: 's1', img: '/images/look/banner-runway.jpg', mobile_img: '/images/look/s1-mob.jpg', kicker: 'Slide 1', title: 'Eid Drop', cta1_label: 'Shop Women', cta1_href: '/women' },
             { id: 's2', img: '/images/look/denim-drop-banner.jpg', kicker: 'Slide 2', title: 'Denim Capsule', cta1_label: 'Shop Denim', cta1_href: '/women/denim' },
+          ],
+        },
+        {
+          id: 'hero_i',
+          type: 'hero',
+          mode: 'slider',
+          transition: 'instant',
+          transition_ms: 900,
+          slides: [
+            { id: 'a', img: '/images/look/banner-runway.jpg' },
+            { id: 'b', img: '/images/look/denim-drop-banner.jpg' },
           ],
         },
       ],
@@ -2408,14 +2421,20 @@ t('Storefront Studio Tier 1/2/3: scheduling, drafts, history rollback, 11 blocks
   });
   assert.strictEqual(sliderNorm.pages.home[0].mode, 'slider');
   assert.strictEqual(sliderNorm.pages.home[0].autoplay_ms, 4200);
+  assert.strictEqual(sliderNorm.pages.home[0].transition, 'slide');
+  assert.strictEqual(sliderNorm.pages.home[0].transition_ms, 650);
   assert.strictEqual(sliderNorm.pages.home[0].slides.length, 2);
   assert.strictEqual(sliderNorm.pages.home[0].slides[0].mobile_img, '/images/look/s1-mob.jpg');
   assert.strictEqual(sliderNorm.pages.home[0].title, 'Eid Drop');
+  assert.strictEqual(sliderNorm.pages.home[1].transition, 'instant');
+  assert.strictEqual(sliderNorm.pages.home[1].transition_ms, 0);
 
   assert.ok(src('src/pages/admin.astro').includes('sfb-hmode'));
+  assert.ok(src('src/pages/admin.astro').includes('sfb-htrans'));
   assert.ok(src('src/pages/admin.astro').includes('sfb-add-slide'));
   assert.ok(src('src/components/layout/StoreLayout.astro').includes('as-home-hero--slider'));
-  assert.ok(src('src/styles/store.css').includes('.as-hero-slider-slide'));
+  assert.ok(src('src/components/layout/StoreLayout.astro').includes('--hero-trans-ms'));
+  assert.ok(src('src/styles/store.css').includes('.as-home-hero--tr-slide'));
   assert.ok(src('src/pages/admin.astro').includes('data-tab="storefront"'));
   assert.ok(src('src/pages/admin.astro').includes('sf-preview-iframe'));
   assert.ok(src('src/pages/admin.astro').includes('data-sf-page="campaigns"'));

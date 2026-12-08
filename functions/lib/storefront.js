@@ -569,6 +569,11 @@ export function normalizeBlock(raw, idx = 0) {
     def.cta2_href = safeHref(raw.cta2_href, def.cta2_href);
     const ap = Number(raw.autoplay_ms);
     def.autoplay_ms = Number.isFinite(ap) ? Math.min(15000, Math.max(2500, Math.round(ap))) : 5500;
+    def.transition = ['fade', 'slide', 'zoom', 'instant'].includes(raw.transition) ? raw.transition : 'fade';
+    const trMs = Number(raw.transition_ms);
+    def.transition_ms = def.transition === 'instant'
+      ? 0
+      : (Number.isFinite(trMs) ? Math.min(2500, Math.max(150, Math.round(trMs))) : 850);
     const rawSlides = Array.isArray(raw.slides) ? raw.slides : [];
     def.slides = rawSlides
       .slice(0, 8)

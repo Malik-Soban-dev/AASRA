@@ -806,7 +806,10 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         }
 
         // Multi-slide hero carousel
-        el.className = 'as-home-hero as-home-hero--slider';
+        const trType = ['fade', 'slide', 'zoom', 'instant'].includes(b.transition) ? b.transition : 'fade';
+        const trMs = trType === 'instant' ? 0 : Math.min(2500, Math.max(150, Number(b.transition_ms) || 850));
+        el.className = `as-home-hero as-home-hero--slider as-home-hero--tr-${trType}`;
+        el.style.setProperty('--hero-trans-ms', `${trMs}ms`);
         el.dataset.heroRendered = 'slider';
         const slidesHtml = slides.map((s, i) => `
           <div class="as-hero-slider-slide${i === 0 ? ' is-active' : ''}" data-hero-slide="${i}" aria-hidden="${i === 0 ? 'false' : 'true'}">
@@ -821,7 +824,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         const s0 = slides[0];
         el.innerHTML = `
           <div class="as-home-hero-media">
-            <div class="as-hero-slider-slides">${slidesHtml}</div>
+            <div class="as-hero-slider-slides" data-hero-slides-track>${slidesHtml}</div>
           </div>
           <button type="button" class="as-hero-slider-arrow as-hero-slider-arrow--prev" data-hero-prev aria-label="Previous slide">
             <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
@@ -841,9 +844,13 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           </div>`;
 
         let curIdx = 0;
+        const slidesTrack = el.querySelector('[data-hero-slides-track]');
         const setSlide = (nextIdx) => {
           curIdx = ((nextIdx % slides.length) + slides.length) % slides.length;
           const sc = slides[curIdx];
+          if (slidesTrack && trType === 'slide') {
+            slidesTrack.style.transform = `translate3d(-${curIdx * 100}%, 0, 0)`;
+          }
           el.querySelectorAll('[data-hero-slide]').forEach((sl, idx) => {
             const on = idx === curIdx;
             sl.classList.toggle('is-active', on);
