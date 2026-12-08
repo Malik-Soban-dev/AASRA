@@ -2186,7 +2186,7 @@
     function sfMakeBlock(type) {
       const id = `${type}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
       const gDef = sfPageKey === 'women' || sfPageKey === 'men' ? sfPageKey : 'all';
-      if (type === 'hero') return { id, type, enabled: true, start_at: '', end_at: '', img: '/images/look/banner-runway.jpg', mobile_img: '', alt: 'Campaign Hero', kicker: 'New Season', title: 'Wear the slow made', lede: 'Handloom linen, natural dyes and small runs.', cta1_label: 'Shop Women', cta1_href: '/women', cta2_label: 'Shop Men', cta2_href: '/men' };
+      if (type === 'hero') return { id, type, enabled: true, start_at: '', end_at: '', mode: 'single', autoplay_ms: 5500, transition: 'fade', transition_ms: 850, img: '/images/look/banner-runway.jpg', mobile_img: '', alt: 'Campaign Hero', kicker: 'New Season', title: 'Wear the slow made', lede: 'Handloom linen, natural dyes and small runs.', cta1_label: 'Shop Women', cta1_href: '/women', cta2_label: 'Shop Men', cta2_href: '/men', slides: [] };
       if (type === 'video_hero') return { id, type, enabled: true, start_at: '', end_at: '', video_url: '', poster_img: '/images/look/banner-runway.jpg', kicker: 'Runway Film', title: 'Movement in Natural Fibre', lede: 'Muted motion from the Lahore workshop.', cta1_label: 'Explore Drop', cta1_href: '/shop', cta2_label: '', cta2_href: '' };
       if (type === 'collections') return { id, type, enabled: true, start_at: '', end_at: '', items: [{ id: 'c' + Date.now(), kicker: sfPageKey === 'men' ? 'Men' : 'Women', title: 'New Collection', href: '/shop', img1: '/images/garments/w-dress-clay.jpg', img2: '/images/garments/w-kurta-ivory.jpg', alt: 'New Collection', enabled: true }] };
       if (type === 'product_rail') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Curated', title: 'Featured Edit', link_label: 'View all', link_href: '/shop', source: 'badge:FEATURED', product_ids: [], gender: gDef, sort: 'featured', limit: 6 };
@@ -2251,7 +2251,8 @@
     }
 
     function sfBlockSummary(b) {
-      if (b.type === 'hero' || b.type === 'video_hero') return b.title || SF_TYPE_LABELS[b.type];
+      if (b.type === 'hero') return b.mode === 'slider' && (b.slides || []).length > 1 ? `${b.title || 'Hero Slider'} (${b.slides.length} slides)` : (b.title || SF_TYPE_LABELS[b.type]);
+      if (b.type === 'video_hero') return b.title || SF_TYPE_LABELS[b.type];
       if (b.type === 'collections') return `${(b.items || []).length} tile(s)`;
       if (b.type === 'product_rail') return `${b.title || 'Rail'} (${b.source === 'manual' ? `${(b.product_ids || []).length} picked` : b.source || 'new-in'})`;
       if (b.type === 'campaign_drop') return `${b.title || 'Drop'} (${b.source || 'category:denim'})`;
@@ -2470,31 +2471,101 @@
         body.style.cssText = 'margin-top:12px; padding-top:12px; border-top:1px solid var(--line); display:grid; gap:10px;';
 
         if (b.type === 'hero') {
+          if (!Array.isArray(b.slides)) b.slides = [];
+          const isSlider = b.mode === 'slider';
+          const seedSlidesIfEmpty = () => {
+            if (!b.slides.length) {
+              b.slides.push({
+                id: 'slide_' + Date.now(),
+                img: b.img || '/images/look/banner-runway.jpg',
+                mobile_img: b.mobile_img || '',
+                alt: b.alt || b.title || '',
+                kicker: b.kicker || '',
+                title: b.title || '',
+                lede: b.lede || '',
+                cta1_label: b.cta1_label || '',
+                cta1_href: b.cta1_href || '',
+                cta2_label: b.cta2_label || '',
+                cta2_href: b.cta2_href || '',
+              });
+              b.slides.push({
+                id: 'slide_' + (Date.now() + 1),
+                img: '/images/look/denim-drop-banner.jpg',
+                mobile_img: '',
+                alt: 'New Denim Drop',
+                kicker: 'New Season',
+                title: 'New Denim Drop',
+                lede: 'Natural indigo and selvedge cuts.',
+                cta1_label: 'Shop Denim',
+                cta1_href: '/women/denim',
+                cta2_label: 'Men Denim',
+                cta2_href: '/men/denim',
+              });
+            }
+          };
+          const curTr = b.transition || 'fade';
+          const curTrSec = ((Number(b.transition_ms) || 850) / 1000).toFixed(2).replace(/\.?0+$/, '');
           body.innerHTML = `
-            <div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;">
-              <div style="display:grid; gap:6px; width:165px;">
-                <img class="sfb-prev" src="${esc(b.img)}" alt="" style="width:165px; height:100px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:#f5f2ec;" />
-                <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Desktop Photo<input type="file" accept="image/*" class="sfb-file" hidden /></label>
-                <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Mobile Photo<input type="file" accept="image/*" class="sfb-mfile" hidden /></label>
+            <div class="form-row">
+              <div>
+                <label class="muted">Hero Display Mode</label>
+                <select class="sfb-hmode" style="width:100%;">
+                  <option value="single" ${!isSlider ? 'selected' : ''}>Single Hero Banner</option>
+                  <option value="slider" ${isSlider ? 'selected' : ''}>Multi-Slide Hero Slider (Carousel)</option>
+                </select>
               </div>
-              <div style="flex:1; min-width:250px; display:grid; gap:8px;">
-                <div class="form-row">
-                  <div><label class="muted">Kicker</label><input type="text" class="sfb-kicker" value="${esc(b.kicker)}" style="width:100%;" /></div>
-                  <div><label class="muted">Headline</label><input type="text" class="sfb-title" value="${esc(b.title)}" style="width:100%;" /></div>
+              <div class="sfb-hautoplay-wrap" ${isSlider ? '' : 'hidden'}>
+                <label class="muted">Auto-Advance (sec)</label>
+                <input type="number" min="2.5" max="15" step="0.5" class="sfb-hauto" value="${esc(((Number(b.autoplay_ms) || 5500) / 1000).toFixed(1).replace(/\.0$/, ''))}" style="width:100%;" />
+              </div>
+              <div class="sfb-htrans-wrap" ${isSlider ? '' : 'hidden'}>
+                <label class="muted">Transition Effect</label>
+                <select class="sfb-htrans" style="width:100%;">
+                  <option value="fade" ${curTr === 'fade' ? 'selected' : ''}>Crossfade</option>
+                  <option value="slide" ${curTr === 'slide' ? 'selected' : ''}>Horizontal Slide</option>
+                  <option value="zoom" ${curTr === 'zoom' ? 'selected' : ''}>Slow Zoom (Ken Burns)</option>
+                  <option value="instant" ${curTr === 'instant' ? 'selected' : ''}>Instant Cut (No Fade)</option>
+                </select>
+              </div>
+              <div class="sfb-htrans-ms-wrap" ${isSlider && curTr !== 'instant' ? '' : 'hidden'}>
+                <label class="muted">Transition Speed (sec)</label>
+                <input type="number" min="0.15" max="2.5" step="0.05" class="sfb-htrans-ms" value="${esc(curTrSec)}" style="width:100%;" />
+              </div>
+            </div>
+            <div class="sfb-hero-single" ${isSlider ? 'hidden' : ''}>
+              <div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;">
+                <div style="display:grid; gap:6px; width:165px;">
+                  <img class="sfb-prev" src="${esc(b.img)}" alt="" style="width:165px; height:100px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:#f5f2ec;" />
+                  <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Desktop Photo<input type="file" accept="image/*" class="sfb-file" hidden /></label>
+                  <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Mobile Photo<input type="file" accept="image/*" class="sfb-mfile" hidden /></label>
                 </div>
-                <div class="form-row">
-                  <div><label class="muted">Subtitle / Lede</label><input type="text" class="sfb-lede" value="${esc(b.lede)}" style="width:100%;" /></div>
-                  <div><label class="muted">Desktop Image URL</label><input type="text" class="sfb-img" value="${esc(b.img)}" style="width:100%;" /></div>
-                  <div><label class="muted">Mobile Image URL (optional)</label><input type="text" class="sfb-mimg" value="${esc(b.mobile_img || '')}" placeholder="Vertical 9:16 crop" style="width:100%;" /></div>
-                </div>
-                <div class="form-row">
-                  <div><label class="muted">Button 1 Label</label><input type="text" class="sfb-c1l" value="${esc(b.cta1_label)}" style="width:100%;" /></div>
-                  <div><label class="muted">Button 1 Link</label><input type="text" class="sfb-c1h" value="${esc(b.cta1_href)}" style="width:100%;" /></div>
-                  <div><label class="muted">Button 2 Label</label><input type="text" class="sfb-c2l" value="${esc(b.cta2_label)}" style="width:100%;" /></div>
-                  <div><label class="muted">Button 2 Link</label><input type="text" class="sfb-c2h" value="${esc(b.cta2_href)}" style="width:100%;" /></div>
+                <div style="flex:1; min-width:250px; display:grid; gap:8px;">
+                  <div class="form-row">
+                    <div><label class="muted">Kicker</label><input type="text" class="sfb-kicker" value="${esc(b.kicker)}" style="width:100%;" /></div>
+                    <div><label class="muted">Headline</label><input type="text" class="sfb-title" value="${esc(b.title)}" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row">
+                    <div><label class="muted">Subtitle / Lede</label><input type="text" class="sfb-lede" value="${esc(b.lede)}" style="width:100%;" /></div>
+                    <div><label class="muted">Desktop Image URL</label><input type="text" class="sfb-img" value="${esc(b.img)}" style="width:100%;" /></div>
+                    <div><label class="muted">Mobile Image URL (optional)</label><input type="text" class="sfb-mimg" value="${esc(b.mobile_img || '')}" placeholder="Vertical 9:16 crop" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row">
+                    <div><label class="muted">Button 1 Label</label><input type="text" class="sfb-c1l" value="${esc(b.cta1_label)}" style="width:100%;" /></div>
+                    <div><label class="muted">Button 1 Link</label><input type="text" class="sfb-c1h" value="${esc(b.cta1_href)}" style="width:100%;" /></div>
+                    <div><label class="muted">Button 2 Label</label><input type="text" class="sfb-c2l" value="${esc(b.cta2_label)}" style="width:100%;" /></div>
+                    <div><label class="muted">Button 2 Link</label><input type="text" class="sfb-c2h" value="${esc(b.cta2_href)}" style="width:100%;" /></div>
+                  </div>
                 </div>
               </div>
+            </div>
+            <div class="sfb-hero-slides-box action-box" ${isSlider ? '' : 'hidden'}>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong>Hero Carousel Slides (swipe, arrows &amp; dots)</strong>
+                <button type="button" class="btn btn-ghost btn-sm sfb-add-slide">+ Add Slide</button>
+              </div>
+              <div class="sfb-slides-list" style="display:grid; gap:10px;"></div>
             </div>`;
+
           const syncHero = () => {
             b.kicker = body.querySelector('.sfb-kicker').value;
             b.title = body.querySelector('.sfb-title').value;
@@ -2508,7 +2579,173 @@
             sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
             sfPushLivePreview();
           };
-          body.querySelectorAll('input[type="text"]').forEach((i) => i.addEventListener('input', syncHero));
+
+          const slidesHost = body.querySelector('.sfb-slides-list');
+          const syncTopFromSlide0 = () => {
+            if (b.mode === 'slider' && b.slides[0]) {
+              const s0 = b.slides[0];
+              b.img = s0.img; b.mobile_img = s0.mobile_img; b.alt = s0.alt;
+              b.kicker = s0.kicker; b.title = s0.title; b.lede = s0.lede;
+              b.cta1_label = s0.cta1_label; b.cta1_href = s0.cta1_href;
+              b.cta2_label = s0.cta2_label; b.cta2_href = s0.cta2_href;
+            }
+          };
+
+          const renderHeroSlides = () => {
+            if (!slidesHost) return;
+            slidesHost.innerHTML = '';
+            (b.slides || []).forEach((sl, si) => {
+              const sc = document.createElement('div');
+              sc.style.cssText = 'border:1px solid var(--line); border-radius:8px; padding:10px; background:#fff; display:grid; gap:8px;';
+              sc.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <strong style="font-size:12px;">Slide #${si + 1}: ${esc(sl.title || 'Untitled')}</strong>
+                  <div style="display:flex; gap:4px;">
+                    <button type="button" class="btn btn-ghost btn-sm sfsl-up" ${si === 0 ? 'disabled' : ''}>&uarr;</button>
+                    <button type="button" class="btn btn-ghost btn-sm sfsl-dn" ${si === b.slides.length - 1 ? 'disabled' : ''}>&darr;</button>
+                    <button type="button" class="btn btn-ghost btn-sm sfsl-dup">Duplicate</button>
+                    <button type="button" class="btn btn-ghost btn-sm sfsl-del" style="color:var(--bad-fg);">Remove</button>
+                  </div>
+                </div>
+                <div style="display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap;">
+                  <div style="display:grid; gap:5px; width:130px;">
+                    <img class="sfsl-prev" src="${esc(sl.img)}" alt="" style="width:130px; height:80px; object-fit:cover; border-radius:6px; border:1px solid var(--line);" />
+                    <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Desktop<input type="file" accept="image/*" class="sfsl-file" hidden /></label>
+                    <label class="btn btn-ghost btn-sm" style="text-align:center; cursor:pointer;">+ Mobile<input type="file" accept="image/*" class="sfsl-mfile" hidden /></label>
+                  </div>
+                  <div style="flex:1; min-width:220px; display:grid; gap:6px;">
+                    <div class="form-row">
+                      <div><label class="muted">Kicker</label><input type="text" class="sfsl-k" value="${esc(sl.kicker || '')}" style="width:100%;" /></div>
+                      <div><label class="muted">Headline</label><input type="text" class="sfsl-t" value="${esc(sl.title || '')}" style="width:100%;" /></div>
+                    </div>
+                    <div class="form-row">
+                      <div><label class="muted">Subtitle / Lede</label><input type="text" class="sfsl-l" value="${esc(sl.lede || '')}" style="width:100%;" /></div>
+                      <div><label class="muted">Desktop Image URL</label><input type="text" class="sfsl-img" value="${esc(sl.img || '')}" style="width:100%;" /></div>
+                      <div><label class="muted">Mobile Image URL</label><input type="text" class="sfsl-mimg" value="${esc(sl.mobile_img || '')}" style="width:100%;" /></div>
+                    </div>
+                    <div class="form-row">
+                      <div><label class="muted">Button 1 Label</label><input type="text" class="sfsl-c1l" value="${esc(sl.cta1_label || '')}" style="width:100%;" /></div>
+                      <div><label class="muted">Button 1 Link</label><input type="text" class="sfsl-c1h" value="${esc(sl.cta1_href || '')}" style="width:100%;" /></div>
+                      <div><label class="muted">Button 2 Label</label><input type="text" class="sfsl-c2l" value="${esc(sl.cta2_label || '')}" style="width:100%;" /></div>
+                      <div><label class="muted">Button 2 Link</label><input type="text" class="sfsl-c2h" value="${esc(sl.cta2_href || '')}" style="width:100%;" /></div>
+                    </div>
+                  </div>
+                </div>`;
+              const syncSl = () => {
+                sl.kicker = sc.querySelector('.sfsl-k').value;
+                sl.title = sc.querySelector('.sfsl-t').value;
+                sl.lede = sc.querySelector('.sfsl-l').value;
+                sl.img = sc.querySelector('.sfsl-img').value;
+                sl.mobile_img = sc.querySelector('.sfsl-mimg').value;
+                sl.cta1_label = sc.querySelector('.sfsl-c1l').value;
+                sl.cta1_href = sc.querySelector('.sfsl-c1h').value;
+                sl.cta2_label = sc.querySelector('.sfsl-c2l').value;
+                sl.cta2_href = sc.querySelector('.sfsl-c2h').value;
+                syncTopFromSlide0();
+                sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+                sfPushLivePreview();
+              };
+              sc.querySelectorAll('input[type="text"]').forEach((x) => x.addEventListener('input', syncSl));
+              sc.querySelector('.sfsl-img').addEventListener('input', (e) => { sc.querySelector('.sfsl-prev').src = e.target.value || '/images/look/banner-runway.jpg'; });
+              sc.querySelector('.sfsl-file').addEventListener('change', async (e) => {
+                const f = e.target.files?.[0]; if (!f) return;
+                try { const d = await compressImageFile(f, 1600); sc.querySelector('.sfsl-img').value = d; sc.querySelector('.sfsl-prev').src = d; syncSl(); showToast('Slide image uploaded'); } catch (err) { showToast(err.message); }
+                e.target.value = '';
+              });
+              sc.querySelector('.sfsl-mfile').addEventListener('change', async (e) => {
+                const f = e.target.files?.[0]; if (!f) return;
+                try { const d = await compressImageFile(f, 900); sc.querySelector('.sfsl-mimg').value = d; syncSl(); showToast('Mobile slide image uploaded'); } catch (err) { showToast(err.message); }
+                e.target.value = '';
+              });
+              sc.querySelector('.sfsl-up').addEventListener('click', () => { if (si > 0) { [b.slides[si - 1], b.slides[si]] = [b.slides[si], b.slides[si - 1]]; syncTopFromSlide0(); renderHeroSlides(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); } });
+              sc.querySelector('.sfsl-dn').addEventListener('click', () => { if (si < b.slides.length - 1) { [b.slides[si + 1], b.slides[si]] = [b.slides[si], b.slides[si + 1]]; syncTopFromSlide0(); renderHeroSlides(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); } });
+              sc.querySelector('.sfsl-dup').addEventListener('click', () => {
+                const clone = JSON.parse(JSON.stringify(sl));
+                clone.id = 'slide_' + Date.now();
+                b.slides.splice(si + 1, 0, clone);
+                renderHeroSlides();
+                sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+                sfPushLivePreview();
+              });
+              sc.querySelector('.sfsl-del').addEventListener('click', () => {
+                if (b.slides.length <= 2) return showToast('Keep at least 2 slides in Slider mode, or switch to Single Banner.');
+                b.slides.splice(si, 1);
+                syncTopFromSlide0();
+                renderHeroSlides();
+                sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+                sfPushLivePreview();
+              });
+              slidesHost.appendChild(sc);
+            });
+          };
+          if (isSlider) { seedSlidesIfEmpty(); renderHeroSlides(); }
+
+          body.querySelector('.sfb-hmode').addEventListener('change', (e) => {
+            b.mode = e.target.value === 'slider' ? 'slider' : 'single';
+            const slOn = b.mode === 'slider';
+            body.querySelector('.sfb-hautoplay-wrap').hidden = !slOn;
+            body.querySelector('.sfb-htrans-wrap').hidden = !slOn;
+            body.querySelector('.sfb-htrans-ms-wrap').hidden = !slOn || (b.transition === 'instant');
+            body.querySelector('.sfb-hero-single').hidden = slOn;
+            body.querySelector('.sfb-hero-slides-box').hidden = !slOn;
+            if (slOn) {
+              seedSlidesIfEmpty();
+              syncTopFromSlide0();
+              renderHeroSlides();
+            } else if (b.slides[0]) {
+              syncTopFromSlide0();
+              body.querySelector('.sfb-kicker').value = b.kicker || '';
+              body.querySelector('.sfb-title').value = b.title || '';
+              body.querySelector('.sfb-lede').value = b.lede || '';
+              body.querySelector('.sfb-img').value = b.img || '';
+              body.querySelector('.sfb-mimg').value = b.mobile_img || '';
+              body.querySelector('.sfb-prev').src = b.img || '/images/look/banner-runway.jpg';
+              body.querySelector('.sfb-c1l').value = b.cta1_label || '';
+              body.querySelector('.sfb-c1h').value = b.cta1_href || '';
+              body.querySelector('.sfb-c2l').value = b.cta2_label || '';
+              body.querySelector('.sfb-c2h').value = b.cta2_href || '';
+            }
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
+          });
+          body.querySelector('.sfb-hauto').addEventListener('input', (e) => {
+            const sec = Number(e.target.value) || 5.5;
+            b.autoplay_ms = Math.min(15000, Math.max(2500, Math.round(sec * 1000)));
+            sfPushLivePreview();
+          });
+          body.querySelector('.sfb-htrans').addEventListener('change', (e) => {
+            b.transition = ['fade', 'slide', 'zoom', 'instant'].includes(e.target.value) ? e.target.value : 'fade';
+            body.querySelector('.sfb-htrans-ms-wrap').hidden = b.transition === 'instant';
+            if (b.transition === 'instant') b.transition_ms = 0;
+            else if (!b.transition_ms) b.transition_ms = 850;
+            sfPushLivePreview();
+          });
+          body.querySelector('.sfb-htrans-ms').addEventListener('input', (e) => {
+            const sec = Number(e.target.value) || 0.85;
+            b.transition_ms = Math.min(2500, Math.max(150, Math.round(sec * 1000)));
+            sfPushLivePreview();
+          });
+          body.querySelector('.sfb-add-slide').addEventListener('click', () => {
+            if (b.slides.length >= 8) return showToast('Maximum 8 hero slides.');
+            b.slides.push({
+              id: 'slide_' + Date.now(),
+              img: '/images/look/banner-runway.jpg',
+              mobile_img: '',
+              alt: 'Campaign Slide',
+              kicker: 'New Season',
+              title: 'Featured Capsule',
+              lede: 'Small-batch handloom pieces made in Pakistan.',
+              cta1_label: 'Shop Now',
+              cta1_href: '/shop',
+              cta2_label: '',
+              cta2_href: '',
+            });
+            renderHeroSlides();
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
+          });
+
+          body.querySelectorAll('.sfb-hero-single input[type="text"]').forEach((i) => i.addEventListener('input', syncHero));
           body.querySelector('.sfb-img').addEventListener('input', (e) => { body.querySelector('.sfb-prev').src = e.target.value || '/images/look/banner-runway.jpg'; });
           body.querySelector('.sfb-file').addEventListener('change', async (e) => {
             const f = e.target.files?.[0]; if (!f) return;

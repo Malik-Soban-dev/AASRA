@@ -762,6 +762,142 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           </div>`;
       };
 
+      const renderHeroBlock = (el, b) => {
+        if (!el || !b) return;
+        if (el._heroSliderTimer) {
+          clearInterval(el._heroSliderTimer);
+          el._heroSliderTimer = null;
+        }
+        const slides = Array.isArray(b.slides) ? b.slides.filter((s) => s && s.img) : [];
+        const isSlider = b.mode === 'slider' && slides.length > 1;
+
+        if (!isSlider) {
+          // Single static hero banner
+          if (el.dataset.heroRendered === 'slider' || (!el.querySelector('[data-hero-img]') && !el.querySelector('.as-hero'))) {
+            el.className = 'as-home-hero';
+            el.dataset.heroRendered = 'single';
+            el.innerHTML = `
+              <div class="as-home-hero-media"><img data-hero-img src="${escapeHtml(b.img || '/images/look/banner-runway.jpg')}" alt="${escapeHtml(b.alt || b.title || '')}" width="2000" height="1125" /></div>
+              <div class="as-home-hero-copy">
+                <p class="as-kicker" data-hero-kicker>${escapeHtml(b.kicker || '')}</p>
+                <h2 class="as-home-title" data-hero-title>${escapeHtml(b.title || '')}</h2>
+                <p class="as-home-lede" data-hero-lede>${escapeHtml(b.lede || '')}</p>
+                <div class="as-home-actions">
+                  <a class="as-btn as-btn--solid" data-hero-cta1 href="${escapeHtml(b.cta1_href || '/shop')}">${escapeHtml(b.cta1_label || '')}</a>
+                  <a class="as-btn as-btn--outline as-home-men" data-hero-cta2 href="${escapeHtml(b.cta2_href || '/shop')}">${escapeHtml(b.cta2_label || '')}</a>
+                </div>
+              </div>`;
+          } else {
+            el.classList.remove('as-home-hero--slider');
+          }
+          const hImg = el.querySelector('[data-hero-img], .as-runway-slide img');
+          applyBannerPicture(el.querySelector('.as-home-hero-media'), hImg, b.img, b.mobile_img, b.alt || b.title);
+          const hK = el.querySelector('[data-hero-kicker], .as-runway-copy .as-kicker');
+          if (hK) hK.textContent = b.kicker || '';
+          const hT = el.querySelector('[data-hero-title], .as-runway-title');
+          if (hT) hT.textContent = b.title || '';
+          const hL = el.querySelector('[data-hero-lede]');
+          if (hL) hL.textContent = b.lede || '';
+          const c1 = el.querySelector('[data-hero-cta1], .as-runway-actions .as-btn--solid');
+          if (c1) { c1.textContent = b.cta1_label || ''; if (b.cta1_href) c1.setAttribute('href', b.cta1_href); c1.hidden = !b.cta1_label; }
+          const c2 = el.querySelector('[data-hero-cta2], .as-runway-actions .as-btn--outline');
+          if (c2) { c2.textContent = b.cta2_label || ''; if (b.cta2_href) c2.setAttribute('href', b.cta2_href); c2.hidden = !b.cta2_label; }
+          return;
+        }
+
+        // Multi-slide hero carousel
+        const trType = ['fade', 'slide', 'zoom', 'instant'].includes(b.transition) ? b.transition : 'fade';
+        const trMs = trType === 'instant' ? 0 : Math.min(2500, Math.max(150, Number(b.transition_ms) || 850));
+        el.className = `as-home-hero as-home-hero--slider as-home-hero--tr-${trType}`;
+        el.style.setProperty('--hero-trans-ms', `${trMs}ms`);
+        el.dataset.heroRendered = 'slider';
+        const slidesHtml = slides.map((s, i) => `
+          <div class="as-hero-slider-slide${i === 0 ? ' is-active' : ''}" data-hero-slide="${i}" aria-hidden="${i === 0 ? 'false' : 'true'}">
+            <picture>
+              ${s.mobile_img ? `<source media="(max-width: 720px)" srcset="${escapeHtml(s.mobile_img)}" />` : ''}
+              <img src="${escapeHtml(s.img)}" alt="${escapeHtml(s.alt || s.title || '')}" width="2000" height="1125" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} />
+            </picture>
+          </div>`).join('');
+        const dotsHtml = slides.map((s, i) => `
+          <button type="button" class="as-hero-slider-dot${i === 0 ? ' is-active' : ''}" data-hero-dot="${i}" aria-label="Go to slide ${i + 1}${s.title ? ': ' + escapeHtml(s.title) : ''}" aria-pressed="${i === 0 ? 'true' : 'false'}"></button>`).join('');
+
+        const s0 = slides[0];
+        el.innerHTML = `
+          <div class="as-home-hero-media">
+            <div class="as-hero-slider-slides" data-hero-slides-track>${slidesHtml}</div>
+          </div>
+          <button type="button" class="as-hero-slider-arrow as-hero-slider-arrow--prev" data-hero-prev aria-label="Previous slide">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <button type="button" class="as-hero-slider-arrow as-hero-slider-arrow--next" data-hero-next aria-label="Next slide">
+            <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+          <div class="as-hero-slider-dots" role="tablist" aria-label="Hero slides">${dotsHtml}</div>
+          <div class="as-home-hero-copy">
+            <p class="as-kicker" data-hero-kicker>${escapeHtml(s0.kicker || '')}</p>
+            <h2 class="as-home-title" data-hero-title>${escapeHtml(s0.title || '')}</h2>
+            <p class="as-home-lede" data-hero-lede>${escapeHtml(s0.lede || '')}</p>
+            <div class="as-home-actions">
+              <a class="as-btn as-btn--solid" data-hero-cta1 href="${escapeHtml(s0.cta1_href || '/shop')}" ${s0.cta1_label ? '' : 'hidden'}>${escapeHtml(s0.cta1_label || '')}</a>
+              <a class="as-btn as-btn--outline as-home-men" data-hero-cta2 href="${escapeHtml(s0.cta2_href || '/shop')}" ${s0.cta2_label ? '' : 'hidden'}>${escapeHtml(s0.cta2_label || '')}</a>
+            </div>
+          </div>`;
+
+        let curIdx = 0;
+        const slidesTrack = el.querySelector('[data-hero-slides-track]');
+        const setSlide = (nextIdx) => {
+          curIdx = ((nextIdx % slides.length) + slides.length) % slides.length;
+          const sc = slides[curIdx];
+          if (slidesTrack && trType === 'slide') {
+            slidesTrack.style.transform = `translate3d(-${curIdx * 100}%, 0, 0)`;
+          }
+          el.querySelectorAll('[data-hero-slide]').forEach((sl, idx) => {
+            const on = idx === curIdx;
+            sl.classList.toggle('is-active', on);
+            sl.setAttribute('aria-hidden', on ? 'false' : 'true');
+          });
+          el.querySelectorAll('[data-hero-dot]').forEach((dt, idx) => {
+            const on = idx === curIdx;
+            dt.classList.toggle('is-active', on);
+            dt.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          const hk = el.querySelector('[data-hero-kicker]'); if (hk) hk.textContent = sc.kicker || '';
+          const ht = el.querySelector('[data-hero-title]'); if (ht) ht.textContent = sc.title || '';
+          const hl = el.querySelector('[data-hero-lede]'); if (hl) hl.textContent = sc.lede || '';
+          const c1 = el.querySelector('[data-hero-cta1]');
+          if (c1) { c1.textContent = sc.cta1_label || ''; if (sc.cta1_href) c1.setAttribute('href', sc.cta1_href); c1.hidden = !sc.cta1_label; }
+          const c2 = el.querySelector('[data-hero-cta2]');
+          if (c2) { c2.textContent = sc.cta2_label || ''; if (sc.cta2_href) c2.setAttribute('href', sc.cta2_href); c2.hidden = !sc.cta2_label; }
+        };
+
+        el.querySelector('[data-hero-prev]')?.addEventListener('click', () => { setSlide(curIdx - 1); resetTimer(); });
+        el.querySelector('[data-hero-next]')?.addEventListener('click', () => { setSlide(curIdx + 1); resetTimer(); });
+        el.querySelectorAll('[data-hero-dot]').forEach((dot) => {
+          dot.addEventListener('click', () => { setSlide(Number(dot.dataset.heroDot) || 0); resetTimer(); });
+        });
+
+        let touchX = 0;
+        el.addEventListener('touchstart', (ev) => { touchX = ev.changedTouches?.[0]?.clientX || 0; }, { passive: true });
+        el.addEventListener('touchend', (ev) => {
+          const dx = (ev.changedTouches?.[0]?.clientX || 0) - touchX;
+          if (Math.abs(dx) > 42) { setSlide(dx < 0 ? curIdx + 1 : curIdx - 1); resetTimer(); }
+        }, { passive: true });
+
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const intervalMs = Math.max(2500, Number(b.autoplay_ms) || 5500);
+        const startTimer = () => {
+          if (reduceMotion || el._heroSliderTimer) return;
+          el._heroSliderTimer = setInterval(() => setSlide(curIdx + 1), intervalMs);
+        };
+        const stopTimer = () => {
+          if (el._heroSliderTimer) { clearInterval(el._heroSliderTimer); el._heroSliderTimer = null; }
+        };
+        const resetTimer = () => { stopTimer(); startTimer(); };
+        el.addEventListener('mouseenter', stopTimer);
+        el.addEventListener('mouseleave', startTimer);
+        startTimer();
+      };
+
       const renderFaqBlock = (el, b) => {
         const items = Array.isArray(b.items) ? b.items : [];
         el.className = 'as-faq-block container';
@@ -1024,18 +1160,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           if (!live) return;
 
           if (b.type === 'hero') {
-            const hImg = el.querySelector('[data-hero-img], .as-runway-slide img');
-            applyBannerPicture(el.querySelector('.as-home-hero-media'), hImg, b.img, b.mobile_img, b.alt || b.title);
-            const hK = el.querySelector('[data-hero-kicker], .as-runway-copy .as-kicker');
-            if (hK) hK.textContent = b.kicker || '';
-            const hT = el.querySelector('[data-hero-title], .as-runway-title');
-            if (hT) hT.textContent = b.title || '';
-            const hL = el.querySelector('[data-hero-lede]');
-            if (hL) hL.textContent = b.lede || '';
-            const c1 = el.querySelector('[data-hero-cta1], .as-runway-actions .as-btn--solid');
-            if (c1) { c1.textContent = b.cta1_label || ''; if (b.cta1_href) c1.setAttribute('href', b.cta1_href); c1.hidden = !b.cta1_label; }
-            const c2 = el.querySelector('[data-hero-cta2], .as-runway-actions .as-btn--outline');
-            if (c2) { c2.textContent = b.cta2_label || ''; if (b.cta2_href) c2.setAttribute('href', b.cta2_href); c2.hidden = !b.cta2_label; }
+            renderHeroBlock(el, b);
           } else if (b.type === 'video_hero') {
             const vid = el.querySelector('[data-video-el]');
             if (vid) {

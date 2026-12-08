@@ -19,20 +19,35 @@ export default {
     let campaignSlug = null;
     let fetchReq = request;
 
-    // Route /campaign/<slug> to the static /campaign shell so custom D1 campaign pages work with 0 rebuild
+    // Route /campaign/<slug> to the static /campaign/ shell so custom D1 campaign pages work with 0 rebuild
     const campMatch = url.pathname.match(/^\/campaign\/([a-z0-9-]+)\/?$/i);
-    if (request.method === 'GET' && campMatch) {
+    if ((request.method === 'GET' || request.method === 'HEAD') && campMatch) {
       campaignSlug = slugifyCampaignSlug(campMatch[1]);
       const shellUrl = new URL(url.toString());
-      shellUrl.pathname = '/campaign';
+      shellUrl.pathname = '/campaign/';
       fetchReq = new Request(shellUrl.toString(), request);
     }
 
     let response;
-    if (functionsRouter && typeof functionsRouter.fetch === 'function') {
-      response = await functionsRouter.fetch(fetchReq, env, ctx);
-    } else {
-      response = await env.ASSETS.fetch(fetchReq);
+    try {
+      if (functionsRouter && typeof functionsRouter.fetch === 'function') {
+        response = await functionsRouter.fetch(fetchReq, env, ctx);
+      } else {
+        response = await env.ASSETS.fetch(fetchReq);
+      }
+    } catch (err) {
+      console.error('[WORKER_ERROR]', url.pathname, err && err.stack ? err.stack : err);
+      if (!url.pathname.startsWith('/api/') && env && env.ASSETS) {
+        try {
+          response = await env.ASSETS.fetch(fetchReq);
+        } catch {}
+      }
+      if (!response) {
+        return new Response('Internal Server Error', {
+          status: 500,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        });
+      }
     }
 
     try {
