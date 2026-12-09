@@ -119,6 +119,8 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
         : [{ name: 'Natural', hex: '#d8d0c4', image: p.images?.[0] || '/images/look/banner-runway.jpg', images: p.images || ['/images/look/banner-runway.jpg'] }];
       const szs = Array.isArray(p.sizes) ? p.sizes : [];
       const vars = Array.isArray(p.variants) ? p.variants : [];
+      wrap.dataset.badge = p.badge || '';
+      wrap.dataset.origIdx = String(idx);
       wrap.dataset.colors = cols.map((c) => c.name).join(',');
       wrap.dataset.sizes = szs.join(',');
       wrap.dataset.skus = vars.map((v) => v.sku).filter(Boolean).join(',');
@@ -236,6 +238,8 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
       const genderLabel = isWomen ? 'Women' : 'Men';
 
       const grid = document.getElementById('as-grid');
+      if (!grid || grid.dataset.plpBound === '1') return () => {};
+      grid.dataset.plpBound = '1';
       const countEl = document.getElementById('as-count');
       const toggle = document.querySelector('[data-filter-toggle]');
       const panel = document.getElementById('as-filter-panel');
@@ -331,16 +335,32 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
         });
       });
 
-      document.getElementById('as-sort')?.addEventListener('change', (e) => {
-        const mode = e.target.value;
+      const sortSel = document.getElementById('as-sort');
+      const applyDynSort = (mode, syncUrl = true) => {
+        const m = mode || 'featured';
         const sorted = [...items].sort((a, b) => {
-          if (mode === 'price-asc') return Number(a.dataset.price) - Number(b.dataset.price);
-          if (mode === 'price-desc') return Number(b.dataset.price) - Number(a.dataset.price);
-          if (mode === 'name') return (a.dataset.name || '').localeCompare(b.dataset.name || '');
-          return items.indexOf(a) - items.indexOf(b);
+          if (m === 'price-asc') return Number(a.dataset.price || 0) - Number(b.dataset.price || 0);
+          if (m === 'price-desc') return Number(b.dataset.price || 0) - Number(a.dataset.price || 0);
+          if (m === 'name') return (a.dataset.name || '').localeCompare(b.dataset.name || '');
+          const aFeat = String(a.dataset.badge || '').toUpperCase() === 'FEATURED' ? 1 : 0;
+          const bFeat = String(b.dataset.badge || '').toUpperCase() === 'FEATURED' ? 1 : 0;
+          if (bFeat !== aFeat) return bFeat - aFeat;
+          return Number(a.dataset.origIdx || 0) - Number(b.dataset.origIdx || 0);
         });
-        sorted.forEach((el) => grid.appendChild(el));
-      });
+        sorted.forEach((el) => {
+          if (grid) grid.appendChild(el);
+          if (el.classList.contains('as-reveal')) el.classList.add('is-in');
+        });
+        if (syncUrl) {
+          try {
+            const u = new URL(window.location.href);
+            if (m && m !== 'featured') u.searchParams.set('sort', m);
+            else u.searchParams.delete('sort');
+            history.replaceState({}, '', u.toString());
+          } catch {}
+        }
+      };
+      sortSel?.addEventListener('change', (e) => applyDynSort(e.target.value, true));
 
       Promise.all([
         fetch('/data/products.json').then((r) => r.ok ? r.json() : null),
@@ -540,6 +560,15 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
           });
         }
         apply();
+        const initialSort = (() => {
+          try { return new URLSearchParams(window.location.search).get('sort') || ''; } catch { return ''; }
+        })();
+        if (sortSel && initialSort && [...sortSel.options].some((o) => o.value === initialSort)) {
+          sortSel.value = initialSort;
+          applyDynSort(initialSort, false);
+        } else {
+          applyDynSort(sortSel?.value || 'featured', false);
+        }
       }).catch(() => {});
 
       return () => document.removeEventListener('keydown', onKey);

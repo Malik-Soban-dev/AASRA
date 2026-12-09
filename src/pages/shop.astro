@@ -94,6 +94,8 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           class="as-reveal as-grid-item"
           style={`--i:${i}`}
           data-id={p.id}
+          data-badge={p.badge || ''}
+          data-orig-idx={i}
           data-gender={p.gender}
           data-cat={p.category}
           data-sub={p.subcategory}
@@ -136,8 +138,12 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
 
     const initShop = () => {
       const grid = document.getElementById('as-grid');
-      if (!grid) return () => {};
+      if (!grid || grid.dataset.plpBound === '1') return () => {};
+      grid.dataset.plpBound = '1';
       const items = [...grid.querySelectorAll('.as-grid-item')];
+      items.forEach((el, idx) => {
+        if (el.dataset.origIdx == null) el.dataset.origIdx = String(idx);
+      });
       const empty = document.getElementById('as-empty');
       const heading = document.getElementById('as-heading');
       const countHead = document.getElementById('as-count-head');
@@ -195,14 +201,21 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
         });
 
         const ordered = items.slice();
-        if (s.sort === 'price-asc') ordered.sort((a, b) => Number(a.dataset.price) - Number(b.dataset.price));
-        else if (s.sort === 'price-desc') ordered.sort((a, b) => Number(b.dataset.price) - Number(a.dataset.price));
-        else if (s.sort === 'name') ordered.sort((a, b) => a.dataset.name.localeCompare(b.dataset.name));
+        if (s.sort === 'price-asc') ordered.sort((a, b) => Number(a.dataset.price || 0) - Number(b.dataset.price || 0));
+        else if (s.sort === 'price-desc') ordered.sort((a, b) => Number(b.dataset.price || 0) - Number(a.dataset.price || 0));
+        else if (s.sort === 'name') ordered.sort((a, b) => (a.dataset.name || '').localeCompare(b.dataset.name || ''));
+        else ordered.sort((a, b) => {
+          const aFeat = String(a.dataset.badge || '').toUpperCase() === 'FEATURED' ? 1 : 0;
+          const bFeat = String(b.dataset.badge || '').toUpperCase() === 'FEATURED' ? 1 : 0;
+          if (bFeat !== aFeat) return bFeat - aFeat;
+          return Number(a.dataset.origIdx || 0) - Number(b.dataset.origIdx || 0);
+        });
 
         const visibleSet = new Set(shown);
         ordered.forEach((el) => {
           grid.insertBefore(el, empty);
           el.style.display = visibleSet.has(el) ? '' : 'none';
+          if (visibleSet.has(el) && el.classList.contains('as-reveal')) el.classList.add('is-in');
         });
 
         const n = shown.length;
@@ -322,6 +335,8 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           const wrap = document.createElement('div');
           wrap.className = 'as-grid-item';
           wrap.dataset.id = ov.id;
+          wrap.dataset.badge = ov.badge || '';
+          wrap.dataset.origIdx = String(items.length);
           wrap.dataset.gender = ov.gender || 'women';
           wrap.dataset.cat = ov.category || 'new-in';
           wrap.dataset.sub = ov.subcategory || '';

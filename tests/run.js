@@ -3161,7 +3161,28 @@ t('SEO, Dynamic Sitemap, Edge Previews, Delivery Estimator, Reviews & Fit, Back-
   }
   assert.ok(!src('src/components/Layout.astro').includes('essentials for the home'));
   assert.ok(!src('src/pages/new-arrivals.astro').includes('rugs, ceramics, and teak'));
+  assert.ok(!src('src/pages/admin.astro').includes('rugs, ceramics, and teak'));
   assert.ok(src('src/pages/admin.astro').includes('data-tab="community"') && src('src/pages/admin.astro').includes('sf-seo-ga4'));
+});
+
+t('PLP Featured sort & filter toolbar guard against double-binding and header overlap (desktop & mobile)', async () => {
+  const catPage = src('src/components/store/CategoryPage.astro');
+  const dynCatPage = src('src/pages/category.astro');
+  const shopPage = src('src/pages/shop.astro');
+  const css = src('src/styles/store.css');
+  const header = src('src/components/store/SiteHeader.astro');
+
+  for (const [name, content] of [['CategoryPage.astro', catPage], ['category.astro', dynCatPage], ['shop.astro', shopPage]]) {
+    assert.ok(content.includes("grid.dataset.plpBound === '1'"), `${name} guards against double-init under ClientRouter`);
+    assert.ok(content.includes("dataset.badge"), `${name} propagates data-badge for Featured sorting`);
+    assert.ok(content.includes("origIdx"), `${name} preserves original curated order for Featured sort`);
+    assert.ok(content.includes("classList.add('is-in')"), `${name} marks reordered reveal cards visible`);
+  }
+  assert.ok(catPage.includes('applySort') && catPage.includes("history.replaceState"), 'CategoryPage syncs sort mode and URL');
+  assert.ok(dynCatPage.includes('applyDynSort') && dynCatPage.includes("history.replaceState"), 'category.astro syncs sort mode and URL');
+  assert.ok(css.includes('.as-header.is-hidden { transform: translateY(-100%); pointer-events: none; }'), 'hidden header cannot block clicks');
+  assert.ok(css.includes('.as-plp-toolbar:has(.as-filter-panel:not([hidden])) { z-index: 70; }'), 'mobile filter sheet clears sticky header');
+  assert.ok(header.includes('ResizeObserver(measureHeader)'), 'header height variable tracks dynamic announcement changes');
 });
 
 // ============================================================

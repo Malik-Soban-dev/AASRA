@@ -96,7 +96,7 @@ ul, ol { list-style: none; }
   border-bottom: 1px solid transparent;
 }
 /* Scroll up: header slides away. Scroll down: it returns (solid over the hero). */
-.as-header.is-hidden { transform: translateY(-100%); }
+.as-header.is-hidden { transform: translateY(-100%); pointer-events: none; }
 /* Coloured state is semi-transparent white with a soft blur, so it reads lighter over the page. */
 .as-header.is-solid {
   background: rgba(255, 255, 255, 0.86); color: var(--as-ink); border-bottom-color: rgba(229, 229, 229, 0.8);
@@ -1075,7 +1075,7 @@ main:has(> .as-home-hero) { overflow-x: clip; }
 .as-plp-body { position: relative; }
 .as-plp-bar { margin-bottom: var(--as-s5); }
 .as-plp-toolbar {
-  position: sticky; top: var(--as-header-h, 104px); z-index: 40;
+  position: sticky; top: var(--as-header-h, 104px); z-index: 45;
   display: flex; align-items: center; gap: var(--as-s4);
   padding: var(--as-s3) 0; background: var(--as-paper);
   border-bottom: 1px solid var(--as-line);
@@ -1101,7 +1101,7 @@ html.hdr-hidden .as-plp-toolbar { top: 0; }
   margin: 0 auto 0 0; font-size: var(--as-t-micro); letter-spacing: var(--as-track-micro);
   text-transform: uppercase; color: var(--as-graphite); white-space: nowrap;
 }
-.as-sort-wrap { display: flex; align-items: center; gap: var(--as-s3); flex: none; }
+.as-sort-wrap { display: flex; align-items: center; gap: var(--as-s3); flex: none; position: relative; z-index: 2; }
 .as-sort-wrap .as-filter-legend { white-space: nowrap; }
 .as-sort-wrap .as-sort {
   appearance: none; -webkit-appearance: none; min-height: 44px; padding: 0 2.4em 0 0.9em;
@@ -1109,6 +1109,7 @@ html.hdr-hidden .as-plp-toolbar { top: 0; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23111111' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 0.9em center;
   font-size: var(--as-t-micro); letter-spacing: var(--as-track-micro); text-transform: uppercase; cursor: pointer;
+  pointer-events: auto; color: var(--as-ink);
 }
 .as-sort-wrap .as-sort:hover { border-color: var(--as-ink); }
 
@@ -1159,7 +1160,7 @@ html.hdr-hidden .as-plp-toolbar { top: 0; }
   .as-filter-done { flex: 1; min-width: 0; }
 }
 @media (max-width: 600px) {
-  .as-plp-toolbar .as-sort-wrap .as-sort { width: 8.6rem; padding-left: 0.7em; }
+  .as-plp-toolbar .as-sort-wrap .as-sort { width: auto; min-width: 8.6rem; max-width: 11.5rem; padding-left: 0.75em; }
 }
 
 /* Filter panel opens as a popup from the sticky toolbar, so it appears wherever the shopper is on the list. */
@@ -1170,6 +1171,7 @@ html.hdr-hidden .as-plp-toolbar { top: 0; }
 }
 .as-filter-backdrop { display: none; }
 @media (max-width: 720px) {
+  .as-plp-toolbar:has(.as-filter-panel:not([hidden])) { z-index: 70; }
   .as-plp-toolbar .as-filter-panel {
     position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 60;
     max-height: 80svh; overflow-y: auto; overscroll-behavior: contain;
