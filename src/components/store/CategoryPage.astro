@@ -21,9 +21,25 @@ const isWomen = gender === 'women';
 
 const allColors = [...new Map(items.flatMap((p) => p.colors).map((c) => [c.name, c])).values()];
 const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
+const gLabel = isWomen ? 'Women' : 'Men';
+const catDesc = `Explore ${label} for ${gLabel.toLowerCase()} at AASRA — small-batch handloom clothing, natural fibres, made in Pakistan.`;
+const catBreadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://aasra.shop/' },
+    { '@type': 'ListItem', position: 2, name: gLabel, item: `https://aasra.shop/${gender}` },
+    ...(current
+      ? [
+          { '@type': 'ListItem', position: 3, name: parent, item: `https://aasra.shop/${gender}/${category}` },
+          { '@type': 'ListItem', position: 4, name: label, item: `https://aasra.shop/${gender}/${category}/${sub}` },
+        ]
+      : [{ '@type': 'ListItem', position: 3, name: label, item: `https://aasra.shop/${gender}/${category}` }]),
+  ],
+};
 ---
 
-<StoreLayout spa title={`${label} — ${isWomen ? 'Women' : 'Men'} — AASRA`}>
+<StoreLayout spa title={`${label} — ${gLabel} — AASRA`} description={catDesc} jsonLd={catBreadcrumb}>
   <div class="container">
     <nav class="as-breadcrumb" aria-label="Breadcrumb">
       <a href="/">Home</a><span>/</span>

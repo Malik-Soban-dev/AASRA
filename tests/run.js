@@ -1312,7 +1312,7 @@ t('product page and quick-add card wire up /api/stock with required labels', () 
   assert.ok(pdp.includes('is-unavailable') && pdp.includes('Currently unavailable'), 'PDP marks out-of-stock as unavailable');
   assert.ok(pdp.includes('Only a few left, order soon.'), 'PDP shows low-stock message');
   assert.ok(!/restocking soon/i.test(pdp), 'PDP does not claim restocking soon');
-  assert.ok(!/notify me/i.test(pdp), 'PDP has no notify-me feature');
+  assert.ok(pdp.includes('BackInStockBox'), 'PDP wires up Back-in-Stock Notify Me component');
   assert.ok(card.includes('/api/stock?skus='), 'ProductCard fetches /api/stock on quick add');
   assert.ok(card.includes('Currently unavailable') && card.includes('Only a few left, order soon.'), 'ProductCard uses required stock labels');
 });
@@ -2914,6 +2914,254 @@ t('Popup Media Picker, Smart Link Picker & 12 new dynamic Pre-Built Section Layo
   for (const cls of ['.as-cat-rail', '.as-bento', '.as-manifesto', '.as-hotspot', '.as-sticky-story', '.as-compare', '.as-spotlight', '.as-triptych', '.as-stats-press', '.as-reel-grid', '.as-nl-banner', '.as-dual-doors']) {
     assert.ok(cssSrc.includes(cls), `store.css includes ${cls}`);
   }
+});
+
+t('SEO, Dynamic Sitemap, Edge Previews, Delivery Estimator, Reviews & Fit, Back-in-Stock Alerts & Product Video', async () => {
+  const { buildDynamicSitemapXml, resolveEdgePageSeo, buildVerificationAndAnalyticsHtml } = await import('../functions/lib/seo.js');
+  const { normalizeStorefrontConfig } = await import('../functions/lib/storefront.js');
+  const reviewsApi = await import('../functions/api/reviews.js');
+  const alertApi = await import('../functions/api/stock-alert.js');
+  const adminReviewsApi = await import('../functions/api/admin/reviews.js');
+  const adminAlertsApi = await import('../functions/api/admin/stock-alerts.js');
+
+  // 1. SEO & Analytics normalization sanitizes invalid tokens and keeps valid ones
+  const seoNorm = normalizeStorefrontConfig({
+    seo: {
+      og_site_name: 'AASRA Official',
+      twitter_handle: 'aasrastore',
+      google_site_verification: 'abc_123-XYZ<script>',
+      meta_domain_verification: 'meta_999',
+      ga4_id: 'g-abc12345',
+      meta_pixel_id: '1234567890123',
+      tiktok_pixel_id: 'C123456789',
+    },
+  });
+  assert.strictEqual(seoNorm.seo.twitter_handle, '@aasrastore');
+  assert.strictEqual(seoNorm.seo.ga4_id, 'G-ABC12345');
+  assert.strictEqual(seoNorm.seo.meta_pixel_id, '1234567890123');
+  assert.strictEqual(seoNorm.seo.tiktok_pixel_id, 'C123456789');
+  assert.ok(!seoNorm.seo.google_site_verification.includes('<'), 'verification token stripped of unsafe chars');
+
+  const invalidSeo = normalizeStorefrontConfig({
+    seo: { ga4_id: 'not-valid', meta_pixel_id: 'abc', tiktok_pixel_id: 'x' },
+  });
+  assert.strictEqual(invalidSeo.seo.ga4_id, '');
+  assert.strictEqual(invalidSeo.seo.meta_pixel_id, '');
+  assert.strictEqual(invalidSeo.seo.tiktok_pixel_id, '');
+
+  const analyticsHtml = buildVerificationAndAnalyticsHtml({ seo: seoNorm.seo, nonce: 'testnonce123' });
+  assert.ok(analyticsHtml.includes('google-site-verification') && analyticsHtml.includes('facebook-domain-verification'));
+  assert.ok(analyticsHtml.includes('G-ABC12345') && analyticsHtml.includes('nonce="testnonce123"'));
+  assert.ok(analyticsHtml.includes("fbq('init','1234567890123')") && analyticsHtml.includes("ttq.load('C123456789')"));
+
+  // 2. Mock D1 for Dynamic Sitemap, Edge Item SEO, Reviews & Restock Alerts
+  const reviewRows = [];
+  const alertRows = [];
+  const customProductRow = {
+    id: 'p_dyn_1',
+    slug: 'd1-silk-kaftan',
+    name: 'D1 Silk Kaftan',
+    category: 'dresses',
+    subcategory: 'kaftans',
+    gender: 'women',
+    price_pkr: 14500,
+    visible: 1,
+    deleted_at: '',
+    images_json: JSON.stringify(['/images/garments/w-dress-clay.jpg']),
+    variants_json: JSON.stringify([{ sku: 'D1K-S', size: 'S', color: 'Clay', image: '/images/garments/w-dress-clay.jpg' }]),
+    seo_json: JSON.stringify({ title: 'D1 Silk Kaftan — AASRA', description: 'Limited handwoven silk kaftan.' }),
+    updated_at: '2026-12-01T00:00:00Z',
+  };
+  const customLayoutCfg = normalizeStorefrontConfig({
+    custom_pages: [{ slug: 'eid-capsule', title: 'Eid Capsule', description: 'Eid lookbook', enabled: true, blocks: [] }],
+  });
+
+  const seoDb = {
+    prepare(sql) {
+      let args = [];
+      const exec = {
+        bind(...a) { args = a; return exec; },
+        async run() {
+          if (/INSERT INTO product_reviews/i.test(sql)) {
+            reviewRows.push({
+              id: args[0], product_slug: args[1], author_name: args[2], author_email: args[3],
+              order_id: args[4], verified_purchase: args[5], rating: args[6], fit: args[7],
+              title: args[8], body: args[9], status: 'pending', created_at: '2026-12-01 12:00:00',
+            });
+          } else if (/UPDATE product_reviews SET status/i.test(sql)) {
+            const target = reviewRows.find((r) => r.id === args[1]);
+            if (target) target.status = args[0];
+          } else if (/DELETE FROM product_reviews/i.test(sql)) {
+            const idx = reviewRows.findIndex((r) => r.id === args[0]);
+            if (idx >= 0) reviewRows.splice(idx, 1);
+          } else if (/INSERT INTO stock_alerts/i.test(sql)) {
+            alertRows.push({
+              id: args[0], product_slug: args[1], product_name: args[2], sku: args[3],
+              color: args[4], size: args[5], contact_email: args[6], contact_phone: args[7],
+              status: 'waiting', created_at: '2026-12-01 12:00:00', notified_at: '',
+            });
+          } else if (/UPDATE stock_alerts SET status = 'notified'/i.test(sql)) {
+            const target = alertRows.find((a) => a.id === args[0]);
+            if (target) target.status = 'notified';
+          }
+          return { success: true };
+        },
+        async first() {
+          if (/SELECT id FROM stock_alerts WHERE sku/i.test(sql)) {
+            return alertRows.find((a) => a.sku === args[0] && a.contact_email.toLowerCase() === String(args[1]).toLowerCase() && a.status === 'waiting') || null;
+          }
+          return null;
+        },
+        async all() {
+          if (/FROM catalog_categories/i.test(sql)) {
+            return { results: [{ id: 'women:resort', gender: 'women', category: 'resort', label: 'Resort Wear', subcategories_json: '[{"key":"tunics","label":"Tunics"}]', visible: 1 }] };
+          }
+          if (/FROM catalog_products/i.test(sql)) return { results: [customProductRow] };
+          if (/FROM storefront_layout/i.test(sql)) {
+            return { results: [{ id: 'active', name: 'active', config_json: JSON.stringify(customLayoutCfg), active_preset: 'default' }] };
+          }
+          if (/FROM orders/i.test(sql)) {
+            if (String(args[0]).toLowerCase() === 'buyer@example.com') {
+              return { results: [{ id: 'AAS-VER-1', items_json: JSON.stringify([{ slug: 'd1-silk-kaftan', name: 'D1 Silk Kaftan' }]) }] };
+            }
+            return { results: [] };
+          }
+          if (/FROM product_reviews/i.test(sql)) {
+            if (/WHERE product_slug = \? AND status = 'approved'/i.test(sql)) {
+              return { results: reviewRows.filter((r) => r.product_slug === args[0] && r.status === 'approved') };
+            }
+            if (/GROUP BY status/i.test(sql)) {
+              const map = {};
+              reviewRows.forEach((r) => { map[r.status] = (map[r.status] || 0) + 1; });
+              return { results: Object.entries(map).map(([status, cnt]) => ({ status, cnt })) };
+            }
+            if (/WHERE status = \?/i.test(sql)) {
+              return { results: reviewRows.filter((r) => r.status === args[0]) };
+            }
+            return { results: [...reviewRows] };
+          }
+          if (/FROM stock_alerts/i.test(sql)) {
+            if (/WHERE sku = \? AND status = 'waiting'/i.test(sql)) {
+              return { results: alertRows.filter((a) => a.sku === args[0] && a.status === 'waiting') };
+            }
+            return { results: [...alertRows] };
+          }
+          return { results: [] };
+        },
+      };
+      return exec;
+    },
+  };
+
+  // Dynamic sitemap includes D1 product, D1 category/sub, and published campaign
+  const sitemapXml = await buildDynamicSitemapXml({ DB: seoDb }, productsData);
+  assert.ok(sitemapXml.includes('<loc>https://aasra.shop/item?slug=d1-silk-kaftan</loc>'), 'sitemap includes D1 item');
+  assert.ok(sitemapXml.includes('<loc>https://aasra.shop/women/resort</loc>'), 'sitemap includes D1 category');
+  assert.ok(sitemapXml.includes('<loc>https://aasra.shop/women/resort/tunics</loc>'), 'sitemap includes D1 subcategory');
+  assert.ok(sitemapXml.includes('<loc>https://aasra.shop/campaign/eid-capsule</loc>'), 'sitemap includes published campaign');
+  assert.ok(!sitemapXml.includes('/cart') && !sitemapXml.includes('/checkout') && !sitemapXml.includes('/admin'), 'sitemap excludes noindex/utility URLs');
+
+  // Edge SEO resolution for /item?slug=...
+  const itemSeo = await resolveEdgePageSeo({
+    url: new URL('https://aasra.shop/item?slug=d1-silk-kaftan'),
+    cfg: customLayoutCfg,
+    env: { DB: seoDb },
+  });
+  assert.strictEqual(itemSeo.overrideMeta, true);
+  assert.strictEqual(itemSeo.removeNoindex, true);
+  assert.strictEqual(itemSeo.ogType, 'product');
+  assert.ok(itemSeo.ogImage.includes('/images/garments/w-dress-clay.jpg'));
+  assert.ok(itemSeo.jsonLd.some((ld) => ld['@type'] === 'Product') && itemSeo.jsonLd.some((ld) => ld['@type'] === 'BreadcrumbList'));
+
+  // 3. Reviews API: verified purchase check + moderation flow
+  const env = { DB: seoDb, ADMIN_API_KEY: 'secret-seo-key', ALLOWED_ORIGIN: 'https://aasra.shop' };
+  const authHeaders = { Authorization: 'Bearer secret-seo-key', 'Content-Type': 'application/json' };
+
+  const revPostRes = await reviewsApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        slug: 'd1-silk-kaftan',
+        author_name: 'Zara A.',
+        author_email: 'buyer@example.com',
+        rating: 5,
+        fit: 'true',
+        title: 'Gorgeous drape',
+        body: 'Fabric feels breathable and well finished.',
+      }),
+    }),
+    env,
+  });
+  assert.strictEqual(revPostRes.status, 200);
+  const revPostJson = await revPostRes.json();
+  assert.strictEqual(revPostJson.verified_purchase, true, 'auto-detects verified purchase from paid orders');
+  assert.strictEqual(revPostJson.status, 'pending');
+
+  // Before approval, public GET shows 0 reviews
+  const beforeApprove = await (await reviewsApi.onRequestGet({ request: new Request('https://aasra.shop/api/reviews?slug=d1-silk-kaftan'), env })).json();
+  assert.strictEqual(beforeApprove.stats.count, 0);
+
+  // Admin approves review -> public GET shows 1 review + average 5
+  const approveRes = await adminReviewsApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/reviews', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ action: 'approve', id: revPostJson.id }),
+    }),
+    env,
+  });
+  assert.strictEqual(approveRes.status, 200);
+
+  const afterApprove = await (await reviewsApi.onRequestGet({ request: new Request('https://aasra.shop/api/reviews?slug=d1-silk-kaftan'), env })).json();
+  assert.strictEqual(afterApprove.stats.count, 1);
+  assert.strictEqual(afterApprove.stats.average, 5);
+  assert.strictEqual(afterApprove.reviews[0].verified_purchase, true);
+
+  // 4. Back-in-Stock ("Notify Me") API + dedupe + admin mark notified
+  const alt1 = await alertApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/stock-alert', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug: 'd1-silk-kaftan', product_name: 'D1 Silk Kaftan', sku: 'D1K-S', color: 'Clay', size: 'S', email: 'waiter@example.com', phone: '03001234567' }),
+    }),
+    env,
+  });
+  assert.strictEqual(alt1.status, 200);
+  const alt1Json = await alt1.json();
+  assert.ok(alt1Json.id);
+
+  const altDup = await (await alertApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/stock-alert', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug: 'd1-silk-kaftan', sku: 'D1K-S', email: 'waiter@example.com' }),
+    }),
+    env,
+  })).json();
+  assert.strictEqual(altDup.already_registered, true, 'duplicate waiting alert is idempotent');
+
+  const altList = await (await adminAlertsApi.onRequestGet({
+    request: new Request('https://aasra.shop/api/admin/stock-alerts', { headers: { Authorization: 'Bearer secret-seo-key' } }),
+    env,
+  })).json();
+  assert.strictEqual(altList.counts.waiting, 1);
+  assert.strictEqual(altList.by_sku[0].waiting, 1);
+
+  // 5. Structural checks: JSON-LD, noindex utility pages, legacy copy cleanup, DeliveryEstimator, Video PDP, Reviews & Admin tab
+  assert.ok(src('src/pages/index.astro').includes("'@type': 'Organization'") && src('src/pages/index.astro').includes("'@type': 'WebSite'"));
+  assert.ok(src('src/pages/faq.astro').includes("'@type': 'FAQPage'"));
+  assert.ok(src('src/pages/product/[slug].astro').includes("'@type': 'BreadcrumbList'") && src('src/pages/product/[slug].astro').includes('<video'));
+  assert.ok(src('src/components/store/CategoryPage.astro').includes("'@type': 'BreadcrumbList'"));
+  assert.ok(src('src/components/store/DeliveryEstimator.astro').includes('data-delivery-estimator'));
+  assert.ok(src('src/components/store/ProductReviewsSection.astro').includes('/api/reviews'));
+  assert.ok(src('src/components/store/BackInStockBox.astro').includes('/api/stock-alert'));
+  for (const utilPage of ['cart.astro', 'checkout.astro', 'order-lookup.astro', 'order-success.astro', 'pay-balance.astro', 'payment-cancelled.astro', 'wishlist.astro', '404.astro']) {
+    assert.ok(src(`src/pages/${utilPage}`).includes('noindex'), `${utilPage} sets noindex`);
+  }
+  assert.ok(!src('src/components/Layout.astro').includes('essentials for the home'));
+  assert.ok(!src('src/pages/new-arrivals.astro').includes('rugs, ceramics, and teak'));
+  assert.ok(src('src/pages/admin.astro').includes('data-tab="community"') && src('src/pages/admin.astro').includes('sf-seo-ga4'));
 });
 
 // ============================================================

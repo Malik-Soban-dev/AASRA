@@ -5,6 +5,9 @@
  */
 import StoreLayout from '../../components/layout/StoreLayout.astro';
 import ProductRail from '../../components/store/ProductRail.astro';
+import DeliveryEstimator from '../../components/store/DeliveryEstimator.astro';
+import BackInStockBox from '../../components/store/BackInStockBox.astro';
+import ProductReviewsSection from '../../components/store/ProductReviewsSection.astro';
 import { products, productBySlug, wearItWith, formatPrice, categoryLabel, subcategoryLabel } from '../../lib/catalog.js';
 import shippingRates from '../../../data/shipping-rates.json';
 
@@ -51,24 +54,45 @@ product.images.forEach((src) => {
 });
 const seoTitle = product.seo?.title || `${product.name} — AASRA`;
 const seoDesc = product.seo?.description || product.description || `${product.name} — handloom clothing made slowly in Pakistan.`;
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Product',
-  name: product.name,
-  image: photos.map((p) => p.src.startsWith('http') ? p.src : `https://aasra.shop${p.src}`),
-  description: seoDesc,
-  brand: { '@type': 'Brand', name: 'AASRA' },
-  offers: {
-    '@type': 'Offer',
-    priceCurrency: 'PKR',
-    price: product.price_pkr,
-    availability: 'https://schema.org/InStock',
-    url: `https://aasra.shop/product/${product.slug}`,
+const isVideoUrl = (src) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(src || ''));
+const ogImgCandidate = photos.find((p) => !isVideoUrl(p.src))?.src || '/images/look/banner-runway.jpg';
+const subLbl = subcategoryLabel(product.gender, product.category, product.subcategory);
+const breadcrumbItems = [
+  { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://aasra.shop/' },
+  { '@type': 'ListItem', position: 2, name: product.gender === 'women' ? 'Women' : 'Men', item: `https://aasra.shop/${product.gender}` },
+  { '@type': 'ListItem', position: 3, name: categoryLabel(product.gender, product.category), item: `https://aasra.shop/${product.gender}/${product.category}` },
+];
+if (subLbl) {
+  breadcrumbItems.push({ '@type': 'ListItem', position: 4, name: subLbl, item: `https://aasra.shop/${product.gender}/${product.category}/${product.subcategory}` });
+  breadcrumbItems.push({ '@type': 'ListItem', position: 5, name: product.name, item: `https://aasra.shop/product/${product.slug}` });
+} else {
+  breadcrumbItems.push({ '@type': 'ListItem', position: 4, name: product.name, item: `https://aasra.shop/product/${product.slug}` });
+}
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    image: photos.filter((p) => !isVideoUrl(p.src)).map((p) => p.src.startsWith('http') ? p.src : `https://aasra.shop${p.src}`),
+    description: seoDesc,
+    brand: { '@type': 'Brand', name: 'AASRA' },
+    offers: {
+      '@type': 'Offer',
+      priceCurrency: 'PKR',
+      price: product.price_pkr,
+      availability: 'https://schema.org/InStock',
+      url: `https://aasra.shop/product/${product.slug}`,
+    },
   },
-};
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: breadcrumbItems,
+  },
+];
 ---
 
-<StoreLayout spa title={seoTitle} description={seoDesc} keywords={product.seo?.keywords || ''} ogImage={photos[0]?.src} ogType="product" jsonLd={jsonLd}>
+<StoreLayout spa title={seoTitle} description={seoDesc} keywords={product.seo?.keywords || ''} ogImage={ogImgCandidate} ogType="product" jsonLd={jsonLd}>
   <div class="container">
     <nav class="as-breadcrumb" aria-label="Breadcrumb">
       <a href="/">Home</a><span>/</span>
@@ -86,7 +110,9 @@ const jsonLd = {
         {!product.badge && <span class="as-badge as-pdp-badge" id="as-pdp-badge" hidden></span>}
         {photos.map((ph, i) => (
           <figure class="as-pdp-fig" data-colour={ph.colour}>
-            <img src={ph.src} alt={ph.colour ? `${product.name} in ${ph.colour}` : product.name} width="900" height="1200" loading={i < 2 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} />
+            {isVideoUrl(ph.src)
+              ? <video src={ph.src} autoplay muted loop playsinline controls preload="metadata" aria-label={ph.colour ? `${product.name} in ${ph.colour}` : product.name}></video>
+              : <img src={ph.src} alt={ph.colour ? `${product.name} in ${ph.colour}` : product.name} width="900" height="1200" loading={i < 2 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} />}
           </figure>
         ))}
       </div>
@@ -95,6 +121,7 @@ const jsonLd = {
       <div class="as-pdp-info">
         <p class="as-kicker" id="as-pdp-fabric-kicker">{product.fabric || 'Natural fibres'}</p>
         <h1 class="as-display-l">{product.name}</h1>
+        <div id="as-pdp-rating-pill" hidden style="margin-bottom:0.4rem;"></div>
         <p class="as-pdp-price">{price}{compareAt && <span class="as-price-compare">{compareAt}</span>}</p>
         <p class="as-muted" id="as-pdp-desc" style="margin-top:var(--as-s4);max-width:44ch">{product.description}</p>
 
@@ -127,6 +154,8 @@ const jsonLd = {
 
         <div class="as-pdp-actions">
           <button type="button" class="as-btn as-btn--solid as-btn--block" id="as-add-btn" disabled>Select a size</button>
+          <BackInStockBox slug={product.slug} productName={product.name} />
+          <DeliveryEstimator pricePkr={product.price_pkr} idPrefix="pdp" />
           <a class="as-link" href="/shipping" style="justify-self:center">Shipping & returns</a>
           <ul class="as-pdp-reassure" aria-label="Shipping and returns at a glance">
             <li>Prepaid online only (no COD) — your money is our amanah</li>
@@ -163,6 +192,8 @@ const jsonLd = {
       </div>
     </div>
   </div>
+
+  <ProductReviewsSection slug={product.slug} productName={product.name} />
 
   <ProductRail
     kicker="Styled with"
@@ -397,6 +428,17 @@ const jsonLd = {
       stickyAdd.textContent = !size ? 'Select a size' : isInBag ? 'In your bag' : 'Add to bag';
       addBtn.disabled = !size;
       stickyAdd.disabled = !size;
+
+      // Sync Back-in-Stock Notify Me options for sold-out sizes of current colour (or all sold-out variants)
+      if (typeof window.aasraSyncNotifyVariants === 'function' && stockMap) {
+        const outForColor = productData.variants.filter((v) => v.color === color && statusForSku(v.sku) === 'out');
+        const outAny = outForColor.length ? outForColor : productData.variants.filter((v) => statusForSku(v.sku) === 'out');
+        window.aasraSyncNotifyVariants({
+          slug: productData.slug,
+          productName: productData.name,
+          outVariants: outAny.map((v) => ({ sku: v.sku, color: v.color, size: v.size })),
+        });
+      }
     };
 
     const selectColor = (nextColor) => {
@@ -441,6 +483,8 @@ const jsonLd = {
       if (res && res.status === 'out') {
         stockMap = { ...(stockMap || {}), [sku]: 'out' };
         syncSwatches();
+      } else {
+        window.aasraTrackEvent?.('add_to_cart', { currency: 'PKR', value: productData.price_pkr, item_id: sku, item_name: productData.name });
       }
       refresh();
     };

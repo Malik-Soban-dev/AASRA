@@ -1,0 +1,74 @@
+---
+import shippingRates from '../../../data/shipping-rates.json';
+const { pricePkr = 0, idPrefix = 'as' } = Astro.props;
+const rates = shippingRates.rates || [];
+const threshold = Number(shippingRates.free_shipping_threshold_pkr || 20000);
+const dispatchDays = Number(shippingRates.dispatch_time_days || 2);
+---
+
+<div
+  class="as-delivery-est"
+  data-delivery-estimator
+  data-price={pricePkr}
+  data-threshold={threshold}
+  data-dispatch={dispatchDays}
+  data-rates={JSON.stringify(rates)}
+>
+  <div class="as-delivery-head">
+    <span class="as-kicker">Delivery estimate</span>
+    <span class="as-delivery-courier">Via TCS Express</span>
+  </div>
+  <div class="as-delivery-row">
+    <label for={`${idPrefix}-city-select`} class="as-visually-hidden">Choose delivery city</label>
+    <select id={`${idPrefix}-city-select`} class="as-delivery-select" data-delivery-city>
+      {rates.map((r) => (
+        <option value={r.city}>{r.city}</option>
+      ))}
+    </select>
+    <div class="as-delivery-result" data-delivery-result aria-live="polite">
+      Checking delivery…
+    </div>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const initEstimators = () => {
+      document.querySelectorAll('[data-delivery-estimator]').forEach((box) => {
+        if (box.dataset.bound === '1') return;
+        box.dataset.bound = '1';
+        const sel = box.querySelector('[data-delivery-city]');
+        const out = box.querySelector('[data-delivery-result]');
+        if (!sel || !out) return;
+
+        let rates = [];
+        try { rates = JSON.parse(box.dataset.rates || '[]'); } catch {}
+
+        const savedCity = (() => { try { return localStorage.getItem('aasra_city') || ''; } catch { return ''; } })();
+        if (savedCity && rates.some((r) => r.city === savedCity)) sel.value = savedCity;
+
+        const render = () => {
+          const city = sel.value || 'Karachi';
+          const rate = rates.find((r) => r.city === city) || rates[0] || { city, fee_pkr: 250, estimated_days: '2-3', courier: 'TCS' };
+          const price = Number(box.dataset.price || 0);
+          const threshold = Number(box.dataset.threshold || 20000);
+          const dispatch = Number(box.dataset.dispatch || 2);
+          const isFree = price > 0 && price >= threshold;
+          const feeHtml = isFree
+            ? '<strong class="as-delivery-free">FREE shipping</strong>'
+            : `<strong>Rs ${Number(rate.fee_pkr).toLocaleString('en-PK')}</strong> <span class="as-muted">(Free over Rs ${threshold.toLocaleString('en-PK')})</span>`;
+          out.innerHTML = `${feeHtml} · Arrives in <strong>${rate.estimated_days} days</strong> <span class="as-muted">(dispatched in ${dispatch}d)</span>`;
+        };
+
+        sel.addEventListener('change', () => {
+          try { localStorage.setItem('aasra_city', sel.value); } catch {}
+          render();
+        });
+        box.addEventListener('aasra:price-updated', render);
+        render();
+      });
+    };
+    initEstimators();
+    document.addEventListener('astro:page-load', initEstimators);
+  })();
+</script>

@@ -15,6 +15,7 @@ const {
   keywords = '',
   ogImage = '/images/look/banner-runway.jpg',
   ogType = 'website',
+  noindex = false,
   jsonLd = null,
   snap = false,
   spa = false,
@@ -22,6 +23,7 @@ const {
 const WHATSAPP = (import.meta.env.PUBLIC_WHATSAPP_NUMBER || '').replace(/[^\d]/g, '');
 const canonicalUrl = new URL(Astro.url.pathname, 'https://aasra.shop').toString();
 const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'https://aasra.shop').toString();
+const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [jsonLd] : []);
 ---
 
 <!doctype html>
@@ -32,7 +34,10 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
     <title>{title}</title>
     <meta name="description" content={description} />
     {keywords && <meta name="keywords" content={keywords} />}
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:site_name" content="AASRA" />
+    <meta property="og:locale" content="en_PK" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={ogType} />
@@ -42,7 +47,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={absOgImage} />
-    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {jsonLdList.map((ld) => <script type="application/ld+json" set:html={JSON.stringify(ld)} />)}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -1892,6 +1897,21 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
       window.addEventListener('scroll', updateProgress, { passive: true });
       document.addEventListener('astro:page-load', updateProgress);
       updateProgress();
+
+      // Lightweight ecommerce conversion event forwarder (GA4 / Meta Pixel / TikTok Pixel if configured)
+      window.aasraTrackEvent = function (name, payload = {}) {
+        try {
+          if (typeof window.gtag === 'function') window.gtag('event', name, payload);
+          if (typeof window.fbq === 'function') {
+            const fbMap = { view_item: 'ViewContent', add_to_cart: 'AddToCart', begin_checkout: 'InitiateCheckout', purchase: 'Purchase' };
+            window.fbq('track', fbMap[name] || name, payload);
+          }
+          if (typeof window.ttq === 'object' && typeof window.ttq.track === 'function') {
+            const ttMap = { view_item: 'ViewContent', add_to_cart: 'AddToCart', begin_checkout: 'InitiateCheckout', purchase: 'CompletePayment' };
+            window.ttq.track(ttMap[name] || name, payload);
+          }
+        } catch {}
+      };
     </script>
   </body>
 </html>

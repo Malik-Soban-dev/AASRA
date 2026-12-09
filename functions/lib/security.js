@@ -120,14 +120,20 @@ export function generateCspNonce() {
 }
 
 export function buildStrictCsp(nonce, { isAdmin = false } = {}) {
+  const analyticsScripts = isAdmin
+    ? ''
+    : ' https://www.googletagmanager.com https://connect.facebook.net https://analytics.tiktok.com';
+  const analyticsConnect = isAdmin
+    ? ''
+    : ' https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com';
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com`,
+    `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com${analyticsScripts}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https:",
     "media-src 'self' https:",
-    "connect-src 'self' https://challenges.cloudflare.com",
+    `connect-src 'self' https://challenges.cloudflare.com${analyticsConnect}`,
     "frame-src 'self' https://challenges.cloudflare.com",
     `frame-ancestors ${isAdmin ? "'none'" : "'self'"}`,
     "object-src 'none'",

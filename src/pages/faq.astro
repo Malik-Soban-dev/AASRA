@@ -2,9 +2,63 @@
 import Layout from '../components/Layout.astro';
 import shippingRates from '../../data/shipping-rates.json';
 const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000).toLocaleString('en-PK');
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Why do you not offer Cash on Delivery (COD)?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'We keep every piece small-batch and ship nationwide at honest prices without inflating costs for unconfirmed COD returns. All orders are prepaid online via Safepay (cards, Raast, or mobile wallets). Every rupee is our amanah — backed by tracked TCS shipping and our 7-day full refund guarantee.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Is my online payment safe?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: "Yes. Your card or wallet credentials never touch our servers — payments are processed on Safepay's encrypted, PCI-compliant checkout, and an itemized invoice is emailed to you upon payment.",
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How much does delivery cost?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: `Flat rates by city via TCS — e.g. Karachi and Lahore are 250 PKR, Islamabad and Rawalpindi are 300 PKR. Shipping is free on orders above Rs ${freeThreshold}.`,
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How long does delivery take?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'We dispatch within 2 business days of payment confirmation. Delivery takes 2–7 days depending on your city.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Do you have a physical boutique or showroom?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No — AASRA operates strictly online across Pakistan so there are no showroom overheads added to our pieces. You can book a free video consultation for sizing, drape, or weave checks.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What is your return policy?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Unused items in their original packaging with tags can be returned within 7 days of delivery for a full refund to your original payment method.',
+      },
+    },
+  ],
+};
 ---
 
-<Layout title="Frequently Asked Questions — AASRA" description="Payments, no-COD amanah guarantee, shipping across Pakistan, online atelier, and returns.">
+<Layout title="Frequently Asked Questions — AASRA" description="Payments, no-COD amanah guarantee, shipping across Pakistan, online atelier, and returns." jsonLd={faqJsonLd}>
   <div class="page-title-block">
     <div class="kicker">Information</div>
     <h1>Frequently asked</h1>

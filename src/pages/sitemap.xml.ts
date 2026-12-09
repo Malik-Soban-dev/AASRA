@@ -7,6 +7,7 @@ export async function GET() {
     '/shop',
     '/women',
     '/men',
+    '/new-arrivals',
     '/about',
     '/services',
     '/shipping',
@@ -19,6 +20,9 @@ export async function GET() {
     '/boutiques',
     '/responsibility',
     '/journal',
+    '/journal/the-dhurrie',
+    '/journal/caring-for-linen',
+    '/journal/the-winter-table',
     '/gifts',
   ];
 

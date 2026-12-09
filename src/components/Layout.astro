@@ -15,11 +15,18 @@ import StoreLayout from './layout/StoreLayout.astro';
 export interface Props {
   title?: string;
   description?: string;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
-const { title = 'AASRA', description = 'AASRA — considered essentials for the home' } = Astro.props;
+const {
+  title = 'AASRA',
+  description = 'AASRA — handloom clothing for women and men, made slowly in Pakistan.',
+  noindex = false,
+  jsonLd = undefined,
+} = Astro.props;
 ---
 
-<StoreLayout title={title} description={description}>
+<StoreLayout title={title} description={description} noindex={noindex} jsonLd={jsonLd}>
   <slot />
 </StoreLayout>

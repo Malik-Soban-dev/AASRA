@@ -911,6 +911,13 @@ export const DEFAULT_STOREFRONT_CONFIG = {
     default_title: 'AASRA — Wear the slow made',
     default_description: 'Handloom linen, natural dyes and small runs, made close to home in Pakistan.',
     og_image: '/images/look/banner-runway.jpg',
+    og_site_name: 'AASRA',
+    twitter_handle: '',
+    google_site_verification: '',
+    meta_domain_verification: '',
+    ga4_id: '',
+    meta_pixel_id: '',
+    tiktok_pixel_id: '',
   },
   pages: {
     home: DEFAULT_HOME_BLOCKS,
@@ -1435,6 +1442,17 @@ export function normalizeStorefrontConfig(raw) {
     base.seo.default_title = cleanStr(raw.seo.default_title, base.seo.default_title, 100);
     base.seo.default_description = cleanStr(raw.seo.default_description, base.seo.default_description, 200);
     base.seo.og_image = safeUrlOrData(raw.seo.og_image, base.seo.og_image);
+    base.seo.og_site_name = cleanStr(raw.seo.og_site_name, base.seo.og_site_name, 60);
+    const tw = cleanStr(raw.seo.twitter_handle, '', 40).replace(/[^a-zA-Z0-9_@]/g, '');
+    base.seo.twitter_handle = tw ? (tw.startsWith('@') ? tw : `@${tw}`) : '';
+    base.seo.google_site_verification = cleanStr(raw.seo.google_site_verification, '', 120).replace(/[^a-zA-Z0-9_-]/g, '');
+    base.seo.meta_domain_verification = cleanStr(raw.seo.meta_domain_verification, '', 120).replace(/[^a-zA-Z0-9_-]/g, '');
+    const ga4 = cleanStr(raw.seo.ga4_id, '', 32).toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    base.seo.ga4_id = /^G-[A-Z0-9]{4,20}$/.test(ga4) ? ga4 : '';
+    const mp = cleanStr(raw.seo.meta_pixel_id, '', 32).replace(/[^0-9]/g, '');
+    base.seo.meta_pixel_id = /^\d{6,24}$/.test(mp) ? mp : '';
+    const tp = cleanStr(raw.seo.tiktok_pixel_id, '', 40).replace(/[^a-zA-Z0-9_-]/g, '');
+    base.seo.tiktok_pixel_id = /^[A-Za-z0-9_-]{6,36}$/.test(tp) ? tp : '';
   }
 
   if (raw.pages && typeof raw.pages === 'object') {
@@ -1462,6 +1480,7 @@ export function normalizeStorefrontConfig(raw) {
           slug,
           title: cleanStr(cp.title, slug, 100) || slug,
           description: cleanStr(cp.description || cp.seo_description, '', 200),
+          og_image: safeUrlOrData(cp.og_image, ''),
           enabled: cp.enabled !== false,
           start_at: cleanDateTime(cp.start_at),
           end_at: cleanDateTime(cp.end_at),

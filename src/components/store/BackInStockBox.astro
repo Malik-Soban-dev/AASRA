@@ -1,0 +1,137 @@
+---
+const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
+const { slug = '', productName = '' } = Astro.props;
+---
+
+<div
+  class="as-notify-box"
+  id="as-notify-box"
+  data-notify-slug={slug}
+  data-notify-name={productName}
+  hidden
+>
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+    <p class="as-kicker" style="margin:0;">Notify me when restocked</p>
+    <span class="as-muted" id="as-notify-variant-lbl" style="font-size:0.78rem;"></span>
+  </div>
+  <p class="as-muted" style="font-size:0.84rem; margin:4px 0 10px;">
+    Select your sold-out size and we’ll email you the moment it’s back.
+  </p>
+  <form id="as-notify-form" class="as-notify-form">
+    <select id="as-notify-sku-select" aria-label="Sold out option" required></select>
+    <input type="email" id="as-notify-email" required placeholder="you@example.com" aria-label="Email for restock notification" />
+    <input type="tel" id="as-notify-phone" placeholder="WhatsApp (optional, 03XX…)" aria-label="Optional WhatsApp phone" />
+    {TURNSTILE_SITEKEY && <div class="cf-turnstile" id="as-notify-turnstile" data-sitekey={TURNSTILE_SITEKEY}></div>}
+    <button type="submit" class="as-btn as-btn--outline as-btn--block" id="as-notify-submit">Notify me when restocked</button>
+    <p class="as-muted" id="as-notify-msg" aria-live="polite" style="font-size:0.82rem; margin:0;"></p>
+  </form>
+</div>
+
+<script>
+  (() => {
+    const initNotify = () => {
+      const box = document.getElementById('as-notify-box');
+      if (!box || box.dataset.bound === '1') return;
+      box.dataset.bound = '1';
+
+      const form = document.getElementById('as-notify-form');
+      const selEl = document.getElementById('as-notify-sku-select');
+      const submitBtn = document.getElementById('as-notify-submit');
+      const msgEl = document.getElementById('as-notify-msg');
+      const lblEl = document.getElementById('as-notify-variant-lbl');
+      const tsBox = document.getElementById('as-notify-turnstile');
+      let notifyWidgetId = null;
+      let outItems = [];
+
+      const renderTs = () => {
+        if (!tsBox || !window.turnstile || notifyWidgetId !== null) return;
+        try { notifyWidgetId = window.turnstile.render(tsBox, { sitekey: tsBox.dataset.sitekey }); } catch {}
+      };
+      if (tsBox) {
+        if (window.turnstile) renderTs();
+        else if (!document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')) {
+          const s = document.createElement('script');
+          s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          s.async = true;
+          s.onload = renderTs;
+          document.head.appendChild(s);
+        }
+      }
+
+      window.aasraSyncNotifyVariants = function ({ slug, productName, outVariants } = {}) {
+        if (slug) box.dataset.notifySlug = slug;
+        if (productName) box.dataset.notifyName = productName;
+        outItems = Array.isArray(outVariants) ? outVariants.filter((v) => v && v.sku) : [];
+        if (!outItems.length) {
+          box.hidden = true;
+          return;
+        }
+        if (selEl) {
+          selEl.innerHTML = outItems.map((v) => {
+            const label = [v.color, v.size].filter(Boolean).join(' · ') || v.sku;
+            return `<option value="${String(v.sku).replace(/"/g, '&quot;')}">${label.replace(/</g, '&lt;')}</option>`;
+          }).join('');
+        }
+        if (lblEl) {
+          lblEl.textContent = `${outItems.length} sold-out option${outItems.length > 1 ? 's' : ''}`;
+        }
+        if (msgEl) msgEl.textContent = '';
+        box.hidden = false;
+        renderTs();
+      };
+
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('as-notify-email')?.value.trim();
+        const phone = document.getElementById('as-notify-phone')?.value.trim() || '';
+        const sku = selEl?.value || '';
+        const chosen = outItems.find((v) => v.sku === sku) || outItems[0] || {};
+        const slug = box.dataset.notifySlug || '';
+        if (!email || !sku || !slug) return;
+
+        let tsToken = '';
+        if (window.turnstile && notifyWidgetId !== null) {
+          try { tsToken = window.turnstile.getResponse(notifyWidgetId) || ''; } catch {}
+        }
+
+        submitBtn.disabled = true;
+        msgEl.textContent = 'Saving…';
+        try {
+          const res = await fetch('/api/stock-alert', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              slug,
+              product_name: box.dataset.notifyName || '',
+              sku,
+              color: chosen.color || '',
+              size: chosen.size || '',
+              email,
+              phone,
+              turnstile_token: tsToken,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            msgEl.textContent = data.error || 'Could not register alert.';
+          } else {
+            msgEl.textContent = data.message || "We'll email you as soon as it's back!";
+            if (!data.already_registered) {
+              document.getElementById('as-notify-email').value = '';
+              document.getElementById('as-notify-phone').value = '';
+            }
+            if (window.turnstile && notifyWidgetId !== null) {
+              try { window.turnstile.reset(notifyWidgetId); } catch {}
+            }
+          }
+        } catch {
+          msgEl.textContent = 'Network error. Please try again.';
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    };
+    initNotify();
+    document.addEventListener('astro:page-load', initNotify);
+  })();
+</script>
