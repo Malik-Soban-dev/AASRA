@@ -5,11 +5,14 @@
  * live /api/stock per SKU, Size Guide, and Add to bag.
  */
 import StoreLayout from '../components/layout/StoreLayout.astro';
+import DeliveryEstimator from '../components/store/DeliveryEstimator.astro';
+import BackInStockBox from '../components/store/BackInStockBox.astro';
+import ProductReviewsSection from '../components/store/ProductReviewsSection.astro';
 import shippingRates from '../../data/shipping-rates.json';
 const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000).toLocaleString('en-PK');
 ---
 
-<StoreLayout title="Product — AASRA" description="Handloom clothing made slowly in Pakistan.">
+<StoreLayout noindex title="Product — AASRA" description="Handloom clothing made slowly in Pakistan.">
   <div class="container" id="dyn-pdp-root" style="padding-top:2rem; padding-bottom:4rem;">
     <p id="dyn-loading" class="as-muted">Loading product…</p>
 
@@ -24,6 +27,7 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
       <div class="as-pdp-info">
         <p class="as-kicker" id="dyn-fabric">Natural fibres</p>
         <h1 class="as-display-l" id="dyn-name"></h1>
+        <div id="as-pdp-rating-pill" hidden style="margin-bottom:0.4rem;"></div>
         <p class="as-pdp-price" id="dyn-price"></p>
         <p class="as-muted" id="dyn-desc" style="margin-top:var(--as-s4);max-width:44ch"></p>
 
@@ -43,6 +47,8 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
 
         <div class="as-pdp-actions">
           <button type="button" class="as-btn as-btn--solid as-btn--block" id="dyn-add-btn" disabled>Select a size</button>
+          <BackInStockBox slug="" productName="" />
+          <DeliveryEstimator pricePkr={0} idPrefix="dyn" />
           <ul class="as-pdp-reassure">
             <li>Prepaid online only (no COD) — your money is our amanah</li>
             <li>Complimentary shipping on orders above Rs {freeThreshold}</li>
@@ -72,6 +78,8 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
         </div>
       </div>
     </div>
+
+    <ProductReviewsSection slug="" productName="" />
 
     <section class="as-sec" id="dyn-recently-viewed" hidden aria-label="Recently viewed products">
       <div class="container">
@@ -196,14 +204,40 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
           const fig = document.createElement('figure');
           fig.className = 'as-pdp-fig';
           fig.dataset.colour = ph.colour;
-          const img = document.createElement('img');
-          img.src = ph.src;
-          img.alt = ph.colour ? `${ov.name} in ${ph.colour}` : ov.name;
-          img.width = 900;
-          img.height = 1200;
-          fig.appendChild(img);
+          if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(ph.src)) {
+            const vid = document.createElement('video');
+            vid.src = ph.src;
+            vid.autoplay = true;
+            vid.muted = true;
+            vid.loop = true;
+            vid.playsInline = true;
+            vid.controls = true;
+            vid.preload = 'metadata';
+            vid.setAttribute('aria-label', ph.colour ? `${ov.name} in ${ph.colour}` : ov.name);
+            fig.appendChild(vid);
+          } else {
+            const img = document.createElement('img');
+            img.src = ph.src;
+            img.alt = ph.colour ? `${ov.name} in ${ph.colour}` : ov.name;
+            img.width = 900;
+            img.height = 1200;
+            fig.appendChild(img);
+          }
           gal.appendChild(fig);
         });
+
+        // Update dynamic Delivery Estimator & Reviews section for this product
+        const delivBox = document.querySelector('[data-delivery-estimator]');
+        if (delivBox) {
+          delivBox.dataset.price = String(Number(ov.price_pkr) || 0);
+          delivBox.dispatchEvent(new CustomEvent('aasra:price-updated'));
+        }
+        const revRoot = document.getElementById('as-reviews-section');
+        if (revRoot) {
+          revRoot.dataset.productSlug = ov.slug;
+          revRoot.dataset.productName = ov.name;
+          revRoot.dispatchEvent(new CustomEvent('aasra:reviews-reload'));
+        }
 
         let activeColor = colors[0].name;
         let activeSize = null;
@@ -257,6 +291,15 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
               noteEl.hidden = true;
             }
           }
+          if (typeof window.aasraSyncNotifyVariants === 'function' && Object.keys(stockMap).length) {
+            const outForColor = variants.filter((v) => (v.color || v.colour) === activeColor && stockMap[v.sku] === 'out');
+            const outAny = outForColor.length ? outForColor : variants.filter((v) => stockMap[v.sku] === 'out');
+            window.aasraSyncNotifyVariants({
+              slug: ov.slug,
+              productName: ov.name,
+              outVariants: outAny.map((v) => ({ sku: v.sku, color: v.color || v.colour || '', size: v.size || '' })),
+            });
+          }
         };
 
         colors.forEach((c, i) => {
@@ -307,7 +350,13 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
           const v = activeSize ? variantFor(activeColor, activeSize) : null;
           if (!v) return;
           const img = colors.find((c) => c.name === activeColor)?.image || photos[0]?.src || '';
-          await window.__aasra_addToCart?.(v.sku, ov.name, Number(ov.price_pkr), 1, img);
+          const res = await window.__aasra_addToCart?.(v.sku, ov.name, Number(ov.price_pkr), 1, img);
+          if (res && res.status === 'out') {
+            stockMap[v.sku] = 'out';
+            refresh();
+          } else {
+            window.aasraTrackEvent?.('add_to_cart', { currency: 'PKR', value: Number(ov.price_pkr), item_id: v.sku, item_name: ov.name });
+          }
         });
 
         try {

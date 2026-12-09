@@ -14,6 +14,11 @@ import {
 } from '../functions/lib/storefront.js';
 import { generateCspNonce, buildStrictCsp } from '../functions/lib/security.js';
 import { mergeCatalogCategories } from '../functions/lib/pricing.js';
+import {
+  buildDynamicSitemapXml,
+  resolveEdgePageSeo,
+  buildVerificationAndAnalyticsHtml,
+} from '../functions/lib/seo.js';
 import defaultProductsData from '../data/products.json' with { type: 'json' };
 
 export default {
@@ -22,6 +27,20 @@ export default {
     let campaignSlug = null;
     let dynamicCategoryCtx = null;
     let fetchReq = request;
+
+    // Live dynamic /sitemap.xml from D1 (products, categories/subcategories, published campaigns)
+    if ((request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/sitemap.xml') {
+      try {
+        const xml = await buildDynamicSitemapXml(env, defaultProductsData);
+        return new Response(request.method === 'HEAD' ? null : xml, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/xml; charset=utf-8',
+            'Cache-Control': 'public, max-age=300',
+          },
+        });
+      } catch {}
+    }
 
     // Route /campaign/<slug> to the static /campaign/ shell so custom D1 campaign pages work with 0 rebuild
     const campMatch = url.pathname.match(/^\/campaign\/([a-z0-9-]+)\/?$/i);
@@ -104,33 +123,52 @@ export default {
         const isAdmin = url.pathname === '/admin' || url.pathname.startsWith('/admin/');
         const nonce = generateCspNonce();
         let liveScriptHtml = '';
+        let edgeSeo = null;
+        let headInjectHtml = '';
 
-        if (!isAdmin && env?.DB) {
+        if (!isAdmin) {
+          let cfg = cloneDefaultStorefrontConfig();
           let previewDraft = false;
-          if (url.searchParams.get('preview') === 'draft') {
-            const auth = await requireAdminAuth(request, env);
-            if (auth.ok) previewDraft = true;
-          }
-          const lres = await env.DB.prepare(
-            "SELECT id, name, config_json, active_preset, updated_at FROM storefront_layout WHERE id IN ('active', 'draft') OR id LIKE 'preset:%'"
-          ).all().catch(() => null);
-          const rows = (lres && lres.results) || [];
-          const resolved = rows.length
-            ? resolveEffectiveStorefrontConfig(rows, { previewDraft })
-            : { config: cloneDefaultStorefrontConfig(), source: 'default' };
-          const cfg = resolved.config;
-
-          if (campaignSlug) {
-            const cp = (cfg.custom_pages || []).find((p) => p.slug === campaignSlug);
-            if (!cp || (!previewDraft && !isWithinSchedule(cp))) {
-              return new Response('Campaign not found', { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+          if (env?.DB) {
+            if (url.searchParams.get('preview') === 'draft') {
+              const auth = await requireAdminAuth(request, env);
+              if (auth.ok) previewDraft = true;
             }
+            const lres = await env.DB.prepare(
+              "SELECT id, name, config_json, active_preset, updated_at FROM storefront_layout WHERE id IN ('active', 'draft') OR id LIKE 'preset:%'"
+            ).all().catch(() => null);
+            const rows = (lres && lres.results) || [];
+            const resolved = rows.length
+              ? resolveEffectiveStorefrontConfig(rows, { previewDraft })
+              : { config: cloneDefaultStorefrontConfig(), source: 'default' };
+            cfg = resolved.config;
+
+            if (campaignSlug) {
+              const cp = (cfg.custom_pages || []).find((p) => p.slug === campaignSlug);
+              if (!cp || (!previewDraft && !isWithinSchedule(cp))) {
+                return new Response('Campaign not found', { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+              }
+            }
+
+            const safeJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
+            const safeSlug = campaignSlug ? JSON.stringify(campaignSlug) : 'null';
+            const safeCatCtx = dynamicCategoryCtx ? JSON.stringify(dynamicCategoryCtx).replace(/</g, '\\u003c') : 'null';
+            liveScriptHtml = `<script id="as-live-layout" nonce="${nonce}">window.__AASRA_LAYOUT__=${safeJson};window.__AASRA_CAMPAIGN_SLUG__=${safeSlug};window.__AASRA_CATEGORY_CTX__=${safeCatCtx};window.__AASRA_PREVIEW_DRAFT__=${previewDraft ? 'true' : 'false'};</script>`;
           }
 
-          const safeJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
-          const safeSlug = campaignSlug ? JSON.stringify(campaignSlug) : 'null';
-          const safeCatCtx = dynamicCategoryCtx ? JSON.stringify(dynamicCategoryCtx).replace(/</g, '\\u003c') : 'null';
-          liveScriptHtml = `<script id="as-live-layout" nonce="${nonce}">window.__AASRA_LAYOUT__=${safeJson};window.__AASRA_CAMPAIGN_SLUG__=${safeSlug};window.__AASRA_CATEGORY_CTX__=${safeCatCtx};window.__AASRA_PREVIEW_DRAFT__=${previewDraft ? 'true' : 'false'};</script>`;
+          edgeSeo = await resolveEdgePageSeo({
+            url,
+            cfg,
+            env,
+            campaignSlug,
+            dynamicCategoryCtx,
+          }).catch(() => null);
+
+          const jsonLdTags = (edgeSeo?.jsonLd || []).map(
+            (ld) => `<script type="application/ld+json" nonce="${nonce}">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`
+          ).join('');
+          const analyticsAndVerify = buildVerificationAndAnalyticsHtml({ seo: cfg.seo, nonce });
+          headInjectHtml = `${liveScriptHtml}${jsonLdTags}${analyticsAndVerify}`;
         }
 
         const rewriter = new HTMLRewriter()
@@ -139,10 +177,53 @@ export default {
               if (!el.getAttribute('nonce')) el.setAttribute('nonce', nonce);
             },
           });
-        if (liveScriptHtml) {
+
+        if (edgeSeo?.overrideMeta) {
+          rewriter
+            .on('title', {
+              element(el) { el.setInnerContent(edgeSeo.title || ''); },
+            })
+            .on('meta[name="description"]', {
+              element(el) { el.setAttribute('content', edgeSeo.description || ''); },
+            })
+            .on('link[rel="canonical"]', {
+              element(el) { el.setAttribute('href', edgeSeo.canonical || ''); },
+            })
+            .on('meta[property="og:title"]', {
+              element(el) { el.setAttribute('content', edgeSeo.ogTitle || edgeSeo.title || ''); },
+            })
+            .on('meta[property="og:description"]', {
+              element(el) { el.setAttribute('content', edgeSeo.ogDescription || edgeSeo.description || ''); },
+            })
+            .on('meta[property="og:type"]', {
+              element(el) { el.setAttribute('content', edgeSeo.ogType || 'website'); },
+            })
+            .on('meta[property="og:url"]', {
+              element(el) { el.setAttribute('content', edgeSeo.canonical || ''); },
+            })
+            .on('meta[property="og:image"]', {
+              element(el) { el.setAttribute('content', edgeSeo.ogImage || ''); },
+            })
+            .on('meta[name="twitter:title"]', {
+              element(el) { el.setAttribute('content', edgeSeo.ogTitle || edgeSeo.title || ''); },
+            })
+            .on('meta[name="twitter:description"]', {
+              element(el) { el.setAttribute('content', edgeSeo.ogDescription || edgeSeo.description || ''); },
+            })
+            .on('meta[name="twitter:image"]', {
+              element(el) { el.setAttribute('content', edgeSeo.ogImage || ''); },
+            });
+          if (edgeSeo.removeNoindex) {
+            rewriter.on('meta[name="robots"]', {
+              element(el) { el.remove(); },
+            });
+          }
+        }
+
+        if (headInjectHtml) {
           rewriter.on('head', {
             element(el) {
-              el.append(liveScriptHtml, { html: true });
+              el.append(headInjectHtml, { html: true });
             },
           });
         }

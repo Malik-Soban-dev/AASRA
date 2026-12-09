@@ -18,9 +18,38 @@ const newIn = newArrivals().slice(0, 4);
 // Collection tiles live in src/lib/collections.js (shared with the gender pages).
 const collections = collectionsList;
 
+const homeJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'AASRA',
+    url: 'https://aasra.shop',
+    logo: 'https://aasra.shop/favicon.svg',
+    description: 'Handloom linen, natural dyes, and small-batch clothing for women and men, made slowly in Pakistan.',
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer service',
+      email: 'orders@aasra.shop',
+      areaServed: 'PK',
+      availableLanguage: ['English', 'Urdu'],
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'AASRA',
+    url: 'https://aasra.shop',
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: 'https://aasra.shop/shop?q={search_term_string}',
+      'query-input': 'required name=search_term_string',
+    },
+  },
+];
+
 ---
 
-<StoreLayout spa>
+<StoreLayout spa jsonLd={homeJsonLd}>
   <div data-page-sections="home" data-home-sections>
     <section class="as-home-hero" data-block-id="home_hero" data-block-type="hero" data-home-section="hero" aria-labelledby="home-title">
       <div class="as-home-hero-media">

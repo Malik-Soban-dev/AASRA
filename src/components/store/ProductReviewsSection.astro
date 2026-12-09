@@ -1,0 +1,251 @@
+---
+const { slug = '', productName = '' } = Astro.props;
+const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
+---
+
+<section
+  class="as-sec as-reviews-sec"
+  id="as-reviews-section"
+  data-reviews-root
+  data-product-slug={slug}
+  data-product-name={productName}
+  aria-labelledby="as-reviews-heading"
+>
+  <div class="container">
+    <div class="as-reviews-header">
+      <div>
+        <p class="as-kicker">Verified craft &amp; fit</p>
+        <h2 class="as-display-m" id="as-reviews-heading">Customer reviews</h2>
+      </div>
+      <button type="button" class="as-btn as-btn--outline" id="as-toggle-review-form" aria-expanded="false">
+        Write a review
+      </button>
+    </div>
+
+    <div class="as-reviews-summary" id="as-reviews-summary" hidden>
+      <div class="as-reviews-score-box">
+        <div class="as-reviews-avg" id="as-reviews-avg">0.0</div>
+        <div>
+          <div class="as-stars" id="as-reviews-avg-stars" aria-hidden="true"></div>
+          <div class="as-muted" style="font-size:0.84rem;" id="as-reviews-count-lbl">0 reviews</div>
+        </div>
+      </div>
+      <div class="as-fit-meter" id="as-fit-meter">
+        <span class="as-kicker">Fit feedback</span>
+        <div class="as-fit-track">
+          <div class="as-fit-marker" id="as-fit-marker" style="left:50%"></div>
+        </div>
+        <div class="as-fit-labels">
+          <span>Runs small</span>
+          <strong id="as-fit-verdict">True to size</strong>
+          <span>Runs large</span>
+        </div>
+      </div>
+    </div>
+
+    <form id="as-review-form" class="as-review-form" hidden>
+      <div class="as-review-form-grid">
+        <div>
+          <label class="as-kicker" for="rev-name">Your name *</label>
+          <input id="rev-name" name="author_name" type="text" required minlength="2" maxlength="80" placeholder="e.g. Ayesha K." />
+        </div>
+        <div>
+          <label class="as-kicker" for="rev-email">Email * <span class="as-muted" style="text-transform:none;letter-spacing:0">(for verified buyer badge, never shown publicly)</span></label>
+          <input id="rev-email" name="author_email" type="email" required placeholder="you@example.com" />
+        </div>
+        <div>
+          <label class="as-kicker" for="rev-rating">Rating *</label>
+          <select id="rev-rating" name="rating" required>
+            <option value="5">★★★★★ — 5 / 5 Loved it</option>
+            <option value="4">★★★★☆ — 4 / 5 Very good</option>
+            <option value="3">★★★☆☆ — 3 / 5 Good</option>
+            <option value="2">★★☆☆☆ — 2 / 5 Fair</option>
+            <option value="1">★☆☆☆☆ — 1 / 5 Poor</option>
+          </select>
+        </div>
+        <div>
+          <label class="as-kicker" for="rev-fit">How did it fit?</label>
+          <select id="rev-fit" name="fit">
+            <option value="true">True to size</option>
+            <option value="small">Runs small</option>
+            <option value="large">Runs large</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="as-kicker" for="rev-title">Headline</label>
+        <input id="rev-title" name="title" type="text" maxlength="120" placeholder="e.g. Breathable linen, wears beautifully" />
+      </div>
+      <div>
+        <label class="as-kicker" for="rev-body">Your review *</label>
+        <textarea id="rev-body" name="body" rows="3" required minlength="8" maxlength="1200" placeholder="Share how the fabric, drape, and sizing felt in person…"></textarea>
+      </div>
+      {TURNSTILE_SITEKEY && <div class="cf-turnstile" id="as-review-turnstile" data-sitekey={TURNSTILE_SITEKEY}></div>}
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <button type="submit" class="as-btn as-btn--solid" id="as-review-submit">Submit review</button>
+        <span class="as-muted" id="as-review-msg" aria-live="polite" style="font-size:0.86rem;"></span>
+      </div>
+    </form>
+
+    <div id="as-reviews-list" class="as-reviews-list">
+      <p class="as-muted" id="as-reviews-empty">No customer reviews yet. Be the first to review this piece.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  (() => {
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const starsHtml = (n) => {
+      const r = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
+      return '★'.repeat(r) + '☆'.repeat(5 - r);
+    };
+
+    const initReviews = () => {
+      const root = document.getElementById('as-reviews-section');
+      if (!root || root.dataset.bound === '1') return;
+      root.dataset.bound = '1';
+
+      const toggleBtn = document.getElementById('as-toggle-review-form');
+      const form = document.getElementById('as-review-form');
+      const submitBtn = document.getElementById('as-review-submit');
+      const msgEl = document.getElementById('as-review-msg');
+      const listEl = document.getElementById('as-reviews-list');
+      const sumEl = document.getElementById('as-reviews-summary');
+
+      let revWidgetId = null;
+      const tsBox = document.getElementById('as-review-turnstile');
+      const renderTs = () => {
+        if (!tsBox || !window.turnstile || revWidgetId !== null) return;
+        try { revWidgetId = window.turnstile.render(tsBox, { sitekey: tsBox.dataset.sitekey }); } catch {}
+      };
+      if (tsBox) {
+        if (window.turnstile) renderTs();
+        else if (!document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')) {
+          const s = document.createElement('script');
+          s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          s.async = true;
+          s.onload = renderTs;
+          document.head.appendChild(s);
+        }
+      }
+
+      toggleBtn?.addEventListener('click', () => {
+        if (!form) return;
+        const nextHidden = !form.hidden;
+        form.hidden = nextHidden;
+        toggleBtn.setAttribute('aria-expanded', String(!nextHidden));
+        if (!nextHidden) renderTs();
+      });
+
+      const loadReviews = async () => {
+        const slug = (root.dataset.productSlug || '').trim().toLowerCase();
+        if (!slug) return;
+        try {
+          const res = await fetch(`/api/reviews?slug=${encodeURIComponent(slug)}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          const stats = data.stats || { count: 0, average: 0, fit_breakdown: { small: 0, true: 0, large: 0 } };
+          const reviews = data.reviews || [];
+
+          const inlinePill = document.getElementById('as-pdp-rating-pill');
+          if (inlinePill && stats.count > 0) {
+            inlinePill.innerHTML = `<a href="#as-reviews-section" class="as-rating-inline"><span class="as-stars">${starsHtml(stats.average)}</span> <span>${stats.average.toFixed(1)} (${stats.count})</span></a>`;
+            inlinePill.hidden = false;
+          }
+
+          if (stats.count > 0 && sumEl) {
+            sumEl.hidden = false;
+            document.getElementById('as-reviews-avg').textContent = stats.average.toFixed(1);
+            document.getElementById('as-reviews-avg-stars').textContent = starsHtml(stats.average);
+            document.getElementById('as-reviews-count-lbl').textContent = `${stats.count} ${stats.count === 1 ? 'review' : 'reviews'}`;
+
+            const fb = stats.fit_breakdown || { small: 0, true: 0, large: 0 };
+            const totalFit = fb.small + fb.true + fb.large;
+            const posPct = totalFit > 0 ? ((fb.small * 0 + fb.true * 50 + fb.large * 100) / totalFit) : 50;
+            const marker = document.getElementById('as-fit-marker');
+            if (marker) marker.style.left = `${Math.max(5, Math.min(95, posPct))}%`;
+            const verdict = document.getElementById('as-fit-verdict');
+            if (verdict) {
+              if (posPct < 35) verdict.textContent = 'Runs small';
+              else if (posPct > 65) verdict.textContent = 'Runs large';
+              else verdict.textContent = 'True to size';
+            }
+          }
+
+          if (listEl) {
+            if (!reviews.length) {
+              listEl.innerHTML = '<p class="as-muted">No customer reviews yet. Be the first to review this piece.</p>';
+            } else {
+              const fitLabel = { small: 'Fit: Runs small', true: 'Fit: True to size', large: 'Fit: Runs large' };
+              listEl.innerHTML = reviews.map((r) => `
+                <article class="as-review-card">
+                  <div class="as-review-top">
+                    <span class="as-stars" aria-label="${r.rating} out of 5 stars">${starsHtml(r.rating)}</span>
+                    <span class="as-muted" style="font-size:0.78rem;">${esc((r.created_at || '').slice(0, 10))}</span>
+                  </div>
+                  ${r.title ? `<h3 class="as-review-title">${esc(r.title)}</h3>` : ''}
+                  <p class="as-review-body">${esc(r.body)}</p>
+                  <div class="as-review-meta">
+                    <strong>${esc(r.author_name)}</strong>
+                    ${r.verified_purchase ? '<span class="as-verified-badge">Verified buyer</span>' : ''}
+                    <span class="as-fit-tag">${esc(fitLabel[r.fit] || 'Fit: True to size')}</span>
+                  </div>
+                </article>
+              `).join('');
+            }
+          }
+        } catch {}
+      };
+
+      root.addEventListener('aasra:reviews-reload', loadReviews);
+      loadReviews();
+
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const slug = (root.dataset.productSlug || '').trim().toLowerCase();
+        if (!slug) return;
+        let tsToken = '';
+        if (window.turnstile && revWidgetId !== null) {
+          try { tsToken = window.turnstile.getResponse(revWidgetId) || ''; } catch {}
+        }
+        submitBtn.disabled = true;
+        msgEl.textContent = 'Submitting…';
+        try {
+          const fd = new FormData(form);
+          const res = await fetch('/api/reviews', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              slug,
+              product_name: root.dataset.productName || '',
+              author_name: fd.get('author_name'),
+              author_email: fd.get('author_email'),
+              rating: Number(fd.get('rating')),
+              fit: fd.get('fit'),
+              title: fd.get('title'),
+              body: fd.get('body'),
+              turnstile_token: tsToken,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            msgEl.textContent = data.error || 'Could not submit review.';
+          } else {
+            msgEl.textContent = data.message || 'Thank you — review submitted for approval.';
+            form.reset();
+            if (window.turnstile && revWidgetId !== null) {
+              try { window.turnstile.reset(revWidgetId); } catch {}
+            }
+          }
+        } catch {
+          msgEl.textContent = 'Network error. Please try again.';
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    };
+    initReviews();
+    document.addEventListener('astro:page-load', initReviews);
+  })();
+</script>
