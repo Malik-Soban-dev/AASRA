@@ -15,6 +15,7 @@ export const STOREFRONT_BLOCK_TYPES = [
   'hero',
   'video_hero',
   'category_strip',
+  'category_rail',
   'collections',
   'product_rail',
   'campaign_drop',
@@ -24,6 +25,17 @@ export const STOREFRONT_BLOCK_TYPES = [
   'split_lookbook',
   'editorial_grid',
   'faq_notice',
+  'bento_mosaic',
+  'atelier_manifesto',
+  'lookbook_hotspot',
+  'sticky_story',
+  'compare_slider',
+  'product_spotlight',
+  'collage_triptych',
+  'stats_press',
+  'video_reel_grid',
+  'newsletter_banner',
+  'dual_banner',
 ];
 
 export const STOREFRONT_SECTIONS = ['hero', 'collections', 'featured_rail', 'campaign_drop', 'focus'];
@@ -372,6 +384,227 @@ export function createDefaultBlock(type, id = '') {
         { q: 'How fast do you dispatch across Pakistan?', a: 'Orders are packed and dispatched within 2 working days via TCS courier (2–7 days delivery depending on city).' },
         { q: 'What is your return & exchange window?', a: 'Unused items with original tags can be returned or exchanged within 7 days of delivery.' },
       ],
+    };
+  }
+  if (type === 'category_rail') {
+    return {
+      id: uid,
+      type: 'category_rail',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      mode: 'custom',
+      gender: 'men',
+      include_new_in: false,
+      kicker: '',
+      heading: '',
+      columns: 6,
+      label_style: 'center-overlay',
+      cards: [
+        { id: 'cr1', label: 'T-Shirts', href: '/men/shirts', img: '/images/garments/m-crew-charcoal.jpg' },
+        { id: 'cr2', label: 'Polos', href: '/men/shirts', img: '/images/garments/m-shirt-slate.jpg' },
+        { id: 'cr3', label: 'Shirts', href: '/men/shirts', img: '/images/garments/m-kurta-indigo.jpg' },
+        { id: 'cr4', label: 'Denim', href: '/men/denim', img: '/images/garments/m-denim-overshirt-indigo.jpg' },
+        { id: 'cr5', label: 'Knitwear', href: '/men/knitwear', img: '/images/garments/m-denim-relaxed-mid.jpg' },
+        { id: 'cr6', label: 'Outerwear', href: '/men/footwear', img: '/images/garments/m-denim-slim-black.jpg' },
+      ],
+    };
+  }
+  if (type === 'bento_mosaic') {
+    return {
+      id: uid,
+      type: 'bento_mosaic',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'Curated Worlds',
+      heading: 'The Season in Texture',
+      tiles: [
+        { id: 'bm1', kicker: 'Capsule 01', title: 'Sunlit Linen Dresses', tag: 'New Season', href: '/women/dresses', img: '/images/garments/w-dress-clay.jpg' },
+        { id: 'bm2', kicker: 'Tailoring', title: 'Indigo Kurtas', tag: 'Handloom', href: '/men/shirts', img: '/images/garments/m-kurta-indigo.jpg' },
+        { id: 'bm3', kicker: 'Denim', title: 'Selvedge Indigo', tag: 'Archive', href: '/women/denim', img: '/images/look/denim-drop-banner.jpg' },
+        { id: 'bm4', kicker: 'Layering', title: 'Sand Outerwear', tag: 'Limited', href: '/women/outerwear', img: '/images/garments/w-coat-sand.jpg' },
+        { id: 'bm5', kicker: 'Footwear', title: 'Handcrafted Mules', tag: 'Leather', href: '/women/footwear', img: '/images/garments/w-footwear-mule-tan.jpg' },
+      ],
+    };
+  }
+  if (type === 'atelier_manifesto') {
+    return {
+      id: uid,
+      type: 'atelier_manifesto',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      eyebrow: 'The Atelier Philosophy',
+      headline: 'Woven slowly for warm climates, natural skin and long wear.',
+      emphasis: 'natural skin',
+      body: 'Every garment begins on regional looms across Pakistan using breathable cottons, raw silks and low-impact dyes in small numbered runs.',
+      cta_label: 'Read Our Craft Story',
+      cta_href: '/sustainability',
+      tone: 'paper',
+      pillars: [
+        { num: '01', title: 'Regional Looms', detail: 'Handwoven and small-mill textiles sourced directly from artisan clusters.' },
+        { num: '02', title: 'Natural Dyes', detail: 'Earthy indigo, clay and botanical washes without harsh bleaches.' },
+        { num: '03', title: 'Small Batches', detail: 'Numbered seasonal drops to eliminate deadstock and overproduction.' },
+      ],
+    };
+  }
+  if (type === 'lookbook_hotspot') {
+    return {
+      id: uid,
+      type: 'lookbook_hotspot',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'Shop the Look',
+      title: 'Click a dot to inspect each garment',
+      subtitle: 'Styled directly from our latest runway capsule.',
+      img: '/images/look/banner-runway.jpg',
+      spots: [
+        { id: 'sp1', x: 34, y: 42, label: 'Clay Wrap Dress', price: 'PKR 12,800', href: '/women/dresses', img: '/images/garments/w-dress-clay.jpg' },
+        { id: 'sp2', x: 64, y: 36, label: 'Ivory Handloom Kurta', price: 'PKR 9,400', href: '/women/dresses', img: '/images/garments/w-kurta-ivory.jpg' },
+        { id: 'sp3', x: 36, y: 78, label: 'Tan Leather Mule', price: 'PKR 8,900', href: '/women/footwear', img: '/images/garments/w-footwear-mule-tan.jpg' },
+      ],
+    };
+  }
+  if (type === 'sticky_story') {
+    return {
+      id: uid,
+      type: 'sticky_story',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'Editorial Chapter',
+      title: 'Dressed for golden hour',
+      body: 'Fluid silhouettes cut generously from single-origin khaddar, crisp poplin and raw silk — photographed between Lahore courtyards and coastal dusk.',
+      cta_label: 'Explore the Edit',
+      cta_href: '/women/new-in',
+      frames: [
+        { id: 'sf1', img: '/images/look/hero-women.jpg', caption: 'Look 01 — Sunlit Raw Silk' },
+        { id: 'sf2', img: '/images/garments/w-coat-sand.jpg', caption: 'Look 02 — Sand Linen Layering' },
+        { id: 'sf3', img: '/images/garments/w-cardigan-olive.jpg', caption: 'Look 03 — Olive Hand-Knit' },
+      ],
+    };
+  }
+  if (type === 'compare_slider') {
+    return {
+      id: uid,
+      type: 'compare_slider',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'Craft & Styling',
+      title: 'From Studio Palette to Indigo Drop',
+      subtitle: 'Drag the divider across to compare two seasonal expressions.',
+      left_label: 'Womenswear Edit',
+      left_img: '/images/look/hero-women.jpg',
+      right_label: 'Menswear Edit',
+      right_img: '/images/look/hero-men.jpg',
+      initial_pct: 50,
+    };
+  }
+  if (type === 'product_spotlight') {
+    return {
+      id: uid,
+      type: 'product_spotlight',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'Flagship Piece',
+      title: 'Wrap Dress in Sun-Baked Clay',
+      subtitle: 'Hand-spun organic cotton slub, vegetable dyed in small vats and finished with French seams.',
+      price_text: 'PKR 12,800',
+      badge: 'LIMITED',
+      img_main: '/images/garments/w-dress-clay.jpg',
+      img_detail: '/images/garments/w-kurta-ivory.jpg',
+      cta_label: 'Shop Flagship Piece',
+      cta_href: '/women/dresses',
+      specs: ['100% Handloom Cotton', 'Botanical Clay Dye', 'Made in Lahore'],
+    };
+  }
+  if (type === 'collage_triptych') {
+    return {
+      id: uid,
+      type: 'collage_triptych',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'Lookbook Triptych',
+      heading: 'Three Silhouettes of Summer',
+      frames: [
+        { id: 'ct1', caption: '01 · Clay Linen', title: 'Dresses', href: '/women/dresses', img: '/images/garments/w-dress-clay.jpg' },
+        { id: 'ct2', caption: '02 · Indigo Weave', title: 'Selvedge', href: '/women/denim', img: '/images/garments/w-denim-wide-indigo.jpg' },
+        { id: 'ct3', caption: '03 · Slate Cotton', title: 'Tailoring', href: '/men/shirts', img: '/images/garments/m-shirt-slate.jpg' },
+      ],
+    };
+  }
+  if (type === 'stats_press') {
+    return {
+      id: uid,
+      type: 'stats_press',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'Notes & Recognition',
+      heading: 'Built with provenance, worn every day',
+      tone: 'sand',
+      items: [
+        { stat: '100%', label: 'Natural Fibres', note: 'Cotton, silk, wool & linen only' },
+        { stat: '48 hrs', label: 'Dispatch Window', note: 'Tracked delivery across Pakistan' },
+        { stat: '“Quiet luxury”', label: 'Editorial Feature', note: 'Slow-made South Asian silhouettes' },
+        { stat: '7 Days', label: 'Easy Exchanges', note: 'Hassle-free returns & size swaps' },
+      ],
+    };
+  }
+  if (type === 'video_reel_grid') {
+    return {
+      id: uid,
+      type: 'video_reel_grid',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'In Motion',
+      heading: 'Atelier Reels & Movement',
+      reels: [
+        { id: 'vr1', title: 'Runway Walk', tag: 'Women', href: '/women/dresses', poster: '/images/look/hero-women.jpg', video_url: '' },
+        { id: 'vr2', title: 'Indigo Vat Dye', tag: 'Denim', href: '/women/denim', poster: '/images/look/denim-drop-banner.jpg', video_url: '' },
+        { id: 'vr3', title: 'Menswear Drape', tag: 'Men', href: '/men/shirts', poster: '/images/look/hero-men.jpg', video_url: '' },
+        { id: 'vr4', title: 'Leather Craft', tag: 'Footwear', href: '/women/footwear', poster: '/images/look/footwear-women.jpg', video_url: '' },
+      ],
+    };
+  }
+  if (type === 'newsletter_banner') {
+    return {
+      id: uid,
+      type: 'newsletter_banner',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'Private Dispatch',
+      title: 'Early access to numbered seasonal drops.',
+      subtitle: 'Join our journal list for private previews, restock alerts and atelier essays — sent sparingly.',
+      cta_label: 'Join the List',
+      img: '/images/look/banner-runway.jpg',
+      tone: 'ink',
+    };
+  }
+  if (type === 'dual_banner') {
+    return {
+      id: uid,
+      type: 'dual_banner',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      left_kicker: 'Womenswear',
+      left_title: 'Women’s Collection',
+      left_cta: 'Shop Women',
+      left_href: '/women',
+      left_img: '/images/look/hero-women.jpg',
+      right_kicker: 'Menswear',
+      right_title: 'Men’s Collection',
+      right_cta: 'Shop Men',
+      right_href: '/men',
+      right_img: '/images/look/hero-men.jpg',
     };
   }
   return null;
@@ -910,6 +1143,192 @@ export function normalizeBlock(raw, idx = 0) {
         .filter(Boolean);
       if (items.length) def.items = items;
     }
+  } else if (type === 'category_rail') {
+    def.mode = raw.mode === 'auto' ? 'auto' : 'custom';
+    def.gender = cleanGender(raw.gender, def.gender);
+    def.include_new_in = raw.include_new_in === true;
+    def.kicker = cleanStr(raw.kicker, '', 60);
+    def.heading = cleanStr(raw.heading, '', 80);
+    const cols = Number(raw.columns);
+    def.columns = [4, 5, 6].includes(cols) ? cols : 6;
+    def.label_style = ['center-overlay', 'bottom-overlay', 'below-clean'].includes(raw.label_style) ? raw.label_style : 'center-overlay';
+    if (Array.isArray(raw.cards)) {
+      const cards = raw.cards.slice(0, 12).map((c, ci) => {
+        if (!c || typeof c !== 'object') return null;
+        const label = cleanStr(c.label, '', 50);
+        if (!label) return null;
+        return {
+          id: cleanStr(c.id, `cr${ci + 1}`, 32) || `cr${ci + 1}`,
+          label,
+          href: safeHref(c.href, '/shop'),
+          img: safeUrlOrData(c.img, '/images/garments/m-shirt-slate.jpg'),
+        };
+      }).filter(Boolean);
+      if (cards.length) def.cards = cards;
+    }
+  } else if (type === 'bento_mosaic') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.heading = cleanStr(raw.heading, def.heading, 100);
+    if (Array.isArray(raw.tiles)) {
+      const tiles = raw.tiles.slice(0, 6).map((t, ti) => {
+        if (!t || typeof t !== 'object') return null;
+        const title = cleanStr(t.title, '', 80);
+        if (!title) return null;
+        return {
+          id: cleanStr(t.id, `bm${ti + 1}`, 32) || `bm${ti + 1}`,
+          kicker: cleanStr(t.kicker, '', 40),
+          title,
+          tag: cleanStr(t.tag, '', 28),
+          href: safeHref(t.href, '/shop'),
+          img: safeUrlOrData(t.img, '/images/garments/w-dress-clay.jpg'),
+        };
+      }).filter(Boolean);
+      if (tiles.length) def.tiles = tiles;
+    }
+  } else if (type === 'atelier_manifesto') {
+    def.eyebrow = cleanStr(raw.eyebrow, def.eyebrow, 60);
+    def.headline = cleanStr(raw.headline, def.headline, 180);
+    def.emphasis = cleanStr(raw.emphasis, def.emphasis, 60);
+    def.body = cleanStr(raw.body, def.body, 320);
+    def.cta_label = cleanStr(raw.cta_label, def.cta_label, 48);
+    def.cta_href = safeHref(raw.cta_href, def.cta_href);
+    def.tone = ['paper', 'sand', 'ink'].includes(raw.tone) ? raw.tone : 'paper';
+    if (Array.isArray(raw.pillars)) {
+      const pillars = raw.pillars.slice(0, 4).map((p, pi) => {
+        if (!p || typeof p !== 'object') return null;
+        const title = cleanStr(p.title, '', 60);
+        const detail = cleanStr(p.detail, '', 180);
+        return title ? { num: cleanStr(p.num, `0${pi + 1}`, 8), title, detail } : null;
+      }).filter(Boolean);
+      if (pillars.length) def.pillars = pillars;
+    }
+  } else if (type === 'lookbook_hotspot') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.title = cleanStr(raw.title, def.title, 100);
+    def.subtitle = cleanStr(raw.subtitle, def.subtitle, 180);
+    def.img = safeUrlOrData(raw.img, def.img);
+    if (Array.isArray(raw.spots)) {
+      const spots = raw.spots.slice(0, 8).map((s, si) => {
+        if (!s || typeof s !== 'object') return null;
+        const label = cleanStr(s.label, '', 60);
+        if (!label) return null;
+        return {
+          id: cleanStr(s.id, `sp${si + 1}`, 32) || `sp${si + 1}`,
+          x: Math.min(94, Math.max(6, Number(s.x) || 50)),
+          y: Math.min(94, Math.max(6, Number(s.y) || 50)),
+          label,
+          price: cleanStr(s.price, '', 32),
+          href: safeHref(s.href, '/shop'),
+          img: safeUrlOrData(s.img, '/images/garments/w-dress-clay.jpg'),
+        };
+      }).filter(Boolean);
+      if (spots.length) def.spots = spots;
+    }
+  } else if (type === 'sticky_story') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.title = cleanStr(raw.title, def.title, 100);
+    def.body = cleanStr(raw.body, def.body, 320);
+    def.cta_label = cleanStr(raw.cta_label, def.cta_label, 48);
+    def.cta_href = safeHref(raw.cta_href, def.cta_href);
+    if (Array.isArray(raw.frames)) {
+      const frames = raw.frames.slice(0, 6).map((f, fi) => {
+        if (!f || typeof f !== 'object') return null;
+        return {
+          id: cleanStr(f.id, `sf${fi + 1}`, 32) || `sf${fi + 1}`,
+          img: safeUrlOrData(f.img, '/images/look/hero-women.jpg'),
+          caption: cleanStr(f.caption, '', 80),
+        };
+      }).filter(Boolean);
+      if (frames.length) def.frames = frames;
+    }
+  } else if (type === 'compare_slider') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.title = cleanStr(raw.title, def.title, 100);
+    def.subtitle = cleanStr(raw.subtitle, def.subtitle, 180);
+    def.left_label = cleanStr(raw.left_label, def.left_label, 48);
+    def.left_img = safeUrlOrData(raw.left_img, def.left_img);
+    def.right_label = cleanStr(raw.right_label, def.right_label, 48);
+    def.right_img = safeUrlOrData(raw.right_img, def.right_img);
+    const pct = Number(raw.initial_pct);
+    def.initial_pct = Number.isFinite(pct) ? Math.min(85, Math.max(15, Math.round(pct))) : 50;
+  } else if (type === 'product_spotlight') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.title = cleanStr(raw.title, def.title, 100);
+    def.subtitle = cleanStr(raw.subtitle, def.subtitle, 240);
+    def.price_text = cleanStr(raw.price_text, def.price_text, 40);
+    def.badge = cleanStr(raw.badge, def.badge, 30);
+    def.img_main = safeUrlOrData(raw.img_main, def.img_main);
+    def.img_detail = safeUrlOrData(raw.img_detail, def.img_detail);
+    def.cta_label = cleanStr(raw.cta_label, def.cta_label, 48);
+    def.cta_href = safeHref(raw.cta_href, def.cta_href);
+    if (Array.isArray(raw.specs)) {
+      const specs = raw.specs.map((s) => cleanStr(s, '', 60)).filter(Boolean).slice(0, 6);
+      if (specs.length) def.specs = specs;
+    }
+  } else if (type === 'collage_triptych') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.heading = cleanStr(raw.heading, def.heading, 100);
+    if (Array.isArray(raw.frames)) {
+      const frames = raw.frames.slice(0, 3).map((f, fi) => {
+        if (!f || typeof f !== 'object') return null;
+        return {
+          id: cleanStr(f.id, `ct${fi + 1}`, 32) || `ct${fi + 1}`,
+          caption: cleanStr(f.caption, '', 48),
+          title: cleanStr(f.title, '', 60),
+          href: safeHref(f.href, '/shop'),
+          img: safeUrlOrData(f.img, '/images/garments/w-dress-clay.jpg'),
+        };
+      }).filter(Boolean);
+      if (frames.length) def.frames = frames;
+    }
+  } else if (type === 'stats_press') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.heading = cleanStr(raw.heading, def.heading, 100);
+    def.tone = ['sand', 'paper', 'ink'].includes(raw.tone) ? raw.tone : 'sand';
+    if (Array.isArray(raw.items)) {
+      const items = raw.items.slice(0, 4).map((it) => {
+        if (!it || typeof it !== 'object') return null;
+        const stat = cleanStr(it.stat, '', 48);
+        const label = cleanStr(it.label, '', 60);
+        return stat || label ? { stat, label, note: cleanStr(it.note, '', 100) } : null;
+      }).filter(Boolean);
+      if (items.length) def.items = items;
+    }
+  } else if (type === 'video_reel_grid') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.heading = cleanStr(raw.heading, def.heading, 100);
+    if (Array.isArray(raw.reels)) {
+      const reels = raw.reels.slice(0, 4).map((r, ri) => {
+        if (!r || typeof r !== 'object') return null;
+        return {
+          id: cleanStr(r.id, `vr${ri + 1}`, 32) || `vr${ri + 1}`,
+          title: cleanStr(r.title, 'Reel', 60),
+          tag: cleanStr(r.tag, '', 30),
+          href: safeHref(r.href, '/shop'),
+          poster: safeUrlOrData(r.poster, '/images/look/hero-women.jpg'),
+          video_url: safeVideoUrl(r.video_url, ''),
+        };
+      }).filter(Boolean);
+      if (reels.length) def.reels = reels;
+    }
+  } else if (type === 'newsletter_banner') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.title = cleanStr(raw.title, def.title, 120);
+    def.subtitle = cleanStr(raw.subtitle, def.subtitle, 220);
+    def.cta_label = cleanStr(raw.cta_label, def.cta_label, 48);
+    def.img = safeUrlOrData(raw.img, def.img);
+    def.tone = ['ink', 'sand'].includes(raw.tone) ? raw.tone : 'ink';
+  } else if (type === 'dual_banner') {
+    def.left_kicker = cleanStr(raw.left_kicker, def.left_kicker, 48);
+    def.left_title = cleanStr(raw.left_title, def.left_title, 80);
+    def.left_cta = cleanStr(raw.left_cta, def.left_cta, 48);
+    def.left_href = safeHref(raw.left_href, def.left_href);
+    def.left_img = safeUrlOrData(raw.left_img, def.left_img);
+    def.right_kicker = cleanStr(raw.right_kicker, def.right_kicker, 48);
+    def.right_title = cleanStr(raw.right_title, def.right_title, 80);
+    def.right_cta = cleanStr(raw.right_cta, def.right_cta, 48);
+    def.right_href = safeHref(raw.right_href, def.right_href);
+    def.right_img = safeUrlOrData(raw.right_img, def.right_img);
   }
   return def;
 }

@@ -957,6 +957,277 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           </div>`;
       };
 
+      const renderShowcaseBlock = (el, b, allProducts, categoriesObj) => {
+        if (!el || !b) return;
+        if (b.type === 'category_rail') {
+          const styleKey = ['center-overlay', 'bottom-overlay', 'below-clean'].includes(b.label_style) ? b.label_style : 'center-overlay';
+          const modCls = styleKey === 'below-clean' ? 'as-cat-rail--below' : (styleKey === 'bottom-overlay' ? 'as-cat-rail--bottom' : 'as-cat-rail--center');
+          const cols = [4, 5, 6].includes(Number(b.columns)) ? Number(b.columns) : 6;
+          let cards = [];
+          if (b.mode === 'auto') {
+            const catsData = categoriesObj || window.__AASRA_CATEGORIES__;
+            const g = b.gender === 'men' ? 'men' : (b.gender === 'women' ? 'women' : null);
+            const list = g
+              ? (catsData?.[g] || []).map((c) => ({ ...c, _gender: g }))
+              : [...(catsData?.women || []).map((c) => ({ ...c, _gender: 'women' })), ...(catsData?.men || []).map((c) => ({ ...c, _gender: 'men' }))];
+            const prodList = Array.isArray(allProducts) ? allProducts : [];
+            cards = list
+              .filter((c) => c && c.visible !== false && (b.include_new_in || c.category !== 'new-in'))
+              .map((c) => {
+                const mp = prodList.find((p) => p && p.visible !== false && p.gender === c._gender && (c.category === 'new-in' ? String(p.badge || '').toUpperCase() === 'NEW' || p.category === 'new-in' : p.category === c.category));
+                const fb = `/images/look/hero-${c._gender}.jpg`;
+                return {
+                  label: c.label || c.category,
+                  href: `/${c._gender}/${c.category}`,
+                  img: (mp && ((Array.isArray(mp.images) && mp.images[0]) || mp.colors?.[0]?.image)) || fb,
+                };
+              });
+          } else {
+            cards = Array.isArray(b.cards) ? b.cards : [];
+          }
+          el.className = `as-cat-rail ${modCls}`;
+          el.style.setProperty('--rail-cols', String(Math.min(cols, Math.max(2, cards.length || cols))));
+          el.innerHTML = `
+            ${(b.kicker || b.heading) ? `<div class="container as-cat-rail-head">${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}${b.heading ? `<h2 class="as-h2">${escapeHtml(b.heading)}</h2>` : ''}</div>` : ''}
+            <div class="as-cat-rail-track">
+              ${cards.map((c) => `
+                <a class="as-cat-rail-card" href="${escapeHtml(safeUrlClient(c.href, '/shop'))}">
+                  <span class="as-cat-rail-media"><img src="${escapeHtml(safeUrlClient(c.img, '/images/garments/m-shirt-slate.jpg'))}" alt="${escapeHtml(c.label || '')}" loading="lazy" /></span>
+                  <span class="as-cat-rail-label">${escapeHtml(c.label || '')}</span>
+                </a>`).join('')}
+            </div>`;
+        } else if (b.type === 'bento_mosaic') {
+          const tiles = Array.isArray(b.tiles) ? b.tiles : [];
+          el.className = 'as-bento container';
+          el.innerHTML = `
+            ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+            ${b.heading ? `<h2 class="as-h2">${escapeHtml(b.heading)}</h2>` : ''}
+            <div class="as-bento-grid">
+              ${tiles.map((t) => `
+                <a class="as-bento-tile" href="${escapeHtml(safeUrlClient(t.href, '/shop'))}">
+                  <img src="${escapeHtml(safeUrlClient(t.img, '/images/garments/w-dress-clay.jpg'))}" alt="${escapeHtml(t.title || '')}" loading="lazy" />
+                  ${t.tag ? `<span class="as-bento-tag">${escapeHtml(t.tag)}</span>` : ''}
+                  <span class="as-bento-meta">
+                    ${t.kicker ? `<span class="as-kicker">${escapeHtml(t.kicker)}</span>` : ''}
+                    <strong>${escapeHtml(t.title || '')}</strong>
+                  </span>
+                </a>`).join('')}
+            </div>`;
+        } else if (b.type === 'atelier_manifesto') {
+          const toneCls = b.tone === 'ink' ? 'as-manifesto--ink' : (b.tone === 'sand' ? 'as-manifesto--sand' : '');
+          const rawH = String(b.headline || '');
+          const em = String(b.emphasis || '').trim();
+          let hHtml = escapeHtml(rawH);
+          if (em && rawH.toLowerCase().includes(em.toLowerCase())) {
+            const idx = rawH.toLowerCase().indexOf(em.toLowerCase());
+            hHtml = escapeHtml(rawH.slice(0, idx)) + '<em>' + escapeHtml(rawH.slice(idx, idx + em.length)) + '</em>' + escapeHtml(rawH.slice(idx + em.length));
+          }
+          const pillars = Array.isArray(b.pillars) ? b.pillars : [];
+          el.className = `as-manifesto ${toneCls}`;
+          el.innerHTML = `
+            <div class="container">
+              <div class="as-manifesto-top">
+                <p class="as-kicker">${escapeHtml(b.eyebrow || '')}</p>
+                <div>
+                  <h2 class="as-manifesto-h">${hHtml}</h2>
+                  ${b.body ? `<p class="as-manifesto-body">${escapeHtml(b.body)}</p>` : ''}
+                  ${b.cta_label ? `<a class="as-btn as-btn--outline" href="${escapeHtml(safeUrlClient(b.cta_href, '/sustainability'))}">${escapeHtml(b.cta_label)}</a>` : ''}
+                </div>
+              </div>
+              ${pillars.length ? `<div class="as-manifesto-pillars">${pillars.map((p) => `<div class="as-manifesto-pillar"><span>${escapeHtml(p.num || '')}</span><h3>${escapeHtml(p.title || '')}</h3><p>${escapeHtml(p.detail || '')}</p></div>`).join('')}</div>` : ''}
+            </div>`;
+        } else if (b.type === 'lookbook_hotspot') {
+          const spots = Array.isArray(b.spots) ? b.spots : [];
+          const s0 = spots[0] || { label: 'Featured Piece', price: '', href: '/shop', img: '/images/garments/w-dress-clay.jpg' };
+          el.className = 'as-hotspot container';
+          el.innerHTML = `
+            ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+            ${b.title ? `<h2 class="as-h2">${escapeHtml(b.title)}</h2>` : ''}
+            ${b.subtitle ? `<p class="as-lede" style="margin-top:0.5rem;">${escapeHtml(b.subtitle)}</p>` : ''}
+            <div class="as-hotspot-grid">
+              <div class="as-hotspot-canvas">
+                <img src="${escapeHtml(safeUrlClient(b.img, '/images/look/banner-runway.jpg'))}" alt="${escapeHtml(b.title || '')}" loading="lazy" />
+                ${spots.map((s, i) => `<button type="button" class="as-hotspot-pin${i === 0 ? ' is-active' : ''}" data-hs-idx="${i}" style="left:${Number(s.x) || 50}%;top:${Number(s.y) || 50}%;" aria-label="${escapeHtml(s.label)}">${i + 1}</button>`).join('')}
+              </div>
+              <div class="as-hotspot-card">
+                <div class="as-hotspot-list">${spots.map((s, i) => `<button type="button" class="as-hotspot-chip${i === 0 ? ' is-active' : ''}" data-hs-idx="${i}">${i + 1}. ${escapeHtml(s.label)}</button>`).join('')}</div>
+                <div class="as-hotspot-card-img"><img data-hs-img src="${escapeHtml(safeUrlClient(s0.img, '/images/garments/w-dress-clay.jpg'))}" alt="${escapeHtml(s0.label || '')}" /></div>
+                <div>
+                  <strong data-hs-lbl style="display:block;font-family:var(--as-display);font-size:1.25rem;font-weight:450;">${escapeHtml(s0.label || '')}</strong>
+                  <div data-hs-price class="as-price" style="margin-top:4px;">${escapeHtml(s0.price || '')}</div>
+                </div>
+                <a class="as-btn as-btn--solid" data-hs-link href="${escapeHtml(safeUrlClient(s0.href, '/shop'))}">Shop Piece</a>
+              </div>
+            </div>`;
+          const selectSpot = (idx) => {
+            const sp = spots[idx];
+            if (!sp) return;
+            el.querySelectorAll('[data-hs-idx]').forEach((node) => node.classList.toggle('is-active', Number(node.dataset.hsIdx) === idx));
+            const im = el.querySelector('[data-hs-img]'); if (im) im.src = safeUrlClient(sp.img, '/images/garments/w-dress-clay.jpg');
+            const lb = el.querySelector('[data-hs-lbl]'); if (lb) lb.textContent = sp.label || '';
+            const pr = el.querySelector('[data-hs-price]'); if (pr) pr.textContent = sp.price || '';
+            const lk = el.querySelector('[data-hs-link]'); if (lk) lk.setAttribute('href', safeUrlClient(sp.href, '/shop'));
+          };
+          el.querySelectorAll('[data-hs-idx]').forEach((btn) => btn.addEventListener('click', () => selectSpot(Number(btn.dataset.hsIdx))));
+        } else if (b.type === 'sticky_story') {
+          const frames = Array.isArray(b.frames) ? b.frames : [];
+          el.className = 'as-sticky-story container';
+          el.innerHTML = `
+            <div class="as-sticky-story-grid">
+              <div class="as-sticky-story-copy">
+                ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+                <h2 class="as-sticky-story-title">${escapeHtml(b.title || '')}</h2>
+                ${b.body ? `<p class="as-sticky-story-body">${escapeHtml(b.body)}</p>` : ''}
+                ${b.cta_label ? `<div><a class="as-btn as-btn--outline" href="${escapeHtml(safeUrlClient(b.cta_href, '/shop'))}">${escapeHtml(b.cta_label)}</a></div>` : ''}
+              </div>
+              <div class="as-sticky-story-frames">
+                ${frames.map((f) => `<figure class="as-sticky-frame"><img src="${escapeHtml(safeUrlClient(f.img, '/images/look/hero-women.jpg'))}" alt="${escapeHtml(f.caption || '')}" loading="lazy" />${f.caption ? `<figcaption>${escapeHtml(f.caption)}</figcaption>` : ''}</figure>`).join('')}
+              </div>
+            </div>`;
+        } else if (b.type === 'compare_slider') {
+          const pct = Math.min(85, Math.max(15, Number(b.initial_pct) || 50));
+          el.className = 'as-compare container';
+          el.innerHTML = `
+            ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+            ${b.title ? `<h2 class="as-h2">${escapeHtml(b.title)}</h2>` : ''}
+            ${b.subtitle ? `<p class="as-lede" style="margin-top:0.4rem;">${escapeHtml(b.subtitle)}</p>` : ''}
+            <div class="as-compare-stage" style="--cmp-pct:${pct}%;">
+              <img src="${escapeHtml(safeUrlClient(b.right_img, '/images/look/hero-men.jpg'))}" alt="${escapeHtml(b.right_label || '')}" />
+              <div class="as-compare-left"><img src="${escapeHtml(safeUrlClient(b.left_img, '/images/look/hero-women.jpg'))}" alt="${escapeHtml(b.left_label || '')}" /></div>
+              <div class="as-compare-handle"><span class="as-compare-knob">↔</span></div>
+              ${b.left_label ? `<span class="as-compare-tag as-compare-tag--l">${escapeHtml(b.left_label)}</span>` : ''}
+              ${b.right_label ? `<span class="as-compare-tag as-compare-tag--r">${escapeHtml(b.right_label)}</span>` : ''}
+              <input type="range" class="as-compare-range" min="10" max="90" value="${pct}" aria-label="Compare images" />
+            </div>`;
+          const stage = el.querySelector('.as-compare-stage');
+          el.querySelector('.as-compare-range')?.addEventListener('input', (ev) => {
+            if (stage) stage.style.setProperty('--cmp-pct', `${ev.target.value}%`);
+          });
+        } else if (b.type === 'product_spotlight') {
+          const specs = Array.isArray(b.specs) ? b.specs : [];
+          el.className = 'as-spotlight container';
+          el.innerHTML = `
+            <div class="as-spotlight-grid">
+              <div class="as-spotlight-media">
+                <img class="as-spotlight-main" src="${escapeHtml(safeUrlClient(b.img_main, '/images/garments/w-dress-clay.jpg'))}" alt="${escapeHtml(b.title || '')}" loading="lazy" />
+                ${b.img_detail ? `<img class="as-spotlight-detail" src="${escapeHtml(safeUrlClient(b.img_detail, ''))}" alt="" loading="lazy" />` : ''}
+              </div>
+              <div class="as-spotlight-copy">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  ${b.kicker ? `<span class="as-kicker" style="margin:0;">${escapeHtml(b.kicker)}</span>` : ''}
+                  ${b.badge ? `<span class="as-badge">${escapeHtml(b.badge)}</span>` : ''}
+                </div>
+                <h2 class="as-spotlight-title">${escapeHtml(b.title || '')}</h2>
+                ${b.price_text ? `<div class="as-spotlight-price">${escapeHtml(b.price_text)}</div>` : ''}
+                ${b.subtitle ? `<p class="as-lede" style="margin:0;">${escapeHtml(b.subtitle)}</p>` : ''}
+                ${specs.length ? `<ul class="as-spotlight-specs">${specs.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ul>` : ''}
+                ${b.cta_label ? `<div><a class="as-btn as-btn--solid" href="${escapeHtml(safeUrlClient(b.cta_href, '/shop'))}">${escapeHtml(b.cta_label)}</a></div>` : ''}
+              </div>
+            </div>`;
+        } else if (b.type === 'collage_triptych') {
+          const frames = Array.isArray(b.frames) ? b.frames : [];
+          el.className = 'as-triptych container';
+          el.innerHTML = `
+            ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+            ${b.heading ? `<h2 class="as-h2">${escapeHtml(b.heading)}</h2>` : ''}
+            <div class="as-triptych-grid">
+              ${frames.map((f) => `
+                <a class="as-triptych-card" href="${escapeHtml(safeUrlClient(f.href, '/shop'))}">
+                  <span class="as-triptych-img"><img src="${escapeHtml(safeUrlClient(f.img, '/images/garments/w-dress-clay.jpg'))}" alt="${escapeHtml(f.title || '')}" loading="lazy" /></span>
+                  ${f.caption ? `<span class="as-triptych-cap">${escapeHtml(f.caption)}</span>` : ''}
+                  <h3 class="as-triptych-title">${escapeHtml(f.title || '')}</h3>
+                </a>`).join('')}
+            </div>`;
+        } else if (b.type === 'stats_press') {
+          const toneCls = b.tone === 'ink' ? 'as-stats-press--ink' : (b.tone === 'sand' ? 'as-stats-press--sand' : '');
+          const items = Array.isArray(b.items) ? b.items : [];
+          el.className = `as-stats-press ${toneCls}`;
+          el.innerHTML = `
+            <div class="container">
+              ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+              ${b.heading ? `<h2 class="as-h2">${escapeHtml(b.heading)}</h2>` : ''}
+              <div class="as-stats-grid">
+                ${items.map((it) => `
+                  <div class="as-stats-item">
+                    <div class="as-stats-num">${escapeHtml(it.stat || '')}</div>
+                    <div class="as-stats-lbl">${escapeHtml(it.label || '')}</div>
+                    ${it.note ? `<div class="as-stats-note">${escapeHtml(it.note)}</div>` : ''}
+                  </div>`).join('')}
+              </div>
+            </div>`;
+        } else if (b.type === 'video_reel_grid') {
+          const reels = Array.isArray(b.reels) ? b.reels : [];
+          el.className = 'as-reel-grid container';
+          el.innerHTML = `
+            ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+            ${b.heading ? `<h2 class="as-h2">${escapeHtml(b.heading)}</h2>` : ''}
+            <div class="as-reel-cards">
+              ${reels.map((r) => `
+                <a class="as-reel-card" href="${escapeHtml(safeUrlClient(r.href, '/shop'))}">
+                  ${r.video_url
+                    ? `<video autoplay muted loop playsinline poster="${escapeHtml(safeUrlClient(r.poster, '/images/look/hero-women.jpg'))}"><source src="${escapeHtml(safeUrlClient(r.video_url, ''))}" /></video>`
+                    : `<img src="${escapeHtml(safeUrlClient(r.poster, '/images/look/hero-women.jpg'))}" alt="${escapeHtml(r.title || '')}" loading="lazy" />`}
+                  <span class="as-reel-copy">
+                    ${r.tag ? `<span class="as-reel-tag">${escapeHtml(r.tag)}</span>` : ''}
+                    <strong class="as-reel-title">${escapeHtml(r.title || '')}</strong>
+                  </span>
+                </a>`).join('')}
+            </div>`;
+        } else if (b.type === 'newsletter_banner') {
+          const toneCls = b.tone === 'sand' ? 'as-nl-banner--sand' : '';
+          el.className = `as-nl-banner ${toneCls}`;
+          el.innerHTML = `
+            ${b.img ? `<img src="${escapeHtml(safeUrlClient(b.img, ''))}" alt="" loading="lazy" />` : ''}
+            <div class="as-nl-banner-inner">
+              ${b.kicker ? `<p class="as-kicker" style="color:inherit;opacity:0.8;">${escapeHtml(b.kicker)}</p>` : ''}
+              <h2 class="as-nl-banner-title">${escapeHtml(b.title || '')}</h2>
+              ${b.subtitle ? `<p style="margin:0;opacity:0.86;">${escapeHtml(b.subtitle)}</p>` : ''}
+              <form class="as-nl-banner-form" data-nlb-form>
+                <input type="email" required placeholder="Enter your email address" aria-label="Email address" />
+                <button type="submit">${escapeHtml(b.cta_label || 'Join')}</button>
+              </form>
+              <div class="muted" data-nlb-msg style="color:inherit;font-size:0.82rem;" hidden></div>
+            </div>`;
+          const frm = el.querySelector('[data-nlb-form]');
+          const msgEl = el.querySelector('[data-nlb-msg]');
+          frm?.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const email = frm.querySelector('input')?.value.trim();
+            if (!email) return;
+            try {
+              const r = await fetch('/api/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, consent: true }) });
+              const d = await r.json().catch(() => ({}));
+              if (msgEl) {
+                msgEl.hidden = false;
+                msgEl.textContent = r.ok ? 'You are on the early-access list.' : (d.error || 'Please use the footer newsletter form.');
+              }
+              if (r.ok) frm.reset();
+            } catch {
+              if (msgEl) { msgEl.hidden = false; msgEl.textContent = 'Could not submit right now.'; }
+            }
+          });
+        } else if (b.type === 'dual_banner') {
+          el.className = 'as-dual-doors';
+          el.innerHTML = `
+            <a class="as-dual-door" href="${escapeHtml(safeUrlClient(b.left_href, '/women'))}">
+              <img src="${escapeHtml(safeUrlClient(b.left_img, '/images/look/hero-women.jpg'))}" alt="${escapeHtml(b.left_title || '')}" loading="lazy" />
+              <div class="as-dual-door-copy">
+                ${b.left_kicker ? `<span class="as-kicker">${escapeHtml(b.left_kicker)}</span>` : ''}
+                <h2 class="as-dual-door-title">${escapeHtml(b.left_title || '')}</h2>
+                ${b.left_cta ? `<span class="as-btn as-btn--solid" style="width:max-content;">${escapeHtml(b.left_cta)}</span>` : ''}
+              </div>
+            </a>
+            <a class="as-dual-door" href="${escapeHtml(safeUrlClient(b.right_href, '/men'))}">
+              <img src="${escapeHtml(safeUrlClient(b.right_img, '/images/look/hero-men.jpg'))}" alt="${escapeHtml(b.right_title || '')}" loading="lazy" />
+              <div class="as-dual-door-copy">
+                ${b.right_kicker ? `<span class="as-kicker">${escapeHtml(b.right_kicker)}</span>` : ''}
+                <h2 class="as-dual-door-title">${escapeHtml(b.right_title || '')}</h2>
+                ${b.right_cta ? `<span class="as-btn as-btn--solid" style="width:max-content;">${escapeHtml(b.right_cta)}</span>` : ''}
+              </div>
+            </a>`;
+        }
+      };
+
       const createDynamicBlockEl = (b) => {
         const wrap = document.createElement('div');
         wrap.dataset.blockId = b.id;
@@ -1301,6 +1572,8 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
             renderEditorialGrid(el, b);
           } else if (b.type === 'faq_notice') {
             renderFaqBlock(el, b);
+          } else {
+            renderShowcaseBlock(el, b, allProducts, categoriesObj);
           }
         });
 

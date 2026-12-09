@@ -2218,7 +2218,7 @@ t('Storefront Studio Tier 1/2/3: scheduling, drafts, history rollback, 11 blocks
   const { onRequestGet: catalogGet } = await import('../functions/api/catalog.js');
   const { onRequestPost: adminLoginPost } = await import('../functions/api/admin/login.js');
 
-  assert.strictEqual(STOREFRONT_BLOCK_TYPES.length, 12);
+  assert.strictEqual(STOREFRONT_BLOCK_TYPES.length, 24);
   assert.strictEqual(slugifyCampaignSlug('Eid Capsule 2026!'), 'eid-capsule-2026');
   assert.strictEqual(isWithinSchedule({ enabled: true, start_at: '2020-01-01T00:00:00Z', end_at: '2099-01-01T00:00:00Z' }, Date.parse('2026-12-01T00:00:00Z')), true);
   assert.strictEqual(isWithinSchedule({ enabled: true, start_at: '2027-01-01T00:00:00Z' }, Date.parse('2026-12-01T00:00:00Z')), false);
@@ -2470,8 +2470,8 @@ t('Storefront Studio Tier 1/2/3: scheduling, drafts, history rollback, 11 blocks
   assert.ok(src('src/pages/admin.astro').includes('sf-preview-iframe'));
   assert.ok(src('src/pages/admin.astro').includes('data-sf-page="campaigns"'));
   assert.ok(src('src/pages/admin.astro').includes('data-sf-page="settings"'));
-  assert.ok(src('src/pages/admin.astro').includes('data-sf-add="split_lookbook"'));
-  assert.ok(src('src/pages/admin.astro').includes('data-sf-add="marquee"'));
+  assert.ok(src('src/pages/admin.astro').includes("type: 'split_lookbook'") && src('src/pages/admin.astro').includes('data-sf-add='));
+  assert.ok(src('src/pages/admin.astro').includes("type: 'marquee'"));
   assert.ok(src('src/pages/campaign.astro').includes('data-page-sections="campaign"'));
   assert.ok(src('src/pages/index.astro').includes('data-facts-list'));
   assert.ok(src('src/components/store/SiteHeader.astro').includes('data-nav-links'));
@@ -2864,6 +2864,52 @@ t('Women/Men full-page blocks, category_strip normalization, dynamic category ro
   assert.strictEqual(bothRes.status, 200);
   const bothBody = await bothRes.json();
   assert.deepStrictEqual(bothBody.genders, ['women', 'men']);
+});
+
+t('Popup Media Picker, Smart Link Picker & 12 new dynamic Pre-Built Section Layouts', async () => {
+  const { STOREFRONT_BLOCK_TYPES, createDefaultBlock, normalizeBlock, normalizeStorefrontConfig } = await import('../functions/lib/storefront.js');
+  const newTypes = [
+    'category_rail',
+    'bento_mosaic',
+    'atelier_manifesto',
+    'lookbook_hotspot',
+    'sticky_story',
+    'compare_slider',
+    'product_spotlight',
+    'collage_triptych',
+    'stats_press',
+    'video_reel_grid',
+    'newsletter_banner',
+    'dual_banner',
+  ];
+  for (const t of newTypes) {
+    assert.ok(STOREFRONT_BLOCK_TYPES.includes(t), `STOREFRONT_BLOCK_TYPES includes ${t}`);
+    const def = createDefaultBlock(t, `test_${t}`);
+    assert.ok(def && def.type === t, `createDefaultBlock(${t}) creates valid block`);
+    const norm = normalizeBlock(def);
+    assert.ok(norm && norm.type === t, `normalizeBlock(${t}) roundtrips cleanly`);
+  }
+  const fullCfg = normalizeStorefrontConfig({
+    pages: { home: newTypes.map((t, i) => createDefaultBlock(t, `b_${i}`)) },
+  });
+  assert.strictEqual(fullCfg.pages.home.length, newTypes.length, 'all 12 new block types survive normalizeStorefrontConfig');
+
+  const adminSrc = src('src/pages/admin.astro');
+  assert.ok(/\.modal-backdrop\s*\{[\s\S]*position:\s*fixed/i.test(adminSrc), 'media picker modal uses fixed full-screen backdrop');
+  assert.ok(!adminSrc.includes('m-shirt-indigo.jpg'), 'broken m-shirt-indigo.jpg reference removed');
+  assert.ok(adminSrc.includes('id="admin-link-suggestions"') && adminSrc.includes('id="sf-link-popover"') && adminSrc.includes('enhanceLinkInputs'), 'smart link autocomplete and dropdown picker wired');
+  assert.ok(adminSrc.includes('id="sf-showcase-all-btn"') && adminSrc.includes('SF_BLOCK_LIBRARY'), 'Pre-Built Dynamic Section Layouts library & showcase preview present');
+
+  const layoutSrc = src('src/components/layout/StoreLayout.astro');
+  assert.ok(layoutSrc.includes('renderShowcaseBlock'), 'StoreLayout renders showcase blocks');
+  for (const t of newTypes) {
+    assert.ok(layoutSrc.includes(`'${t}'`), `StoreLayout supports block type ${t}`);
+  }
+
+  const cssSrc = src('src/styles/store.css');
+  for (const cls of ['.as-cat-rail', '.as-bento', '.as-manifesto', '.as-hotspot', '.as-sticky-story', '.as-compare', '.as-spotlight', '.as-triptych', '.as-stats-press', '.as-reel-grid', '.as-nl-banner', '.as-dual-doors']) {
+    assert.ok(cssSrc.includes(cls), `store.css includes ${cls}`);
+  }
 });
 
 // ============================================================
