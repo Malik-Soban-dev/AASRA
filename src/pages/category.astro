@@ -1,0 +1,552 @@
+---
+/**
+ * Dynamic Category Landing Shell (/category/ — served for any new D1 category at /<gender>/<category> or /<gender>/<category>/<sub>).
+ */
+import StoreLayout from '../components/layout/StoreLayout.astro';
+---
+
+<StoreLayout spa title="Collection — AASRA">
+  <div class="container" id="as-dyn-cat-root">
+    <nav class="as-breadcrumb" aria-label="Breadcrumb" id="as-cat-breadcrumb">
+      <a href="/">Home</a><span>/</span>
+      <span aria-current="page">Collection</span>
+    </nav>
+
+    <header class="as-plp-head">
+      <p class="as-kicker" id="as-cat-kicker">Loading collection…</p>
+      <h1 class="as-display-l" id="as-cat-title">Collection</h1>
+      <p class="as-muted" id="as-cat-sub" style="max-width:52ch">Natural fibres, small runs, made close to home.</p>
+    </header>
+
+    <div class="as-subcats" id="as-top-cats" role="navigation" aria-label="Sub-categories"></div>
+    <nav class="as-subcats as-subcats--types" id="as-sub-types" aria-label="Product types" hidden></nav>
+
+    <div class="as-plp-body" data-plp-bar>
+      <div class="as-plp-toolbar">
+        <button type="button" class="as-filter-toggle" aria-expanded="false" aria-controls="as-filter-panel" data-filter-toggle>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
+          <span>Filter</span>
+          <span class="as-filter-count" data-filter-count hidden>0</span>
+        </button>
+        <p class="as-plp-count" id="as-count" aria-live="polite">0 items</p>
+        <div class="as-sort-wrap">
+          <label class="as-filter-legend" for="as-sort">Sort</label>
+          <select class="as-sort" id="as-sort">
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+            <option value="name">Name</option>
+          </select>
+        </div>
+
+        <div class="as-filter-backdrop" data-filter-backdrop hidden></div>
+        <div class="as-filter-panel" id="as-filter-panel" data-filter-panel hidden>
+          <div class="as-facet">
+            <p class="as-facet-legend">Colour</p>
+            <div class="as-facet-opts" id="as-facet-colors"></div>
+          </div>
+          <div class="as-facet">
+            <p class="as-facet-legend">Size</p>
+            <div class="as-facet-opts" id="as-facet-sizes"></div>
+          </div>
+          <div class="as-facet">
+            <p class="as-facet-legend">Availability</p>
+            <div class="as-facet-opts">
+              <button type="button" class="as-opt" aria-pressed="false" data-filter-instock>In stock only</button>
+            </div>
+          </div>
+          <div class="as-facet-foot">
+            <button type="button" class="as-filter-clear" data-filter-clear disabled>Clear all</button>
+            <button type="button" class="as-btn as-btn--solid as-filter-done" data-filter-done>Done</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="as-plp-empty" id="as-nomatch" hidden>
+        <p>Nothing matches these filters.</p>
+        <button type="button" class="as-btn as-btn--outline" data-filter-clear-inline>Clear filters</button>
+      </div>
+
+      <div class="as-grid" id="as-grid" data-stagger></div>
+      <div class="as-empty" id="as-empty-cat" hidden>
+        <h2 class="as-h2">The next drop is on the loom</h2>
+        <p class="as-muted">This category is being woven. Meanwhile, see what just landed.</p>
+        <p style="margin-top:var(--as-s5)"><a class="as-btn as-btn--outline" id="as-empty-newin" href="/women/new-in">New in</a></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let cleanupDynCat = null;
+
+    const parseCtx = () => {
+      if (window.__AASRA_CATEGORY_CTX__) return window.__AASRA_CATEGORY_CTX__;
+      const m = window.location.pathname.match(/^\/(women|men)\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?\/?$/i);
+      if (m) {
+        return {
+          gender: m[1].toLowerCase(),
+          category: m[2].toLowerCase(),
+          sub: m[3] ? m[3].toLowerCase() : '',
+        };
+      }
+      const sp = new URLSearchParams(window.location.search);
+      return {
+        gender: sp.get('gender') === 'men' ? 'men' : 'women',
+        category: sp.get('category') || 'new-in',
+        sub: sp.get('type') || '',
+      };
+    };
+
+    const badgeClsFor = (badge) => {
+      const bu = String(badge || '').toUpperCase();
+      if (bu === 'LIMITED') return 'as-badge--clay';
+      if (bu === 'SALE') return 'as-badge--sale';
+      if (bu === 'HOT') return 'as-badge--hot';
+      if (bu === 'FEATURED') return 'as-badge--featured';
+      if (bu === 'RESTOCKING') return 'as-badge--restocking';
+      if (bu === 'COMING SOON') return 'as-badge--soon';
+      if (bu === 'OUT OF STOCK') return 'as-badge--out';
+      return '';
+    };
+
+    const buildGridItem = (p, idx) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'as-reveal is-in as-grid-item';
+      wrap.style.setProperty('--i', String(idx));
+      wrap.dataset.id = p.id;
+      const cols = Array.isArray(p.colors) && p.colors.length
+        ? p.colors
+        : [{ name: 'Natural', hex: '#d8d0c4', image: p.images?.[0] || '/images/look/banner-runway.jpg', images: p.images || ['/images/look/banner-runway.jpg'] }];
+      const szs = Array.isArray(p.sizes) ? p.sizes : [];
+      const vars = Array.isArray(p.variants) ? p.variants : [];
+      wrap.dataset.colors = cols.map((c) => c.name).join(',');
+      wrap.dataset.sizes = szs.join(',');
+      wrap.dataset.skus = vars.map((v) => v.sku).filter(Boolean).join(',');
+      wrap.dataset.price = String(p.price_pkr || 0);
+      wrap.dataset.name = p.name || '';
+
+      const href = p._isDynamic ? `/item?slug=${encodeURIComponent(p.slug)}` : `/product/${encodeURIComponent(p.slug)}`;
+      const skusByCol = {};
+      cols.forEach((c) => {
+        skusByCol[c.name] = {};
+        vars.filter((v) => (v.color || v.colour || 'Natural') === c.name).forEach((v) => { skusByCol[c.name][v.size] = v.sku; });
+      });
+
+      const art = document.createElement('article');
+      art.className = 'as-card';
+      art.dataset.productId = p.id;
+      art.dataset.colourSkus = JSON.stringify(skusByCol);
+
+      const media = document.createElement('div');
+      media.className = 'as-card-media';
+      if (p.badge) {
+        const bSpan = document.createElement('span');
+        const cls = badgeClsFor(p.badge);
+        bSpan.className = 'as-badge' + (cls ? ' ' + cls : '');
+        bSpan.textContent = p.badge;
+        media.appendChild(bSpan);
+      }
+      const mediaLink = document.createElement('a');
+      mediaLink.className = 'as-card-link';
+      mediaLink.href = href;
+      mediaLink.setAttribute('aria-label', p.name);
+      const img = document.createElement('img');
+      img.src = cols[0].image || p.images?.[0] || '/images/look/banner-runway.jpg';
+      img.alt = p.name;
+      img.loading = 'lazy';
+      img.width = 600;
+      img.height = 800;
+      mediaLink.appendChild(img);
+      media.appendChild(mediaLink);
+      window.__aasra_syncCardGallery?.(media, cols[0].images || [img.src]);
+
+      if (szs.length) {
+        const qBox = document.createElement('div');
+        qBox.className = 'as-card-quick';
+        const qBtn = document.createElement('button');
+        qBtn.type = 'button';
+        qBtn.className = 'as-btn as-btn--outline';
+        qBtn.dataset.quickOpen = '';
+        qBtn.textContent = 'Quick add';
+        const qSizes = document.createElement('div');
+        qSizes.className = 'as-sizes';
+        qSizes.dataset.quickSizes = '';
+        qSizes.hidden = true;
+        szs.forEach((sz) => {
+          const sb = document.createElement('button');
+          sb.type = 'button';
+          sb.className = 'as-size';
+          sb.dataset.quickAdd = '';
+          sb.dataset.size = sz;
+          sb.dataset.sku = skusByCol[cols[0].name]?.[sz] || '';
+          sb.dataset.name = p.name;
+          sb.dataset.price = String(p.price_pkr);
+          sb.dataset.image = cols[0].image || p.images?.[0] || '';
+          sb.textContent = sz;
+          qSizes.appendChild(sb);
+        });
+        qBox.append(qBtn, qSizes);
+        media.appendChild(qBox);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'as-card-body';
+      const h3 = document.createElement('h3');
+      h3.className = 'as-card-name';
+      const titleA = document.createElement('a');
+      titleA.href = href;
+      titleA.textContent = p.name;
+      h3.appendChild(titleA);
+      const meta = document.createElement('div');
+      meta.className = 'as-card-meta';
+      const priceSpan = document.createElement('span');
+      priceSpan.className = 'as-price';
+      priceSpan.textContent = 'PKR ' + Number(p.price_pkr).toLocaleString('en-PK');
+      const colorsSpan = document.createElement('span');
+      colorsSpan.className = 'as-card-colors';
+      cols.forEach((c, ci) => {
+        const dot = document.createElement('i');
+        dot.className = 'as-dot' + (ci === 0 ? ' is-active' : '');
+        dot.style.background = c.hex || '#b8b0a4';
+        dot.title = c.name;
+        dot.dataset.colourImage = c.image;
+        dot.dataset.colourImages = JSON.stringify(c.images || [c.image]);
+        dot.dataset.colour = c.name;
+        dot.setAttribute('role', 'button');
+        dot.setAttribute('tabindex', '0');
+        dot.setAttribute('aria-label', `Show ${c.name}`);
+        dot.setAttribute('aria-pressed', ci === 0 ? 'true' : 'false');
+        colorsSpan.appendChild(dot);
+      });
+      meta.append(priceSpan, colorsSpan);
+      body.append(h3, meta);
+      art.append(media, body);
+      wrap.appendChild(art);
+      return wrap;
+    };
+
+    const initDynCategory = () => {
+      const root = document.getElementById('as-dyn-cat-root');
+      if (!root) return () => {};
+      const ctx = parseCtx();
+      const gender = ctx.gender === 'men' ? 'men' : 'women';
+      const isWomen = gender === 'women';
+      const category = ctx.category || 'new-in';
+      const sub = ctx.sub || '';
+      const genderLabel = isWomen ? 'Women' : 'Men';
+
+      const grid = document.getElementById('as-grid');
+      const countEl = document.getElementById('as-count');
+      const toggle = document.querySelector('[data-filter-toggle]');
+      const panel = document.getElementById('as-filter-panel');
+      const backdrop = document.querySelector('[data-filter-backdrop]');
+      const badge = document.querySelector('[data-filter-count]');
+      const clearBtn = document.querySelector('[data-filter-clear]');
+      const noMatch = document.getElementById('as-nomatch');
+      const emptyCat = document.getElementById('as-empty-cat');
+      const emptyNewIn = document.getElementById('as-empty-newin');
+      if (emptyNewIn) emptyNewIn.href = `/${gender}/new-in`;
+
+      const active = { color: null, size: null, instock: false };
+      let items = [];
+      let stockMap = null;
+      let stockPromise = null;
+
+      const loadStock = () => {
+        if (stockMap) return Promise.resolve(stockMap);
+        if (stockPromise) return stockPromise;
+        const allSkus = [...new Set(items.flatMap((el) => (el.dataset.skus || '').split(',').filter(Boolean)))];
+        stockPromise = (async () => {
+          const merged = {};
+          for (let i = 0; i < allSkus.length; i += 50) {
+            const chunk = allSkus.slice(i, i + 50);
+            try {
+              const res = await fetch(`/api/stock?skus=${encodeURIComponent(chunk.join(','))}`);
+              if (!res.ok) continue;
+              const d = await res.json();
+              if (d?.ok && d.stock) Object.assign(merged, d.stock);
+            } catch {}
+          }
+          stockMap = merged;
+          return stockMap;
+        })();
+        return stockPromise;
+      };
+
+      const isItemInStock = (el) => {
+        if (!stockMap || Object.keys(stockMap).length === 0) return true;
+        const skus = (el.dataset.skus || '').split(',').filter(Boolean);
+        if (skus.length === 0) return true;
+        return skus.some((s) => stockMap[s] && stockMap[s] !== 'out');
+      };
+
+      const setOpen = (open) => {
+        panel.hidden = !open;
+        backdrop.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+      };
+      toggle?.addEventListener('click', () => setOpen(panel.hidden));
+      backdrop?.addEventListener('click', () => { setOpen(false); toggle.focus(); });
+      const onKey = (e) => { if (e.key === 'Escape' && !panel.hidden) { setOpen(false); toggle.focus(); } };
+      document.addEventListener('keydown', onKey);
+      document.querySelector('[data-filter-done]')?.addEventListener('click', () => { setOpen(false); toggle.focus(); });
+
+      const syncPressed = () => {
+        document.querySelectorAll('[data-filter-color]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterColor === active.color)));
+        document.querySelectorAll('[data-filter-size]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterSize === active.size)));
+        document.querySelectorAll('[data-filter-instock]').forEach((b) => b.setAttribute('aria-pressed', String(active.instock)));
+      };
+
+      const apply = () => {
+        let visible = 0;
+        items.forEach((el) => {
+          const colors = (el.dataset.colors || '').split(',');
+          const sizes = (el.dataset.sizes || '').split(',');
+          const ok =
+            (!active.color || colors.includes(active.color)) &&
+            (!active.size || sizes.includes(active.size)) &&
+            (!active.instock || isItemInStock(el));
+          el.style.display = ok ? '' : 'none';
+          if (ok) visible++;
+        });
+        if (countEl) countEl.textContent = `${visible} item${visible === 1 ? '' : 's'}`;
+        const n = (active.color ? 1 : 0) + (active.size ? 1 : 0) + (active.instock ? 1 : 0);
+        if (badge) { badge.textContent = String(n); badge.hidden = n === 0; }
+        toggle?.classList.toggle('has-filters', n > 0);
+        if (clearBtn) clearBtn.disabled = n === 0;
+        if (noMatch) noMatch.hidden = items.length === 0 || visible > 0;
+        if (emptyCat) emptyCat.hidden = items.length > 0;
+        syncPressed();
+      };
+
+      const clearAll = () => { active.color = null; active.size = null; active.instock = false; apply(); };
+      clearBtn?.addEventListener('click', clearAll);
+      document.querySelector('[data-filter-clear-inline]')?.addEventListener('click', clearAll);
+
+      document.querySelectorAll('[data-filter-instock]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          active.instock = !active.instock;
+          if (active.instock) await loadStock();
+          apply();
+        });
+      });
+
+      document.getElementById('as-sort')?.addEventListener('change', (e) => {
+        const mode = e.target.value;
+        const sorted = [...items].sort((a, b) => {
+          if (mode === 'price-asc') return Number(a.dataset.price) - Number(b.dataset.price);
+          if (mode === 'price-desc') return Number(b.dataset.price) - Number(a.dataset.price);
+          if (mode === 'name') return (a.dataset.name || '').localeCompare(b.dataset.name || '');
+          return items.indexOf(a) - items.indexOf(b);
+        });
+        sorted.forEach((el) => grid.appendChild(el));
+      });
+
+      Promise.all([
+        fetch('/data/products.json').then((r) => r.ok ? r.json() : null),
+        fetch('/api/catalog').then((r) => r.ok ? r.json() : null),
+      ]).then(([baseData, cat]) => {
+        const cats = cat?.categories || baseData?.categories || { women: [], men: [] };
+        const genderCats = (cats[gender] || []).filter((c) => c.visible !== false);
+        const catObj = genderCats.find((c) => c.category === category);
+        const parentLabel = category === 'new-in' ? 'New In' : (catObj?.label || ctx.label || (category.charAt(0).toUpperCase() + category.slice(1).replace(/-/g, ' ')));
+        const subcats = catObj?.subcategories || [];
+        const currentSub = subcats.find((s) => s.key === sub);
+        const pageLabel = currentSub ? currentSub.label : parentLabel;
+
+        document.title = `${pageLabel} — ${genderLabel} — AASRA`;
+
+        const baseList = baseData?.products || [];
+        const ovMap = new Map((cat?.overrides || []).map((o) => [o.id, o]));
+        const seen = new Set();
+        const merged = [];
+        const hydrate = (bp, ov) => {
+          if (ov && ov.visible === 0) return null;
+          if (!ov) return bp;
+          let rawImg = [], vars = [];
+          try { rawImg = JSON.parse(ov.images_json || '[]'); } catch {}
+          try { vars = JSON.parse(ov.variants_json || '[]'); } catch {}
+          const gallery = Array.isArray(rawImg) ? rawImg : (Array.isArray(rawImg?.gallery) ? rawImg.gallery : []);
+          const cMap = new Map();
+          (Array.isArray(vars) ? vars : []).forEach((v) => {
+            const cn = v.color || v.colour;
+            if (!cn) return;
+            const vImgs = [...new Set([...(Array.isArray(v.images) ? v.images : []), v.image].filter(Boolean))];
+            if (!cMap.has(cn)) {
+              const first = vImgs[0] || gallery[0] || bp?.images?.[0] || '/images/look/banner-runway.jpg';
+              cMap.set(cn, { name: cn, hex: v.hex || '#b8b0a4', image: first, images: vImgs.length ? vImgs : [first] });
+            } else {
+              const e = cMap.get(cn);
+              vImgs.forEach((im) => { if (!e.images.includes(im)) e.images.push(im); });
+            }
+          });
+          const colors = cMap.size ? [...cMap.values()] : (bp?.colors || []);
+          const images = [...new Set([...colors.flatMap((c) => c.images || []), ...gallery].filter(Boolean))];
+          return {
+            ...(bp || {}),
+            _isDynamic: !bp,
+            id: ov.id,
+            slug: ov.slug || bp?.slug || ov.id,
+            name: ov.name || bp?.name || ov.id,
+            gender: ov.gender || bp?.gender || gender,
+            category: ov.category || bp?.category || 'new-in',
+            subcategory: ov.subcategory !== undefined ? ov.subcategory : (bp?.subcategory || ''),
+            price_pkr: Number(ov.price_pkr) > 0 ? Number(ov.price_pkr) : (bp?.price_pkr || 0),
+            badge: ov.badge !== undefined ? (ov.badge || '') : (bp?.badge || ''),
+            colors,
+            images: images.length ? images : (bp?.images || ['/images/look/banner-runway.jpg']),
+            sizes: [...new Set((Array.isArray(vars) && vars.length ? vars : (bp?.variants || [])).map((v) => v.size).filter(Boolean))],
+            variants: Array.isArray(vars) && vars.length ? vars : (bp?.variants || []),
+            visible: true,
+          };
+        };
+
+        baseList.forEach((bp) => {
+          seen.add(bp.id);
+          const m = hydrate(bp, ovMap.get(bp.id));
+          if (m && m.visible !== false) merged.push(m);
+        });
+        (cat?.overrides || []).forEach((ov) => {
+          if (seen.has(ov.id) || ov.visible === 0) return;
+          const m = hydrate(null, ov);
+          if (m) merged.push(m);
+        });
+
+        const matched = merged.filter((p) => {
+          if (p.gender !== gender) return false;
+          if (category === 'new-in') {
+            if (String(p.badge || '').toUpperCase() !== 'NEW' && p.category !== 'new-in') return false;
+          } else if (p.category !== category) {
+            return false;
+          }
+          if (currentSub && p.subcategory !== currentSub.key) return false;
+          return true;
+        });
+
+        const bc = document.getElementById('as-cat-breadcrumb');
+        if (bc) {
+          bc.textContent = '';
+          const addCrumb = (text, href, isCurrent) => {
+            if (isCurrent) {
+              const s = document.createElement('span');
+              s.setAttribute('aria-current', 'page');
+              s.textContent = text;
+              bc.appendChild(s);
+            } else {
+              const a = document.createElement('a');
+              a.href = href;
+              a.textContent = text;
+              const sep = document.createElement('span');
+              sep.textContent = '/';
+              bc.append(a, sep);
+            }
+          };
+          addCrumb('Home', '/', false);
+          addCrumb(genderLabel, `/${gender}`, false);
+          if (currentSub) addCrumb(parentLabel, `/${gender}/${category}`, false);
+          addCrumb(pageLabel, '', true);
+        }
+        const kickerEl = document.getElementById('as-cat-kicker');
+        if (kickerEl) kickerEl.textContent = `${genderLabel} · ${matched.length} ${matched.length === 1 ? 'piece' : 'pieces'}`;
+        const titleEl = document.getElementById('as-cat-title');
+        if (titleEl) titleEl.textContent = pageLabel;
+        const subDesc = document.getElementById('as-cat-sub');
+        if (subDesc) {
+          subDesc.textContent = category === 'new-in'
+            ? 'The latest pieces off the loom and out of the dye vats.'
+            : 'Natural fibres, small runs, made close to home.';
+        }
+
+        const topBar = document.getElementById('as-top-cats');
+        if (topBar) {
+          topBar.textContent = '';
+          genderCats.forEach((c) => {
+            const a = document.createElement('a');
+            a.className = 'as-chip' + (c.category === category ? ' is-active' : '');
+            a.href = c.href || `/${gender}/${c.category}`;
+            a.textContent = c.label || c.category;
+            topBar.appendChild(a);
+          });
+        }
+
+        const subBar = document.getElementById('as-sub-types');
+        if (subBar) {
+          subBar.textContent = '';
+          if (subcats.length) {
+            subBar.hidden = false;
+            const allA = document.createElement('a');
+            allA.className = 'as-chip' + (!currentSub ? ' is-active' : '');
+            allA.href = `/${gender}/${category}`;
+            allA.textContent = `All ${parentLabel}`;
+            subBar.appendChild(allA);
+            subcats.forEach((s) => {
+              const sa = document.createElement('a');
+              sa.className = 'as-chip' + (currentSub?.key === s.key ? ' is-active' : '');
+              sa.href = `/${gender}/${category}/${s.key}`;
+              sa.textContent = s.label;
+              subBar.appendChild(sa);
+            });
+          } else {
+            subBar.hidden = true;
+          }
+        }
+
+        const colorHost = document.getElementById('as-facet-colors');
+        const sizeHost = document.getElementById('as-facet-sizes');
+        const allCols = [...new Map(matched.flatMap((p) => p.colors || []).map((c) => [c.name, c])).values()];
+        const allSzs = [...new Set(matched.flatMap((p) => p.sizes || []))];
+        if (colorHost) {
+          colorHost.textContent = '';
+          allCols.forEach((c) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'as-opt as-opt--colour';
+            btn.setAttribute('aria-pressed', 'false');
+            btn.dataset.filterColor = c.name;
+            const dot = document.createElement('i');
+            dot.style.background = c.hex || '#b8b0a4';
+            dot.setAttribute('aria-hidden', 'true');
+            btn.append(dot, document.createTextNode(c.name));
+            btn.addEventListener('click', () => {
+              active.color = active.color === c.name ? null : c.name;
+              apply();
+            });
+            colorHost.appendChild(btn);
+          });
+        }
+        if (sizeHost) {
+          sizeHost.textContent = '';
+          allSzs.forEach((sz) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'as-opt as-opt--size';
+            btn.setAttribute('aria-pressed', 'false');
+            btn.dataset.filterSize = sz;
+            btn.textContent = sz;
+            btn.addEventListener('click', () => {
+              active.size = active.size === sz ? null : sz;
+              apply();
+            });
+            sizeHost.appendChild(btn);
+          });
+        }
+
+        if (grid) {
+          grid.textContent = '';
+          items = matched.map((p, idx) => {
+            const el = buildGridItem(p, idx);
+            grid.appendChild(el);
+            return el;
+          });
+        }
+        apply();
+      }).catch(() => {});
+
+      return () => document.removeEventListener('keydown', onKey);
+    };
+
+    const runDynCat = () => { cleanupDynCat?.(); cleanupDynCat = initDynCategory(); };
+    document.addEventListener('astro:page-load', runDynCat);
+    runDynCat();
+  </script>
+</StoreLayout>

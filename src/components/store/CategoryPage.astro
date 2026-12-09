@@ -246,10 +246,23 @@ const allSizes = [...new Set(items.flatMap((p) => p.sizes))];
       });
     });
     fetch('/api/catalog').then((r) => r.ok ? r.json() : null).then((cat) => {
-      if (!cat?.overrides?.length) return;
+      if (!cat) return;
       const bar = document.querySelector('[data-plp-bar]');
       const pageGender = bar?.dataset.pageGender || '';
       const pageCat = bar?.dataset.pageCategory || '';
+      const subBar = document.querySelector('.as-subcats[aria-label="Sub-categories"]');
+      if (subBar && cat.categories && pageGender) {
+        const gCats = (cat.categories[pageGender] || []).filter((c) => c.visible !== false);
+        subBar.textContent = '';
+        gCats.forEach((c) => {
+          const a = document.createElement('a');
+          a.className = 'as-chip' + (c.category === pageCat ? ' is-active' : '');
+          a.href = c.href || `/${pageGender}/${c.category}`;
+          a.textContent = c.label || c.category;
+          subBar.appendChild(a);
+        });
+      }
+      if (!cat.overrides?.length) return;
       const map = new Map(cat.overrides.map((o) => [o.id, o]));
       const existingIds = new Set(items.map((el) => el.dataset.id));
       items.forEach((el) => {

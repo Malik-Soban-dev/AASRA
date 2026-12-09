@@ -14,6 +14,7 @@ import siteDefaults from '../../data/catalog/site.json' with { type: 'json' };
 export const STOREFRONT_BLOCK_TYPES = [
   'hero',
   'video_hero',
+  'category_strip',
   'collections',
   'product_rail',
   'campaign_drop',
@@ -168,6 +169,17 @@ export function createDefaultBlock(type, id = '') {
       cta1_href: '/shop',
       cta2_label: '',
       cta2_href: '',
+    };
+  }
+  if (type === 'category_strip') {
+    return {
+      id: uid,
+      type: 'category_strip',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      gender: 'women',
+      include_new_in: true,
     };
   }
   if (type === 'collections') {
@@ -376,7 +388,11 @@ const DEFAULT_HOME_BLOCKS = [
 const DEFAULT_WOMEN_BLOCKS = [
   {
     ...createDefaultBlock('hero', 'women_hero'),
-    img: '/images/look/banner-runway.jpg',
+    mode: 'slider',
+    autoplay_ms: 5500,
+    transition: 'fade',
+    transition_ms: 850,
+    img: '/images/look/hero-women.jpg',
     alt: 'Women — The Handloom Edit',
     kicker: 'Women',
     title: 'Handwoven, in natural shades',
@@ -385,6 +401,52 @@ const DEFAULT_WOMEN_BLOCKS = [
     cta1_href: '/women/new-in',
     cta2_label: 'Dresses & Kurtas',
     cta2_href: '/women/dresses',
+    slides: [
+      {
+        id: 'w_slide_1',
+        img: '/images/look/hero-women.jpg',
+        mobile_img: '',
+        alt: 'Women — The Handloom Edit',
+        kicker: 'Women',
+        title: 'Handwoven, in natural shades',
+        lede: 'Dresses, kurtas, denim and knitwear in handloom cotton, silk and linen.',
+        cta1_label: 'Shop New In',
+        cta1_href: '/women/new-in',
+        cta2_label: 'Dresses & Kurtas',
+        cta2_href: '/women/dresses',
+      },
+      {
+        id: 'w_slide_2',
+        img: '/images/look/banner-runway.jpg',
+        mobile_img: '',
+        alt: 'Spring Summer runway campaign',
+        kicker: 'The Campaign',
+        title: 'Spring / Summer Atelier',
+        lede: 'Breathable handloom cottons, natural indigo and slow-crafted silhouettes.',
+        cta1_label: 'Explore Dresses',
+        cta1_href: '/women/dresses',
+        cta2_label: 'Outerwear',
+        cta2_href: '/women/outerwear',
+      },
+      {
+        id: 'w_slide_3',
+        img: '/images/look/denim-drop-banner.jpg',
+        mobile_img: '',
+        alt: 'Women Indigo & Selvedge Denim',
+        kicker: 'Denim Capsule',
+        title: 'Natural Indigo & Selvedge',
+        lede: 'Relaxed wide-leg cuts woven for Pakistani summers.',
+        cta1_label: 'Shop Denim',
+        cta1_href: '/women/denim',
+        cta2_label: 'Shop All Women',
+        cta2_href: '/women/new-in',
+      },
+    ],
+  },
+  {
+    ...createDefaultBlock('category_strip', 'women_strip'),
+    gender: 'women',
+    include_new_in: true,
   },
   {
     ...createDefaultBlock('collections', 'women_collections'),
@@ -420,12 +482,44 @@ const DEFAULT_WOMEN_BLOCKS = [
     gender: 'women',
     limit: 6,
   },
+  {
+    ...createDefaultBlock('campaign_drop', 'women_footwear'),
+    img: '/images/look/footwear-women.jpg',
+    alt: 'Handcrafted women leather footwear',
+    kicker: 'Footwear',
+    title: 'Footwear',
+    cta1_label: 'Shop footwear',
+    cta1_href: '/women/footwear',
+    cta2_label: '',
+    cta2_href: '',
+    rail_kicker: 'Footwear',
+    rail_title: 'Shop the pairs',
+    rail_link_label: 'View all',
+    rail_link_href: '/women/footwear',
+    source: 'category:footwear',
+    gender: 'women',
+    limit: 6,
+  },
+  {
+    ...createDefaultBlock('focus', 'women_focus'),
+    title: 'Categories in Focus',
+    mode: 'custom',
+    tabs: [
+      { id: 'wf_new', label: 'New Arrivals', source: 'new-in', product_ids: [], gender: 'women', sort: 'featured', limit: 8, feature_img: '/images/look/hero-women.jpg' },
+      { id: 'wf_dresses', label: 'Dresses & Kurtas', source: 'category:dresses', product_ids: [], gender: 'women', sort: 'featured', limit: 8, feature_img: '/images/garments/w-dress-clay.jpg' },
+      { id: 'wf_sale', label: 'On Sale', source: 'badge:SALE', product_ids: [], gender: 'women', sort: 'featured', limit: 8, feature_img: '/images/garments/w-kurta-ivory.jpg' },
+    ],
+  },
 ];
 
 const DEFAULT_MEN_BLOCKS = [
   {
     ...createDefaultBlock('hero', 'men_hero'),
-    img: '/images/look/banner-runway.jpg',
+    mode: 'slider',
+    autoplay_ms: 5500,
+    transition: 'fade',
+    transition_ms: 850,
+    img: '/images/look/hero-men.jpg',
     alt: 'Men — The Handloom Edit',
     kicker: 'Men',
     title: 'Easy tailoring, woven slow',
@@ -434,6 +528,52 @@ const DEFAULT_MEN_BLOCKS = [
     cta1_href: '/men/new-in',
     cta2_label: 'Shirts & Kurtas',
     cta2_href: '/men/shirts',
+    slides: [
+      {
+        id: 'm_slide_1',
+        img: '/images/look/hero-men.jpg',
+        mobile_img: '',
+        alt: 'Men — The Handloom Edit',
+        kicker: 'Men',
+        title: 'Easy tailoring, woven slow',
+        lede: 'Workwear shirts, kurtas, denim and merino-cotton knitwear made in Pakistan.',
+        cta1_label: 'Shop New In',
+        cta1_href: '/men/new-in',
+        cta2_label: 'Shirts & Kurtas',
+        cta2_href: '/men/shirts',
+      },
+      {
+        id: 'm_slide_2',
+        img: '/images/look/banner-runway.jpg',
+        mobile_img: '',
+        alt: 'Spring Summer Menswear Edit',
+        kicker: 'The Campaign',
+        title: 'Quiet Menswear Atelier',
+        lede: 'Small-batch handloom shirts and structured outerwear.',
+        cta1_label: 'Explore Shirts',
+        cta1_href: '/men/shirts',
+        cta2_label: 'Knitwear',
+        cta2_href: '/men/knitwear',
+      },
+      {
+        id: 'm_slide_3',
+        img: '/images/look/denim-drop-banner.jpg',
+        mobile_img: '',
+        alt: 'Men Indigo & Selvedge Denim',
+        kicker: 'Denim Capsule',
+        title: 'Indigo & Selvedge',
+        lede: 'Relaxed straight-cut denim woven in natural indigo.',
+        cta1_label: 'Shop Denim',
+        cta1_href: '/men/denim',
+        cta2_label: 'Shop All Men',
+        cta2_href: '/men/new-in',
+      },
+    ],
+  },
+  {
+    ...createDefaultBlock('category_strip', 'men_strip'),
+    gender: 'men',
+    include_new_in: true,
   },
   {
     ...createDefaultBlock('collections', 'men_collections'),
@@ -468,6 +608,34 @@ const DEFAULT_MEN_BLOCKS = [
     source: 'category:denim',
     gender: 'men',
     limit: 6,
+  },
+  {
+    ...createDefaultBlock('campaign_drop', 'men_footwear'),
+    img: '/images/look/footwear-men.jpg',
+    alt: 'Handcrafted men leather footwear',
+    kicker: 'Footwear',
+    title: 'Footwear',
+    cta1_label: 'Shop footwear',
+    cta1_href: '/men/footwear',
+    cta2_label: '',
+    cta2_href: '',
+    rail_kicker: 'Footwear',
+    rail_title: 'Shop the pairs',
+    rail_link_label: 'View all',
+    rail_link_href: '/men/footwear',
+    source: 'category:footwear',
+    gender: 'men',
+    limit: 6,
+  },
+  {
+    ...createDefaultBlock('focus', 'men_focus'),
+    title: 'Categories in Focus',
+    mode: 'custom',
+    tabs: [
+      { id: 'mf_new', label: 'New Arrivals', source: 'new-in', product_ids: [], gender: 'men', sort: 'featured', limit: 8, feature_img: '/images/look/hero-men.jpg' },
+      { id: 'mf_shirts', label: 'Shirts & Kurtas', source: 'category:shirts', product_ids: [], gender: 'men', sort: 'featured', limit: 8, feature_img: '/images/garments/m-kurta-indigo.jpg' },
+      { id: 'mf_sale', label: 'On Sale', source: 'badge:SALE', product_ids: [], gender: 'men', sort: 'featured', limit: 8, feature_img: '/images/garments/m-crew-charcoal.jpg' },
+    ],
   },
 ];
 
@@ -619,6 +787,9 @@ export function normalizeBlock(raw, idx = 0) {
     def.cta1_href = safeHref(raw.cta1_href, def.cta1_href);
     def.cta2_label = cleanStr(raw.cta2_label, def.cta2_label, 48);
     def.cta2_href = safeHref(raw.cta2_href, def.cta2_href);
+  } else if (type === 'category_strip') {
+    def.gender = cleanGender(raw.gender, def.gender);
+    def.include_new_in = raw.include_new_in !== false;
   } else if (type === 'collections') {
     def.items = normalizeCollectionItems(raw.items, def.items);
   } else if (type === 'product_rail') {
