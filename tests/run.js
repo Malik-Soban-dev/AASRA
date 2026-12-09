@@ -2610,6 +2610,10 @@ t('Media Library: chunked image/video upload, Range 206 streaming, middleware ca
   assert.strictEqual(listJson.uploaded.length, 1);
   assert.ok(listJson.product_media.length > 0);
   assert.ok(listJson.site_assets.length > 0);
+  assert.ok(listJson.storage && typeof listJson.storage.media_used_bytes === 'number', 'media API returns storage telemetry');
+  assert.strictEqual(listJson.storage.media_used_bytes, sampleBytes.byteLength);
+  assert.ok(listJson.storage.media_quota_bytes > 0 && listJson.storage.db_limit_bytes > 0);
+  assert.ok(src('src/pages/admin.astro').includes('med-storage-card') && src('src/pages/admin.astro').includes('renderMediaStorage'));
 
   // Public serving via middleware preserves immutable cache + Range 206
   const fileParam = `${initJson.id}.mp4`;

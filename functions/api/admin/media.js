@@ -89,6 +89,62 @@ export async function onRequestGet({ request, env }) {
     console.warn('[ADMIN_MEDIA] product extraction failed:', err && err.message ? err.message : err);
   }
 
+  // Collect exact Media Library usage + D1 database size & table row counts
+  const mediaQuotaBytes = Number(env.MEDIA_MAX_TOTAL_BYTES) > 0 ? Number(env.MEDIA_MAX_TOTAL_BYTES) : MAX_TOTAL_MEDIA_BYTES;
+  const dbLimitBytes = Number(env.D1_MAX_BYTES) > 0 ? Number(env.D1_MAX_BYTES) : 500 * 1024 * 1024;
+  let mediaUsedBytes = uploaded.reduce((sum, item) => sum + (Number(item.size_bytes) || 0), 0);
+  try {
+    const sumRow = await env.DB.prepare("SELECT COALESCE(SUM(size_bytes), 0) AS total FROM media_files WHERE status = 'ready'").first();
+    if (sumRow && Number.isFinite(Number(sumRow.total))) {
+      mediaUsedBytes = Number(sumRow.total);
+    }
+  } catch {}
+
+  let dbUsedBytes = null;
+  let dbSizeExact = false;
+  try {
+    const pcRow = await env.DB.prepare('PRAGMA page_count').first();
+    const psRow = await env.DB.prepare('PRAGMA page_size').first();
+    const pc = Number(pcRow && (pcRow.page_count ?? Object.values(pcRow)[0]));
+    const ps = Number(psRow && (psRow.page_size ?? Object.values(psRow)[0]));
+    if (Number.isFinite(pc) && Number.isFinite(ps) && pc > 0 && ps > 0) {
+      dbUsedBytes = pc * ps;
+      dbSizeExact = true;
+    }
+  } catch {}
+
+  const tableCounts = { orders: 0, products: 0, categories: 0, layouts: 0, subscribers: 0 };
+  const countTable = async (key, sql) => {
+    try {
+      const r = await env.DB.prepare(sql).first();
+      if (r && Number.isFinite(Number(r.cnt))) tableCounts[key] = Number(r.cnt);
+    } catch {}
+  };
+  await Promise.all([
+    countTable('orders', 'SELECT COUNT(*) AS cnt FROM orders'),
+    countTable('products', 'SELECT COUNT(*) AS cnt FROM catalog_products'),
+    countTable('categories', 'SELECT COUNT(*) AS cnt FROM catalog_categories'),
+    countTable('layouts', 'SELECT COUNT(*) AS cnt FROM storefront_layout'),
+    countTable('subscribers', 'SELECT COUNT(*) AS cnt FROM newsletter_subscribers'),
+  ]);
+
+  if (dbUsedBytes === null) {
+    // Fallback estimate if PRAGMA is unavailable in the runtime
+    let chunkBytes = mediaUsedBytes;
+    try {
+      const cRow = await env.DB.prepare('SELECT COALESCE(SUM(LENGTH(data)), 0) AS total FROM media_chunks').first();
+      if (cRow && Number.isFinite(Number(cRow.total))) chunkBytes = Math.max(mediaUsedBytes, Number(cRow.total));
+    } catch {}
+    const metadataFootprint =
+      tableCounts.orders * 2048 +
+      tableCounts.products * 2048 +
+      tableCounts.categories * 512 +
+      tableCounts.layouts * 8192 +
+      tableCounts.subscribers * 256 +
+      uploaded.length * 512;
+    dbUsedBytes = chunkBytes + metadataFootprint;
+  }
+
   return jsonResponse({
     ok: true,
     uploaded,
@@ -100,6 +156,15 @@ export async function onRequestGet({ request, env }) {
       kind: 'image',
       source: 'site',
     })),
+    storage: {
+      media_used_bytes: mediaUsedBytes,
+      media_quota_bytes: mediaQuotaBytes,
+      media_count: uploaded.length,
+      db_used_bytes: dbUsedBytes,
+      db_limit_bytes: dbLimitBytes,
+      db_size_exact: dbSizeExact,
+      counts: tableCounts,
+    },
   });
 }
 
