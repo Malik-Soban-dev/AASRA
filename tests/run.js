@@ -3185,6 +3185,201 @@ t('PLP Featured sort & filter toolbar guard against double-binding and header ov
   assert.ok(header.includes('ResizeObserver(measureHeader)'), 'header height variable tracks dynamic announcement changes');
 });
 
+t('Email Control Center: Resend primary -> Brevo failover, provider switch, toggles, branding & test send API', async () => {
+  const emailSettingsMod = await import('../functions/lib/email-settings.js');
+  const adminEmailsApi = await import('../functions/api/admin/emails.js');
+
+  // 1. Defaults & normalization
+  const def = emailSettingsMod.normalizeEmailSettings({});
+  assert.strictEqual(def.providers.primary, 'resend');
+  assert.strictEqual(def.providers.backup, 'brevo');
+  assert.strictEqual(def.providers.auto_failover, true);
+  assert.strictEqual(def.notifications.admin_new_order, true);
+
+  const normCustom = emailSettingsMod.normalizeEmailSettings({
+    providers: { primary: 'brevo', backup: 'brevo', auto_failover: false },
+    template: { accent_color: 'invalid', logo_width: 999, logo_url: '/images/logo.png' },
+    admin_recipients: 'a@aasra.shop, not-an-email, b@aasra.shop',
+  });
+  assert.strictEqual(normCustom.providers.primary, 'brevo');
+  assert.strictEqual(normCustom.providers.backup, 'none', 'backup deduplicates when matching primary');
+  assert.strictEqual(normCustom.template.accent_color, '#181615');
+  assert.strictEqual(normCustom.template.logo_width, 360);
+  assert.strictEqual(normCustom.admin_recipients, 'a@aasra.shop, b@aasra.shop');
+
+  // In-memory mock D1 for email_settings + email_logs
+  let savedConfig = null;
+  const emailLogs = [];
+  const db = {
+    prepare(sql) {
+      const q = String(sql).trim();
+      return {
+        _b: [],
+        bind(...args) { this._b = args; return this; },
+        async run() {
+          if (q.startsWith('INSERT INTO email_settings')) {
+            savedConfig = this._b[1];
+          } else if (q.startsWith('INSERT INTO email_logs')) {
+            emailLogs.unshift({
+              id: emailLogs.length + 1,
+              event_key: this._b[0],
+              recipient_domain: this._b[1],
+              subject: this._b[2],
+              provider: this._b[3],
+              failover: this._b[4],
+              status: this._b[5],
+              error: this._b[6],
+              created_at: new Date().toISOString(),
+            });
+          }
+          return { success: true, meta: { changes: 1 } };
+        },
+        async first() {
+          if (q.includes('FROM email_settings')) {
+            return savedConfig ? { config_json: savedConfig } : null;
+          }
+          return null;
+        },
+        async all() {
+          if (q.includes('FROM email_logs')) {
+            return { results: emailLogs.slice(0, this._b[0] || 30) };
+          }
+          return { results: [] };
+        },
+      };
+    },
+  };
+
+  const env = {
+    DB: db,
+    ADMIN_API_KEY: 'secret-email-key',
+    EMAIL_PROVIDER: 'resend',
+    EMAIL_PROVIDER_API_KEY: 're_test_key',
+    BREVO_API_KEY: 'xkeysib_test_key',
+    EMAIL_FROM: 'orders@aasra.shop',
+    EMAIL_FROM_NAME: 'AASRA',
+  };
+
+  const realFetch = globalThis.fetch;
+  try {
+    // 2. Resend 429 quota -> automatic failover to Brevo
+    const calls = [];
+    globalThis.fetch = async (url, opts) => {
+      calls.push({ url: String(url), headers: opts?.headers, body: JSON.parse(opts?.body || '{}') });
+      if (String(url).includes('api.resend.com')) {
+        return new Response(JSON.stringify({ message: 'Daily quota exceeded' }), { status: 429 });
+      }
+      return new Response(JSON.stringify({ messageId: 'brevo-msg-1' }), { status: 201 });
+    };
+
+    const failRes = await sendEmail(env, {
+      to: 'shopper@example.com',
+      subject: 'Order paid',
+      html: '<p>Receipt</p>',
+      eventKey: 'customer_order_paid',
+    });
+    assert.strictEqual(failRes.ok, true);
+    assert.strictEqual(failRes.provider, 'brevo');
+    assert.strictEqual(failRes.failover, true);
+    assert.deepStrictEqual(failRes.attempted, ['resend', 'brevo']);
+    assert.strictEqual(calls.length, 2);
+    assert.strictEqual(emailLogs[0].provider, 'brevo');
+    assert.strictEqual(emailLogs[0].failover, 1);
+
+    // 3. Resend 400 validation error -> NO failover
+    calls.length = 0;
+    globalThis.fetch = async (url) => {
+      calls.push(String(url));
+      return new Response('{}', { status: 400 });
+    };
+    const badReqRes = await sendEmail(env, { to: 'bad@example.com', subject: 'x', html: '<p>x</p>' });
+    assert.strictEqual(badReqRes.ok, false);
+    assert.strictEqual(calls.length, 1, '400 validation error does not trigger backup failover');
+
+    // 4. Disabled notification toggle skips sending
+    const skipRes = await sendEmail(env, {
+      to: 'shopper@example.com',
+      subject: 'Shipped',
+      html: '<p>s</p>',
+      eventKey: 'customer_shipped',
+      settings: { notifications: { customer_shipped: false } },
+    });
+    assert.strictEqual(skipRes.ok, true);
+    assert.strictEqual(skipRes.skipped, true);
+
+    // 5. Admin API: GET, save (switch primary -> brevo), preview & send_test
+    const authHdr = { Authorization: 'Bearer secret-email-key', 'Content-Type': 'application/json' };
+    const getRes = await (await adminEmailsApi.onRequestGet({
+      request: new Request('https://aasra.shop/api/admin/emails', { headers: authHdr }),
+      env,
+    })).json();
+    assert.strictEqual(getRes.ok, true);
+    assert.strictEqual(getRes.provider_status.resend_configured, true);
+    assert.strictEqual(getRes.provider_status.brevo_configured, true);
+
+    const saveRes = await (await adminEmailsApi.onRequestPost({
+      request: new Request('https://aasra.shop/api/admin/emails', {
+        method: 'POST',
+        headers: authHdr,
+        body: JSON.stringify({
+          action: 'save',
+          settings: {
+            providers: { primary: 'brevo', backup: 'resend', auto_failover: true },
+            sender: { from_name: 'AASRA Atelier', reply_to_email: 'care@aasra.shop' },
+            admin_recipients: 'owner@aasra.shop',
+            template: { accent_color: '#7a3e2e', logo_url: '/images/brand.png', logo_width: 140, header_align: 'center' },
+          },
+        }),
+      }),
+      env,
+    })).json();
+    assert.strictEqual(saveRes.ok, true);
+    assert.strictEqual(saveRes.settings.providers.primary, 'brevo');
+    assert.strictEqual(saveRes.settings.providers.backup, 'resend');
+
+    const prevRes = await (await adminEmailsApi.onRequestPost({
+      request: new Request('https://aasra.shop/api/admin/emails', {
+        method: 'POST',
+        headers: authHdr,
+        body: JSON.stringify({ action: 'preview', template_key: 'admin_new_order' }),
+      }),
+      env,
+    })).json();
+    assert.strictEqual(prevRes.ok, true);
+    assert.ok(prevRes.html.includes('#7a3e2e') && prevRes.html.includes('/images/brand.png'));
+
+    let lastSentUrl = '';
+    globalThis.fetch = async (url) => {
+      lastSentUrl = String(url);
+      return new Response(JSON.stringify({ id: 're-test-1', messageId: 'br-test-1' }), { status: 200 });
+    };
+    const testSendRes = await (await adminEmailsApi.onRequestPost({
+      request: new Request('https://aasra.shop/api/admin/emails', {
+        method: 'POST',
+        headers: authHdr,
+        body: JSON.stringify({
+          action: 'send_test',
+          to: 'qa@aasra.shop',
+          template_key: 'customer_order_paid',
+          provider_mode: 'auto',
+        }),
+      }),
+      env,
+    })).json();
+    assert.strictEqual(testSendRes.ok, true);
+    assert.strictEqual(testSendRes.result.provider, 'brevo', 'switched primary brevo sends first');
+    assert.ok(lastSentUrl.includes('api.brevo.com'));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+
+  // 6. Admin Dashboard UI & Emails Tab structural checks
+  const adminSrc = src('src/pages/admin.astro');
+  assert.ok(adminSrc.includes('class="admin-sidebar"') && adminSrc.includes('class="workspace-bar"'), 'admin uses spacious sidebar dashboard shell');
+  assert.ok(adminSrc.includes('data-tab="emails"') && adminSrc.includes('id="tab-emails"'), 'admin has Emails tab');
+  assert.ok(adminSrc.includes('id="em-preview-frame"') && adminSrc.includes('id="em-send-test-btn"') && adminSrc.includes('id="em-logo-browse"'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================

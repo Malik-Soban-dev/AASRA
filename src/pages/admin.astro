@@ -317,10 +317,153 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     .sf-picker-box { border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: #faf8f4; display: grid; gap: 8px; }
     .sf-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
     .sf-chip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; }
+
+    /* Spacious SaaS Sidebar Dashboard Shell */
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 256px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .admin-sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: #fdfcfa;
+      border-right: 1px solid var(--line);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      z-index: 30;
+    }
+    .sb-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 10px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sb-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+    .sb-group { display: grid; gap: 3px; }
+    .sb-group-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      padding: 0 10px 4px;
+    }
+    .admin-sidebar .tab-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #4b4640;
+    }
+    .admin-sidebar .tab-btn:hover { background: #f3efe6; color: var(--ink); }
+    .admin-sidebar .tab-btn.active { background: var(--ink); color: #fff; font-weight: 600; }
+    .sb-tab-left { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+    .sb-ico { width: 16px; height: 16px; flex: none; opacity: 0.78; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .tab-btn.active .sb-ico { opacity: 1; }
+    .sb-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #ece6da;
+      color: var(--ink);
+    }
+    .tab-btn.active .sb-pill { background: rgba(255, 255, 255, 0.2); color: #fff; }
+    .sb-foot {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      display: grid;
+      gap: 8px;
+    }
+    .admin-main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+    .workspace-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(246, 244, 239, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .ws-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .ws-menu-btn { display: none; }
+    .ws-title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.25; }
+    .ws-sub { font-size: 12px; color: var(--muted); }
+    .admin-main .wrap { max-width: 1440px; width: 100%; padding: 26px 32px 64px; }
+    .sb-backdrop { display: none; }
+
+    /* Emails Control Center */
+    .em-provider-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .em-prov-box { background: #faf8f4; border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; display: grid; gap: 6px; }
+    .em-studio-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(380px, 0.9fr); gap: 20px; align-items: start; }
+    .em-preview-pane { position: sticky; top: 84px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: 0 2px 12px rgba(24,22,21,0.06); }
+    .em-preview-stage { background: #e8e3d9; padding: 14px; display: flex; justify-content: center; align-items: flex-start; min-height: 580px; max-height: 76vh; overflow: auto; }
+    .em-preview-frame { width: 100%; height: 620px; border: 1px solid var(--line); border-radius: 8px; background: #fff; transition: width 0.2s ease; }
+    .em-preview-frame.is-mobile { width: 375px; max-width: 100%; border-radius: 16px; box-shadow: 0 10px 28px rgba(0,0,0,0.16); }
+    .em-notif-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .em-notif-row:last-child { border-bottom: none; }
+    .em-color-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .em-color-item { display: flex; align-items: center; gap: 8px; background: #faf8f4; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+    .em-color-item input[type="color"] { width: 32px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: none; cursor: pointer; flex: none; }
+    .em-switch { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+    .em-switch input { width: 18px; height: 18px; accent-color: var(--ink); cursor: pointer; }
+
     @media (max-width: 1120px) {
-      .sf-studio-grid { grid-template-columns: 1fr; }
-      .sf-preview-pane { position: static; }
+      .sf-studio-grid, .em-studio-grid { grid-template-columns: 1fr; }
+      .sf-preview-pane, .em-preview-pane { position: static; }
       .sf-preview-stage { height: 520px; }
+    }
+    @media (max-width: 960px) {
+      .admin-shell { grid-template-columns: 1fr; }
+      .admin-sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 268px;
+        transform: translateX(-105%);
+        transition: transform 0.2s ease;
+        z-index: 60;
+        box-shadow: 12px 0 36px rgba(0,0,0,0.18);
+      }
+      .admin-sidebar.is-open { transform: translateX(0); }
+      .sb-backdrop.is-open {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(24, 22, 21, 0.45);
+        z-index: 55;
+      }
+      .ws-menu-btn { display: inline-flex; }
+      .workspace-bar { padding: 12px 16px; }
+      .admin-main .wrap { padding: 18px 16px 48px; }
     }
     .toast {
       position: fixed;
@@ -357,30 +500,85 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
   <!-- Authenticated console -->
   <div id="app-view" hidden>
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="brand">AASRA <small>Store Console</small></div>
-        <nav class="tabs" id="nav-tabs">
-          <button class="tab-btn active" data-tab="overview">Overview</button>
-          <button class="tab-btn" data-tab="orders">Orders</button>
-          <button class="tab-btn" data-tab="stock">Inventory</button>
-          <button class="tab-btn" data-tab="products">Products</button>
-          <button class="tab-btn" data-tab="categories">Categories</button>
-          <button class="tab-btn" data-tab="storefront">Storefront</button>
-          <button class="tab-btn" data-tab="media">Media</button>
-          <button class="tab-btn" data-tab="community">Reviews &amp; Alerts</button>
-          <button class="tab-btn" data-tab="coupons">Coupons</button>
-          <button class="tab-btn" data-tab="newsletter">Newsletter</button>
-        </nav>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <span id="access-2fa-badge" class="badge b-paid" hidden title="Cloudflare Zero Trust Access 2FA is active">2FA Protected</span>
-          <a href="/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">View Store</a>
-          <button id="logout-btn" class="btn btn-ghost btn-sm">Sign out</button>
+    <div id="sb-backdrop" class="sb-backdrop"></div>
+    <div class="admin-shell">
+      <aside id="admin-sidebar" class="admin-sidebar" aria-label="Admin navigation">
+        <div class="sb-brand">
+          <div class="brand">AASRA <small>Console</small></div>
+          <button type="button" id="sb-close-btn" class="btn btn-ghost btn-sm ws-menu-btn" aria-label="Close navigation">✕</button>
         </div>
-      </div>
-    </header>
 
-    <main class="wrap">
+        <nav class="sb-nav" id="nav-tabs">
+          <div class="sb-group">
+            <div class="sb-group-label">Store &amp; Sales</div>
+            <button class="tab-btn active" data-tab="overview">
+              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Overview</span>
+            </button>
+            <button class="tab-btn" data-tab="orders">
+              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>Orders</span>
+              <span id="nav-orders-badge" class="sb-pill" hidden>0</span>
+            </button>
+            <button class="tab-btn" data-tab="stock">
+              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>Inventory</span>
+            </button>
+          </div>
+
+          <div class="sb-group">
+            <div class="sb-group-label">Catalog &amp; Experience</div>
+            <button class="tab-btn" data-tab="products">
+              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>Products</span>
+            </button>
+            <button class="tab-btn" data-tab="categories">
+              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Categories</span>
+            </button>
+            <button class="tab-btn" data-tab="media">
+              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Media Library</span>
+            </button>
+            <button class="tab-btn" data-tab="storefront">
+              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>Storefront Studio</span>
+            </button>
+            <button class="tab-btn" data-tab="community">
+              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Reviews &amp; Alerts</span>
+            </button>
+          </div>
+
+          <div class="sb-group">
+            <div class="sb-group-label">Comms &amp; Growth</div>
+            <button class="tab-btn" data-tab="emails">
+              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>Emails &amp; Failover</span>
+            </button>
+            <button class="tab-btn" data-tab="coupons">
+              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M9 14l6-6"/><circle cx="9.5" cy="8.5" r="1"/><circle cx="14.5" cy="13.5" r="1"/><path d="M2 9a3 3 0 010 6v3a2 2 0 002 2h16a2 2 0 002-2v-3a3 3 0 010-6V6a2 2 0 00-2-2H4a2 2 0 00-2 2v3z"/></svg>Coupons</span>
+            </button>
+            <button class="tab-btn" data-tab="newsletter">
+              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>Newsletter</span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="sb-foot">
+          <span id="access-2fa-badge" class="badge b-paid" hidden title="Cloudflare Zero Trust Access 2FA is active" style="justify-self:start;">2FA Protected</span>
+          <a href="/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none; width:100%;">View Live Store ↗</a>
+          <button id="logout-btn" class="btn btn-ghost btn-sm" style="width:100%;">Sign out</button>
+        </div>
+      </aside>
+
+      <div class="admin-main">
+        <header class="workspace-bar">
+          <div class="ws-left">
+            <button type="button" id="ws-menu-btn" class="btn btn-ghost btn-sm ws-menu-btn" aria-label="Open navigation">☰ Menu</button>
+            <div>
+              <h1 id="ws-title" class="ws-title">Overview</h1>
+              <div id="ws-sub" class="ws-sub">Store revenue, order pipeline, and inventory health at a glance.</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="emails">Email Setup</button>
+            <button type="button" class="btn btn-sm" data-jump-tab="products">+ Add Product</button>
+          </div>
+        </header>
+
+        <main class="wrap">
       <!-- OVERVIEW -->
       <section id="tab-overview">
         <div id="ov-alerts"></div>
@@ -1069,7 +1267,222 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           </div>
         </div>
       </section>
+
+      <!-- EMAILS & DUAL-PROVIDER FAILOVER -->
+      <section id="tab-emails" hidden>
+        <div class="card" style="margin-bottom:18px;">
+          <div class="toolbar" style="margin-bottom:12px;">
+            <div>
+              <strong style="font-size:15px;">Email Provider Routing &amp; Automatic Failover</strong>
+              <div class="muted">Resend (100/day free) runs as primary; Brevo (300/day free) steps in automatically if primary hits quota or an outage.</div>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" id="em-reset-theme-btn" class="btn btn-ghost btn-sm">Sync Theme Colors</button>
+              <button type="button" id="em-save-btn" class="btn btn-sm">Save Email Settings</button>
+            </div>
+          </div>
+
+          <div class="em-provider-grid">
+            <div class="em-prov-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong>Resend</strong>
+                <span id="em-status-resend" class="badge b-warn">Checking…</span>
+              </div>
+              <div class="muted">Secret: <code>EMAIL_PROVIDER_API_KEY</code> (or <code>RESEND_API_KEY</code>). Free cap: 100/day · 3,000/mo.</div>
+            </div>
+            <div class="em-prov-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong>Brevo</strong>
+                <span id="em-status-brevo" class="badge b-warn">Checking…</span>
+              </div>
+              <div class="muted">Secret: <code>BREVO_API_KEY</code>. Free cap: 300/day (~9,000/mo).</div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label class="muted">Primary Provider</label>
+              <select id="em-prov-primary" style="width:100%;">
+                <option value="resend">Resend (Primary — clean transactional)</option>
+                <option value="brevo">Brevo (Primary — 300/day volume)</option>
+              </select>
+            </div>
+            <div>
+              <label class="muted">Backup Failover Provider</label>
+              <select id="em-prov-backup" style="width:100%;">
+                <option value="brevo">Brevo (Automatic backup)</option>
+                <option value="resend">Resend (Automatic backup)</option>
+                <option value="none">None (single provider only)</option>
+              </select>
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <label class="em-switch" style="padding:7px 10px; border:1px solid var(--line); border-radius:7px; background:#faf8f4; width:100%;">
+                <input type="checkbox" id="em-auto-failover" checked />
+                <span style="font-size:13px;"><strong>Auto-failover</strong> on quota/outage (429/402/5xx)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="action-box">
+            <strong style="display:block; margin-bottom:8px;">Send Test Email (Verify Primary, Backup &amp; Template)</strong>
+            <div class="form-row" style="margin-bottom:8px;">
+              <div>
+                <label class="muted">Send Test To</label>
+                <input id="em-test-to" type="email" placeholder="you@yourdomain.com" style="width:100%;" />
+              </div>
+              <div>
+                <label class="muted">Sample Template</label>
+                <select id="em-test-tpl" style="width:100%;">
+                  <option value="customer_order_paid">Order Paid Receipt</option>
+                  <option value="admin_new_order">Admin New Order Alert</option>
+                  <option value="admin_cancelled_order">Admin Cancelled / Stock-Short Alert</option>
+                  <option value="customer_shipped">Order Shipped</option>
+                  <option value="customer_delivered">Order Delivered</option>
+                  <option value="customer_cancelled">Order Cancelled</option>
+                  <option value="customer_refunded">Refund Issued</option>
+                  <option value="customer_stock_alert">Back-in-Stock Alert</option>
+                </select>
+              </div>
+              <div>
+                <label class="muted">Provider Switch for Test</label>
+                <select id="em-test-mode" style="width:100%;">
+                  <option value="auto">Auto (Primary → Backup Failover)</option>
+                  <option value="resend">Force Resend Only</option>
+                  <option value="brevo">Force Brevo Only</option>
+                </select>
+              </div>
+              <div style="display:flex; align-items:flex-end;">
+                <button type="button" id="em-send-test-btn" class="btn" style="width:100%;">Send Test Email</button>
+              </div>
+            </div>
+            <div id="em-test-result" class="muted" hidden></div>
+          </div>
+        </div>
+
+        <div class="em-studio-grid">
+          <div style="display:grid; gap:16px;">
+            <div class="card">
+              <strong style="display:block; margin-bottom:4px;">Email Notifications &amp; Admin Recipients</strong>
+              <p class="muted" style="margin:0 0 12px;">Enable or pause each automated email. Admin alerts are sent to the address(es) below.</p>
+              <div style="margin-bottom:12px;">
+                <label class="muted">Admin Alert Recipient(s) (comma-separated, defaults to <code>BUSINESS_EMAIL</code>)</label>
+                <input id="em-admin-recipients" type="text" placeholder="orders@aasra.shop, owner@aasra.shop" style="width:100%;" />
+              </div>
+              <div id="em-notif-list"></div>
+            </div>
+
+            <div class="card">
+              <strong style="display:block; margin-bottom:10px;">Email Sender &amp; Reply-To Options</strong>
+              <div class="form-row">
+                <div><label class="muted">“From” Name (blank uses env <code>AASRA</code>)</label><input id="em-from-name" type="text" placeholder="AASRA" style="width:100%;" /></div>
+                <div><label class="muted">“From” Email (blank uses verified env sender)</label><input id="em-from-email" type="email" placeholder="orders@aasra.shop" style="width:100%;" /></div>
+              </div>
+              <div class="form-row" style="margin-bottom:0;">
+                <div><label class="muted">“Reply-To” Name (optional)</label><input id="em-reply-name" type="text" placeholder="AASRA Concierge" style="width:100%;" /></div>
+                <div><label class="muted">“Reply-To” Email (optional)</label><input id="em-reply-email" type="email" placeholder="support@aasra.shop" style="width:100%;" /></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <strong style="display:block; margin-bottom:10px;">Email Template &amp; Brand Palette</strong>
+              <div class="form-row">
+                <div style="grid-column: span 2;">
+                  <label class="muted">Header Logo Image</label>
+                  <div style="display:flex; gap:6px;">
+                    <input id="em-logo-url" type="text" placeholder="/images/... or pick from Media Library" style="flex:1;" />
+                    <button type="button" id="em-logo-browse" class="btn btn-ghost btn-sm">Browse</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="muted">Logo Width (px)</label>
+                  <input id="em-logo-width" type="number" min="40" max="360" value="120" style="width:100%;" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div>
+                  <label class="muted">Header Alignment</label>
+                  <select id="em-header-align" style="width:100%;">
+                    <option value="left">Left</option>
+                    <option value="center">Center</option>
+                    <option value="right">Right</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="muted">Font Family</label>
+                  <select id="em-font-family" style="width:100%;">
+                    <option value="inter">Inter / Sans-serif</option>
+                    <option value="serif">Playfair / Editorial Serif</option>
+                    <option value="georgia">Georgia Serif</option>
+                    <option value="helvetica">Helvetica / Clean Sans</option>
+                  </select>
+                </div>
+              </div>
+              <div style="margin-bottom:12px;">
+                <label class="muted">Footer Text (supports <code>{site_title}</code> &amp; <code>{year}</code>)</label>
+                <input id="em-footer-text" type="text" placeholder="{site_title} — Handwoven slowly in Pakistan." style="width:100%;" />
+              </div>
+              <div class="em-color-grid">
+                <label class="em-color-item"><input type="color" id="em-col-accent" value="#181615" /><div><div style="font-size:12px;font-weight:600;">Accent</div><div class="mono muted" id="em-hex-accent">#181615</div></div></label>
+                <label class="em-color-item"><input type="color" id="em-col-bg" value="#f3f3f3" /><div><div style="font-size:12px;font-weight:600;">Email BG</div><div class="mono muted" id="em-hex-bg">#f3f3f3</div></div></label>
+                <label class="em-color-item"><input type="color" id="em-col-card" value="#ffffff" /><div><div style="font-size:12px;font-weight:600;">Card BG</div><div class="mono muted" id="em-hex-card">#ffffff</div></div></label>
+                <label class="em-color-item"><input type="color" id="em-col-heading" value="#1a1a1a" /><div><div style="font-size:12px;font-weight:600;">Heading</div><div class="mono muted" id="em-hex-heading">#1a1a1a</div></div></label>
+                <label class="em-color-item"><input type="color" id="em-col-text" value="#1a1a1a" /><div><div style="font-size:12px;font-weight:600;">Body Text</div><div class="mono muted" id="em-hex-text">#1a1a1a</div></div></label>
+                <label class="em-color-item"><input type="color" id="em-col-muted" value="#666666" /><div><div style="font-size:12px;font-weight:600;">Muted Text</div><div class="mono muted" id="em-hex-muted">#666666</div></div></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="em-preview-pane">
+            <div class="sf-preview-bar">
+              <select id="em-preview-tpl" style="min-width:170px;">
+                <option value="customer_order_paid">Order Paid Receipt</option>
+                <option value="admin_new_order">Admin New Order Alert</option>
+                <option value="admin_cancelled_order">Admin Stock-Short Alert</option>
+                <option value="customer_shipped">Order Shipped</option>
+                <option value="customer_delivered">Order Delivered</option>
+                <option value="customer_cancelled">Order Cancelled</option>
+                <option value="customer_refunded">Refund Issued</option>
+                <option value="customer_stock_alert">Back-in-Stock Alert</option>
+              </select>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button type="button" id="em-prev-desktop" class="btn btn-sm">Desktop</button>
+                <button type="button" id="em-prev-mobile" class="btn btn-ghost btn-sm">Mobile</button>
+              </div>
+            </div>
+            <div class="em-preview-stage">
+              <iframe id="em-preview-frame" class="em-preview-frame" title="Live email preview"></iframe>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px;">
+          <div class="toolbar" style="margin-bottom:8px;">
+            <div>
+              <strong style="font-size:15px;">Recent Email Delivery &amp; Failover Log</strong>
+              <div class="muted">Shows recipient domain, active provider used, failover status, and outcome (zero customer PII stored).</div>
+            </div>
+            <button type="button" id="em-logs-refresh" class="btn btn-ghost btn-sm">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>When</th>
+                  <th>Event</th>
+                  <th>Recipient Domain</th>
+                  <th>Subject</th>
+                  <th>Provider</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="em-logs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
+      </div>
+    </div>
   </div>
 
   <!-- Order Detail Drawer -->
@@ -1359,17 +1772,46 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       showLogin();
     });
 
-    // ---- Tabs ----
+    // ---- Tabs & Sidebar Dashboard Shell ----
+    const TAB_META = {
+      overview: ['Overview', 'Store revenue, order pipeline, and inventory health at a glance.'],
+      orders: ['Orders', 'Inspect order timelines, pack items, add TCS tracking, and process refunds.'],
+      stock: ['Inventory', 'Manage available variant stock across all 256+ catalog SKUs.'],
+      products: ['Products', 'Create, edit, price, and organize catalog products, videos, and swatches.'],
+      categories: ['Categories', 'Manage storefront collections, subcategories, and route visibility.'],
+      storefront: ['Storefront Studio', 'Customize homepage, Women/Men pages, campaigns, SEO, and pixels.'],
+      media: ['Media Library', 'Upload images and product videos to Cloudflare D1 with quota tracking.'],
+      community: ['Reviews & Alerts', 'Approve verified buyer reviews and dispatch back-in-stock alerts.'],
+      emails: ['Emails & Failover', 'Resend primary + Brevo backup routing, notification toggles, branding, and live preview.'],
+      coupons: ['Coupons', 'Create percentage or fixed PKR promo codes with usage caps.'],
+      newsletter: ['Newsletter', 'View and export storefront newsletter subscribers.'],
+    };
+
+    const setSidebarOpen = (open) => {
+      document.getElementById('admin-sidebar')?.classList.toggle('is-open', open);
+      document.getElementById('sb-backdrop')?.classList.toggle('is-open', open);
+    };
+    document.getElementById('ws-menu-btn')?.addEventListener('click', () => setSidebarOpen(true));
+    document.getElementById('sb-close-btn')?.addEventListener('click', () => setSidebarOpen(false));
+    document.getElementById('sb-backdrop')?.addEventListener('click', () => setSidebarOpen(false));
+
     let currentTab = 'overview';
     document.getElementById('nav-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('.tab-btn');
       if (!btn) return;
       const tab = btn.dataset.tab;
       currentTab = tab;
+      setSidebarOpen(false);
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      ['overview', 'orders', 'stock', 'products', 'categories', 'storefront', 'media', 'community', 'coupons', 'newsletter'].forEach((t) => {
-        document.getElementById('tab-' + t).hidden = t !== tab;
+      ['overview', 'orders', 'stock', 'products', 'categories', 'storefront', 'media', 'community', 'emails', 'coupons', 'newsletter'].forEach((t) => {
+        const sec = document.getElementById('tab-' + t);
+        if (sec) sec.hidden = t !== tab;
       });
+      const meta = TAB_META[tab] || [tab, ''];
+      const wsTitle = document.getElementById('ws-title');
+      const wsSub = document.getElementById('ws-sub');
+      if (wsTitle) wsTitle.textContent = meta[0];
+      if (wsSub) wsSub.textContent = meta[1];
       if (tab === 'overview') loadOverview();
       if (tab === 'orders') loadOrders();
       if (tab === 'stock') loadStock();
@@ -1378,6 +1820,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (tab === 'storefront') loadStorefront();
       if (tab === 'media') loadMediaLibrary();
       if (tab === 'community') loadCommunity();
+      if (tab === 'emails') loadEmails();
       if (tab === 'coupons') loadCoupons();
       if (tab === 'newsletter') loadNewsletter();
     });
@@ -1391,6 +1834,12 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         ]);
         const badge2fa = document.getElementById('access-2fa-badge');
         if (badge2fa) badge2fa.hidden = !dash.access_2fa_user;
+        const ordBadge = document.getElementById('nav-orders-badge');
+        if (ordBadge) {
+          const nf = Number(dash.orders?.needs_fulfilment || 0);
+          ordBadge.textContent = String(nf);
+          ordBadge.hidden = nf <= 0;
+        }
         const alerts = [];
         if (dash.orders.stock_short > 0) {
           alerts.push(`<div class="banner banner-bad"><span><strong>Action needed:</strong> ${dash.orders.stock_short} order(s) are marked <code>paid-stock-short</code> and require a refund.</span><button class="btn btn-danger btn-sm" data-jump-status="paid-stock-short">Review</button></div>`);
@@ -1399,7 +1848,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           alerts.push(`<div class="banner banner-warn"><span><strong>Inventory incomplete:</strong> ${dash.stock.missing_skus} of ${dash.stock.catalog_variants} catalog SKUs are missing from D1 (showing as unavailable on the storefront).</span><button class="btn btn-sm" data-jump-tab="stock">Manage Inventory</button></div>`);
         }
         if (dash.email_failed_7d > 0) {
-          alerts.push(`<div class="banner banner-warn"><span><strong>Email warning:</strong> ${dash.email_failed_7d} customer email(s) failed in the last 7 days. Check order timelines or Resend logs.</span></div>`);
+          alerts.push(`<div class="banner banner-warn"><span><strong>Email warning:</strong> ${dash.email_failed_7d} customer email(s) failed in the last 7 days. Check order timelines or Email logs.</span><button class="btn btn-ghost btn-sm" data-jump-tab="emails">Open Emails</button></div>`);
         }
         document.getElementById('ov-alerts').innerHTML = alerts.join('');
 
@@ -5519,6 +5968,311 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         await loadStorefront();
       } catch (err) { showToast(err.message); }
     });
+
+    // ---- Emails & Dual-Provider Failover ----
+    let emMetaNotifications = [];
+    let emPreviewTimer = null;
+
+    function syncEmHexLabels() {
+      for (const [colId, hexId] of [
+        ['em-col-accent', 'em-hex-accent'],
+        ['em-col-bg', 'em-hex-bg'],
+        ['em-col-card', 'em-hex-card'],
+        ['em-col-heading', 'em-hex-heading'],
+        ['em-col-text', 'em-hex-text'],
+        ['em-col-muted', 'em-hex-muted'],
+      ]) {
+        const cEl = document.getElementById(colId);
+        const hEl = document.getElementById(hexId);
+        if (cEl && hEl) hEl.textContent = cEl.value;
+      }
+    }
+
+    function collectEmailSettings() {
+      const notifications = {};
+      document.querySelectorAll('#em-notif-list input[data-em-notif]').forEach((cb) => {
+        notifications[cb.dataset.emNotif] = Boolean(cb.checked);
+      });
+      const primary = document.getElementById('em-prov-primary')?.value || 'resend';
+      let backup = document.getElementById('em-prov-backup')?.value || 'brevo';
+      if (backup === primary) backup = 'none';
+      return {
+        providers: {
+          primary,
+          backup,
+          auto_failover: Boolean(document.getElementById('em-auto-failover')?.checked),
+        },
+        sender: {
+          from_name: document.getElementById('em-from-name')?.value.trim() || '',
+          from_email: document.getElementById('em-from-email')?.value.trim() || '',
+          reply_to_name: document.getElementById('em-reply-name')?.value.trim() || '',
+          reply_to_email: document.getElementById('em-reply-email')?.value.trim() || '',
+        },
+        admin_recipients: document.getElementById('em-admin-recipients')?.value.trim() || '',
+        notifications,
+        template: {
+          logo_url: document.getElementById('em-logo-url')?.value.trim() || '',
+          logo_width: Number(document.getElementById('em-logo-width')?.value || 120),
+          header_align: document.getElementById('em-header-align')?.value || 'left',
+          font_family: document.getElementById('em-font-family')?.value || 'inter',
+          footer_text: document.getElementById('em-footer-text')?.value.trim() || '',
+          accent_color: document.getElementById('em-col-accent')?.value || '#181615',
+          email_bg: document.getElementById('em-col-bg')?.value || '#f3f3f3',
+          card_bg: document.getElementById('em-col-card')?.value || '#ffffff',
+          heading_color: document.getElementById('em-col-heading')?.value || '#1a1a1a',
+          text_color: document.getElementById('em-col-text')?.value || '#1a1a1a',
+          muted_color: document.getElementById('em-col-muted')?.value || '#666666',
+        },
+      };
+    }
+
+    function applyEmailSettingsToForm(s, notifList, provStatus) {
+      const p = s?.providers || {};
+      const snd = s?.sender || {};
+      const tpl = s?.template || {};
+      const notifs = s?.notifications || {};
+
+      const primEl = document.getElementById('em-prov-primary');
+      const backEl = document.getElementById('em-prov-backup');
+      if (primEl) primEl.value = p.primary || 'resend';
+      if (backEl) backEl.value = p.backup || 'brevo';
+      const afEl = document.getElementById('em-auto-failover');
+      if (afEl) afEl.checked = p.auto_failover !== false;
+
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+      setVal('em-admin-recipients', s?.admin_recipients || '');
+      setVal('em-from-name', snd.from_name || '');
+      setVal('em-from-email', snd.from_email || '');
+      setVal('em-reply-name', snd.reply_to_name || '');
+      setVal('em-reply-email', snd.reply_to_email || '');
+      setVal('em-logo-url', tpl.logo_url || '');
+      setVal('em-logo-width', tpl.logo_width || 120);
+      setVal('em-header-align', tpl.header_align || 'left');
+      setVal('em-font-family', tpl.font_family || 'inter');
+      setVal('em-footer-text', tpl.footer_text || '');
+      setVal('em-col-accent', tpl.accent_color || '#181615');
+      setVal('em-col-bg', tpl.email_bg || '#f3f3f3');
+      setVal('em-col-card', tpl.card_bg || '#ffffff');
+      setVal('em-col-heading', tpl.heading_color || '#1a1a1a');
+      setVal('em-col-text', tpl.text_color || '#1a1a1a');
+      setVal('em-col-muted', tpl.muted_color || '#666666');
+      syncEmHexLabels();
+
+      const resBadge = document.getElementById('em-status-resend');
+      const brvBadge = document.getElementById('em-status-brevo');
+      if (resBadge) {
+        resBadge.className = 'badge ' + (provStatus?.resend_configured ? 'b-paid' : 'b-warn');
+        resBadge.textContent = provStatus?.resend_configured ? 'Configured' : 'Needs API Key';
+      }
+      if (brvBadge) {
+        brvBadge.className = 'badge ' + (provStatus?.brevo_configured ? 'b-paid' : 'b-warn');
+        brvBadge.textContent = provStatus?.brevo_configured ? 'Configured' : 'Needs BREVO_API_KEY';
+      }
+
+      if (Array.isArray(notifList)) emMetaNotifications = notifList;
+      const host = document.getElementById('em-notif-list');
+      if (host) {
+        host.innerHTML = emMetaNotifications.map((n) => `
+          <div class="em-notif-row">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong>${esc(n.label)}</strong>
+                <span class="badge ${n.recipientType === 'Admin' ? 'b-packed' : 'b-paid'}">${esc(n.recipientType)}</span>
+              </div>
+              <div class="muted">${esc(n.desc)}</div>
+            </div>
+            <label class="em-switch">
+              <input type="checkbox" data-em-notif="${esc(n.key)}" ${notifs[n.key] !== false ? 'checked' : ''} />
+              <span style="font-size:12px;">Enabled</span>
+            </label>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderEmailLogs(logs) {
+      const tb = document.getElementById('em-logs-tbody');
+      if (!tb) return;
+      tb.innerHTML = (logs && logs.length)
+        ? logs.map((l) => {
+            const stCls = l.status === 'sent' ? 'b-paid' : (l.status === 'skipped' ? 'b-warn' : 'b-bad');
+            return `
+              <tr>
+                <td class="muted">${esc(fmtDate(l.created_at))}</td>
+                <td class="mono">${esc(l.event_key)}</td>
+                <td class="mono">${esc(l.recipient_domain)}</td>
+                <td>${esc(l.subject)}</td>
+                <td>
+                  <span class="badge b-packed">${esc(l.provider)}</span>
+                  ${Number(l.failover) === 1 ? '<span class="badge b-warn" style="margin-left:4px;">Failover</span>' : ''}
+                </td>
+                <td>
+                  <span class="badge ${stCls}">${esc(l.status)}</span>
+                  ${l.error ? `<div class="muted mono">${esc(l.error)}</div>` : ''}
+                </td>
+              </tr>`;
+          }).join('')
+        : '<tr><td colspan="6" class="muted">No email delivery logs recorded yet. Send a test email above to verify your routing.</td></tr>';
+    }
+
+    async function refreshEmailPreview() {
+      const frame = document.getElementById('em-preview-frame');
+      if (!frame) return;
+      const templateKey = document.getElementById('em-preview-tpl')?.value || 'customer_order_paid';
+      try {
+        const res = await api('/api/admin/emails', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'preview',
+            template_key: templateKey,
+            settings: collectEmailSettings(),
+          }),
+        });
+        frame.srcdoc = res.html || '';
+      } catch (e) {
+        if (e.message !== 'unauthorized') showToast(e.message);
+      }
+    }
+
+    function scheduleEmailPreview() {
+      syncEmHexLabels();
+      clearTimeout(emPreviewTimer);
+      emPreviewTimer = setTimeout(refreshEmailPreview, 180);
+    }
+
+    async function loadEmails() {
+      try {
+        const data = await api('/api/admin/emails');
+        applyEmailSettingsToForm(data.settings, data.notifications, data.provider_status);
+        renderEmailLogs(data.logs || []);
+        const testTo = document.getElementById('em-test-to');
+        if (testTo && !testTo.value && data.provider_status?.env_business_email) {
+          testTo.value = data.provider_status.env_business_email;
+        }
+        await refreshEmailPreview();
+      } catch (e) {
+        if (e.message !== 'unauthorized') showToast(e.message);
+      }
+    }
+
+    document.getElementById('em-prov-primary')?.addEventListener('change', (e) => {
+      const back = document.getElementById('em-prov-backup');
+      if (back && back.value === e.target.value) {
+        back.value = e.target.value === 'resend' ? 'brevo' : 'resend';
+      }
+    });
+
+    document.getElementById('tab-emails')?.addEventListener('input', (e) => {
+      if (e.target.closest('#em-test-to, #em-test-tpl, #em-test-mode')) return;
+      scheduleEmailPreview();
+    });
+    document.getElementById('tab-emails')?.addEventListener('change', (e) => {
+      if (e.target.id === 'em-preview-tpl') {
+        refreshEmailPreview();
+        return;
+      }
+      if (e.target.closest('#em-test-to, #em-test-tpl, #em-test-mode')) return;
+      scheduleEmailPreview();
+    });
+
+    document.getElementById('em-prev-desktop')?.addEventListener('click', () => {
+      document.getElementById('em-preview-frame')?.classList.remove('is-mobile');
+      document.getElementById('em-prev-desktop').className = 'btn btn-sm';
+      document.getElementById('em-prev-mobile').className = 'btn btn-ghost btn-sm';
+    });
+    document.getElementById('em-prev-mobile')?.addEventListener('click', () => {
+      document.getElementById('em-preview-frame')?.classList.add('is-mobile');
+      document.getElementById('em-prev-mobile').className = 'btn btn-sm';
+      document.getElementById('em-prev-desktop').className = 'btn btn-ghost btn-sm';
+    });
+
+    document.getElementById('em-logo-browse')?.addEventListener('click', () => {
+      openSfMediaPicker((url) => {
+        const inp = document.getElementById('em-logo-url');
+        if (inp) {
+          inp.value = url;
+          refreshEmailPreview();
+        }
+      }, { type: 'image' });
+    });
+
+    document.getElementById('em-reset-theme-btn')?.addEventListener('click', () => {
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal('em-col-accent', '#181615');
+      setVal('em-col-bg', '#f6f4ef');
+      setVal('em-col-card', '#ffffff');
+      setVal('em-col-heading', '#181615');
+      setVal('em-col-text', '#181615');
+      setVal('em-col-muted', '#6e675f');
+      syncEmHexLabels();
+      refreshEmailPreview();
+      showToast('Synced palette with AASRA theme');
+    });
+
+    document.getElementById('em-save-btn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('em-save-btn');
+      btn.disabled = true;
+      try {
+        const res = await api('/api/admin/emails', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'save', settings: collectEmailSettings() }),
+        });
+        applyEmailSettingsToForm(res.settings, null, res.provider_status);
+        showToast('Email settings saved');
+      } catch (e) {
+        showToast(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('em-send-test-btn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('em-send-test-btn');
+      const resBox = document.getElementById('em-test-result');
+      const to = document.getElementById('em-test-to')?.value.trim() || '';
+      const templateKey = document.getElementById('em-test-tpl')?.value || 'customer_order_paid';
+      const providerMode = document.getElementById('em-test-mode')?.value || 'auto';
+      if (!to) {
+        showToast('Enter a recipient email address first');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Sending…';
+      if (resBox) resBox.hidden = true;
+      try {
+        const res = await fetch('/api/admin/emails', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'send_test',
+            to,
+            template_key: templateKey,
+            provider_mode: providerMode,
+            settings: collectEmailSettings(),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data.logs) renderEmailLogs(data.logs);
+        if (resBox) {
+          resBox.hidden = false;
+          if (data.ok) {
+            const r = data.result || {};
+            resBox.style.color = 'var(--ok-fg)';
+            resBox.innerHTML = `<strong>Delivered via ${esc(r.provider || providerMode)}</strong>${r.failover ? ' (automatic failover triggered from primary)' : ''}${r.messageId ? ` · ID: <span class="mono">${esc(r.messageId)}</span>` : ''}`;
+          } else {
+            resBox.style.color = 'var(--bad-fg)';
+            resBox.textContent = `Send failed (${data.error || res.status}). Make sure your API key secret and verified sender domain are configured.`;
+          }
+        }
+      } catch (e) {
+        showToast(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send Test Email';
+      }
+    });
+
+    document.getElementById('em-logs-refresh')?.addEventListener('click', loadEmails);
 
     // ---- Boot ----
     (async () => {

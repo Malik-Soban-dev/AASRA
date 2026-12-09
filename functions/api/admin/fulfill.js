@@ -25,6 +25,7 @@ import {
   deliveredEmail,
   refundedEmail,
 } from '../../lib/email.js';
+import { getEmailSettings } from '../../lib/email-settings.js';
 
 const ACTIONS = {
   ship: {
@@ -118,18 +119,23 @@ export async function onRequestPost(context) {
 
   let emailSent = false;
   if (order.email && emailTpl) {
+    const eventKey = action === 'ship' ? 'customer_shipped' : action === 'deliver' ? 'customer_delivered' : 'customer_refunded';
     try {
+      const emailSettings = await getEmailSettings(env.DB);
       const wrapped = wrapEmail(env, {
         subject: emailTpl.subject,
         title: emailTpl.subject,
         body: emailTpl.html,
         intro: emailTpl.intro,
         outro: emailTpl.outro,
+        settings: emailSettings,
       });
       const res = await sendEmail(env, {
         to: order.email,
         subject: wrapped.subject,
         html: wrapped.html,
+        eventKey,
+        settings: emailSettings,
       });
       emailSent = Boolean(res && res.ok);
       if (!emailSent) {

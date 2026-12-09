@@ -91,6 +91,7 @@ export async function onRequestPost(context) {
     await sendEmail(env, {
       to: customerEmail,
       subject: `We received your message — AASRA`,
+      eventKey: 'customer_contact_ack',
       html: `
         <h1>Thank you, ${escapeHtml(customerName)}</h1>
         <p>We received your message and will respond soon.</p>
