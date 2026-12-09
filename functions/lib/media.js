@@ -10,6 +10,7 @@ import { sanitizeString } from './validation.js';
 export const MEDIA_CHUNK_SIZE = 262144; // 256 KB
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
 export const MAX_VIDEO_BYTES = 25 * 1024 * 1024; // 25 MB
+export const MAX_TOTAL_MEDIA_BYTES = 250 * 1024 * 1024; // 250 MB total D1 media quota
 export const MAX_RANGE_WINDOW_BYTES = 2 * 1024 * 1024; // 2 MB per open-ended Range slice
 
 export const ALLOWED_MEDIA_MIMES = {
@@ -151,6 +152,44 @@ export function toUint8Array(raw) {
   if (ArrayBuffer.isView(raw)) return new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
   if (Array.isArray(raw)) return new Uint8Array(raw);
   return new Uint8Array(0);
+}
+
+/**
+ * Verifies the actual binary header (magic bytes) of chunk 0 matches the expected extension
+ * so disguised HTML/JS/executable payloads cannot be uploaded as images or videos.
+ */
+export function verifyMediaMagicBytes(ext, bytes) {
+  const b = toUint8Array(bytes);
+  if (b.byteLength < 8) return false;
+  const e = String(ext || '').toLowerCase();
+  const ascii = (start, len) => {
+    let s = '';
+    for (let i = start; i < start + len && i < b.byteLength; i++) s += String.fromCharCode(b[i]);
+    return s;
+  };
+  if (e === 'jpg' || e === 'jpeg') {
+    return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  }
+  if (e === 'png') {
+    return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 &&
+      b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a;
+  }
+  if (e === 'gif') {
+    const hdr = ascii(0, 6);
+    return hdr === 'GIF87a' || hdr === 'GIF89a';
+  }
+  if (e === 'webp') {
+    return b.byteLength >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP';
+  }
+  if (e === 'avif' || e === 'mp4' || e === 'm4v' || e === 'mov') {
+    const box = ascii(4, 4);
+    if (e === 'mov') return ['ftyp', 'moov', 'mdat', 'wide', 'free'].includes(box);
+    return box === 'ftyp';
+  }
+  if (e === 'webm') {
+    return b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3;
+  }
+  return false;
 }
 
 export function parseByteRange(rangeHeader, totalSize) {

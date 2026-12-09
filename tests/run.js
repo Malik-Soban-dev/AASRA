@@ -2523,9 +2523,9 @@ t('Media Library: chunked image/video upload, Range 206 streaming, middleware ca
           return { success: true };
         },
         async first() {
-          if (/SELECT id, chunk_count FROM media_files/i.test(sql)) {
+          if (/SELECT id, (?:ext, )?chunk_count FROM media_files/i.test(sql)) {
             const r = filesMap.get(this._args[0]);
-            return r ? { id: r.id, chunk_count: r.chunk_count } : null;
+            return r ? { id: r.id, ext: r.ext, chunk_count: r.chunk_count } : null;
           }
           if (/SELECT COUNT\(\*\) AS c FROM media_chunks/i.test(sql)) {
             const id = this._args[0];
@@ -2560,7 +2560,11 @@ t('Media Library: chunked image/video upload, Range 206 streaming, middleware ca
   const env = { DB: mediaDb, ADMIN_API_KEY: 'secret-admin-key', ALLOWED_ORIGIN: 'https://aasra.shop', RATE_LIMIT_ENABLED: 'false' };
   const authHeaders = { Authorization: 'Bearer secret-admin-key' };
 
-  const sampleBytes = new TextEncoder().encode('HELLO-MP4-BYTES!');
+  const sampleBytes = new Uint8Array([
+    0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, // ....ftyp
+    0x6d, 0x70, 0x34, 0x32, 0x48, 0x45, 0x4c, 0x4c, // mp42HELL
+    0x4f, 0x2d, 0x4d, 0x50, 0x34, 0x21,
+  ]);
   const initRes = await adminMediaMod.onRequestPost({
     request: new Request('https://aasra.shop/api/admin/media', {
       method: 'POST',
@@ -2621,7 +2625,7 @@ t('Media Library: chunked image/video upload, Range 206 streaming, middleware ca
   assert.strictEqual(rangeResp.status, 206);
   assert.strictEqual(rangeResp.headers.get('Content-Range'), `bytes 0-4/${sampleBytes.byteLength}`);
   assert.strictEqual(rangeResp.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
-  assert.strictEqual(await rangeResp.text(), 'HELLO');
+  assert.deepStrictEqual(new Uint8Array(await rangeResp.arrayBuffer()), sampleBytes.slice(0, 5));
 
   // Delete cleans up file + chunks
   const delRes = await adminMediaMod.onRequestDelete({
@@ -2640,6 +2644,149 @@ t('Media Library: chunked image/video upload, Range 206 streaming, middleware ca
   assert.ok(adminSrc.includes('sfb-vfile'));
   assert.ok(adminSrc.includes('sfb-vbrowse'));
   assert.ok(src('src/components/layout/StoreLayout.astro').includes('video/webm'));
+});
+
+t('Layer 2 Security Hardening: magic-byte upload rejection, media quota, login lockout, Zero-Trust Access & nonce CSP', async () => {
+  const { verifyMediaMagicBytes } = await import('../functions/lib/media.js');
+  const {
+    generateCspNonce,
+    buildStrictCsp,
+    resetMemoryLoginLockoutsForTest,
+  } = await import('../functions/lib/security.js');
+  const { requireAdminAuth } = await import('../functions/lib/admin-auth.js');
+  const { onRequestPost: adminLoginPost } = await import('../functions/api/admin/login.js');
+  const adminMediaMod = await import('../functions/api/admin/media.js');
+
+  // 1. Magic-byte validation rejects disguised payloads
+  assert.strictEqual(verifyMediaMagicBytes('jpg', new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46])), true);
+  assert.strictEqual(verifyMediaMagicBytes('png', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), true);
+  assert.strictEqual(verifyMediaMagicBytes('webm', new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81])), true);
+  assert.strictEqual(verifyMediaMagicBytes('jpg', new TextEncoder().encode('<script>alert(1)</script>')), false);
+
+  // 2. Media endpoint rejects disguised HTML payload & enforces quota
+  const filesMap = new Map();
+  const chunksMap = new Map();
+  const auditEvents = [];
+  const secDb = {
+    prepare(sql) {
+      const exec = {
+        _args: [],
+        bind(...args) { this._args = args; return this; },
+        async run() {
+          if (/INSERT INTO admin_audit_log/i.test(sql)) auditEvents.push({ event: this._args[0], detail: this._args[3] });
+          if (/INSERT INTO media_files/i.test(sql)) {
+            const [id, filename, title, kind, mime_type, ext, size_bytes, chunk_size, chunk_count, folder] = this._args;
+            filesMap.set(id, { id, filename, title, kind, mime_type, ext, size_bytes, chunk_size, chunk_count, folder, status: 'uploading' });
+          } else if (/DELETE FROM media_chunks/i.test(sql)) {
+            for (const k of [...chunksMap.keys()]) if (k.startsWith(`${this._args[0]}:`)) chunksMap.delete(k);
+          } else if (/DELETE FROM media_files/i.test(sql)) {
+            filesMap.delete(this._args[0]);
+          }
+          return { success: true };
+        },
+        async first() {
+          if (/SUM\(size_bytes\)/i.test(sql)) return { total: 1000 };
+          if (/SELECT id, ext, chunk_count FROM media_files/i.test(sql)) {
+            const r = filesMap.get(this._args[0]);
+            return r ? { id: r.id, ext: r.ext, chunk_count: r.chunk_count } : null;
+          }
+          return null;
+        },
+      };
+      return exec;
+    },
+  };
+  const authHeaders = { Authorization: 'Bearer super-secret-admin' };
+  const secEnv = { DB: secDb, ADMIN_API_KEY: 'super-secret-admin', MEDIA_MAX_TOTAL_BYTES: '1500' };
+
+  const quotaRes = await adminMediaMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/media', {
+      method: 'POST',
+      headers: { ...authHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'init', filename: 'big.jpg', mime_type: 'image/jpeg', size_bytes: 800 }),
+    }),
+    env: secEnv,
+  });
+  assert.strictEqual(quotaRes.status, 413);
+
+  const initEvil = await adminMediaMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/media', {
+      method: 'POST',
+      headers: { ...authHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'init', filename: 'evil.jpg', mime_type: 'image/jpeg', size_bytes: 25 }),
+    }),
+    env: secEnv,
+  });
+  const evilJson = await initEvil.json();
+  const badChunk = await adminMediaMod.onRequestPost({
+    request: new Request(`https://aasra.shop/api/admin/media?action=chunk&id=${evilJson.id}&index=0`, {
+      method: 'POST',
+      headers: { ...authHeaders, 'Content-Type': 'application/octet-stream' },
+      body: new TextEncoder().encode('<script>alert(1)</script>'),
+    }),
+    env: secEnv,
+  });
+  assert.strictEqual(badChunk.status, 400);
+  assert.strictEqual(filesMap.size, 0);
+  assert.ok(auditEvents.some((e) => e.event === 'media_rejected_magic'));
+
+  // 3. Brute-force admin login lockout (5 failures -> 429)
+  resetMemoryLoginLockoutsForTest();
+  const loginEnv = { DB: secDb, ADMIN_API_KEY: 'correct-horse-battery-staple' };
+  for (let i = 0; i < 5; i++) {
+    const r = await adminLoginPost({
+      request: new Request('https://aasra.shop/api/admin/login', {
+        method: 'POST',
+        headers: { 'CF-Connecting-IP': '203.0.113.99', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_key: 'wrong-' + i }),
+      }),
+      env: loginEnv,
+    });
+    assert.strictEqual(r.status, 401);
+  }
+  const lockedRes = await adminLoginPost({
+    request: new Request('https://aasra.shop/api/admin/login', {
+      method: 'POST',
+      headers: { 'CF-Connecting-IP': '203.0.113.99', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: 'correct-horse-battery-staple' }),
+    }),
+    env: loginEnv,
+  });
+  assert.strictEqual(lockedRes.status, 429);
+  assert.ok(Number(lockedRes.headers.get('Retry-After')) > 0);
+  resetMemoryLoginLockoutsForTest();
+
+  // 4. Optional Zero Trust Cloudflare Access enforcement
+  const noCf = await requireAdminAuth(
+    new Request('https://aasra.shop/api/admin/orders', { headers: { Authorization: 'Bearer k123' } }),
+    { ADMIN_API_KEY: 'k123', REQUIRE_CF_ACCESS: 'true' }
+  );
+  assert.strictEqual(noCf.ok, false);
+  assert.strictEqual(noCf.response.status, 403);
+  const withCf = await requireAdminAuth(
+    new Request('https://aasra.shop/api/admin/orders', {
+      headers: {
+        Authorization: 'Bearer k123',
+        'Cf-Access-Authenticated-User-Email': 'owner@aasra.shop',
+        'Cf-Access-Jwt-Assertion': 'eyJ.mock.sig',
+      },
+    }),
+    { ADMIN_API_KEY: 'k123', REQUIRE_CF_ACCESS: 'true' }
+  );
+  assert.strictEqual(withCf.ok, true);
+
+  // 5. Strict Nonce CSP checks & zero inline onclick= handlers
+  const nonce = generateCspNonce();
+  const storeCsp = buildStrictCsp(nonce, { isAdmin: false });
+  const adminCsp = buildStrictCsp(nonce, { isAdmin: true });
+  assert.ok(storeCsp.includes(`'nonce-${nonce}'`));
+  assert.ok(!storeCsp.includes("script-src 'self' 'unsafe-inline'"));
+  assert.ok(storeCsp.includes("object-src 'none'"));
+  assert.ok(storeCsp.includes("frame-ancestors 'self'"));
+  assert.ok(adminCsp.includes("frame-ancestors 'none'"));
+  assert.ok(!src('src/components/CartDrawer.astro').includes('onclick='));
+  assert.ok(!src('functions/lib/invoice.js').includes('onclick='));
+  assert.ok(src('src/index.js').includes('generateCspNonce'));
 });
 
 // ============================================================

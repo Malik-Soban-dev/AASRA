@@ -120,9 +120,9 @@ export interface Props {}
             <div class="cart-item-qty">Line total: ${lineTotal.toLocaleString()} PKR</div>
           </div>
           <div style="display:flex; align-items:center; gap:0.4rem;">
-            <button onclick="window.__aasra_updateQty(${i}, -1)" class="size-btn" style="padding:0.2rem 0.5rem; font-size:0.75rem;">−</button>
-            <button onclick="window.__aasra_updateQty(${i}, 1)" class="size-btn" style="padding:0.2rem 0.5rem; font-size:0.75rem;">+</button>
-            <button onclick="window.__aasra_remove(${i})" class="size-btn" style="padding:0.2rem 0.5rem; font-size:0.75rem; color:#b00020; border-color:#b00020;">Remove</button>
+            <button type="button" data-cart-dec="${i}" class="size-btn" style="padding:0.2rem 0.5rem; font-size:0.75rem;">−</button>
+            <button type="button" data-cart-inc="${i}" class="size-btn" style="padding:0.2rem 0.5rem; font-size:0.75rem;">+</button>
+            <button type="button" data-cart-rm="${i}" class="size-btn" style="padding:0.2rem 0.5rem; font-size:0.75rem; color:#b00020; border-color:#b00020;">Remove</button>
           </div>
         </div>
       `;
@@ -151,6 +151,16 @@ export interface Props {}
     toast.style.opacity = '1';
     setTimeout(() => { toast.style.opacity = '0'; }, 2000);
   }
+
+  // Delegated handlers for cart item buttons (avoids inline onclick for strict nonce CSP)
+  document.getElementById('cart-items')?.addEventListener('click', (e) => {
+    const dec = e.target.closest('[data-cart-dec]');
+    if (dec) { updateQty(Number(dec.dataset.cartDec), -1); return; }
+    const inc = e.target.closest('[data-cart-inc]');
+    if (inc) { updateQty(Number(inc.dataset.cartInc), 1); return; }
+    const rm = e.target.closest('[data-cart-rm]');
+    if (rm) { removeFromCart(Number(rm.dataset.cartRm)); }
+  });
 
   // Expose for inline handlers
   window.__aasra_addToCart = addToCart;
