@@ -394,11 +394,17 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <select id="np-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option></select>
               </div>
               <div>
-                <label class="muted">Category</label>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <label class="muted">Category</label>
+                  <button type="button" id="np-cat-new" style="background:none;border:none;color:var(--ink);font-size:11px;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;">+ New Category</button>
+                </div>
                 <select id="np-cat" style="width:100%;"></select>
               </div>
               <div>
-                <label class="muted">Subcategory</label>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <label class="muted">Subcategory</label>
+                  <button type="button" id="np-sub-new" style="background:none;border:none;color:var(--ink);font-size:11px;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;">+ New</button>
+                </div>
                 <select id="np-sub" style="width:100%;"></select>
               </div>
               <div><label class="muted">Price (PKR)</label><input id="np-price" type="number" min="100" required style="width:100%;" /></div>
@@ -406,6 +412,19 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <div><label class="muted">SKU Prefix</label><input id="np-sku" type="text" placeholder="AS-W901" required style="width:100%;" /></div>
               <div><label class="muted">Sizes (comma)</label><input id="np-sizes" type="text" value="S,M,L" required style="width:100%;" /></div>
               <div><label class="muted">Initial Stock / Variant</label><input id="np-stock" type="number" min="0" value="5" style="width:100%;" /></div>
+            </div>
+            <div id="np-quick-cat-box" class="action-box" style="margin:0 0 12px;" hidden>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong style="font-size:13px;">Quick Create Category</strong>
+                <button type="button" class="btn btn-ghost btn-sm" id="np-quick-cat-close">Cancel</button>
+              </div>
+              <div class="form-row">
+                <div><label class="muted">Display Label</label><input id="np-qc-label" type="text" placeholder="e.g. Accessories &amp; Shawls" style="width:100%;" /></div>
+                <div><label class="muted">Slug Key</label><input id="np-qc-key" type="text" placeholder="accessories" style="width:100%;" /></div>
+                <div><label class="muted">Gender</label><select id="np-qc-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option><option value="all">Both (Women &amp; Men)</option></select></div>
+                <div><label class="muted">Subcategories (comma)</label><input id="np-qc-subs" type="text" placeholder="Scarves, Belts" style="width:100%;" /></div>
+              </div>
+              <button type="button" class="btn btn-sm" id="np-qc-save">Create &amp; Select Category</button>
             </div>
             <div class="form-row">
               <div>
@@ -501,12 +520,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       <section id="tab-categories" hidden>
         <div id="cat-migration-alert"></div>
         <div class="card" style="margin-bottom:16px;">
-          <strong style="display:block; margin-bottom:10px;">Create or Edit Category &amp; Subcategories</strong>
+          <strong style="display:block; margin-bottom:4px;">Add New Category or Edit Existing</strong>
+          <p class="muted" style="margin:0 0 12px;">Create a new collection category for Women, Men, or Both. New categories immediately get a live storefront page (<code>/women/&lt;slug&gt;</code>) and appear in Products, Category Strips, and Storefront Studio.</p>
           <form id="cat-form">
             <div class="form-row">
               <div>
                 <label class="muted">Gender</label>
-                <select id="cf-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option></select>
+                <select id="cf-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option><option value="all">Both (Women &amp; Men)</option></select>
               </div>
               <div><label class="muted">Category Key (slug)</label><input id="cf-key" type="text" placeholder="accessories" required style="width:100%;" /></div>
               <div><label class="muted">Display Label</label><input id="cf-label" type="text" placeholder="Accessories &amp; Shawls" required style="width:100%;" /></div>
@@ -520,6 +540,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <input id="cf-subs" type="text" placeholder="Silk Scarves, Woven Belts" style="width:100%;" />
             </div>
             <button type="submit" class="btn btn-sm">Save Category</button>
+            <span id="cat-saved-banner" class="muted" style="margin-left:10px;"></span>
           </form>
         </div>
         <div class="table-wrap">
@@ -894,8 +915,31 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         </div>
         <div class="form-row">
           <div><label class="muted">Gender</label><select id="pe-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option></select></div>
-          <div><label class="muted">Category</label><select id="pe-cat" style="width:100%;"></select></div>
-          <div><label class="muted">Subcategory</label><select id="pe-sub" style="width:100%;"></select></div>
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label class="muted">Category</label>
+              <button type="button" id="pe-cat-new" style="background:none;border:none;color:var(--ink);font-size:11px;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;">+ New</button>
+            </div>
+            <select id="pe-cat" style="width:100%;"></select>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label class="muted">Subcategory</label>
+              <button type="button" id="pe-sub-new" style="background:none;border:none;color:var(--ink);font-size:11px;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;">+ New</button>
+            </div>
+            <select id="pe-sub" style="width:100%;"></select>
+          </div>
+        </div>
+        <div id="pe-quick-cat-box" class="action-box" style="margin:0 0 12px;" hidden>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:13px;">Quick Create Category</strong>
+            <button type="button" class="btn btn-ghost btn-sm" id="pe-quick-cat-close">Cancel</button>
+          </div>
+          <div class="form-row">
+            <div><label class="muted">Display Label</label><input id="pe-qc-label" type="text" placeholder="e.g. Accessories &amp; Shawls" style="width:100%;" /></div>
+            <div><label class="muted">Slug Key</label><input id="pe-qc-key" type="text" placeholder="accessories" style="width:100%;" /></div>
+          </div>
+          <button type="button" class="btn btn-sm" id="pe-qc-save">Create &amp; Select Category</button>
         </div>
         <div class="form-row">
           <div><label class="muted">Sizes (comma)</label><input id="pe-sizes" type="text" required style="width:100%;" /></div>
@@ -2044,6 +2088,84 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('np-add-color').addEventListener('click', () => addColorRow(npColorsList, { name: '', hex: '#8b7e74', image: '' }));
     document.getElementById('np-add-gallery').addEventListener('click', () => addGalleryRow(npGalleryList, ''));
 
+    function wireQuickCatControls(prefix, genderSel, catSel, subSel, hasSubsAndGender) {
+      const box = document.getElementById(`${prefix}-quick-cat-box`);
+      const lblIn = document.getElementById(`${prefix}-qc-label`);
+      const keyIn = document.getElementById(`${prefix}-qc-key`);
+      const genIn = hasSubsAndGender ? document.getElementById(`${prefix}-qc-gender`) : null;
+      const subsIn = hasSubsAndGender ? document.getElementById(`${prefix}-qc-subs`) : null;
+      let keyManual = false;
+      keyIn?.addEventListener('input', () => { keyManual = keyIn.value.trim().length > 0; });
+      lblIn?.addEventListener('input', () => {
+        if (keyManual || !keyIn) return;
+        keyIn.value = lblIn.value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      });
+      document.getElementById(`${prefix}-cat-new`)?.addEventListener('click', () => {
+        if (!box) return;
+        box.hidden = !box.hidden;
+        if (!box.hidden) {
+          if (genIn) genIn.value = genderSel.value || 'women';
+          lblIn?.focus();
+        }
+      });
+      document.getElementById(`${prefix}-quick-cat-close`)?.addEventListener('click', () => { if (box) box.hidden = true; });
+      document.getElementById(`${prefix}-qc-save`)?.addEventListener('click', async () => {
+        const label = (lblIn?.value || '').trim();
+        const category = ((keyIn?.value || '').trim() || label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        if (!label || !category) return showToast('Enter a category name first.');
+        const targetGender = genIn ? genIn.value : (genderSel.value || 'women');
+        const subcategories = subsIn ? subsIn.value.split(',').map((s) => s.trim()).filter(Boolean) : [];
+        try {
+          await api('/api/admin/categories', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'upsert', gender: targetGender, category, label, visible: true, subcategories }),
+          });
+          const refreshed = await api('/api/admin/categories');
+          catalogCategories = refreshed.categories || catalogCategories;
+          if (targetGender === 'women' || targetGender === 'men') genderSel.value = targetGender;
+          populateCatSubSelects(npGender, npCat, npSub, prefix === 'np' ? category : npCat.value, npSub.value);
+          populateCatSubSelects(peGender, peCat, peSub, prefix === 'pe' ? category : peCat.value, peSub.value);
+          if (sfConfig) { renderSfBlocks(); sfPushLivePreview(); }
+          box.hidden = true;
+          lblIn.value = ''; keyIn.value = ''; keyManual = false;
+          if (subsIn) subsIn.value = '';
+          showToast(`Created category "${label}"`);
+        } catch (err) { showToast(err.message); }
+      });
+
+      document.getElementById(`${prefix}-sub-new`)?.addEventListener('click', async () => {
+        const g = genderSel.value || 'women';
+        const catKey = catSel.value;
+        if (!catKey) return showToast('Select a category first.');
+        const existing = (catalogCategories[g] || []).find((c) => c.category === catKey);
+        const subName = prompt(`Add new subcategory under ${existing?.label || catKey}:`);
+        if (!subName || !subName.trim()) return;
+        const cleanSub = subName.trim();
+        const subSlug = cleanSub.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        if (!subSlug) return showToast('Invalid subcategory name.');
+        const curSubs = [...(existing?.subcategories || [])];
+        if (!curSubs.some((s) => s.key === subSlug)) curSubs.push({ key: subSlug, label: cleanSub });
+        try {
+          await api('/api/admin/categories', {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'upsert',
+              gender: g,
+              category: catKey,
+              label: existing?.label || catKey,
+              visible: existing?.visible !== false,
+              subcategories: curSubs,
+            }),
+          });
+          const refreshed = await api('/api/admin/categories');
+          catalogCategories = refreshed.categories || catalogCategories;
+          populateCatSubSelects(genderSel, catSel, subSel, catKey, subSlug);
+          showToast(`Added subcategory "${cleanSub}"`);
+        } catch (err) { showToast(err.message); }
+      });
+    }
+    wireQuickCatControls('np', npGender, npCat, npSub, true);
+
     // Seed initial colour row in Add form
     addColorRow(npColorsList, { name: 'Natural', hex: '#d8d0c4', image: '/images/look/banner-runway.jpg' });
 
@@ -2188,6 +2310,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     const peColorsList = document.getElementById('pe-colors-list');
     const peGalleryList = document.getElementById('pe-gallery-list');
     peGender.addEventListener('change', () => populateCatSubSelects(peGender, peCat, peSub));
+    wireQuickCatControls('pe', peGender, peCat, peSub, false);
     document.getElementById('pe-add-color').addEventListener('click', () => addColorRow(peColorsList, { name: '', hex: '#8b7e74', image: '' }));
     document.getElementById('pe-add-gallery').addEventListener('click', () => addGalleryRow(peGalleryList, ''));
     document.getElementById('pdrw-close').addEventListener('click', () => { document.getElementById('prod-drawer-bg').hidden = true; });
@@ -2314,19 +2437,28 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('cat-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const subs = document.getElementById('cf-subs').value.split(',').map((s) => s.trim()).filter(Boolean);
+      const chosenGender = document.getElementById('cf-gender').value;
+      const chosenKey = document.getElementById('cf-key').value.trim();
+      const chosenLabel = document.getElementById('cf-label').value.trim();
       try {
-        await api('/api/admin/categories', {
+        const res = await api('/api/admin/categories', {
           method: 'POST',
           body: JSON.stringify({
             action: 'upsert',
-            gender: document.getElementById('cf-gender').value,
-            category: document.getElementById('cf-key').value.trim(),
-            label: document.getElementById('cf-label').value.trim(),
+            gender: chosenGender,
+            category: chosenKey,
+            label: chosenLabel,
             visible: document.getElementById('cf-visible').value === '1',
             subcategories: subs,
           }),
         });
         showToast('Category saved');
+        const bannerEl = document.getElementById('cat-saved-banner');
+        if (bannerEl) {
+          const slug = res.category || chosenKey.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          const links = (res.genders || [chosenGender]).map((g) => `<a href="/${esc(g)}/${esc(slug)}" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600;">/${esc(g)}/${esc(slug)} ↗</a>`).join(' · ');
+          bannerEl.innerHTML = `Saved! View live: ${links}`;
+        }
         e.target.reset();
         cfKeyManual = false;
         loadCategories();

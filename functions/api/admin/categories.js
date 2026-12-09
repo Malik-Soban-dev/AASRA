@@ -62,22 +62,25 @@ export async function onRequestPost(context) {
   try { body = await request.json(); } catch { return errorResponse('invalid JSON body', 400, 'invalid_json'); }
 
   const action = sanitizeString(body.action || 'upsert', 16).toLowerCase();
-  const gender = ['women', 'men'].includes(body.gender) ? body.gender : '';
+  const rawGender = String(body.gender || '').toLowerCase();
+  const targetGenders = rawGender === 'all' ? ['women', 'men'] : (['women', 'men'].includes(rawGender) ? [rawGender] : []);
   const category = slugify(body.category);
-  if (!gender) return errorResponse('gender must be women or men', 400, 'invalid_gender');
+  if (!targetGenders.length) return errorResponse('gender must be women, men, or all', 400, 'invalid_gender');
   if (!category) return errorResponse('category key is required', 400, 'missing_category');
 
-  const id = `${gender}:${category}`;
   await ensureCategoriesTable(env.DB);
 
   if (action === 'reset') {
-    try {
-      await env.DB.prepare('DELETE FROM catalog_categories WHERE id = ?').bind(id).run();
-    } catch (e) {
-      if (/no such table/i.test(e.message || '')) return errorResponse('apply migrations/0005_catalog_categories.sql first', 503, 'migration_required');
-      throw e;
+    for (const g of targetGenders) {
+      const id = `${g}:${category}`;
+      try {
+        await env.DB.prepare('DELETE FROM catalog_categories WHERE id = ?').bind(id).run();
+      } catch (e) {
+        if (/no such table/i.test(e.message || '')) return errorResponse('apply migrations/0005_catalog_categories.sql first', 503, 'migration_required');
+        throw e;
+      }
     }
-    return jsonResponse({ ok: true, reset: id });
+    return jsonResponse({ ok: true, reset: targetGenders.map((g) => `${g}:${category}`).join(',') });
   }
 
   const label = sanitizeString(body.label, 80) || category;
@@ -92,22 +95,25 @@ export async function onRequestPost(context) {
     .filter(Boolean);
 
   const now = new Date().toISOString();
-  try {
-    await env.DB.prepare(
-      `INSERT INTO catalog_categories (id, gender, category, label, subcategories_json, visible, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET
-         label = excluded.label,
-         subcategories_json = excluded.subcategories_json,
-         visible = excluded.visible,
-         updated_at = excluded.updated_at`
-    ).bind(id, gender, category, label, JSON.stringify(subcategories), visible, now).run();
-  } catch (e) {
-    if (/no such table/i.test(e.message || '')) {
-      return errorResponse('apply migrations/0005_catalog_categories.sql in D1 Console first', 503, 'migration_required');
+  for (const g of targetGenders) {
+    const id = `${g}:${category}`;
+    try {
+      await env.DB.prepare(
+        `INSERT INTO catalog_categories (id, gender, category, label, subcategories_json, visible, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           label = excluded.label,
+           subcategories_json = excluded.subcategories_json,
+           visible = excluded.visible,
+           updated_at = excluded.updated_at`
+      ).bind(id, g, category, label, JSON.stringify(subcategories), visible, now).run();
+    } catch (e) {
+      if (/no such table/i.test(e.message || '')) {
+        return errorResponse('apply migrations/0005_catalog_categories.sql in D1 Console first', 503, 'migration_required');
+      }
+      throw e;
     }
-    throw e;
   }
 
-  return jsonResponse({ ok: true, id, gender, category, label, subcategories, visible: Boolean(visible) });
+  return jsonResponse({ ok: true, id: `${targetGenders[0]}:${category}`, genders: targetGenders, gender: rawGender, category, label, subcategories, visible: Boolean(visible) });
 }

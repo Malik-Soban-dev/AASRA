@@ -2850,6 +2850,20 @@ t('Women/Men full-page blocks, category_strip normalization, dynamic category ro
   const adminSrc = src('src/pages/admin.astro');
   assert.ok(adminSrc.includes('grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto'), 'nav links use non-overflowing minmax grid');
   assert.ok(adminSrc.includes('sf-sync-nav-women') && adminSrc.includes('sf-sync-nav-men'), 'sync categories buttons present');
+  assert.ok(adminSrc.includes('id="np-cat-new"') && adminSrc.includes('id="pe-cat-new"'), 'quick + New Category controls present in Products tab');
+  assert.ok(adminSrc.includes('id="np-sub-new"') && adminSrc.includes('id="pe-sub-new"'), 'quick + New Subcategory controls present in Products tab');
+
+  const bothRes = await catPost({
+    request: new Request('https://aasra.shop/api/admin/categories', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-key', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gender: 'all', category: 'accessories', label: 'Accessories', visible: true, subcategories: ['Scarves'] }),
+    }),
+    env: { DB: catDb, ADMIN_API_KEY: 'test-key' },
+  });
+  assert.strictEqual(bothRes.status, 200);
+  const bothBody = await bothRes.json();
+  assert.deepStrictEqual(bothBody.genders, ['women', 'men']);
 });
 
 // ============================================================

@@ -221,7 +221,8 @@ export async function syncCatalogFromDb(db) {
     setProducts(merged);
     return merged;
   }
-  return getProducts();
+  setProducts(base);
+  return base;
 }
 
 export function findProductBySku(sku) {
