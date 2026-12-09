@@ -208,11 +208,86 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     .sf-preview-stage { position: relative; background: #e8e3d9; padding: 10px; display: flex; justify-content: center; align-items: flex-start; height: calc(100vh - 150px); min-height: 520px; overflow: hidden; }
     .sf-preview-frame { width: 1280px; height: 1800px; border: 1px solid var(--line); border-radius: 8px; background: #fff; transform-origin: top left; position: absolute; left: 10px; top: 10px; }
     .sf-preview-frame.is-mobile { position: static; width: 375px; max-width: 100%; height: 100%; transform: none !important; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.16); }
-    .sf-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; margin-top: 12px; max-height: 58vh; overflow-y: auto; }
-    .sf-media-item { border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: #faf8f5; cursor: pointer; text-align: left; display: grid; gap: 5px; transition: border-color 0.15s ease, transform 0.15s ease; }
-    .sf-media-item:hover { border-color: var(--ink); transform: translateY(-1px); }
-    .sf-media-item img, .sf-media-item video { width: 100%; height: 110px; object-fit: cover; border-radius: 5px; display: block; background: #191817; }
-    .sf-media-item span { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sf-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: 12px; margin-top: 12px; overflow-y: auto; padding: 2px 4px 6px; flex: 1; min-height: 220px; }
+    .sf-media-item { border: 1px solid var(--line); border-radius: 10px; padding: 6px; background: #fff; cursor: pointer; text-align: left; display: grid; gap: 6px; transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; }
+    .sf-media-item:hover { border-color: var(--ink); transform: translateY(-2px); box-shadow: 0 6px 18px rgba(24,22,21,0.1); }
+    .sf-media-thumb { position: relative; aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; background: #f2ede4; }
+    .sf-media-item img, .sf-media-item video { width: 100%; height: 100%; object-fit: cover; display: block; background: #191817; }
+    .sf-media-tag { position: absolute; top: 6px; left: 6px; background: rgba(24,22,21,0.78); color: #fff; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; }
+    .sf-media-item span.sf-media-lbl { font-size: 11px; color: var(--ink); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 22, 21, 0.56);
+      backdrop-filter: blur(4px);
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal {
+      width: min(940px, 100%);
+      max-height: 88vh;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .sf-link-wrap { display: flex; align-items: stretch; gap: 4px; width: 100%; min-width: 0; }
+    .sf-link-wrap > input { flex: 1; min-width: 0; }
+    .sf-link-pick-btn { padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: #faf8f4; color: var(--ink); cursor: pointer; font-size: 11px; flex-shrink: 0; }
+    .sf-link-pick-btn:hover { background: #efebe2; border-color: var(--ink); }
+    .sf-link-pop {
+      position: fixed;
+      z-index: 1350;
+      width: min(340px, calc(100vw - 24px));
+      max-height: 360px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.2);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sf-link-pop-head { padding: 8px; border-bottom: 1px solid var(--line); background: #faf8f4; }
+    .sf-link-pop-list { overflow-y: auto; padding: 6px; display: grid; gap: 2px; }
+    .sf-link-pop-grp { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 6px 8px 3px; }
+    .sf-link-pop-opt { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: none; border-radius: 6px; padding: 6px 8px; cursor: pointer; font-size: 12px; color: var(--ink); }
+    .sf-link-pop-opt:hover { background: #f3efe6; }
+    .sf-link-pop-opt code { font-size: 10px; color: var(--muted); }
+    .sf-lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; margin-top: 12px; }
+    .sf-lib-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      background: #faf8f4;
+      display: grid;
+      gap: 6px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+    }
+    .sf-lib-card:hover { border-color: var(--ink); background: #fff; transform: translateY(-1px); }
+    .sf-lib-wire { height: 42px; border-radius: 6px; background: #fff; border: 1px solid #e6e0d4; display: flex; align-items: center; justify-content: center; padding: 4px 8px; }
+    .sf-lib-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .sf-lib-badge { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 6px; border-radius: 999px; background: #ebe5d9; color: var(--ink); }
+    .sf-lib-desc { font-size: 11px; color: var(--muted); line-height: 1.35; }
     .media-dropzone { border: 2px dashed #c8bfb2; border-radius: 10px; padding: 22px 16px; text-align: center; background: #faf8f4; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
     .media-dropzone.is-drag, .media-dropzone:hover { border-color: var(--ink); background: #f3efe6; }
     .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 14px; }
@@ -246,7 +321,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       color: #fff;
       padding: 10px 16px;
       border-radius: 8px;
-      z-index: 60;
+      z-index: 1400;
       box-shadow: 0 6px 20px rgba(0,0,0,0.18);
     }
     [hidden] { display: none !important; }
@@ -394,11 +469,17 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <select id="np-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option></select>
               </div>
               <div>
-                <label class="muted">Category</label>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <label class="muted">Category</label>
+                  <button type="button" id="np-cat-new" style="background:none;border:none;color:var(--ink);font-size:11px;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;">+ New Category</button>
+                </div>
                 <select id="np-cat" style="width:100%;"></select>
               </div>
               <div>
-                <label class="muted">Subcategory</label>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <label class="muted">Subcategory</label>
+                  <button type="button" id="np-sub-new" style="background:none;border:none;color:var(--ink);font-size:11px;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;">+ New</button>
+                </div>
                 <select id="np-sub" style="width:100%;"></select>
               </div>
               <div><label class="muted">Price (PKR)</label><input id="np-price" type="number" min="100" required style="width:100%;" /></div>
@@ -406,6 +487,19 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <div><label class="muted">SKU Prefix</label><input id="np-sku" type="text" placeholder="AS-W901" required style="width:100%;" /></div>
               <div><label class="muted">Sizes (comma)</label><input id="np-sizes" type="text" value="S,M,L" required style="width:100%;" /></div>
               <div><label class="muted">Initial Stock / Variant</label><input id="np-stock" type="number" min="0" value="5" style="width:100%;" /></div>
+            </div>
+            <div id="np-quick-cat-box" class="action-box" style="margin:0 0 12px;" hidden>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong style="font-size:13px;">Quick Create Category</strong>
+                <button type="button" class="btn btn-ghost btn-sm" id="np-quick-cat-close">Cancel</button>
+              </div>
+              <div class="form-row">
+                <div><label class="muted">Display Label</label><input id="np-qc-label" type="text" placeholder="e.g. Accessories &amp; Shawls" style="width:100%;" /></div>
+                <div><label class="muted">Slug Key</label><input id="np-qc-key" type="text" placeholder="accessories" style="width:100%;" /></div>
+                <div><label class="muted">Gender</label><select id="np-qc-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option><option value="all">Both (Women &amp; Men)</option></select></div>
+                <div><label class="muted">Subcategories (comma)</label><input id="np-qc-subs" type="text" placeholder="Scarves, Belts" style="width:100%;" /></div>
+              </div>
+              <button type="button" class="btn btn-sm" id="np-qc-save">Create &amp; Select Category</button>
             </div>
             <div class="form-row">
               <div>
@@ -501,12 +595,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       <section id="tab-categories" hidden>
         <div id="cat-migration-alert"></div>
         <div class="card" style="margin-bottom:16px;">
-          <strong style="display:block; margin-bottom:10px;">Create or Edit Category &amp; Subcategories</strong>
+          <strong style="display:block; margin-bottom:4px;">Add New Category or Edit Existing</strong>
+          <p class="muted" style="margin:0 0 12px;">Create a new collection category for Women, Men, or Both. New categories immediately get a live storefront page (<code>/women/&lt;slug&gt;</code>) and appear in Products, Category Strips, and Storefront Studio.</p>
           <form id="cat-form">
             <div class="form-row">
               <div>
                 <label class="muted">Gender</label>
-                <select id="cf-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option></select>
+                <select id="cf-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option><option value="all">Both (Women &amp; Men)</option></select>
               </div>
               <div><label class="muted">Category Key (slug)</label><input id="cf-key" type="text" placeholder="accessories" required style="width:100%;" /></div>
               <div><label class="muted">Display Label</label><input id="cf-label" type="text" placeholder="Accessories &amp; Shawls" required style="width:100%;" /></div>
@@ -520,6 +615,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <input id="cf-subs" type="text" placeholder="Silk Scarves, Woven Belts" style="width:100%;" />
             </div>
             <button type="submit" class="btn btn-sm">Save Category</button>
+            <span id="cat-saved-banner" class="muted" style="margin-left:10px;"></span>
           </form>
         </div>
         <div class="table-wrap">
@@ -688,7 +784,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <strong style="display:block; margin-bottom:8px;">Default Storefront SEO &amp; OpenGraph</strong>
                 <div class="form-row">
                   <div><label class="muted">Default Home Title</label><input id="sf-seo-title" type="text" style="width:100%;" /></div>
-                  <div><label class="muted">Default OG Share Image</label><input id="sf-seo-og" type="text" style="width:100%;" /></div>
+                  <div>
+                    <label class="muted">Default OG Share Image</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                      <input id="sf-seo-og" type="text" style="flex:1;" />
+                      <button type="button" class="btn btn-ghost btn-sm" id="sf-seo-og-browse">Browse</button>
+                    </div>
+                  </div>
                 </div>
                 <div><label class="muted">Default Meta Description</label><input id="sf-seo-desc" type="text" style="width:100%;" /></div>
               </div>
@@ -700,24 +802,19 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <div class="card">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                   <div>
-                    <strong>+ Add Flexible Content Layout Block</strong>
-                    <div class="muted">Drag blocks to reorder, schedule start/end times, or pick hand-selected products.</div>
+                    <strong>Pre-Built Dynamic Section Layouts (24 Templates)</strong>
+                    <div class="muted">Inspired by Outfitters, Pinterest, Webflow, Awwwards &amp; Behance — click any section to add, adjust, and preview live.</div>
                   </div>
-                  <div class="toolbar-group">
-                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="hero">+ Hero Banner</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="video_hero">+ Video Hero</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="category_strip">+ Category Strip</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="product_rail">+ Product Rail</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="campaign_drop">+ Campaign Drop</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="collections">+ Collection Tiles</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="focus">+ Focus Showcase</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="promo_strip">+ Promo Strip</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="marquee">+ Marquee</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="split_lookbook">+ Split Lookbook</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="editorial_grid">+ Editorial Grid</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-sf-add="faq_notice">+ FAQ / Policy</button>
-                  </div>
+                  <button type="button" class="btn btn-sm" id="sf-showcase-all-btn">✨ Preview All 12 New Sections</button>
                 </div>
+                <div class="toolbar-group" id="sf-lib-cats" style="margin-top:10px;">
+                  <button type="button" class="btn btn-sm" data-sf-lib-cat="all">All (24)</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-sf-lib-cat="discovery">Categories &amp; Rails</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-sf-lib-cat="editorial">Editorial &amp; Awwwards</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-sf-lib-cat="shopping">Products &amp; Lookbooks</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-sf-lib-cat="heroes">Heroes &amp; Banners</button>
+                </div>
+                <div id="sf-lib-grid" class="sf-lib-grid"></div>
               </div>
             </div>
           </div>
@@ -894,8 +991,31 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         </div>
         <div class="form-row">
           <div><label class="muted">Gender</label><select id="pe-gender" style="width:100%;"><option value="women">Women</option><option value="men">Men</option></select></div>
-          <div><label class="muted">Category</label><select id="pe-cat" style="width:100%;"></select></div>
-          <div><label class="muted">Subcategory</label><select id="pe-sub" style="width:100%;"></select></div>
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label class="muted">Category</label>
+              <button type="button" id="pe-cat-new" style="background:none;border:none;color:var(--ink);font-size:11px;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;">+ New</button>
+            </div>
+            <select id="pe-cat" style="width:100%;"></select>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label class="muted">Subcategory</label>
+              <button type="button" id="pe-sub-new" style="background:none;border:none;color:var(--ink);font-size:11px;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;">+ New</button>
+            </div>
+            <select id="pe-sub" style="width:100%;"></select>
+          </div>
+        </div>
+        <div id="pe-quick-cat-box" class="action-box" style="margin:0 0 12px;" hidden>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:13px;">Quick Create Category</strong>
+            <button type="button" class="btn btn-ghost btn-sm" id="pe-quick-cat-close">Cancel</button>
+          </div>
+          <div class="form-row">
+            <div><label class="muted">Display Label</label><input id="pe-qc-label" type="text" placeholder="e.g. Accessories &amp; Shawls" style="width:100%;" /></div>
+            <div><label class="muted">Slug Key</label><input id="pe-qc-key" type="text" placeholder="accessories" style="width:100%;" /></div>
+          </div>
+          <button type="button" class="btn btn-sm" id="pe-qc-save">Create &amp; Select Category</button>
         </div>
         <div class="form-row">
           <div><label class="muted">Sizes (comma)</label><input id="pe-sizes" type="text" required style="width:100%;" /></div>
@@ -962,16 +1082,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
   </div>
 
   <!-- Media Library Picker Modal -->
-  <div id="sf-media-modal" class="modal-backdrop" hidden>
-    <div class="modal" style="max-width: 800px;">
+  <div id="sf-media-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sf-media-modal-title" hidden>
+    <div class="modal">
       <div class="modal-head">
         <div>
-          <strong id="sf-media-modal-title">Media Library</strong>
+          <strong id="sf-media-modal-title" style="font-size:16px;">Media Library</strong>
           <div class="muted">Pick an uploaded photo/video, product image, or site lookbook shot — or upload a new file.</div>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <label class="btn btn-sm" style="cursor:pointer;">+ Upload File<input id="sf-modal-upload-input" type="file" accept="image/*,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v" hidden /></label>
-          <button type="button" class="btn btn-ghost btn-sm" id="sf-media-close">Close</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="sf-media-close">✕ Close</button>
         </div>
       </div>
       <div id="sf-modal-upload-status" hidden style="margin-bottom:8px;">
@@ -984,10 +1104,18 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         <button type="button" class="btn btn-ghost btn-sm" data-media-cat="video">Videos</button>
         <button type="button" class="btn btn-ghost btn-sm" data-media-cat="product">Products</button>
         <button type="button" class="btn btn-ghost btn-sm" data-media-cat="look">Site Lookbook</button>
-        <input id="sf-media-search" type="text" placeholder="Filter…" style="margin-left:auto; min-width:150px;" />
+        <input id="sf-media-search" type="text" placeholder="Filter by name, product, URL…" style="margin-left:auto; min-width:190px;" />
       </div>
       <div id="sf-media-grid" class="sf-media-grid"></div>
     </div>
+  </div>
+
+  <datalist id="admin-link-suggestions"></datalist>
+  <div id="sf-link-popover" class="sf-link-pop" hidden>
+    <div class="sf-link-pop-head">
+      <input id="sf-link-pop-search" type="text" placeholder="Search pages, categories, products…" style="width:100%;" />
+    </div>
+    <div id="sf-link-pop-list" class="sf-link-pop-list"></div>
   </div>
 
   <div id="toast" class="toast" hidden></div>
@@ -2044,6 +2172,84 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('np-add-color').addEventListener('click', () => addColorRow(npColorsList, { name: '', hex: '#8b7e74', image: '' }));
     document.getElementById('np-add-gallery').addEventListener('click', () => addGalleryRow(npGalleryList, ''));
 
+    function wireQuickCatControls(prefix, genderSel, catSel, subSel, hasSubsAndGender) {
+      const box = document.getElementById(`${prefix}-quick-cat-box`);
+      const lblIn = document.getElementById(`${prefix}-qc-label`);
+      const keyIn = document.getElementById(`${prefix}-qc-key`);
+      const genIn = hasSubsAndGender ? document.getElementById(`${prefix}-qc-gender`) : null;
+      const subsIn = hasSubsAndGender ? document.getElementById(`${prefix}-qc-subs`) : null;
+      let keyManual = false;
+      keyIn?.addEventListener('input', () => { keyManual = keyIn.value.trim().length > 0; });
+      lblIn?.addEventListener('input', () => {
+        if (keyManual || !keyIn) return;
+        keyIn.value = lblIn.value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      });
+      document.getElementById(`${prefix}-cat-new`)?.addEventListener('click', () => {
+        if (!box) return;
+        box.hidden = !box.hidden;
+        if (!box.hidden) {
+          if (genIn) genIn.value = genderSel.value || 'women';
+          lblIn?.focus();
+        }
+      });
+      document.getElementById(`${prefix}-quick-cat-close`)?.addEventListener('click', () => { if (box) box.hidden = true; });
+      document.getElementById(`${prefix}-qc-save`)?.addEventListener('click', async () => {
+        const label = (lblIn?.value || '').trim();
+        const category = ((keyIn?.value || '').trim() || label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        if (!label || !category) return showToast('Enter a category name first.');
+        const targetGender = genIn ? genIn.value : (genderSel.value || 'women');
+        const subcategories = subsIn ? subsIn.value.split(',').map((s) => s.trim()).filter(Boolean) : [];
+        try {
+          await api('/api/admin/categories', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'upsert', gender: targetGender, category, label, visible: true, subcategories }),
+          });
+          const refreshed = await api('/api/admin/categories');
+          catalogCategories = refreshed.categories || catalogCategories;
+          if (targetGender === 'women' || targetGender === 'men') genderSel.value = targetGender;
+          populateCatSubSelects(npGender, npCat, npSub, prefix === 'np' ? category : npCat.value, npSub.value);
+          populateCatSubSelects(peGender, peCat, peSub, prefix === 'pe' ? category : peCat.value, peSub.value);
+          if (sfConfig) { renderSfBlocks(); sfPushLivePreview(); }
+          box.hidden = true;
+          lblIn.value = ''; keyIn.value = ''; keyManual = false;
+          if (subsIn) subsIn.value = '';
+          showToast(`Created category "${label}"`);
+        } catch (err) { showToast(err.message); }
+      });
+
+      document.getElementById(`${prefix}-sub-new`)?.addEventListener('click', async () => {
+        const g = genderSel.value || 'women';
+        const catKey = catSel.value;
+        if (!catKey) return showToast('Select a category first.');
+        const existing = (catalogCategories[g] || []).find((c) => c.category === catKey);
+        const subName = prompt(`Add new subcategory under ${existing?.label || catKey}:`);
+        if (!subName || !subName.trim()) return;
+        const cleanSub = subName.trim();
+        const subSlug = cleanSub.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        if (!subSlug) return showToast('Invalid subcategory name.');
+        const curSubs = [...(existing?.subcategories || [])];
+        if (!curSubs.some((s) => s.key === subSlug)) curSubs.push({ key: subSlug, label: cleanSub });
+        try {
+          await api('/api/admin/categories', {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'upsert',
+              gender: g,
+              category: catKey,
+              label: existing?.label || catKey,
+              visible: existing?.visible !== false,
+              subcategories: curSubs,
+            }),
+          });
+          const refreshed = await api('/api/admin/categories');
+          catalogCategories = refreshed.categories || catalogCategories;
+          populateCatSubSelects(genderSel, catSel, subSel, catKey, subSlug);
+          showToast(`Added subcategory "${cleanSub}"`);
+        } catch (err) { showToast(err.message); }
+      });
+    }
+    wireQuickCatControls('np', npGender, npCat, npSub, true);
+
     // Seed initial colour row in Add form
     addColorRow(npColorsList, { name: 'Natural', hex: '#d8d0c4', image: '/images/look/banner-runway.jpg' });
 
@@ -2188,6 +2394,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     const peColorsList = document.getElementById('pe-colors-list');
     const peGalleryList = document.getElementById('pe-gallery-list');
     peGender.addEventListener('change', () => populateCatSubSelects(peGender, peCat, peSub));
+    wireQuickCatControls('pe', peGender, peCat, peSub, false);
     document.getElementById('pe-add-color').addEventListener('click', () => addColorRow(peColorsList, { name: '', hex: '#8b7e74', image: '' }));
     document.getElementById('pe-add-gallery').addEventListener('click', () => addGalleryRow(peGalleryList, ''));
     document.getElementById('pdrw-close').addEventListener('click', () => { document.getElementById('prod-drawer-bg').hidden = true; });
@@ -2314,19 +2521,28 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('cat-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const subs = document.getElementById('cf-subs').value.split(',').map((s) => s.trim()).filter(Boolean);
+      const chosenGender = document.getElementById('cf-gender').value;
+      const chosenKey = document.getElementById('cf-key').value.trim();
+      const chosenLabel = document.getElementById('cf-label').value.trim();
       try {
-        await api('/api/admin/categories', {
+        const res = await api('/api/admin/categories', {
           method: 'POST',
           body: JSON.stringify({
             action: 'upsert',
-            gender: document.getElementById('cf-gender').value,
-            category: document.getElementById('cf-key').value.trim(),
-            label: document.getElementById('cf-label').value.trim(),
+            gender: chosenGender,
+            category: chosenKey,
+            label: chosenLabel,
             visible: document.getElementById('cf-visible').value === '1',
             subcategories: subs,
           }),
         });
         showToast('Category saved');
+        const bannerEl = document.getElementById('cat-saved-banner');
+        if (bannerEl) {
+          const slug = res.category || chosenKey.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          const links = (res.genders || [chosenGender]).map((g) => `<a href="/${esc(g)}/${esc(slug)}" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600;">/${esc(g)}/${esc(slug)} ↗</a>`).join(' · ');
+          bannerEl.innerHTML = `Saved! View live: ${links}`;
+        }
         e.target.reset();
         cfKeyManual = false;
         loadCategories();
@@ -2460,6 +2676,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       hero: 'Hero Banner',
       video_hero: 'Video Hero',
       category_strip: 'Category Strip',
+      category_rail: 'Dynamic Category Rail',
       collections: 'Collection Tiles',
       product_rail: 'Product Rail',
       campaign_drop: 'Campaign Drop',
@@ -2469,7 +2686,86 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       split_lookbook: 'Split Lookbook',
       editorial_grid: 'Editorial Grid',
       faq_notice: 'FAQ / Policy',
+      bento_mosaic: 'Bento Mosaic Grid',
+      atelier_manifesto: 'Atelier Manifesto',
+      lookbook_hotspot: 'Shop-the-Look Hotspots',
+      sticky_story: 'Sticky Story Scroll',
+      compare_slider: 'Before / After Slider',
+      product_spotlight: 'Product Spotlight',
+      collage_triptych: 'Collage Triptych',
+      stats_press: 'Stats & Press Strip',
+      video_reel_grid: 'Vertical Reel Grid',
+      newsletter_banner: 'Newsletter Waitlist',
+      dual_banner: '50/50 Dual Doors',
     };
+
+    const SF_SHOWCASE_NEW_TYPES = [
+      'category_rail',
+      'dual_banner',
+      'bento_mosaic',
+      'atelier_manifesto',
+      'lookbook_hotspot',
+      'sticky_story',
+      'compare_slider',
+      'product_spotlight',
+      'collage_triptych',
+      'stats_press',
+      'video_reel_grid',
+      'newsletter_banner',
+    ];
+
+    const SF_BLOCK_LIBRARY = [
+      { type: 'category_rail', cat: 'discovery', tag: 'Outfitters', title: 'Dynamic Category Rail', desc: 'Edge-to-edge 4–6 portrait category cards with overlay or clean labels.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="22" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="42" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="62" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="82" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="102" y="2" width="16" height="28" rx="2" fill="#d8d1c5"/></svg>' },
+      { type: 'dual_banner', cat: 'heroes', tag: 'Awwwards', title: '50/50 Dual Split Doors', desc: 'Two side-by-side full-height campaign panels that expand smoothly on hover.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="56" height="28" rx="2" fill="#c7bfb1"/><rect x="62" y="2" width="56" height="28" rx="2" fill="#b4aa9a"/></svg>' },
+      { type: 'bento_mosaic', cat: 'discovery', tag: 'Pinterest', title: 'Bento Mosaic Collage', desc: 'Asymmetric 5-tile bento collage with floating capsule tags.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="46" height="28" rx="2" fill="#c7bfb1"/><rect x="52" y="2" width="32" height="13" rx="2" fill="#ddd6ca"/><rect x="88" y="2" width="30" height="13" rx="2" fill="#ddd6ca"/><rect x="52" y="17" width="66" height="13" rx="2" fill="#d0c8ba"/></svg>' },
+      { type: 'lookbook_hotspot', cat: 'shopping', tag: 'SSENSE', title: 'Shop-the-Look Hotspots', desc: 'Interactive outfit image with clickable garment pins and side product card.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="76" height="28" rx="2" fill="#d8d1c5"/><circle cx="28" cy="14" r="3.5" fill="#181615"/><circle cx="54" cy="20" r="3.5" fill="#181615"/><rect x="82" y="2" width="36" height="28" rx="2" fill="#ebe5d9"/></svg>' },
+      { type: 'atelier_manifesto', cat: 'editorial', tag: 'Awwwards', title: 'Atelier Manifesto & Pillars', desc: 'Editorial display statement with italic emphasis & 3 craft pillars.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="4" y="4" width="64" height="6" rx="1" fill="#181615"/><rect x="4" y="13" width="48" height="4" rx="1" fill="#b8b0a4"/><rect x="4" y="22" width="34" height="7" rx="1" fill="#e6e0d4"/><rect x="43" y="22" width="34" height="7" rx="1" fill="#e6e0d4"/><rect x="82" y="22" width="34" height="7" rx="1" fill="#e6e0d4"/></svg>' },
+      { type: 'sticky_story', cat: 'editorial', tag: 'Webflow', title: 'Sticky Story Scroll', desc: 'Sticky narrative column paired with stacked vertical lookbook frames.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="4" y="5" width="40" height="6" rx="1" fill="#181615"/><rect x="4" y="14" width="34" height="4" rx="1" fill="#b8b0a4"/><rect x="54" y="2" width="62" height="13" rx="2" fill="#d8d1c5"/><rect x="54" y="17" width="62" height="13" rx="2" fill="#c7bfb1"/></svg>' },
+      { type: 'compare_slider', cat: 'editorial', tag: 'Behance', title: 'Before / After Compare', desc: 'Interactive draggable split-screen visual comparison slider.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="57" height="28" rx="2" fill="#d8d1c5"/><rect x="61" y="2" width="57" height="28" rx="2" fill="#b4aa9a"/><rect x="59" y="0" width="2" height="32" fill="#181615"/><circle cx="60" cy="16" r="4" fill="#fff" stroke="#181615"/></svg>' },
+      { type: 'product_spotlight', cat: 'shopping', tag: 'Behance', title: 'Flagship Product Spotlight', desc: 'Hero piece showcase with overlapping detail shot, craft specs & CTA.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="4" y="2" width="44" height="28" rx="2" fill="#d8d1c5"/><rect x="38" y="14" width="16" height="14" rx="1" fill="#b4aa9a" stroke="#fff"/><rect x="62" y="6" width="50" height="5" rx="1" fill="#181615"/><rect x="62" y="15" width="38" height="3" rx="1" fill="#b8b0a4"/><rect x="62" y="22" width="26" height="6" rx="1" fill="#181615"/></svg>' },
+      { type: 'collage_triptych', cat: 'editorial', tag: 'Pinterest', title: 'Staggered Collage Triptych', desc: '3 tall editorial frames with staggered center elevation & micro captions.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="6" y="2" width="32" height="24" rx="2" fill="#d8d1c5"/><rect x="44" y="6" width="32" height="24" rx="2" fill="#c7bfb1"/><rect x="82" y="2" width="32" height="24" rx="2" fill="#d8d1c5"/></svg>' },
+      { type: 'stats_press', cat: 'editorial', tag: 'Webflow', title: 'Stats & Press Quotes Strip', desc: '4 minimalist provenance metrics or editorial press quotes.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="4" y="6" width="24" height="20" rx="2" fill="#ebe5d9"/><rect x="33" y="6" width="24" height="20" rx="2" fill="#ebe5d9"/><rect x="62" y="6" width="24" height="20" rx="2" fill="#ebe5d9"/><rect x="91" y="6" width="24" height="20" rx="2" fill="#ebe5d9"/></svg>' },
+      { type: 'video_reel_grid', cat: 'shopping', tag: 'Webflow', title: 'Vertical 9:16 Reel Grid', desc: '4 tall vertical lookbook/video cards with caption overlays & links.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="6" y="2" width="22" height="28" rx="2" fill="#3a3530"/><rect x="34" y="2" width="22" height="28" rx="2" fill="#3a3530"/><rect x="62" y="2" width="22" height="28" rx="2" fill="#3a3530"/><rect x="90" y="2" width="22" height="28" rx="2" fill="#3a3530"/></svg>' },
+      { type: 'newsletter_banner', cat: 'heroes', tag: 'Awwwards', title: 'Drop Waitlist Banner', desc: 'Full-bleed atmospheric drop signup connected to your newsletter list.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="116" height="28" rx="2" fill="#2c2926"/><rect x="28" y="9" width="64" height="4" rx="1" fill="#fff"/><rect x="32" y="17" width="38" height="7" rx="1" fill="#e6e0d4"/><rect x="73" y="17" width="16" height="7" rx="1" fill="#fff"/></svg>' },
+      { type: 'hero', cat: 'heroes', tag: 'Core', title: 'Hero Banner / Slider', desc: 'Single campaign image or multi-slide hero carousel with transitions.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="116" height="28" rx="2" fill="#c7bfb1"/><rect x="10" y="14" width="44" height="5" rx="1" fill="#fff"/><rect x="10" y="22" width="24" height="5" rx="1" fill="#181615"/></svg>' },
+      { type: 'video_hero', cat: 'heroes', tag: 'Core', title: 'Video Hero Banner', desc: 'Autoplaying muted MP4/WebM runway banner with poster & CTAs.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="116" height="28" rx="2" fill="#2c2926"/><polygon points="56,10 56,22 67,16" fill="#fff"/></svg>' },
+      { type: 'category_strip', cat: 'discovery', tag: 'Core', title: 'Auto Category Strip', desc: 'Automatically pulls visible D1 categories & live product photos.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="4" y="4" width="24" height="24" rx="2" fill="#d8d1c5"/><rect x="33" y="4" width="24" height="24" rx="2" fill="#d8d1c5"/><rect x="62" y="4" width="24" height="24" rx="2" fill="#d8d1c5"/><rect x="91" y="4" width="24" height="24" rx="2" fill="#d8d1c5"/></svg>' },
+      { type: 'product_rail', cat: 'shopping', tag: 'Core', title: 'Product Rail Carousel', desc: 'Filter by category, badge, sort order or hand-picked products.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="4" y="6" width="24" height="22" rx="2" fill="#e6e0d4"/><rect x="33" y="6" width="24" height="22" rx="2" fill="#e6e0d4"/><rect x="62" y="6" width="24" height="22" rx="2" fill="#e6e0d4"/><rect x="91" y="6" width="24" height="22" rx="2" fill="#e6e0d4"/></svg>' },
+      { type: 'campaign_drop', cat: 'shopping', tag: 'Core', title: 'Campaign Drop + Rail', desc: 'Full-bleed drop banner paired with a curated product rail below.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="116" height="14" rx="2" fill="#c7bfb1"/><rect x="4" y="19" width="25" height="11" rx="1" fill="#e6e0d4"/><rect x="33" y="19" width="25" height="11" rx="1" fill="#e6e0d4"/><rect x="62" y="19" width="25" height="11" rx="1" fill="#e6e0d4"/><rect x="91" y="19" width="25" height="11" rx="1" fill="#e6e0d4"/></svg>' },
+      { type: 'collections', cat: 'discovery', tag: 'Core', title: '2-Photo Collection Tiles', desc: 'Paired garment image tiles grouped by Women & Men.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="4" y="4" width="25" height="24" rx="2" fill="#d8d1c5"/><rect x="33" y="4" width="25" height="24" rx="2" fill="#c7bfb1"/><rect x="62" y="4" width="25" height="24" rx="2" fill="#d8d1c5"/><rect x="91" y="4" width="25" height="24" rx="2" fill="#c7bfb1"/></svg>' },
+      { type: 'focus', cat: 'shopping', tag: 'Core', title: 'Categories in Focus', desc: 'Split feature photo with tabbed interactive product showcase.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="44" height="28" rx="2" fill="#c7bfb1"/><rect x="52" y="4" width="64" height="6" rx="1" fill="#ebe5d9"/><rect x="52" y="13" width="29" height="16" rx="1" fill="#e6e0d4"/><rect x="85" y="13" width="29" height="16" rx="1" fill="#e6e0d4"/></svg>' },
+      { type: 'split_lookbook', cat: 'shopping', tag: 'Core', title: 'Split Lookbook + Grid', desc: 'Editorial photo paired beside a 2x2 grid of shoppable pieces.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="54" height="28" rx="2" fill="#c7bfb1"/><rect x="62" y="2" width="26" height="13" rx="1" fill="#e6e0d4"/><rect x="91" y="2" width="26" height="13" rx="1" fill="#e6e0d4"/><rect x="62" y="17" width="26" height="13" rx="1" fill="#e6e0d4"/><rect x="91" y="17" width="26" height="13" rx="1" fill="#e6e0d4"/></svg>' },
+      { type: 'editorial_grid', cat: 'editorial', tag: 'Core', title: 'Editorial Story Grid', desc: '2 or 3 column editorial story cards with kickers & links.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="4" y="4" width="34" height="24" rx="2" fill="#d8d1c5"/><rect x="43" y="4" width="34" height="24" rx="2" fill="#d8d1c5"/><rect x="82" y="4" width="34" height="24" rx="2" fill="#d8d1c5"/></svg>' },
+      { type: 'promo_strip', cat: 'heroes', tag: 'Core', title: 'Promo Strip + Countdown', desc: 'Toned banner strip with optional live countdown clock.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="6" width="116" height="20" rx="2" fill="#ebe5d9"/><rect x="30" y="13" width="60" height="5" rx="1" fill="#181615"/></svg>' },
+      { type: 'marquee', cat: 'editorial', tag: 'Core', title: 'Marquee Ticker', desc: 'Continuous scrolling ribbon of brand notes or drop highlights.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="10" width="116" height="12" rx="2" fill="#181615"/><rect x="10" y="15" width="30" height="2" fill="#fff"/><rect x="48" y="15" width="30" height="2" fill="#fff"/><rect x="86" y="15" width="24" height="2" fill="#fff"/></svg>' },
+      { type: 'faq_notice', cat: 'editorial', tag: 'Core', title: 'FAQ / Policy Accordion', desc: 'Expandable Q&A items for sizing, care & shipping details.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="10" y="4" width="100" height="6" rx="1" fill="#ebe5d9"/><rect x="10" y="13" width="100" height="6" rx="1" fill="#ebe5d9"/><rect x="10" y="22" width="100" height="6" rx="1" fill="#ebe5d9"/></svg>' },
+    ];
+    let sfLibCat = 'all';
+
+    function renderSfBlockLibrary() {
+      const grid = document.getElementById('sf-lib-grid');
+      if (!grid) return;
+      const list = SF_BLOCK_LIBRARY.filter((item) => sfLibCat === 'all' || item.cat === sfLibCat);
+      grid.innerHTML = list.map((item) => `
+        <button type="button" class="sf-lib-card" data-sf-add="${esc(item.type)}">
+          <div class="sf-lib-wire">${item.wire}</div>
+          <div class="sf-lib-top">
+            <strong style="font-size:12px;">+ ${esc(item.title)}</strong>
+            <span class="sf-lib-badge">${esc(item.tag)}</span>
+          </div>
+          <div class="sf-lib-desc">${esc(item.desc)}</div>
+        </button>`).join('');
+    }
+    renderSfBlockLibrary();
+    document.getElementById('sf-lib-cats')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sf-lib-cat]');
+      if (!btn) return;
+      sfLibCat = btn.dataset.sfLibCat;
+      document.querySelectorAll('#sf-lib-cats [data-sf-lib-cat]').forEach((b) => {
+        b.className = b === btn ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
+      });
+      renderSfBlockLibrary();
+    });
 
     function sfIsoToLocal(iso) {
       if (!iso) return '';
@@ -2582,12 +2878,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       }
       grid.innerHTML = filtered.map((m) => {
         const isVid = m.kind === 'video';
+        const tag = isVid ? 'VIDEO' : (m.source === 'uploaded' ? 'UPLOAD' : (m.source === 'product' ? 'PRODUCT' : 'LOOKBOOK'));
         return `
           <button type="button" class="sf-media-item" data-pick-media="${esc(m.url)}">
-            ${isVid
-              ? `<video src="${esc(m.url)}" muted playsinline preload="metadata"></video>`
-              : `<img src="${esc(m.url)}" alt="${esc(m.label)}" loading="lazy" />`}
-            <span>${isVid ? '🎬 ' : ''}${esc(m.label)}</span>
+            <div class="sf-media-thumb">
+              <span class="sf-media-tag">${tag}</span>
+              ${isVid
+                ? `<video src="${esc(m.url)}" muted playsinline preload="metadata"></video>`
+                : `<img src="${esc(m.url)}" alt="${esc(m.label)}" loading="lazy" />`}
+            </div>
+            <span class="sf-media-lbl">${esc(m.label)}</span>
           </button>`;
       }).join('');
     }
@@ -2670,6 +2970,170 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         b.className = b === btn ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
       });
       renderSfMediaGrid();
+    });
+
+    // ---- Smart Link Autocomplete + Quick Dropdown Picker ----
+    let activeLinkTargetInput = null;
+    function getAdminLinkGroups() {
+      const core = [
+        { label: 'Homepage', url: '/' },
+        { label: 'Shop All', url: '/shop' },
+        { label: 'Women Storefront', url: '/women' },
+        { label: 'Men Storefront', url: '/men' },
+        { label: 'Women · New In', url: '/women/new-in' },
+        { label: 'Men · New In', url: '/men/new-in' },
+        { label: 'Sustainability & Craft', url: '/sustainability' },
+        { label: 'Track Order', url: '/track' },
+        { label: 'Contact', url: '/contact' },
+      ];
+      const womenCats = [];
+      const menCats = [];
+      ['women', 'men'].forEach((g) => {
+        const bucket = g === 'women' ? womenCats : menCats;
+        (catalogCategories?.[g] || []).forEach((c) => {
+          if (!c || c.visible === false) return;
+          bucket.push({ label: `${c.label || c.category}`, url: `/${g}/${c.category}` });
+          (c.subcategories || []).forEach((s) => {
+            bucket.push({ label: `${c.label || c.category} › ${s.label || s.key}`, url: `/${g}/${c.category}?sub=${s.key}` });
+          });
+        });
+      });
+      const campaigns = (sfConfig?.custom_pages || []).map((cp) => ({
+        label: cp.title || cp.slug,
+        url: `/campaign/${cp.slug}`,
+      }));
+      const products = (productsList || []).slice(0, 60).map((p) => ({
+        label: `${p.name} (${p.gender})`,
+        url: `/product/${p.slug}`,
+      }));
+      return [
+        { title: 'Store Pages', items: core },
+        ...(womenCats.length ? [{ title: 'Women Categories', items: womenCats }] : []),
+        ...(menCats.length ? [{ title: 'Men Categories', items: menCats }] : []),
+        ...(campaigns.length ? [{ title: 'Campaign Pages', items: campaigns }] : []),
+        ...(products.length ? [{ title: 'Products', items: products }] : []),
+      ];
+    }
+
+    function refreshAdminLinkSuggestions() {
+      const dl = document.getElementById('admin-link-suggestions');
+      if (!dl) return;
+      const groups = getAdminLinkGroups();
+      const opts = [];
+      const seen = new Set();
+      groups.forEach((g) => {
+        g.items.forEach((it) => {
+          if (seen.has(it.url)) return;
+          seen.add(it.url);
+          opts.push(`<option value="${esc(it.url)}">${esc(g.title)}: ${esc(it.label)}</option>`);
+        });
+      });
+      dl.innerHTML = opts.join('');
+    }
+
+    function renderLinkPopoverList() {
+      const list = document.getElementById('sf-link-pop-list');
+      if (!list) return;
+      const q = (document.getElementById('sf-link-pop-search')?.value || '').trim().toLowerCase();
+      const groups = getAdminLinkGroups();
+      let html = '';
+      groups.forEach((g) => {
+        const matched = g.items.filter((it) => !q || it.label.toLowerCase().includes(q) || it.url.toLowerCase().includes(q));
+        if (!matched.length) return;
+        html += `<div class="sf-link-pop-grp">${esc(g.title)}</div>`;
+        matched.forEach((it) => {
+          html += `<button type="button" class="sf-link-pop-opt" data-pick-link="${esc(it.url)}"><span>${esc(it.label)}</span><code>${esc(it.url)}</code></button>`;
+        });
+      });
+      list.innerHTML = html || '<div class="muted" style="padding:12px;text-align:center;">No matching links. You can still type any custom URL.</div>';
+    }
+
+    function openLinkPopover(btn, inp) {
+      const pop = document.getElementById('sf-link-popover');
+      if (!pop) return;
+      if (!pop.hidden && activeLinkTargetInput === inp) {
+        pop.hidden = true;
+        activeLinkTargetInput = null;
+        return;
+      }
+      activeLinkTargetInput = inp;
+      const sr = document.getElementById('sf-link-pop-search');
+      if (sr) sr.value = '';
+      renderLinkPopoverList();
+      const rect = btn.getBoundingClientRect();
+      const top = Math.min(window.innerHeight - 370, rect.bottom + 4);
+      const left = Math.max(12, Math.min(window.innerWidth - 352, rect.right - 340));
+      pop.style.top = `${Math.max(12, top)}px`;
+      pop.style.left = `${left}px`;
+      pop.hidden = false;
+      sr?.focus();
+    }
+
+    function enhanceLinkInputs(root) {
+      if (!root) return;
+      refreshAdminLinkSuggestions();
+      const isLinkInp = (inp) => {
+        if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'text') return false;
+        if (inp.dataset.linkEnhanced) return false;
+        if (inp.dataset.linkInput === '1') return true;
+        const cls = inp.className || '';
+        const id = inp.id || '';
+        const ph = (inp.placeholder || '').toLowerCase();
+        const prevTxt = (inp.previousElementSibling?.textContent || '').toLowerCase();
+        if (/\b(sfb-c1h|sfb-c2h|sfb-vc1h|sfb-vc2h|sfb-rlh|sfb-pch|sfb-sch|sft-h|sfe-h|sfn-href|sffcl-h)\b/.test(cls)) return true;
+        if (/^(sf-ann-href|sf-mega-href)$/.test(id)) return true;
+        if (prevTxt.includes('link') || prevTxt.includes('href') || prevTxt.includes('url') && !prevTxt.includes('image') && !prevTxt.includes('photo') && !prevTxt.includes('banner') && !prevTxt.includes('video')) return true;
+        if (ph.startsWith('/women/') || ph.startsWith('/men/')) return true;
+        return false;
+      };
+      [...root.querySelectorAll('input[type="text"]')].forEach((inp) => {
+        if (!isLinkInp(inp)) return;
+        inp.dataset.linkEnhanced = '1';
+        inp.setAttribute('list', 'admin-link-suggestions');
+        const parent = inp.parentElement;
+        if (!parent || parent.classList.contains('sf-link-wrap')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'sf-link-wrap';
+        parent.insertBefore(wrap, inp);
+        wrap.appendChild(inp);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sf-link-pick-btn';
+        btn.title = 'Choose page, category or product link';
+        btn.textContent = '▾';
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openLinkPopover(btn, inp);
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    document.getElementById('sf-link-pop-search')?.addEventListener('input', renderLinkPopoverList);
+    document.getElementById('sf-link-pop-list')?.addEventListener('click', (e) => {
+      const opt = e.target.closest('[data-pick-link]');
+      if (!opt || !activeLinkTargetInput) return;
+      activeLinkTargetInput.value = opt.dataset.pickLink;
+      activeLinkTargetInput.dispatchEvent(new Event('input', { bubbles: true }));
+      activeLinkTargetInput.dispatchEvent(new Event('change', { bubbles: true }));
+      document.getElementById('sf-link-popover').hidden = true;
+      activeLinkTargetInput = null;
+    });
+    document.addEventListener('click', (e) => {
+      const pop = document.getElementById('sf-link-popover');
+      if (pop && !pop.hidden && !e.target.closest('#sf-link-popover') && !e.target.closest('.sf-link-pick-btn')) {
+        pop.hidden = true;
+        activeLinkTargetInput = null;
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const mm = document.getElementById('sf-media-modal');
+        if (mm && !mm.hidden) { mm.hidden = true; sfMediaCallback = null; }
+        const lp = document.getElementById('sf-link-popover');
+        if (lp && !lp.hidden) { lp.hidden = true; activeLinkTargetInput = null; }
+      }
     });
 
     function sfPushLivePreview(navigate = false) {
@@ -2797,8 +3261,20 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (type === 'focus') return { id, type, enabled: true, start_at: '', end_at: '', title: 'Categories in Focus', mode: 'custom', tabs: [{ id: 'tab_' + Date.now(), label: 'New Arrivals', source: 'new-in', product_ids: [], gender: gDef, sort: 'featured', limit: 8, feature_img: '/images/look/banner-runway.jpg' }, { id: 'tab_sale_' + Date.now(), label: 'On Sale', source: 'badge:SALE', product_ids: [], gender: gDef, sort: 'featured', limit: 8, feature_img: '/images/garments/w-dress-clay.jpg' }] };
       if (type === 'marquee') return { id, type, enabled: true, start_at: '', end_at: '', tone: 'ink', items: ['Handloom in Pakistan', 'Free delivery over PKR 20,000', 'Small-batch natural dye', '7-day returns'] };
       if (type === 'split_lookbook') return { id, type, enabled: true, start_at: '', end_at: '', align: 'left', img: '/images/look/banner-runway.jpg', kicker: 'Shop the Look', title: 'Monsoon Linen Pairing', text: 'Curated pairings from the seasonal capsule.', cta_label: 'Shop Capsule', cta_href: '/shop', source: 'manual', product_ids: [] };
-      if (type === 'editorial_grid') return { id, type, enabled: true, start_at: '', end_at: '', heading: 'Editorial Highlights', columns: 3, cards: [{ id: 'ed1', img: '/images/garments/w-dress-clay.jpg', kicker: 'Women', title: 'Raw Silk Edit', href: '/women/dresses' }, { id: 'ed2', img: '/images/garments/m-shirt-indigo.jpg', kicker: 'Men', title: 'Indigo Loom', href: '/men/shirts' }, { id: 'ed3', img: '/images/look/denim-drop-banner.jpg', kicker: 'Archive', title: 'Selvedge Denim', href: '/women/denim' }] };
+      if (type === 'editorial_grid') return { id, type, enabled: true, start_at: '', end_at: '', heading: 'Editorial Highlights', columns: 3, cards: [{ id: 'ed1', img: '/images/garments/w-dress-clay.jpg', kicker: 'Women', title: 'Raw Silk Edit', href: '/women/dresses' }, { id: 'ed2', img: '/images/garments/m-shirt-slate.jpg', kicker: 'Men', title: 'Indigo Loom', href: '/men/shirts' }, { id: 'ed3', img: '/images/look/denim-drop-banner.jpg', kicker: 'Archive', title: 'Selvedge Denim', href: '/women/denim' }] };
       if (type === 'faq_notice') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Atelier Guide', title: 'Sizing, Care & Delivery', items: [{ q: 'How long does delivery take across Pakistan?', a: 'Orders are dispatched within 2 working days via TCS courier and arrive in 2–7 days depending on city.' }, { q: 'What is your return & exchange policy?', a: 'Unused garments with original tags can be returned or exchanged within 7 days of delivery.' }] };
+      if (type === 'category_rail') return { id, type, enabled: true, start_at: '', end_at: '', mode: 'custom', gender: gDef === 'all' ? 'men' : gDef, include_new_in: false, kicker: '', heading: '', columns: 6, label_style: 'center-overlay', cards: [{ id: 'cr1', label: 'T-Shirts', href: '/men/shirts', img: '/images/garments/m-crew-charcoal.jpg' }, { id: 'cr2', label: 'Polos', href: '/men/shirts', img: '/images/garments/m-shirt-slate.jpg' }, { id: 'cr3', label: 'Shirts', href: '/men/shirts', img: '/images/garments/m-kurta-indigo.jpg' }, { id: 'cr4', label: 'Denim', href: '/men/denim', img: '/images/garments/m-denim-overshirt-indigo.jpg' }, { id: 'cr5', label: 'Knitwear', href: '/men/knitwear', img: '/images/garments/m-denim-relaxed-mid.jpg' }, { id: 'cr6', label: 'Outerwear', href: '/men/footwear', img: '/images/garments/m-denim-slim-black.jpg' }] };
+      if (type === 'bento_mosaic') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Curated Worlds', heading: 'The Season in Texture', tiles: [{ id: 'bm1', kicker: 'Capsule 01', title: 'Sunlit Linen Dresses', tag: 'New Season', href: '/women/dresses', img: '/images/garments/w-dress-clay.jpg' }, { id: 'bm2', kicker: 'Tailoring', title: 'Indigo Kurtas', tag: 'Handloom', href: '/men/shirts', img: '/images/garments/m-kurta-indigo.jpg' }, { id: 'bm3', kicker: 'Denim', title: 'Selvedge Indigo', tag: 'Archive', href: '/women/denim', img: '/images/look/denim-drop-banner.jpg' }, { id: 'bm4', kicker: 'Layering', title: 'Sand Outerwear', tag: 'Limited', href: '/women/outerwear', img: '/images/garments/w-coat-sand.jpg' }, { id: 'bm5', kicker: 'Footwear', title: 'Handcrafted Mules', tag: 'Leather', href: '/women/footwear', img: '/images/garments/w-footwear-mule-tan.jpg' }] };
+      if (type === 'atelier_manifesto') return { id, type, enabled: true, start_at: '', end_at: '', eyebrow: 'The Atelier Philosophy', headline: 'Woven slowly for warm climates, natural skin and long wear.', emphasis: 'natural skin', body: 'Every garment begins on regional looms across Pakistan using breathable cottons, raw silks and low-impact dyes in small numbered runs.', cta_label: 'Read Our Craft Story', cta_href: '/sustainability', tone: 'paper', pillars: [{ num: '01', title: 'Regional Looms', detail: 'Handwoven and small-mill textiles sourced directly from artisan clusters.' }, { num: '02', title: 'Natural Dyes', detail: 'Earthy indigo, clay and botanical washes without harsh bleaches.' }, { num: '03', title: 'Small Batches', detail: 'Numbered seasonal drops to eliminate deadstock and overproduction.' }] };
+      if (type === 'lookbook_hotspot') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Shop the Look', title: 'Click a dot to inspect each garment', subtitle: 'Styled directly from our latest runway capsule.', img: '/images/look/banner-runway.jpg', spots: [{ id: 'sp1', x: 34, y: 42, label: 'Clay Wrap Dress', price: 'PKR 12,800', href: '/women/dresses', img: '/images/garments/w-dress-clay.jpg' }, { id: 'sp2', x: 64, y: 36, label: 'Ivory Handloom Kurta', price: 'PKR 9,400', href: '/women/dresses', img: '/images/garments/w-kurta-ivory.jpg' }, { id: 'sp3', x: 36, y: 78, label: 'Tan Leather Mule', price: 'PKR 8,900', href: '/women/footwear', img: '/images/garments/w-footwear-mule-tan.jpg' }] };
+      if (type === 'sticky_story') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Editorial Chapter', title: 'Dressed for golden hour', body: 'Fluid silhouettes cut generously from single-origin khaddar, crisp poplin and raw silk — photographed between Lahore courtyards and coastal dusk.', cta_label: 'Explore the Edit', cta_href: '/women/new-in', frames: [{ id: 'sf1', img: '/images/look/hero-women.jpg', caption: 'Look 01 — Sunlit Raw Silk' }, { id: 'sf2', img: '/images/garments/w-coat-sand.jpg', caption: 'Look 02 — Sand Linen Layering' }, { id: 'sf3', img: '/images/garments/w-cardigan-olive.jpg', caption: 'Look 03 — Olive Hand-Knit' }] };
+      if (type === 'compare_slider') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Craft & Styling', title: 'From Studio Palette to Indigo Drop', subtitle: 'Drag the divider across to compare two seasonal expressions.', left_label: 'Womenswear Edit', left_img: '/images/look/hero-women.jpg', right_label: 'Menswear Edit', right_img: '/images/look/hero-men.jpg', initial_pct: 50 };
+      if (type === 'product_spotlight') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Flagship Piece', title: 'Wrap Dress in Sun-Baked Clay', subtitle: 'Hand-spun organic cotton slub, vegetable dyed in small vats and finished with French seams.', price_text: 'PKR 12,800', badge: 'LIMITED', img_main: '/images/garments/w-dress-clay.jpg', img_detail: '/images/garments/w-kurta-ivory.jpg', cta_label: 'Shop Flagship Piece', cta_href: '/women/dresses', specs: ['100% Handloom Cotton', 'Botanical Clay Dye', 'Made in Lahore'] };
+      if (type === 'collage_triptych') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Lookbook Triptych', heading: 'Three Silhouettes of Summer', frames: [{ id: 'ct1', caption: '01 · Clay Linen', title: 'Dresses', href: '/women/dresses', img: '/images/garments/w-dress-clay.jpg' }, { id: 'ct2', caption: '02 · Indigo Weave', title: 'Selvedge', href: '/women/denim', img: '/images/garments/w-denim-wide-indigo.jpg' }, { id: 'ct3', caption: '03 · Slate Cotton', title: 'Tailoring', href: '/men/shirts', img: '/images/garments/m-shirt-slate.jpg' }] };
+      if (type === 'stats_press') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Notes & Recognition', heading: 'Built with provenance, worn every day', tone: 'sand', items: [{ stat: '100%', label: 'Natural Fibres', note: 'Cotton, silk, wool & linen only' }, { stat: '48 hrs', label: 'Dispatch Window', note: 'Tracked delivery across Pakistan' }, { stat: '“Quiet luxury”', label: 'Editorial Feature', note: 'Slow-made South Asian silhouettes' }, { stat: '7 Days', label: 'Easy Exchanges', note: 'Hassle-free returns & size swaps' }] };
+      if (type === 'video_reel_grid') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'In Motion', heading: 'Atelier Reels & Movement', reels: [{ id: 'vr1', title: 'Runway Walk', tag: 'Women', href: '/women/dresses', poster: '/images/look/hero-women.jpg', video_url: '' }, { id: 'vr2', title: 'Indigo Vat Dye', tag: 'Denim', href: '/women/denim', poster: '/images/look/denim-drop-banner.jpg', video_url: '' }, { id: 'vr3', title: 'Menswear Drape', tag: 'Men', href: '/men/shirts', poster: '/images/look/hero-men.jpg', video_url: '' }, { id: 'vr4', title: 'Leather Craft', tag: 'Footwear', href: '/women/footwear', poster: '/images/look/footwear-women.jpg', video_url: '' }] };
+      if (type === 'newsletter_banner') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Private Dispatch', title: 'Early access to numbered seasonal drops.', subtitle: 'Join our journal list for private previews, restock alerts and atelier essays — sent sparingly.', cta_label: 'Join the List', img: '/images/look/banner-runway.jpg', tone: 'ink' };
+      if (type === 'dual_banner') return { id, type, enabled: true, start_at: '', end_at: '', left_kicker: 'Womenswear', left_title: 'Women’s Collection', left_cta: 'Shop Women', left_href: '/women', left_img: '/images/look/hero-women.jpg', right_kicker: 'Menswear', right_title: 'Men’s Collection', right_cta: 'Shop Men', right_href: '/men', right_img: '/images/look/hero-men.jpg' };
       return { id, type: 'promo_strip', enabled: true, start_at: '', end_at: '', countdown_end: '', eyebrow: 'Limited Season', title: 'Complimentary Express Delivery on Orders Over PKR 10,000', text: 'Small-batch handloom pieces, dispatched across Pakistan in 2 days.', cta_label: 'Shop the edit', cta_href: '/shop', tone: 'sand' };
     }
 
@@ -2818,6 +3294,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           megaInp.value = d; megaPrev.src = d; sfPushLivePreview(); showToast('Banner uploaded');
         } catch (err) { showToast(err.message); }
         e.target.value = '';
+      });
+      document.getElementById('sf-seo-og-browse')?.addEventListener('click', () => {
+        openSfMediaPicker((url) => {
+          const inp = document.getElementById('sf-seo-og');
+          if (inp) inp.value = url;
+          sfPushLivePreview();
+        }, { type: 'image' });
       });
       document.getElementById('sf-settings-panel')?.addEventListener('input', () => sfPushLivePreview());
       document.getElementById('sf-settings-panel')?.addEventListener('change', () => sfPushLivePreview());
@@ -2873,6 +3356,18 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (b.type === 'split_lookbook') return `${b.title || 'Lookbook'} (${(b.product_ids || []).length} products)`;
       if (b.type === 'editorial_grid') return `${b.heading || b.title || 'Editorial Grid'} (${(b.cards || b.items || []).length} cards)`;
       if (b.type === 'faq_notice') return `${b.title || 'FAQ'} (${(b.items || []).length} Q&As)`;
+      if (b.type === 'category_rail') return b.mode === 'auto' ? `Auto ${b.gender} categories (${b.columns || 6} cols)` : `${b.heading || 'Category Rail'} (${(b.cards || []).length} cards)`;
+      if (b.type === 'bento_mosaic') return `${b.heading || 'Bento Mosaic'} (${(b.tiles || []).length} tiles)`;
+      if (b.type === 'atelier_manifesto') return b.headline ? b.headline.slice(0, 42) + (b.headline.length > 42 ? '…' : '') : 'Atelier Manifesto';
+      if (b.type === 'lookbook_hotspot') return `${b.title || 'Shop the Look'} (${(b.spots || []).length} pins)`;
+      if (b.type === 'sticky_story') return `${b.title || 'Sticky Story'} (${(b.frames || []).length} frames)`;
+      if (b.type === 'compare_slider') return `${b.left_label || 'Left'} vs ${b.right_label || 'Right'}`;
+      if (b.type === 'product_spotlight') return b.title || 'Product Spotlight';
+      if (b.type === 'collage_triptych') return `${b.heading || 'Collage Triptych'} (${(b.frames || []).length} frames)`;
+      if (b.type === 'stats_press') return `${b.heading || 'Stats & Press'} (${(b.items || []).length} items)`;
+      if (b.type === 'video_reel_grid') return `${b.heading || 'Reel Grid'} (${(b.reels || []).length} reels)`;
+      if (b.type === 'newsletter_banner') return b.title || 'Newsletter Waitlist';
+      if (b.type === 'dual_banner') return `${b.left_title || 'Left'} | ${b.right_title || 'Right'}`;
       return '';
     }
 
@@ -2943,6 +3438,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               row.querySelector('.sffcl-d').addEventListener('click', () => { col.links.splice(li, 1); renderLinks(); sfPushLivePreview(); });
               lHost.appendChild(row);
             });
+            enhanceLinkInputs(lHost);
           };
           renderLinks();
           box.querySelector('.sffc-add').addEventListener('click', () => { col.links.push({ label: 'New Link', href: '/' }); renderLinks(); sfPushLivePreview(); });
@@ -2953,6 +3449,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       document.getElementById('sf-seo-title').value = sfConfig.seo?.default_title || '';
       document.getElementById('sf-seo-desc').value = sfConfig.seo?.default_description || '';
       document.getElementById('sf-seo-og').value = sfConfig.seo?.og_image || '';
+      enhanceLinkInputs(document.getElementById('sf-settings-panel'));
     }
 
     function renderSfCampaignsPanel() {
@@ -3530,6 +4027,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               tb.querySelector('.sft-del').addEventListener('click', () => { if (b.items.length <= 1) return showToast('Keep at least one tile.'); b.items.splice(ti, 1); renderTiles(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
               tilesWrap.appendChild(tb);
             });
+            enhanceLinkInputs(tilesWrap);
           };
           renderTiles();
           body.querySelector('.sfb-add-tile').addEventListener('click', () => {
@@ -3868,6 +4366,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               c.querySelector('.sfe-del').addEventListener('click', () => { b.cards.splice(ci, 1); renderCards(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
               eHost.appendChild(c);
             });
+            enhanceLinkInputs(eHost);
           };
           renderCards();
           body.querySelector('.sfb-ecol').addEventListener('change', (e) => { b.columns = Number(e.target.value) === 2 ? 2 : 3; sfPushLivePreview(); });
@@ -3900,6 +4399,400 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           body.querySelector('.sfb-fk').addEventListener('input', (e) => { b.kicker = e.target.value; sfPushLivePreview(); });
           body.querySelector('.sfb-ft').addEventListener('input', (e) => { b.title = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
           body.querySelector('.sfb-qadd').addEventListener('click', () => { b.items.push({ q: 'New question', a: 'Answer details...' }); renderQs(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+        } else if (b.type === 'category_rail') {
+          if (!Array.isArray(b.cards)) b.cards = [];
+          const isAuto = b.mode === 'auto';
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Source Mode</label><select class="sfb-crmode" style="width:100%;"><option value="custom" ${!isAuto ? 'selected' : ''}>Custom Category Cards</option><option value="auto" ${isAuto ? 'selected' : ''}>Auto from Live Categories</option></select></div>
+              <div><label class="muted">Columns (Desktop)</label><select class="sfb-crcols" style="width:100%;"><option value="6" ${Number(b.columns || 6) === 6 ? 'selected' : ''}>6 Across (Outfitters style)</option><option value="5" ${Number(b.columns) === 5 ? 'selected' : ''}>5 Across</option><option value="4" ${Number(b.columns) === 4 ? 'selected' : ''}>4 Across</option></select></div>
+              <div><label class="muted">Label Style</label><select class="sfb-crstyle" style="width:100%;"><option value="center-overlay" ${(b.label_style || 'center-overlay') === 'center-overlay' ? 'selected' : ''}>Centered Bold Overlay</option><option value="bottom-overlay" ${b.label_style === 'bottom-overlay' ? 'selected' : ''}>Bottom Scrim Overlay</option><option value="below-clean" ${b.label_style === 'below-clean' ? 'selected' : ''}>Clean Below Photo</option></select></div>
+            </div>
+            <div class="form-row">
+              <div><label class="muted">Optional Kicker</label><input type="text" class="sfb-crk" value="${esc(b.kicker || '')}" placeholder="Leave blank for edge-to-edge rail" style="width:100%;" /></div>
+              <div><label class="muted">Optional Heading</label><input type="text" class="sfb-crh" value="${esc(b.heading || '')}" placeholder="e.g. Shop by Category" style="width:100%;" /></div>
+            </div>
+            <div class="sfb-cr-auto action-box" ${isAuto ? '' : 'hidden'}>
+              <div class="form-row">
+                <div><label class="muted">Category Gender</label><select class="sfb-crgen" style="width:100%;"><option value="men" ${b.gender === 'men' ? 'selected' : ''}>Men</option><option value="women" ${b.gender === 'women' ? 'selected' : ''}>Women</option><option value="all" ${b.gender === 'all' ? 'selected' : ''}>All (Women &amp; Men)</option></select></div>
+                <div style="display:flex;align-items:flex-end;"><label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" class="sfb-crnew" ${b.include_new_in ? 'checked' : ''} /> Include New In</label></div>
+              </div>
+            </div>
+            <div class="sfb-cr-custom" ${isAuto ? 'hidden' : ''}>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span class="muted">Portrait category cards (drag/reorder with arrows)</span><button type="button" class="btn btn-ghost btn-sm sfb-cr-add">+ Add Category Card</button></div>
+              <div class="sfb-cr-cards" style="display:grid;gap:8px;"></div>
+            </div>`;
+          const crHost = body.querySelector('.sfb-cr-cards');
+          const renderCrCards = () => {
+            crHost.innerHTML = '';
+            (b.cards || []).forEach((it, ci) => {
+              const row = document.createElement('div');
+              row.style.cssText = 'border:1px solid var(--line);border-radius:8px;padding:10px;background:#faf8f5;display:grid;gap:6px;';
+              row.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><strong style="font-size:12px;">Card #${ci + 1}: ${esc(it.label || '')}</strong><div style="display:flex;gap:4px;"><button type="button" class="btn btn-ghost btn-sm sfcr-up" ${ci === 0 ? 'disabled' : ''}>&uarr;</button><button type="button" class="btn btn-ghost btn-sm sfcr-dn" ${ci === b.cards.length - 1 ? 'disabled' : ''}>&darr;</button><button type="button" class="btn btn-ghost btn-sm sfcr-del" style="color:var(--bad-fg);">Remove</button></div></div>
+                <div class="form-row">
+                  <div><label class="muted">Label</label><input type="text" class="sfcr-l" value="${esc(it.label || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">Link URL</label><input type="text" class="sfcr-h" data-link-input="1" value="${esc(it.href || '')}" style="width:100%;" /></div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;"><img class="sfcr-p" src="${esc(it.img)}" style="width:40px;height:52px;object-fit:cover;border-radius:4px;" /><input type="text" class="sfcr-i" value="${esc(it.img)}" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfcr-b">Browse</button><label class="btn btn-ghost btn-sm" style="cursor:pointer;">+<input type="file" accept="image/*" class="sfcr-f" hidden /></label></div>`;
+              const syncCrCard = () => { it.label = row.querySelector('.sfcr-l').value; it.href = row.querySelector('.sfcr-h').value; it.img = row.querySelector('.sfcr-i').value; sfPushLivePreview(); };
+              row.querySelectorAll('input[type="text"]').forEach((x) => x.addEventListener('input', syncCrCard));
+              row.querySelector('.sfcr-i').addEventListener('input', (e) => { row.querySelector('.sfcr-p').src = e.target.value; });
+              row.querySelector('.sfcr-b').addEventListener('click', () => openSfMediaPicker((u) => { row.querySelector('.sfcr-i').value = u; row.querySelector('.sfcr-p').src = u; syncCrCard(); }, { type: 'image' }));
+              row.querySelector('.sfcr-f').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const item = await uploadMediaToLibrary(f, { folder: 'banners' }); const d = item?.url || await compressImageFile(f, 900); row.querySelector('.sfcr-i').value = d; row.querySelector('.sfcr-p').src = d; syncCrCard(); } catch (err) { showToast(err.message); } e.target.value = ''; });
+              row.querySelector('.sfcr-up').addEventListener('click', () => { if (ci > 0) { [b.cards[ci - 1], b.cards[ci]] = [b.cards[ci], b.cards[ci - 1]]; renderCrCards(); sfPushLivePreview(); } });
+              row.querySelector('.sfcr-dn').addEventListener('click', () => { if (ci < b.cards.length - 1) { [b.cards[ci + 1], b.cards[ci]] = [b.cards[ci], b.cards[ci + 1]]; renderCrCards(); sfPushLivePreview(); } });
+              row.querySelector('.sfcr-del').addEventListener('click', () => { b.cards.splice(ci, 1); renderCrCards(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+              crHost.appendChild(row);
+            });
+            enhanceLinkInputs(crHost);
+          };
+          renderCrCards();
+          const syncCr = () => {
+            b.mode = body.querySelector('.sfb-crmode').value;
+            b.columns = Number(body.querySelector('.sfb-crcols').value) || 6;
+            b.label_style = body.querySelector('.sfb-crstyle').value;
+            b.kicker = body.querySelector('.sfb-crk').value;
+            b.heading = body.querySelector('.sfb-crh').value;
+            b.gender = body.querySelector('.sfb-crgen').value;
+            b.include_new_in = body.querySelector('.sfb-crnew').checked;
+            body.querySelector('.sfb-cr-auto').hidden = b.mode !== 'auto';
+            body.querySelector('.sfb-cr-custom').hidden = b.mode === 'auto';
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
+          };
+          body.querySelectorAll('.sfb-crmode,.sfb-crcols,.sfb-crstyle,.sfb-crgen,.sfb-crnew').forEach((el) => el.addEventListener('change', syncCr));
+          body.querySelectorAll('.sfb-crk,.sfb-crh').forEach((el) => el.addEventListener('input', syncCr));
+          body.querySelector('.sfb-cr-add').addEventListener('click', () => { b.cards.push({ id: 'cr_' + Date.now(), label: 'New Category', href: '/shop', img: '/images/garments/m-shirt-slate.jpg' }); renderCrCards(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+        } else if (b.type === 'bento_mosaic') {
+          if (!Array.isArray(b.tiles)) b.tiles = [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-bmk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Heading</label><input type="text" class="sfb-bmh" value="${esc(b.heading || '')}" style="width:100%;" /></div>
+              <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-ghost btn-sm sfb-bmadd">+ Add Tile</button></div>
+            </div>
+            <div class="sfb-bmlist" style="display:grid;gap:8px;"></div>`;
+          const bmHost = body.querySelector('.sfb-bmlist');
+          const renderBm = () => {
+            bmHost.innerHTML = '';
+            (b.tiles || []).forEach((t, ti) => {
+              const c = document.createElement('div');
+              c.style.cssText = 'border:1px solid var(--line);border-radius:8px;padding:10px;background:#faf8f5;display:grid;gap:6px;';
+              c.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:12px;">Tile #${ti + 1}${ti === 0 ? ' (Large Hero)' : ''}</strong><button type="button" class="btn btn-ghost btn-sm sfbm-del" style="color:var(--bad-fg);">Remove</button></div>
+                <div class="form-row">
+                  <div><label class="muted">Kicker</label><input type="text" class="sfbm-k" value="${esc(t.kicker || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">Title</label><input type="text" class="sfbm-t" value="${esc(t.title || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">Floating Tag</label><input type="text" class="sfbm-tag" value="${esc(t.tag || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">Link URL</label><input type="text" class="sfbm-h" data-link-input="1" value="${esc(t.href || '')}" style="width:100%;" /></div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;"><img class="sfbm-p" src="${esc(t.img)}" style="width:42px;height:52px;object-fit:cover;border-radius:4px;" /><input type="text" class="sfbm-i" value="${esc(t.img)}" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfbm-b">Browse</button></div>`;
+              const syncT = () => { t.kicker = c.querySelector('.sfbm-k').value; t.title = c.querySelector('.sfbm-t').value; t.tag = c.querySelector('.sfbm-tag').value; t.href = c.querySelector('.sfbm-h').value; t.img = c.querySelector('.sfbm-i').value; sfPushLivePreview(); };
+              c.querySelectorAll('input[type="text"]').forEach((x) => x.addEventListener('input', syncT));
+              c.querySelector('.sfbm-i').addEventListener('input', (e) => { c.querySelector('.sfbm-p').src = e.target.value; });
+              c.querySelector('.sfbm-b').addEventListener('click', () => openSfMediaPicker((u) => { c.querySelector('.sfbm-i').value = u; c.querySelector('.sfbm-p').src = u; syncT(); }, { type: 'image' }));
+              c.querySelector('.sfbm-del').addEventListener('click', () => { b.tiles.splice(ti, 1); renderBm(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+              bmHost.appendChild(c);
+            });
+            enhanceLinkInputs(bmHost);
+          };
+          renderBm();
+          body.querySelector('.sfb-bmk').addEventListener('input', (e) => { b.kicker = e.target.value; sfPushLivePreview(); });
+          body.querySelector('.sfb-bmh').addEventListener('input', (e) => { b.heading = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+          body.querySelector('.sfb-bmadd').addEventListener('click', () => { b.tiles.push({ id: 'bm_' + Date.now(), kicker: 'Edit', title: 'New Capsule', tag: 'New', href: '/shop', img: '/images/garments/w-dress-clay.jpg' }); renderBm(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+        } else if (b.type === 'atelier_manifesto') {
+          if (!Array.isArray(b.pillars)) b.pillars = [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Eyebrow</label><input type="text" class="sfb-me" value="${esc(b.eyebrow || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Italic Emphasis Phrase</label><input type="text" class="sfb-mem" value="${esc(b.emphasis || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Tone</label><select class="sfb-mtone2" style="width:100%;"><option value="paper" ${b.tone === 'paper' ? 'selected' : ''}>Minimal Paper</option><option value="sand" ${b.tone === 'sand' ? 'selected' : ''}>Warm Sand</option><option value="ink" ${b.tone === 'ink' ? 'selected' : ''}>Dark Ink</option></select></div>
+            </div>
+            <div><label class="muted">Editorial Headline</label><input type="text" class="sfb-mh" value="${esc(b.headline || '')}" style="width:100%;" /></div>
+            <div><label class="muted">Narrative Body</label><textarea class="sfb-mb" rows="2" style="width:100%;">${esc(b.body || '')}</textarea></div>
+            <div class="form-row">
+              <div><label class="muted">Button Label</label><input type="text" class="sfb-mcl" value="${esc(b.cta_label || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Button Link</label><input type="text" class="sfb-mch" data-link-input="1" value="${esc(b.cta_href || '')}" style="width:100%;" /></div>
+            </div>
+            <div class="sfb-mpillars" style="display:grid;gap:6px;"></div>`;
+          const pHost = body.querySelector('.sfb-mpillars');
+          (b.pillars || []).forEach((p, pi) => {
+            const pr = document.createElement('div');
+            pr.className = 'form-row';
+            pr.innerHTML = `<div><label class="muted">Pillar #${pi + 1} Title</label><input type="text" class="sfmp-t" value="${esc(p.title || '')}" style="width:100%;" /></div><div style="grid-column:span 2;"><label class="muted">Detail</label><input type="text" class="sfmp-d" value="${esc(p.detail || '')}" style="width:100%;" /></div>`;
+            pr.querySelector('.sfmp-t').addEventListener('input', (e) => { p.title = e.target.value; sfPushLivePreview(); });
+            pr.querySelector('.sfmp-d').addEventListener('input', (e) => { p.detail = e.target.value; sfPushLivePreview(); });
+            pHost.appendChild(pr);
+          });
+          const syncMf = () => {
+            b.eyebrow = body.querySelector('.sfb-me').value;
+            b.emphasis = body.querySelector('.sfb-mem').value;
+            b.tone = body.querySelector('.sfb-mtone2').value;
+            b.headline = body.querySelector('.sfb-mh').value;
+            b.body = body.querySelector('.sfb-mb').value;
+            b.cta_label = body.querySelector('.sfb-mcl').value;
+            b.cta_href = body.querySelector('.sfb-mch').value;
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b);
+            sfPushLivePreview();
+          };
+          body.querySelectorAll('.sfb-me,.sfb-mem,.sfb-mh,.sfb-mb,.sfb-mcl,.sfb-mch').forEach((x) => x.addEventListener('input', syncMf));
+          body.querySelector('.sfb-mtone2').addEventListener('change', syncMf);
+        } else if (b.type === 'lookbook_hotspot') {
+          if (!Array.isArray(b.spots)) b.spots = [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-hsk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Title</label><input type="text" class="sfb-hst" value="${esc(b.title || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Subtitle</label><input type="text" class="sfb-hss" value="${esc(b.subtitle || '')}" style="width:100%;" /></div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <img class="sfb-hsprev" src="${esc(b.img)}" style="width:64px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--line);" />
+              <input type="text" class="sfb-hsimg" value="${esc(b.img)}" style="flex:1;" />
+              <button type="button" class="btn btn-ghost btn-sm sfb-hsbrowse">Browse Lookbook</button>
+              <button type="button" class="btn btn-ghost btn-sm sfb-hsadd">+ Add Pin</button>
+            </div>
+            <div class="sfb-hslist" style="display:grid;gap:8px;"></div>`;
+          const hsHost = body.querySelector('.sfb-hslist');
+          const renderHs = () => {
+            hsHost.innerHTML = '';
+            (b.spots || []).forEach((s, si) => {
+              const r = document.createElement('div');
+              r.style.cssText = 'border:1px solid var(--line);border-radius:8px;padding:10px;background:#faf8f5;display:grid;gap:6px;';
+              r.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:12px;">Pin #${si + 1}: ${esc(s.label)}</strong><button type="button" class="btn btn-ghost btn-sm sfhs-del" style="color:var(--bad-fg);">Remove</button></div>
+                <div class="form-row">
+                  <div><label class="muted">Garment Label</label><input type="text" class="sfhs-l" value="${esc(s.label)}" style="width:100%;" /></div>
+                  <div><label class="muted">Price</label><input type="text" class="sfhs-p" value="${esc(s.price || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">X %</label><input type="number" min="6" max="94" class="sfhs-x" value="${esc(s.x)}" style="width:100%;" /></div>
+                  <div><label class="muted">Y %</label><input type="number" min="6" max="94" class="sfhs-y" value="${esc(s.y)}" style="width:100%;" /></div>
+                  <div><label class="muted">Product Link</label><input type="text" class="sfhs-h" data-link-input="1" value="${esc(s.href || '')}" style="width:100%;" /></div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;"><img class="sfhs-ip" src="${esc(s.img)}" style="width:38px;height:48px;object-fit:cover;border-radius:4px;" /><input type="text" class="sfhs-i" value="${esc(s.img)}" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfhs-b">Browse</button></div>`;
+              const syncSp = () => { s.label = r.querySelector('.sfhs-l').value; s.price = r.querySelector('.sfhs-p').value; s.x = Number(r.querySelector('.sfhs-x').value) || 50; s.y = Number(r.querySelector('.sfhs-y').value) || 50; s.href = r.querySelector('.sfhs-h').value; s.img = r.querySelector('.sfhs-i').value; sfPushLivePreview(); };
+              r.querySelectorAll('input').forEach((x) => x.addEventListener('input', syncSp));
+              r.querySelector('.sfhs-i').addEventListener('input', (e) => { r.querySelector('.sfhs-ip').src = e.target.value; });
+              r.querySelector('.sfhs-b').addEventListener('click', () => openSfMediaPicker((u) => { r.querySelector('.sfhs-i').value = u; r.querySelector('.sfhs-ip').src = u; syncSp(); }, { type: 'image' }));
+              r.querySelector('.sfhs-del').addEventListener('click', () => { b.spots.splice(si, 1); renderHs(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+              hsHost.appendChild(r);
+            });
+            enhanceLinkInputs(hsHost);
+          };
+          renderHs();
+          body.querySelector('.sfb-hsk').addEventListener('input', (e) => { b.kicker = e.target.value; sfPushLivePreview(); });
+          body.querySelector('.sfb-hst').addEventListener('input', (e) => { b.title = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+          body.querySelector('.sfb-hss').addEventListener('input', (e) => { b.subtitle = e.target.value; sfPushLivePreview(); });
+          body.querySelector('.sfb-hsimg').addEventListener('input', (e) => { b.img = e.target.value; body.querySelector('.sfb-hsprev').src = e.target.value; sfPushLivePreview(); });
+          body.querySelector('.sfb-hsbrowse').addEventListener('click', () => openSfMediaPicker((u) => { b.img = u; body.querySelector('.sfb-hsimg').value = u; body.querySelector('.sfb-hsprev').src = u; sfPushLivePreview(); }, { type: 'image' }));
+          body.querySelector('.sfb-hsadd').addEventListener('click', () => { b.spots.push({ id: 'sp_' + Date.now(), x: 50, y: 50, label: 'New Garment', price: 'PKR 10,000', href: '/shop', img: '/images/garments/w-dress-clay.jpg' }); renderHs(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+        } else if (b.type === 'sticky_story') {
+          if (!Array.isArray(b.frames)) b.frames = [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-ssk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Title</label><input type="text" class="sfb-sst" value="${esc(b.title || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Button Label</label><input type="text" class="sfb-sscl" value="${esc(b.cta_label || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Button Link</label><input type="text" class="sfb-ssch" data-link-input="1" value="${esc(b.cta_href || '')}" style="width:100%;" /></div>
+            </div>
+            <div><label class="muted">Story Copy</label><textarea class="sfb-ssb" rows="2" style="width:100%;">${esc(b.body || '')}</textarea></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="muted">Vertical Lookbook Frames</span><button type="button" class="btn btn-ghost btn-sm sfb-ssadd">+ Add Frame</button></div>
+            <div class="sfb-sslist" style="display:grid;gap:6px;"></div>`;
+          const ssHost = body.querySelector('.sfb-sslist');
+          const renderSs = () => {
+            ssHost.innerHTML = '';
+            (b.frames || []).forEach((f, fi) => {
+              const r = document.createElement('div');
+              r.style.cssText = 'display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px;background:#faf8f5;flex-wrap:wrap;';
+              r.innerHTML = `<img class="sfss-p" src="${esc(f.img)}" style="width:40px;height:50px;object-fit:cover;border-radius:4px;" /><input type="text" class="sfss-i" value="${esc(f.img)}" style="flex:1;min-width:160px;" /><input type="text" class="sfss-c" value="${esc(f.caption || '')}" placeholder="Caption" style="flex:1;min-width:140px;" /><button type="button" class="btn btn-ghost btn-sm sfss-b">Browse</button><button type="button" class="btn btn-ghost btn-sm sfss-d" style="color:var(--bad-fg);">×</button>`;
+              r.querySelector('.sfss-i').addEventListener('input', (e) => { f.img = e.target.value; r.querySelector('.sfss-p').src = e.target.value; sfPushLivePreview(); });
+              r.querySelector('.sfss-c').addEventListener('input', (e) => { f.caption = e.target.value; sfPushLivePreview(); });
+              r.querySelector('.sfss-b').addEventListener('click', () => openSfMediaPicker((u) => { f.img = u; r.querySelector('.sfss-i').value = u; r.querySelector('.sfss-p').src = u; sfPushLivePreview(); }, { type: 'image' }));
+              r.querySelector('.sfss-d').addEventListener('click', () => { b.frames.splice(fi, 1); renderSs(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+              ssHost.appendChild(r);
+            });
+          };
+          renderSs();
+          const syncSs = () => { b.kicker = body.querySelector('.sfb-ssk').value; b.title = body.querySelector('.sfb-sst').value; b.cta_label = body.querySelector('.sfb-sscl').value; b.cta_href = body.querySelector('.sfb-ssch').value; b.body = body.querySelector('.sfb-ssb').value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); };
+          body.querySelectorAll('.sfb-ssk,.sfb-sst,.sfb-sscl,.sfb-ssch,.sfb-ssb').forEach((x) => x.addEventListener('input', syncSs));
+          body.querySelector('.sfb-ssadd').addEventListener('click', () => { b.frames.push({ id: 'sf_' + Date.now(), img: '/images/look/hero-women.jpg', caption: 'New Frame' }); renderSs(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+        } else if (b.type === 'compare_slider') {
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-cmk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Heading</label><input type="text" class="sfb-cmt" value="${esc(b.title || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Subtitle</label><input type="text" class="sfb-cms" value="${esc(b.subtitle || '')}" style="width:100%;" /></div>
+            </div>
+            <div class="form-row">
+              <div><label class="muted">Left Label</label><input type="text" class="sfb-cmll" value="${esc(b.left_label || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Left Photo</label><div style="display:flex;gap:6px;"><input type="text" class="sfb-cmli" value="${esc(b.left_img)}" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfb-cmlb">Browse</button></div></div>
+              <div><label class="muted">Right Label</label><input type="text" class="sfb-cmrl" value="${esc(b.right_label || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Right Photo</label><div style="display:flex;gap:6px;"><input type="text" class="sfb-cmri" value="${esc(b.right_img)}" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfb-cmrb">Browse</button></div></div>
+            </div>`;
+          const syncCm = () => { b.kicker = body.querySelector('.sfb-cmk').value; b.title = body.querySelector('.sfb-cmt').value; b.subtitle = body.querySelector('.sfb-cms').value; b.left_label = body.querySelector('.sfb-cmll').value; b.left_img = body.querySelector('.sfb-cmli').value; b.right_label = body.querySelector('.sfb-cmrl').value; b.right_img = body.querySelector('.sfb-cmri').value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); };
+          body.querySelectorAll('input[type="text"]').forEach((x) => x.addEventListener('input', syncCm));
+          body.querySelector('.sfb-cmlb').addEventListener('click', () => openSfMediaPicker((u) => { body.querySelector('.sfb-cmli').value = u; syncCm(); }, { type: 'image' }));
+          body.querySelector('.sfb-cmrb').addEventListener('click', () => openSfMediaPicker((u) => { body.querySelector('.sfb-cmri').value = u; syncCm(); }, { type: 'image' }));
+        } else if (b.type === 'product_spotlight') {
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-spk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Piece Title</label><input type="text" class="sfb-spt" value="${esc(b.title || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Price Text</label><input type="text" class="sfb-spp" value="${esc(b.price_text || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Badge</label><input type="text" class="sfb-spb" value="${esc(b.badge || '')}" style="width:100%;" /></div>
+            </div>
+            <div class="form-row">
+              <div><label class="muted">Description</label><input type="text" class="sfb-sps" value="${esc(b.subtitle || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Button Label</label><input type="text" class="sfb-spcl" value="${esc(b.cta_label || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Button Link</label><input type="text" class="sfb-spch" data-link-input="1" value="${esc(b.cta_href || '')}" style="width:100%;" /></div>
+            </div>
+            <div class="form-row">
+              <div><label class="muted">Main Photo</label><div style="display:flex;gap:6px;"><input type="text" class="sfb-spi1" value="${esc(b.img_main)}" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfb-spb1">Browse</button></div></div>
+              <div><label class="muted">Detail Inset Photo</label><div style="display:flex;gap:6px;"><input type="text" class="sfb-spi2" value="${esc(b.img_detail || '')}" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfb-spb2">Browse</button></div></div>
+            </div>
+            <div><label class="muted">Craft Specs (one per line)</label><textarea class="sfb-spspecs" rows="2" style="width:100%;">${esc((b.specs || []).join('\n'))}</textarea></div>`;
+          const syncSp2 = () => {
+            b.kicker = body.querySelector('.sfb-spk').value; b.title = body.querySelector('.sfb-spt').value; b.price_text = body.querySelector('.sfb-spp').value; b.badge = body.querySelector('.sfb-spb').value;
+            b.subtitle = body.querySelector('.sfb-sps').value; b.cta_label = body.querySelector('.sfb-spcl').value; b.cta_href = body.querySelector('.sfb-spch').value;
+            b.img_main = body.querySelector('.sfb-spi1').value; b.img_detail = body.querySelector('.sfb-spi2').value;
+            b.specs = body.querySelector('.sfb-spspecs').value.split(/\n/).map((s) => s.trim()).filter(Boolean);
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview();
+          };
+          body.querySelectorAll('input[type="text"],textarea').forEach((x) => x.addEventListener('input', syncSp2));
+          body.querySelector('.sfb-spb1').addEventListener('click', () => openSfMediaPicker((u) => { body.querySelector('.sfb-spi1').value = u; syncSp2(); }, { type: 'image' }));
+          body.querySelector('.sfb-spb2').addEventListener('click', () => openSfMediaPicker((u) => { body.querySelector('.sfb-spi2').value = u; syncSp2(); }, { type: 'image' }));
+        } else if (b.type === 'collage_triptych') {
+          if (!Array.isArray(b.frames)) b.frames = [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-ctk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Heading</label><input type="text" class="sfb-cth" value="${esc(b.heading || '')}" style="width:100%;" /></div>
+            </div>
+            <div class="sfb-ctlist" style="display:grid;gap:8px;"></div>`;
+          const ctHost = body.querySelector('.sfb-ctlist');
+          (b.frames || []).forEach((f, fi) => {
+            const c = document.createElement('div');
+            c.style.cssText = 'border:1px solid var(--line);border-radius:8px;padding:10px;background:#faf8f5;display:grid;gap:6px;';
+            c.innerHTML = `
+              <strong style="font-size:12px;">Frame #${fi + 1}${fi === 1 ? ' (Staggered Center)' : ''}</strong>
+              <div class="form-row">
+                <div><label class="muted">Caption</label><input type="text" class="sfct-c" value="${esc(f.caption || '')}" style="width:100%;" /></div>
+                <div><label class="muted">Title</label><input type="text" class="sfct-t" value="${esc(f.title || '')}" style="width:100%;" /></div>
+                <div><label class="muted">Link URL</label><input type="text" class="sfct-h" data-link-input="1" value="${esc(f.href || '')}" style="width:100%;" /></div>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;"><img class="sfct-p" src="${esc(f.img)}" style="width:40px;height:50px;object-fit:cover;border-radius:4px;" /><input type="text" class="sfct-i" value="${esc(f.img)}" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfct-b">Browse</button></div>`;
+            const syncF = () => { f.caption = c.querySelector('.sfct-c').value; f.title = c.querySelector('.sfct-t').value; f.href = c.querySelector('.sfct-h').value; f.img = c.querySelector('.sfct-i').value; sfPushLivePreview(); };
+            c.querySelectorAll('input[type="text"]').forEach((x) => x.addEventListener('input', syncF));
+            c.querySelector('.sfct-i').addEventListener('input', (e) => { c.querySelector('.sfct-p').src = e.target.value; });
+            c.querySelector('.sfct-b').addEventListener('click', () => openSfMediaPicker((u) => { c.querySelector('.sfct-i').value = u; c.querySelector('.sfct-p').src = u; syncF(); }, { type: 'image' }));
+            ctHost.appendChild(c);
+          });
+          body.querySelector('.sfb-ctk').addEventListener('input', (e) => { b.kicker = e.target.value; sfPushLivePreview(); });
+          body.querySelector('.sfb-cth').addEventListener('input', (e) => { b.heading = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+        } else if (b.type === 'stats_press') {
+          if (!Array.isArray(b.items)) b.items = [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-stk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Heading</label><input type="text" class="sfb-sth" value="${esc(b.heading || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Tone</label><select class="sfb-sttone" style="width:100%;"><option value="sand" ${b.tone === 'sand' ? 'selected' : ''}>Warm Sand</option><option value="paper" ${b.tone === 'paper' ? 'selected' : ''}>Minimal Paper</option><option value="ink" ${b.tone === 'ink' ? 'selected' : ''}>Dark Ink</option></select></div>
+            </div>
+            <div class="sfb-stlist" style="display:grid;gap:6px;"></div>`;
+          const stHost = body.querySelector('.sfb-stlist');
+          (b.items || []).forEach((it, si) => {
+            const r = document.createElement('div');
+            r.className = 'form-row';
+            r.innerHTML = `<div><label class="muted">Stat / Quote #${si + 1}</label><input type="text" class="sfst-s" value="${esc(it.stat || '')}" style="width:100%;" /></div><div><label class="muted">Label</label><input type="text" class="sfst-l" value="${esc(it.label || '')}" style="width:100%;" /></div><div><label class="muted">Sub-note</label><input type="text" class="sfst-n" value="${esc(it.note || '')}" style="width:100%;" /></div>`;
+            r.querySelector('.sfst-s').addEventListener('input', (e) => { it.stat = e.target.value; sfPushLivePreview(); });
+            r.querySelector('.sfst-l').addEventListener('input', (e) => { it.label = e.target.value; sfPushLivePreview(); });
+            r.querySelector('.sfst-n').addEventListener('input', (e) => { it.note = e.target.value; sfPushLivePreview(); });
+            stHost.appendChild(r);
+          });
+          body.querySelector('.sfb-stk').addEventListener('input', (e) => { b.kicker = e.target.value; sfPushLivePreview(); });
+          body.querySelector('.sfb-sth').addEventListener('input', (e) => { b.heading = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+          body.querySelector('.sfb-sttone').addEventListener('change', (e) => { b.tone = e.target.value; sfPushLivePreview(); });
+        } else if (b.type === 'video_reel_grid') {
+          if (!Array.isArray(b.reels)) b.reels = [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-vrk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Heading</label><input type="text" class="sfb-vrh" value="${esc(b.heading || '')}" style="width:100%;" /></div>
+            </div>
+            <div class="sfb-vrlist" style="display:grid;gap:8px;"></div>`;
+          const vrHost = body.querySelector('.sfb-vrlist');
+          (b.reels || []).forEach((rl, ri) => {
+            const r = document.createElement('div');
+            r.style.cssText = 'border:1px solid var(--line);border-radius:8px;padding:10px;background:#faf8f5;display:grid;gap:6px;';
+            r.innerHTML = `
+              <strong style="font-size:12px;">Reel #${ri + 1}</strong>
+              <div class="form-row">
+                <div><label class="muted">Tag</label><input type="text" class="sfvr-tag" value="${esc(rl.tag || '')}" style="width:100%;" /></div>
+                <div><label class="muted">Title</label><input type="text" class="sfvr-t" value="${esc(rl.title || '')}" style="width:100%;" /></div>
+                <div><label class="muted">Link URL</label><input type="text" class="sfvr-h" data-link-input="1" value="${esc(rl.href || '')}" style="width:100%;" /></div>
+              </div>
+              <div class="form-row">
+                <div style="display:flex;gap:6px;align-items:center;"><input type="text" class="sfvr-pos" value="${esc(rl.poster || '')}" placeholder="Poster photo" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfvr-bp">Browse Photo</button></div>
+                <div style="display:flex;gap:6px;align-items:center;"><input type="text" class="sfvr-vid" value="${esc(rl.video_url || '')}" placeholder="Optional MP4/WebM URL" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfvr-bv">Browse Video</button></div>
+              </div>`;
+            const syncVr = () => { rl.tag = r.querySelector('.sfvr-tag').value; rl.title = r.querySelector('.sfvr-t').value; rl.href = r.querySelector('.sfvr-h').value; rl.poster = r.querySelector('.sfvr-pos').value; rl.video_url = r.querySelector('.sfvr-vid').value; sfPushLivePreview(); };
+            r.querySelectorAll('input[type="text"]').forEach((x) => x.addEventListener('input', syncVr));
+            r.querySelector('.sfvr-bp').addEventListener('click', () => openSfMediaPicker((u) => { r.querySelector('.sfvr-pos').value = u; syncVr(); }, { type: 'image' }));
+            r.querySelector('.sfvr-bv').addEventListener('click', () => openSfMediaPicker((u) => { r.querySelector('.sfvr-vid').value = u; syncVr(); }, { type: 'video' }));
+            vrHost.appendChild(r);
+          });
+          body.querySelector('.sfb-vrk').addEventListener('input', (e) => { b.kicker = e.target.value; sfPushLivePreview(); });
+          body.querySelector('.sfb-vrh').addEventListener('input', (e) => { b.heading = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+        } else if (b.type === 'newsletter_banner') {
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-nlk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Headline</label><input type="text" class="sfb-nlt" value="${esc(b.title || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Tone</label><select class="sfb-nltone" style="width:100%;"><option value="ink" ${b.tone !== 'sand' ? 'selected' : ''}>Dark Ink</option><option value="sand" ${b.tone === 'sand' ? 'selected' : ''}>Warm Sand</option></select></div>
+            </div>
+            <div class="form-row">
+              <div><label class="muted">Subtitle</label><input type="text" class="sfb-nls" value="${esc(b.subtitle || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Button Label</label><input type="text" class="sfb-nlc" value="${esc(b.cta_label || '')}" style="width:100%;" /></div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;"><input type="text" class="sfb-nli" value="${esc(b.img || '')}" placeholder="Backdrop image URL" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfb-nlb">Browse</button></div>`;
+          const syncNl = () => { b.kicker = body.querySelector('.sfb-nlk').value; b.title = body.querySelector('.sfb-nlt').value; b.tone = body.querySelector('.sfb-nltone').value; b.subtitle = body.querySelector('.sfb-nls').value; b.cta_label = body.querySelector('.sfb-nlc').value; b.img = body.querySelector('.sfb-nli').value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); };
+          body.querySelectorAll('input[type="text"]').forEach((x) => x.addEventListener('input', syncNl));
+          body.querySelector('.sfb-nltone').addEventListener('change', syncNl);
+          body.querySelector('.sfb-nlb').addEventListener('click', () => openSfMediaPicker((u) => { body.querySelector('.sfb-nli').value = u; syncNl(); }, { type: 'image' }));
+        } else if (b.type === 'dual_banner') {
+          body.innerHTML = `
+            <div class="form-row">
+              <div class="action-box" style="margin-top:0;">
+                <strong style="display:block;margin-bottom:6px;">Left Panel</strong>
+                <div class="form-row">
+                  <div><label class="muted">Kicker</label><input type="text" class="sfb-dblk" value="${esc(b.left_kicker || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">Title</label><input type="text" class="sfb-dblt" value="${esc(b.left_title || '')}" style="width:100%;" /></div>
+                </div>
+                <div class="form-row">
+                  <div><label class="muted">Button Label</label><input type="text" class="sfb-dblc" value="${esc(b.left_cta || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">Link URL</label><input type="text" class="sfb-dblh" data-link-input="1" value="${esc(b.left_href || '')}" style="width:100%;" /></div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;"><input type="text" class="sfb-dbli" value="${esc(b.left_img || '')}" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfb-dblb">Browse</button></div>
+              </div>
+              <div class="action-box" style="margin-top:0;">
+                <strong style="display:block;margin-bottom:6px;">Right Panel</strong>
+                <div class="form-row">
+                  <div><label class="muted">Kicker</label><input type="text" class="sfb-dbrk" value="${esc(b.right_kicker || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">Title</label><input type="text" class="sfb-dbrt" value="${esc(b.right_title || '')}" style="width:100%;" /></div>
+                </div>
+                <div class="form-row">
+                  <div><label class="muted">Button Label</label><input type="text" class="sfb-dbrc" value="${esc(b.right_cta || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">Link URL</label><input type="text" class="sfb-dbrh" data-link-input="1" value="${esc(b.right_href || '')}" style="width:100%;" /></div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;"><input type="text" class="sfb-dbri" value="${esc(b.right_img || '')}" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfb-dbrb">Browse</button></div>
+              </div>
+            </div>`;
+          const syncDb = () => {
+            b.left_kicker = body.querySelector('.sfb-dblk').value; b.left_title = body.querySelector('.sfb-dblt').value; b.left_cta = body.querySelector('.sfb-dblc').value; b.left_href = body.querySelector('.sfb-dblh').value; b.left_img = body.querySelector('.sfb-dbli').value;
+            b.right_kicker = body.querySelector('.sfb-dbrk').value; b.right_title = body.querySelector('.sfb-dbrt').value; b.right_cta = body.querySelector('.sfb-dbrc').value; b.right_href = body.querySelector('.sfb-dbrh').value; b.right_img = body.querySelector('.sfb-dbri').value;
+            sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview();
+          };
+          body.querySelectorAll('input[type="text"]').forEach((x) => x.addEventListener('input', syncDb));
+          body.querySelector('.sfb-dblb').addEventListener('click', () => openSfMediaPicker((u) => { body.querySelector('.sfb-dbli').value = u; syncDb(); }, { type: 'image' }));
+          body.querySelector('.sfb-dbrb').addEventListener('click', () => openSfMediaPicker((u) => { body.querySelector('.sfb-dbri').value = u; syncDb(); }, { type: 'image' }));
         }
 
         const schedBox = document.createElement('details');
@@ -3949,6 +4842,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
         card.appendChild(sum);
         card.appendChild(body);
+        enhanceLinkInputs(card);
         listEl.appendChild(card);
       });
     }
@@ -4107,24 +5001,54 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       }
     });
 
-    document.querySelectorAll('[data-sf-add]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (!sfConfig) return;
-        const nb = sfMakeBlock(btn.dataset.sfAdd);
-        nb._open = true;
-        if (sfPageKey === 'campaigns') {
-          const cp = (sfConfig.custom_pages || []).find((p) => p.slug === sfActiveCampSlug);
-          if (!cp) return showToast('Select or create a campaign page first.');
-          cp.blocks.push(nb);
-        } else {
-          if (!sfConfig.pages) sfConfig.pages = { home: [], women: [], men: [] };
-          if (!Array.isArray(sfConfig.pages[sfPageKey])) sfConfig.pages[sfPageKey] = [];
-          sfConfig.pages[sfPageKey].push(nb);
-        }
-        renderSfBlocks();
-        sfPushLivePreview();
-        showToast(`Added ${SF_TYPE_LABELS[btn.dataset.sfAdd] || 'block'}`);
+    document.getElementById('sf-lib-grid')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sf-add]');
+      if (!btn || !sfConfig) return;
+      const type = btn.dataset.sfAdd;
+      const nb = sfMakeBlock(type);
+      nb._open = true;
+      if (sfPageKey === 'campaigns') {
+        const cp = (sfConfig.custom_pages || []).find((p) => p.slug === sfActiveCampSlug);
+        if (!cp) return showToast('Select or create a campaign page first.');
+        cp.blocks.push(nb);
+      } else {
+        if (!sfConfig.pages) sfConfig.pages = { home: [], women: [], men: [] };
+        if (!Array.isArray(sfConfig.pages[sfPageKey])) sfConfig.pages[sfPageKey] = [];
+        sfConfig.pages[sfPageKey].push(nb);
+      }
+      renderSfBlocks();
+      sfPushLivePreview();
+      showToast(`Added ${SF_TYPE_LABELS[type] || 'block'}`);
+    });
+
+    document.getElementById('sf-showcase-all-btn')?.addEventListener('click', () => {
+      if (!sfConfig) return;
+      if (!Array.isArray(sfConfig.custom_pages)) sfConfig.custom_pages = [];
+      let camp = sfConfig.custom_pages.find((p) => p.slug === 'layout-showcase');
+      const freshBlocks = SF_SHOWCASE_NEW_TYPES.map((t, i) => {
+        const b = sfMakeBlock(t);
+        b._open = i === 0;
+        return b;
       });
+      if (!camp) {
+        camp = {
+          slug: 'layout-showcase',
+          title: 'Pre-Built Layouts Showcase',
+          enabled: true,
+          start_at: '',
+          end_at: '',
+          description: 'Review and customize all 12 new dynamic section layouts.',
+          blocks: freshBlocks,
+        };
+        sfConfig.custom_pages.push(camp);
+      } else {
+        camp.blocks = freshBlocks;
+      }
+      sfPageKey = 'campaigns';
+      sfActiveCampSlug = 'layout-showcase';
+      renderSfBlocks();
+      sfPushLivePreview(true);
+      showToast('Loaded all 12 new dynamic sections in /campaign/layout-showcase preview!');
     });
 
     document.getElementById('sf-toggle-preview-btn')?.addEventListener('click', (e) => {
