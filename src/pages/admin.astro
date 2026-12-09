@@ -302,6 +302,15 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     .media-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
     .media-progress { height: 6px; background: #e8e3d9; border-radius: 999px; overflow: hidden; margin-top: 8px; }
     .media-progress-bar { height: 100%; width: 0%; background: var(--ink); transition: width 0.12s linear; }
+    .storage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .storage-card { background: #faf8f4; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 7px; }
+    .storage-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+    .storage-bar { height: 8px; background: #e8e3d9; border-radius: 999px; overflow: hidden; }
+    .storage-fill { height: 100%; width: 0%; background: #1e7e4f; border-radius: 999px; transition: width 0.25s ease, background-color 0.25s ease; }
+    .storage-fill.is-warn { background: #c57a17; }
+    .storage-fill.is-crit { background: #b42318; }
+    .storage-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .storage-pill { font-size: 11px; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; }
     .sf-block-card.is-dragging { opacity: 0.55; }
     .sf-block-card.is-drag-over { outline: 2px dashed var(--ink); outline-offset: 2px; }
     .sf-drag-handle { cursor: grab; color: var(--muted); font-size: 14px; padding: 2px 4px; user-select: none; }
@@ -915,6 +924,35 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
       <!-- MEDIA LIBRARY -->
       <section id="tab-media" hidden>
+        <div id="med-storage-card" class="card" style="margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+            <div>
+              <strong style="font-size:15px;">Cloudflare D1 Database &amp; Media Storage</strong>
+              <div class="muted">Live usage of <span class="mono">AASRA_DB</span> (built-in static photos in <span class="mono">/images/</span> don’t count toward D1).</div>
+            </div>
+            <span id="med-db-mode-badge" class="badge">Loading…</span>
+          </div>
+          <div class="storage-grid">
+            <div class="storage-card">
+              <div class="storage-head">
+                <strong>Media Library Quota</strong>
+                <span id="med-quota-text" class="mono">— / 250 MB</span>
+              </div>
+              <div class="storage-bar"><div id="med-quota-bar" class="storage-fill"></div></div>
+              <div class="muted" id="med-quota-sub">Uploaded images &amp; videos stored in D1</div>
+            </div>
+            <div class="storage-card">
+              <div class="storage-head">
+                <strong>Total D1 Database (<span class="mono">AASRA_DB</span>)</strong>
+                <span id="med-db-text" class="mono">— / 500 MB</span>
+              </div>
+              <div class="storage-bar"><div id="med-db-bar" class="storage-fill"></div></div>
+              <div class="muted" id="med-db-sub">Free-tier cap: 500 MB (Paid plan: 10 GB)</div>
+            </div>
+          </div>
+          <div id="med-db-pills" class="storage-pills"></div>
+        </div>
+
         <div class="card" style="margin-bottom:16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
             <div>
@@ -1750,6 +1788,48 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       return done.item;
     }
 
+    function renderMediaStorage(storage) {
+      if (!storage) return;
+      const setBar = (barId, textId, used, limit) => {
+        const bar = document.getElementById(barId);
+        const txt = document.getElementById(textId);
+        const safeLimit = Math.max(1, Number(limit) || 1);
+        const safeUsed = Math.max(0, Number(used) || 0);
+        const pct = Math.min(100, (safeUsed / safeLimit) * 100);
+        if (txt) txt.textContent = `${fmtBytes(safeUsed)} / ${fmtBytes(safeLimit)} (${pct.toFixed(1)}%)`;
+        if (bar) {
+          bar.style.width = `${Math.max(pct > 0 ? 2 : 0, pct).toFixed(1)}%`;
+          bar.classList.toggle('is-warn', pct >= 75 && pct < 90);
+          bar.classList.toggle('is-crit', pct >= 90);
+        }
+      };
+      setBar('med-quota-bar', 'med-quota-text', storage.media_used_bytes, storage.media_quota_bytes);
+      setBar('med-db-bar', 'med-db-text', storage.db_used_bytes, storage.db_limit_bytes);
+
+      const qSub = document.getElementById('med-quota-sub');
+      if (qSub) {
+        const freeMedia = Math.max(0, (storage.media_quota_bytes || 0) - (storage.media_used_bytes || 0));
+        qSub.textContent = `${storage.media_count || 0} uploaded file(s) · ${fmtBytes(freeMedia)} remaining in media quota`;
+      }
+      const badge = document.getElementById('med-db-mode-badge');
+      if (badge) {
+        badge.textContent = storage.db_size_exact ? 'Live D1 Page Count' : 'Estimated D1 Usage';
+        badge.className = 'badge ' + (storage.db_size_exact ? 'b-paid' : 'b-pending');
+      }
+      const pillsEl = document.getElementById('med-db-pills');
+      if (pillsEl) {
+        const c = storage.counts || {};
+        pillsEl.innerHTML = [
+          `Orders: <strong>${Number(c.orders || 0)}</strong>`,
+          `Catalog Overrides: <strong>${Number(c.products || 0)}</strong>`,
+          `Categories: <strong>${Number(c.categories || 0)}</strong>`,
+          `Studio Layouts: <strong>${Number(c.layouts || 0)}</strong>`,
+          `Uploaded Media: <strong>${Number(storage.media_count || 0)}</strong>`,
+          `Subscribers: <strong>${Number(c.subscribers || 0)}</strong>`,
+        ].map((html) => `<span class="storage-pill">${html}</span>`).join('');
+      }
+    }
+
     async function loadMediaLibrary(force = true) {
       if (mediaLibraryLoaded && !force) {
         renderMediaGallery();
@@ -1761,8 +1841,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           uploaded: d.uploaded || [],
           product_media: d.product_media || [],
           site_assets: d.site_assets || [],
+          storage: d.storage || null,
         };
         mediaLibraryLoaded = true;
+        renderMediaStorage(mediaLibraryData.storage);
         renderMediaGallery();
         if (!document.getElementById('sf-media-modal')?.hidden) renderSfMediaGrid();
       } catch (e) {
