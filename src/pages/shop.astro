@@ -94,6 +94,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           class="as-reveal as-grid-item"
           style={`--i:${i}`}
           data-id={p.id}
+          data-gender={p.gender}
           data-cat={p.category}
           data-sub={p.subcategory}
           data-name={p.name}
@@ -122,6 +123,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
     const readState = () => {
       const u = new URL(window.location.href);
       return {
+        gender: u.searchParams.get('gender') || '',
         cat: u.searchParams.get('category') || '',
         q: (u.searchParams.get('q') || '').trim(),
         sort: u.searchParams.get('sort') || '',
@@ -182,6 +184,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
 
         const shown = items.filter((el) => {
           if (el.dataset.hiddenByAdmin === '1') return false;
+          if (s.gender && el.dataset.gender !== s.gender) return false;
           if (s.cat && el.dataset.cat !== s.cat) return false;
           if (s.type && el.dataset.sub !== s.type) return false;
           if (s.size && !(el.dataset.sizes || '').split(',').includes(s.size)) return false;
@@ -319,6 +322,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           const wrap = document.createElement('div');
           wrap.className = 'as-grid-item';
           wrap.dataset.id = ov.id;
+          wrap.dataset.gender = ov.gender || 'women';
           wrap.dataset.cat = ov.category || 'new-in';
           wrap.dataset.sub = ov.subcategory || '';
           wrap.dataset.name = ov.name;

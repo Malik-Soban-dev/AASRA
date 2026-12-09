@@ -2218,7 +2218,7 @@ t('Storefront Studio Tier 1/2/3: scheduling, drafts, history rollback, 11 blocks
   const { onRequestGet: catalogGet } = await import('../functions/api/catalog.js');
   const { onRequestPost: adminLoginPost } = await import('../functions/api/admin/login.js');
 
-  assert.strictEqual(STOREFRONT_BLOCK_TYPES.length, 11);
+  assert.strictEqual(STOREFRONT_BLOCK_TYPES.length, 12);
   assert.strictEqual(slugifyCampaignSlug('Eid Capsule 2026!'), 'eid-capsule-2026');
   assert.strictEqual(isWithinSchedule({ enabled: true, start_at: '2020-01-01T00:00:00Z', end_at: '2099-01-01T00:00:00Z' }, Date.parse('2026-12-01T00:00:00Z')), true);
   assert.strictEqual(isWithinSchedule({ enabled: true, start_at: '2027-01-01T00:00:00Z' }, Date.parse('2026-12-01T00:00:00Z')), false);
@@ -2787,6 +2787,69 @@ t('Layer 2 Security Hardening: magic-byte upload rejection, media quota, login l
   assert.ok(!src('src/components/CartDrawer.astro').includes('onclick='));
   assert.ok(!src('functions/lib/invoice.js').includes('onclick='));
   assert.ok(src('src/index.js').includes('generateCspNonce'));
+});
+
+t('Women/Men full-page blocks, category_strip normalization, dynamic category route, auto-table & admin nav layout', async () => {
+  const { DEFAULT_STOREFRONT_CONFIG, STOREFRONT_BLOCK_TYPES, normalizeBlock } = await import('../functions/lib/storefront.js');
+  const { onRequestPost: catPost } = await import('../functions/api/admin/categories.js');
+  assert.ok(STOREFRONT_BLOCK_TYPES.includes('category_strip'), 'category_strip registered');
+
+  for (const g of ['women', 'men']) {
+    const blocks = DEFAULT_STOREFRONT_CONFIG.pages[g] || [];
+    const ids = blocks.map((b) => b.id);
+    assert.deepStrictEqual(ids, [
+      `${g}_hero`,
+      `${g}_strip`,
+      `${g}_collections`,
+      `${g}_rail`,
+      `${g}_denim`,
+      `${g}_footwear`,
+      `${g}_focus`,
+    ]);
+    const strip = normalizeBlock({ type: 'category_strip', id: `${g}_strip`, gender: g, include_new_in: false });
+    assert.strictEqual(strip.type, 'category_strip');
+    assert.strictEqual(strip.gender, g);
+    assert.strictEqual(strip.include_new_in, false);
+  }
+
+  const genderPage = src('src/pages/[gender]/index.astro');
+  for (const suffix of ['hero', 'strip', 'collections', 'rail', 'denim', 'footwear', 'focus']) {
+    assert.ok(genderPage.includes('`${gender}_' + suffix + '`'), `[gender]/index.astro defines block ${suffix}`);
+  }
+  assert.ok(!genderPage.includes('<FootwearFeature'), 'FootwearFeature replaced by managed campaign_drop block');
+
+  const catShell = src('src/pages/category.astro');
+  assert.ok(catShell.includes('as-dyn-cat-root') && catShell.includes('/api/catalog'), 'dynamic category shell exists');
+  assert.ok(src('src/index.js').includes('dynamicCategoryCtx') && src('src/index.js').includes("'/category/'"), 'worker routes dynamic categories');
+
+  // Categories API auto-creates table and saves a new category cleanly
+  const catSqls = [];
+  const catDb = {
+    prepare(sql) {
+      catSqls.push(sql);
+      return {
+        bind() { return { async run() { return { success: true }; } }; },
+        async run() { return { success: true }; },
+        async all() { return { results: [] }; },
+      };
+    },
+  };
+  const catRes = await catPost({
+    request: new Request('https://aasra.shop/api/admin/categories', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-key', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gender: 'women', category: 'festive-edit', label: 'Festive Edit', visible: true, subcategories: ['Silk', 'Organza'] }),
+    }),
+    env: { DB: catDb, ADMIN_API_KEY: 'test-key' },
+  });
+  assert.strictEqual(catRes.status, 200);
+  const catBody = await catRes.json();
+  assert.strictEqual(catBody.id, 'women:festive-edit');
+  assert.ok(catSqls.some((s) => /CREATE TABLE IF NOT EXISTS catalog_categories/i.test(s)), 'auto-creates catalog_categories table');
+
+  const adminSrc = src('src/pages/admin.astro');
+  assert.ok(adminSrc.includes('grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto'), 'nav links use non-overflowing minmax grid');
+  assert.ok(adminSrc.includes('sf-sync-nav-women') && adminSrc.includes('sf-sync-nav-men'), 'sync categories buttons present');
 });
 
 // ============================================================

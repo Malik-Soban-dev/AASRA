@@ -16,6 +16,23 @@ function slugify(s) {
     .replace(/^-+|-+$/g, '');
 }
 
+async function ensureCategoriesTable(db) {
+  if (!db) return;
+  try {
+    await db.prepare(
+      `CREATE TABLE IF NOT EXISTS catalog_categories (
+        id                 TEXT PRIMARY KEY,
+        gender             TEXT NOT NULL,
+        category           TEXT NOT NULL,
+        label              TEXT NOT NULL,
+        subcategories_json TEXT NOT NULL DEFAULT '[]',
+        visible            INTEGER NOT NULL DEFAULT 1,
+        updated_at         TEXT NOT NULL
+      )`
+    ).run();
+  } catch {}
+}
+
 export async function onRequestGet(context) {
   const { request, env } = context;
   const auth = await requireAdminAuth(request, env);
@@ -24,6 +41,7 @@ export async function onRequestGet(context) {
   let rows = [];
   let migrationNeeded = false;
   try {
+    await ensureCategoriesTable(env.DB);
     const res = await env.DB.prepare('SELECT * FROM catalog_categories').all();
     rows = (res && res.results) || [];
   } catch (e) {
@@ -50,6 +68,7 @@ export async function onRequestPost(context) {
   if (!category) return errorResponse('category key is required', 400, 'missing_category');
 
   const id = `${gender}:${category}`;
+  await ensureCategoriesTable(env.DB);
 
   if (action === 'reset') {
     try {

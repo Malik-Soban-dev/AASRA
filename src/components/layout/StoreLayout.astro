@@ -769,6 +769,41 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           </div>`;
       };
 
+      const renderCategoryStripBlock = (el, b, allProducts, categoriesObj) => {
+        if (!el || !b) return;
+        const catsData = categoriesObj || window.__AASRA_CATEGORIES__;
+        if (!catsData) return;
+        const g = b.gender === 'men' ? 'men' : (b.gender === 'women' ? 'women' : null);
+        const list = g
+          ? (catsData[g] || []).map((c) => ({ ...c, _gender: g }))
+          : [...(catsData.women || []).map((c) => ({ ...c, _gender: 'women' })), ...(catsData.men || []).map((c) => ({ ...c, _gender: 'men' }))];
+        const visibleCats = list.filter((c) => c && c.visible !== false && (b.include_new_in !== false || c.category !== 'new-in'));
+        if (!visibleCats.length) {
+          el.innerHTML = '';
+          return;
+        }
+        const prodList = Array.isArray(allProducts) ? allProducts : [];
+        const itemsHtml = visibleCats.map((c) => {
+          const matchProd = prodList.find((p) => {
+            if (!p || p.visible === false || p.gender !== c._gender) return false;
+            if (c.category === 'new-in') return String(p.badge || '').toUpperCase() === 'NEW' || p.category === 'new-in';
+            return p.category === c.category;
+          });
+          const fallbackImg = `/images/look/hero-${c._gender}.jpg`;
+          const img = (matchProd && ((Array.isArray(matchProd.images) && matchProd.images[0]) || matchProd.colors?.[0]?.image)) || fallbackImg;
+          const label = c.label || c.category;
+          const href = `/${c._gender}/${c.category}`;
+          return `
+            <li class="as-reveal is-in">
+              <a class="as-cat-link" href="${escapeHtml(safeUrlClient(href, '/shop'))}">
+                <span class="as-cat-img"><img src="${escapeHtml(safeUrlClient(img, fallbackImg))}" alt="${escapeHtml(label)}" loading="lazy" width="600" height="800" /></span>
+                <span class="as-cat-label">${escapeHtml(label)}</span>
+              </a>
+            </li>`;
+        }).join('');
+        el.innerHTML = `<section class="as-cat-strip" aria-label="Shop by category"><ul role="list">${itemsHtml}</ul></section>`;
+      };
+
       const renderHeroBlock = (el, b) => {
         if (!el || !b) return;
         if (el._heroSliderTimer) {
@@ -956,6 +991,8 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
                 <a class="as-btn as-btn--outline as-home-men" data-hero-cta2 href="${escapeHtml(b.cta2_href || '/shop')}">${escapeHtml(b.cta2_label || '')}</a>
               </div>
             </div>`;
+        } else if (b.type === 'category_strip') {
+          wrap.innerHTML = '<section class="as-cat-strip" aria-label="Shop by category"><ul role="list"></ul></section>';
         } else if (b.type === 'collections') {
           wrap.className = 'as-home-section container';
           wrap.innerHTML = '<div data-collections-wrap></div>';
@@ -1101,7 +1138,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         return qs ? String(qs) : '';
       };
 
-      const applyStorefrontLayout = (layout, allProducts = null) => {
+      const applyStorefrontLayout = (layout, allProducts = null, categoriesObj = null) => {
         if (!layout || typeof layout !== 'object') return;
         applySiteChromeLayout(layout);
         const annEl = document.querySelector('[data-announce]');
@@ -1168,6 +1205,8 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
 
           if (b.type === 'hero') {
             renderHeroBlock(el, b);
+          } else if (b.type === 'category_strip') {
+            renderCategoryStripBlock(el, b, allProducts, categoriesObj);
           } else if (b.type === 'video_hero') {
             const vid = el.querySelector('[data-video-el]');
             if (vid) {
@@ -1281,7 +1320,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
           window.__AASRA_PREVIEW_LIVE__ = true;
           if (msg.campaignSlug) window.__AASRA_CAMPAIGN_SLUG__ = msg.campaignSlug;
           window.__AASRA_LAYOUT__ = msg.layout;
-          if (!window.__aasra_allMergedProducts) {
+          if (!window.__aasra_allMergedProducts || !window.__AASRA_CATEGORIES__) {
             try {
               const [pr, cat] = await Promise.all([
                 fetch('/data/products.json').then((x) => x.ok ? x.json() : null),
@@ -1289,15 +1328,17 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
               ]);
               window.__aasra_baseProducts = pr?.products || [];
               window.__aasra_allMergedProducts = mergeCatalogProducts(window.__aasra_baseProducts, cat?.overrides || []);
+              if (cat?.categories) window.__AASRA_CATEGORIES__ = cat.categories;
+              else if (pr?.categories) window.__AASRA_CATEGORIES__ = pr.categories;
             } catch {}
           }
-          applyStorefrontLayout(msg.layout, window.__aasra_allMergedProducts || null);
+          applyStorefrontLayout(msg.layout, window.__aasra_allMergedProducts || null, msg.categories || window.__AASRA_CATEGORIES__ || null);
         });
       }
 
       // Hydrate static product cards & Categories-in-Focus cards across Home/PLPs with live D1 overrides
       const syncCardsFromCatalog = () => {
-        if (window.__AASRA_LAYOUT__) applyStorefrontLayout(window.__AASRA_LAYOUT__);
+        if (window.__AASRA_LAYOUT__) applyStorefrontLayout(window.__AASRA_LAYOUT__, window.__aasra_allMergedProducts || null, window.__AASRA_CATEGORIES__ || null);
         const hasPageSections = !!document.querySelector('[data-page-sections]');
         const cards = [...document.querySelectorAll('.as-card[data-product-id], .as-focus-card[data-product-id]')];
         if (!cards.length && !hasPageSections) return;
@@ -1305,6 +1346,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
         const catalogUrl = isDraftPreview ? '/api/catalog?preview=draft' : '/api/catalog';
         fetch(catalogUrl).then((r) => r.ok ? r.json() : null).then(async (cat) => {
           if (!cat) return;
+          if (cat.categories) window.__AASRA_CATEGORIES__ = cat.categories;
           if (cat.layout) {
             window.__AASRA_LAYOUT__ = cat.layout;
             let allMerged = null;
@@ -1318,7 +1360,7 @@ const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'http
                 window.__aasra_allMergedProducts = allMerged;
               } catch {}
             }
-            applyStorefrontLayout(cat.layout, allMerged);
+            applyStorefrontLayout(cat.layout, allMerged, cat.categories || window.__AASRA_CATEGORIES__ || null);
           }
           if (!cat?.overrides?.length) return;
           const map = new Map(cat.overrides.map((o) => [o.id, o]));

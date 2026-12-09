@@ -1,15 +1,12 @@
 ---
 /**
- * Gender landing — /women, /men. Same flow as the home page, so the two
- * gender pages stay consistent: full-screen campaign carousel → collection
- * tile pairs → New in rail → denim drop → Categories in Focus → delivery facts.
+ * Gender landing — /women, /men. Every section has a matching data-block-id so
+ * Storefront Studio can edit, toggle, duplicate, remove, and drag-reorder the entire page.
  */
 import StoreLayout from '../../components/layout/StoreLayout.astro';
 import ProductRail from '../../components/store/ProductRail.astro';
-import RunwayHero from '../../components/store/RunwayHero.astro';
 import CategoriesFocus from '../../components/store/CategoriesFocus.astro';
 import CategoryStrip from '../../components/store/CategoryStrip.astro';
-import FootwearFeature from '../../components/store/FootwearFeature.astro';
 import { collectionsList } from '../../lib/collections.js';
 import { newArrivals, categoryProducts, categories, categoryLabel } from '../../lib/catalog.js';
 
@@ -18,38 +15,51 @@ export function getStaticPaths() {
 }
 
 const { gender } = Astro.params;
-const title = gender === 'women' ? 'Women' : 'Men';
-const kicker = gender === 'women' ? 'The handloom edit' : 'Quiet menswear';
-const newIn = newArrivals(gender).slice(0, 4);
+const isWomen = gender === 'women';
+const title = isWomen ? 'Women' : 'Men';
+const newIn = newArrivals(gender).slice(0, 6);
 const denim = categoryProducts(gender, 'denim');
 const tiles = collectionsList.filter((c) => c.kicker === title);
-// Category strip: every collection for this gender (footwear included), one photo each.
-const stripItems = (categories[gender] || []).filter((c) => c.category !== 'new-in').map((c) => {
+const stripItems = (categories[gender] || []).map((c) => {
   const first = categoryProducts(gender, c.category)[0];
-  return { href: `/${gender}/${c.category}`, label: categoryLabel(gender, c.category), img: first?.images[0], alt: first?.name || categoryLabel(gender, c.category) };
+  return {
+    href: `/${gender}/${c.category}`,
+    label: categoryLabel(gender, c.category),
+    img: first?.images[0] || `/images/look/hero-${gender}.jpg`,
+    alt: first?.name || categoryLabel(gender, c.category),
+  };
 });
 const footwear = categoryProducts(gender, 'footwear');
-
-const slides = [
-  { img: `/images/look/hero-${gender}.jpg`, caption: `${kicker} — ${title}`, alt: `${title}, spring campaign` },
-  { img: '/images/look/banner-runway.jpg', caption: 'The campaign — Spring / Summer', alt: 'Two models in handloom linen on a sunlit runway' },
-  { img: '/images/look/denim-drop-banner.jpg', caption: 'New season — Denim', alt: 'Two models in indigo denim walking on a sunlit street' },
-];
 ---
 
 <StoreLayout spa title={`${title} — AASRA`}>
   <div data-page-sections={gender}>
-    <div data-block-id={`${gender}_hero`} data-block-type="hero">
-      <RunwayHero
-        slides={slides}
-        kicker={kicker}
-        headline={title}
-        ctas={[{ label: 'Shop new in', href: `/${gender}/new-in` }, { label: 'Shop denim', href: `/${gender}/denim` }]}
-        label={`${title} collection`}
-      />
-    </div>
+    <section class="as-home-hero" data-block-id={`${gender}_hero`} data-block-type="hero" aria-labelledby={`${gender}-hero-title`}>
+      <div class="as-home-hero-media">
+        <img data-hero-img src={`/images/look/hero-${gender}.jpg`} alt={`${title} — The Handloom Edit`} width="2000" height="1125" fetchpriority="high" />
+      </div>
+      <div class="as-home-hero-copy">
+        <p class="as-kicker" data-hero-kicker>{title}</p>
+        <h1 class="as-home-title" id={`${gender}-hero-title`} data-hero-title>
+          {isWomen ? 'Handwoven, in natural shades' : 'Easy tailoring, woven slow'}
+        </h1>
+        <p class="as-home-lede" data-hero-lede>
+          {isWomen
+            ? 'Dresses, kurtas, denim and knitwear in handloom cotton, silk and linen.'
+            : 'Workwear shirts, kurtas, denim and merino-cotton knitwear made in Pakistan.'}
+        </p>
+        <div class="as-home-actions">
+          <a class="as-btn as-btn--solid" data-hero-cta1 href={`/${gender}/new-in`}>Shop New In</a>
+          <a class="as-btn as-btn--outline as-home-men" data-hero-cta2 href={isWomen ? '/women/dresses' : '/men/shirts'}>
+            {isWomen ? 'Dresses & Kurtas' : 'Shirts & Kurtas'}
+          </a>
+        </div>
+      </div>
+    </section>
 
-    <CategoryStrip items={stripItems} />
+    <div data-block-id={`${gender}_strip`} data-block-type="category_strip">
+      <CategoryStrip items={stripItems} />
+    </div>
 
     <section class="as-home-section container" data-block-id={`${gender}_collections`} data-block-type="collections" aria-labelledby="tiles-title">
       <h2 class="as-h2 as-visually-hidden" id="tiles-title">Collections</h2>
@@ -73,49 +83,57 @@ const slides = [
       </div>
     </section>
 
-    <div data-block-id={`${gender}_new_in`} data-block-type="product_rail">
+    <div data-block-id={`${gender}_rail`} data-block-type="product_rail">
       <ProductRail
         class="as-home-rail"
-        kicker="Fresh off the loom"
-        title={`New in ${title.toLowerCase()}`}
+        kicker={title}
+        title={`New in for ${title}`}
         products={newIn}
         link={{ label: 'View all', href: `/${gender}/new-in` }}
       />
     </div>
 
-    <div class="as-denim-drop" data-block-id={`${gender}_drop`} data-block-type="campaign_drop">
+    <div class="as-denim-drop" data-block-id={`${gender}_denim`} data-block-type="campaign_drop">
       <div class="as-denim-banner">
         <img data-drop-img src="/images/look/denim-drop-banner.jpg" alt="Two models in indigo denim walking on a sunlit street" width="1600" height="900" loading="lazy" />
         <div class="as-denim-banner-copy">
-          <p class="as-kicker" data-drop-kicker>New season</p>
-          <h2 class="as-denim-title" id="denim-drop-title" data-drop-title>New Denim Drop</h2>
+          <p class="as-kicker" data-drop-kicker>{`${title} · Denim`}</p>
+          <h2 class="as-denim-title" data-drop-title>{`${title}'s Denim Drop`}</h2>
           <div class="as-denim-actions">
-            <a class="as-btn as-btn--solid" data-drop-cta1 href={`/${gender}/denim`}>{`Shop ${title.toLowerCase()} denim`}</a>
+            <a class="as-btn as-btn--solid" data-drop-cta1 href={`/${gender}/denim`}>Shop Denim</a>
+            <a class="as-btn as-btn--outline" data-drop-cta2 href={`/${gender}/new-in`}>{`Shop All ${title}`}</a>
           </div>
         </div>
       </div>
       <ProductRail
         class="as-denim-rail"
         kicker="Denim"
-        title="Shop the drop"
+        title="Indigo & selvedge"
         products={denim}
         link={{ label: 'View all', href: `/${gender}/denim` }}
       />
     </div>
 
-    <FootwearFeature
-      gender={gender}
-      img={`/images/look/footwear-${gender}.jpg`}
-      lede="Leather, canvas and suede, made to walk in."
-      href={`/${gender}/footwear`}
-    />
-    <ProductRail
-      class="as-footwear-rail"
-      kicker="Footwear"
-      title="Shop the pairs"
-      products={footwear}
-      link={{ label: 'View all', href: `/${gender}/footwear` }}
-    />
+    <div class="as-denim-drop" data-block-id={`${gender}_footwear`} data-block-type="campaign_drop">
+      <div class="as-denim-banner">
+        <img data-drop-img src={`/images/look/footwear-${gender}.jpg`} alt={`${title} footwear`} width="1600" height="900" loading="lazy" />
+        <div class="as-denim-banner-copy">
+          <p class="as-kicker" data-drop-kicker>Footwear</p>
+          <h2 class="as-denim-title" data-drop-title>Footwear</h2>
+          <div class="as-denim-actions">
+            <a class="as-btn as-btn--solid" data-drop-cta1 href={`/${gender}/footwear`}>Shop footwear</a>
+            <a class="as-btn as-btn--outline" data-drop-cta2 href="" hidden></a>
+          </div>
+        </div>
+      </div>
+      <ProductRail
+        class="as-denim-rail"
+        kicker="Footwear"
+        title="Shop the pairs"
+        products={footwear}
+        link={{ label: 'View all', href: `/${gender}/footwear` }}
+      />
+    </div>
 
     <div data-block-id={`${gender}_focus`} data-block-type="focus">
       <CategoriesFocus genders={[gender]} />

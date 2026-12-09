@@ -13,11 +13,14 @@ import {
   slugifyCampaignSlug,
 } from '../functions/lib/storefront.js';
 import { generateCspNonce, buildStrictCsp } from '../functions/lib/security.js';
+import { mergeCatalogCategories } from '../functions/lib/pricing.js';
+import defaultProductsData from '../data/products.json' with { type: 'json' };
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     let campaignSlug = null;
+    let dynamicCategoryCtx = null;
     let fetchReq = request;
 
     // Route /campaign/<slug> to the static /campaign/ shell so custom D1 campaign pages work with 0 rebuild
@@ -49,6 +52,44 @@ export default {
           headers: { 'Content-Type': 'text/plain; charset=utf-8' },
         });
       }
+    }
+
+    // Route dynamic D1 categories/subcategories (/<gender>/<category> or /<gender>/<category>/<sub>) when static asset returns 404
+    const catMatch = !campaignSlug && (request.method === 'GET' || request.method === 'HEAD') && response && response.status === 404
+      ? url.pathname.match(/^\/(women|men)\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?\/?$/i)
+      : null;
+    if (catMatch) {
+      try {
+        const g = catMatch[1].toLowerCase();
+        const catSlug = catMatch[2].toLowerCase();
+        const subSlug = catMatch[3] ? catMatch[3].toLowerCase() : '';
+        let categoryRows = [];
+        if (env?.DB) {
+          const cres = await env.DB.prepare(
+            'SELECT id, gender, category, label, subcategories_json, visible, updated_at FROM catalog_categories'
+          ).all().catch(() => null);
+          categoryRows = (cres && cres.results) || [];
+        }
+        const baseCats = (defaultProductsData.default || defaultProductsData).categories;
+        const mergedCats = mergeCatalogCategories(baseCats, categoryRows);
+        const catObj = (mergedCats[g] || []).find((c) => c.category === catSlug && c.visible !== false);
+        const subValid = !subSlug || (catObj && (catObj.subcategories || []).some((s) => s.key === subSlug));
+        if (catObj && subValid) {
+          dynamicCategoryCtx = {
+            gender: g,
+            category: catSlug,
+            sub: subSlug,
+            label: catObj.label || catSlug,
+          };
+          const catShellUrl = new URL(url.toString());
+          catShellUrl.pathname = '/category/';
+          const catReq = new Request(catShellUrl.toString(), request);
+          const shellRes = functionsRouter && typeof functionsRouter.fetch === 'function'
+            ? await functionsRouter.fetch(catReq, env, ctx)
+            : await env.ASSETS.fetch(catReq);
+          if (shellRes && shellRes.ok) response = shellRes;
+        }
+      } catch {}
     }
 
     try {
@@ -88,7 +129,8 @@ export default {
 
           const safeJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
           const safeSlug = campaignSlug ? JSON.stringify(campaignSlug) : 'null';
-          liveScriptHtml = `<script id="as-live-layout" nonce="${nonce}">window.__AASRA_LAYOUT__=${safeJson};window.__AASRA_CAMPAIGN_SLUG__=${safeSlug};window.__AASRA_PREVIEW_DRAFT__=${previewDraft ? 'true' : 'false'};</script>`;
+          const safeCatCtx = dynamicCategoryCtx ? JSON.stringify(dynamicCategoryCtx).replace(/</g, '\\u003c') : 'null';
+          liveScriptHtml = `<script id="as-live-layout" nonce="${nonce}">window.__AASRA_LAYOUT__=${safeJson};window.__AASRA_CAMPAIGN_SLUG__=${safeSlug};window.__AASRA_CATEGORY_CTX__=${safeCatCtx};window.__AASRA_PREVIEW_DRAFT__=${previewDraft ? 'true' : 'false'};</script>`;
         }
 
         const rewriter = new HTMLRewriter()
