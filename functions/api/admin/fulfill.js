@@ -136,6 +136,7 @@ export async function onRequestPost(context) {
         html: wrapped.html,
         eventKey,
         settings: emailSettings,
+        idempotencyKey: `order:${orderId}:fulfill:${action}`,
       });
       emailSent = Boolean(res && res.ok);
       if (!emailSent) {

@@ -163,6 +163,44 @@ export async function ensureEmailTables(db) {
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
       )`
     ).run();
+    await db.prepare(
+      `CREATE TABLE IF NOT EXISTS email_idempotency (
+        key TEXT PRIMARY KEY,
+        event_key TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        message_id TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`
+    ).run();
+  } catch {}
+}
+
+export async function getSentEmailByIdempotencyKey(db, key) {
+  if (!db || !key) return null;
+  try {
+    await ensureEmailTables(db);
+    return await db.prepare(
+      'SELECT key, provider, message_id FROM email_idempotency WHERE key = ?'
+    ).bind(String(key).slice(0, 160)).first();
+  } catch {
+    return null;
+  }
+}
+
+export async function recordSentEmailIdempotency(db, { key, eventKey, provider, messageId }) {
+  if (!db || !key) return;
+  try {
+    await ensureEmailTables(db);
+    await db.prepare(
+      `INSERT INTO email_idempotency (key, event_key, provider, message_id, created_at)
+       VALUES (?, ?, ?, ?, datetime('now'))
+       ON CONFLICT(key) DO NOTHING`
+    ).bind(
+      String(key).slice(0, 160),
+      cleanStr(eventKey || 'transactional', 60),
+      cleanStr(provider || 'none', 32),
+      cleanStr(messageId || '', 160)
+    ).run();
   } catch {}
 }
 

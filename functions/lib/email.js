@@ -1,11 +1,14 @@
 import { taxAmount, invoiceConfig } from './invoice.js';
+import { isValidEmail } from './validation.js';
 import {
   DEFAULT_EMAIL_SETTINGS,
   getEmailSettings,
   getProviderKeys,
+  getSentEmailByIdempotencyKey,
   normalizeEmailSettings,
   parseRecipientList,
   recordEmailLog,
+  recordSentEmailIdempotency,
 } from './email-settings.js';
 
 /**
@@ -28,7 +31,7 @@ function shouldFailover(status) {
   return status === 0 || status === 402 || status === 403 || status === 429 || status >= 500;
 }
 
-async function sendViaResend({ apiKey, from, fromName, replyToEmail, replyToName, to, subject, html, text }) {
+async function sendViaResend({ apiKey, from, fromName, replyToEmail, replyToName, to, subject, html, text, idempotencyKey = '' }) {
   try {
     const payload = {
       from: `${fromName} <${from}>`,
@@ -40,12 +43,16 @@ async function sendViaResend({ apiKey, from, fromName, replyToEmail, replyToName
     if (replyToEmail) {
       payload.reply_to = replyToName ? `${replyToName} <${replyToEmail}>` : replyToEmail;
     }
+    const headers = {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    };
+    if (idempotencyKey) {
+      headers['Idempotency-Key'] = String(idempotencyKey).slice(0, 128);
+    }
     const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify(payload),
     });
     if (!resp.ok) {
@@ -101,7 +108,7 @@ export function getAdminAlertRecipients(env, settings) {
  * Returns { ok: boolean, provider?: string, failover?: boolean, attempted?: string[], messageId?: string, error?: string, skipped?: boolean }.
  * Logs only metadata (recipient domain, subject) — never full body/PII.
  */
-export async function sendEmail(env, { to, subject, html, text, eventKey = '', providerOverride = '', force = false, settings = null }) {
+export async function sendEmail(env, { to, subject, html, text, eventKey = '', providerOverride = '', force = false, settings = null, idempotencyKey = '' }) {
   const safeEnv = env || {};
   const cfg = emailConfig(safeEnv);
   const loadedSettings = settings
@@ -112,7 +119,8 @@ export async function sendEmail(env, { to, subject, html, text, eventKey = '', p
         ? await getEmailSettings(safeEnv.DB)
         : normalizeEmailSettings(DEFAULT_EMAIL_SETTINGS);
 
-  const domain = String(to || '').split('@')[1] || 'unknown';
+  const cleanTo = String(to || '').trim();
+  const domain = cleanTo.split('@')[1] || 'unknown';
   const from = loadedSettings.sender.from_email || cfg.from;
   const fromName = loadedSettings.sender.from_name || cfg.fromName || 'AASRA';
   const replyToEmail = loadedSettings.sender.reply_to_email || '';
@@ -123,7 +131,7 @@ export async function sendEmail(env, { to, subject, html, text, eventKey = '', p
     if (safeEnv.DB) {
       await recordEmailLog(safeEnv.DB, {
         eventKey,
-        to,
+        to: cleanTo,
         subject,
         provider: 'none',
         failover: false,
@@ -175,12 +183,61 @@ export async function sendEmail(env, { to, subject, html, text, eventKey = '', p
     return { ok: false, error: 'email_provider_not_configured' };
   }
 
+  // Pre-send validation: confirm recipient, subject, and body before hitting providers
+  if (!isValidEmail(cleanTo)) {
+    if (safeEnv.DB) {
+      await recordEmailLog(safeEnv.DB, {
+        eventKey: eventKey || 'transactional',
+        to: cleanTo,
+        subject: String(subject || ''),
+        provider: 'none',
+        failover: false,
+        status: 'failed',
+        error: 'invalid_recipient_email',
+      });
+    }
+    return { ok: false, error: 'invalid_recipient_email' };
+  }
+  const cleanSubject = String(subject || '').trim();
+  const hasBody = Boolean(String(html || '').trim() || String(text || '').trim());
+  if (!cleanSubject || !hasBody) {
+    if (safeEnv.DB) {
+      await recordEmailLog(safeEnv.DB, {
+        eventKey: eventKey || 'transactional',
+        to: cleanTo,
+        subject: cleanSubject,
+        provider: 'none',
+        failover: false,
+        status: 'failed',
+        error: 'empty_email_content',
+      });
+    }
+    return { ok: false, error: 'empty_email_content' };
+  }
+
+  // Email Idempotency: prevent duplicate sends for the same event key on retries/races
+  const cleanIdem = String(idempotencyKey || '').trim().slice(0, 160);
+  if (cleanIdem && !force && safeEnv.DB) {
+    const prev = await getSentEmailByIdempotencyKey(safeEnv.DB, cleanIdem);
+    if (prev) {
+      console.log('[EMAIL]', { to: domain, subject: cleanSubject, eventKey, skipped: 'already_sent', provider: prev.provider });
+      return {
+        ok: true,
+        duplicate: true,
+        skipped: true,
+        reason: 'already_sent',
+        provider: prev.provider,
+        messageId: prev.message_id || '',
+      };
+    }
+  }
+
   const attempted = [];
   let lastRes = { ok: false, error: 'email_provider_not_configured' };
   for (let i = 0; i < chain.length; i++) {
     const prov = chain[i];
     attempted.push(prov);
-    console.log('[EMAIL]', { to: domain, subject, provider: prov, failoverAttempt: i > 0 });
+    console.log('[EMAIL]', { to: domain, subject: cleanSubject, provider: prov, failoverAttempt: i > 0 });
     const senderFn = prov === 'brevo' ? sendViaBrevo : sendViaResend;
     const res = await senderFn({
       apiKey: keyMap[prov],
@@ -188,17 +245,26 @@ export async function sendEmail(env, { to, subject, html, text, eventKey = '', p
       fromName,
       replyToEmail,
       replyToName,
-      to,
-      subject,
+      to: cleanTo,
+      subject: cleanSubject,
       html,
       text,
+      idempotencyKey: cleanIdem,
     });
     if (res.ok) {
       if (safeEnv.DB) {
+        if (cleanIdem && !force) {
+          await recordSentEmailIdempotency(safeEnv.DB, {
+            key: cleanIdem,
+            eventKey: eventKey || 'transactional',
+            provider: prov,
+            messageId: res.messageId,
+          });
+        }
         await recordEmailLog(safeEnv.DB, {
           eventKey: eventKey || 'transactional',
-          to,
-          subject,
+          to: cleanTo,
+          subject: cleanSubject,
           provider: prov,
           failover: i > 0,
           status: 'sent',

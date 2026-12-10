@@ -166,7 +166,7 @@ export async function onRequestPost(context) {
         outro: tpl.outro,
         settings: emailSettings,
       });
-      const r = await sendEmail(env, { to: order.email, subject: wrapped.subject, html: wrapped.html, eventKey: 'customer_cancelled', settings: emailSettings });
+      const r = await sendEmail(env, { to: order.email, subject: wrapped.subject, html: wrapped.html, eventKey: 'customer_cancelled', settings: emailSettings, idempotencyKey: `order:${orderId}:admin_cancelled` });
       emailSent = Boolean(r && r.ok);
     } catch {}
   }

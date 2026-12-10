@@ -3380,6 +3380,207 @@ t('Email Control Center: Resend primary -> Brevo failover, provider switch, togg
   assert.ok(adminSrc.includes('id="em-preview-frame"') && adminSrc.includes('id="em-send-test-btn"') && adminSrc.includes('id="em-logo-browse"'));
 });
 
+t('Checkout & Email Idempotency + Pre-Send Email Validation', async () => {
+  // 1. Email pre-send validation & D1 + header idempotency
+  const sentKeys = new Map();
+  const db = {
+    prepare(sql) {
+      const q = String(sql).trim();
+      return {
+        _b: [],
+        bind(...args) { this._b = args; return this; },
+        async run() {
+          if (q.startsWith('INSERT INTO email_idempotency')) {
+            if (!sentKeys.has(this._b[0])) {
+              sentKeys.set(this._b[0], { key: this._b[0], event_key: this._b[1], provider: this._b[2], message_id: this._b[3] });
+            }
+          }
+          return { success: true, meta: { changes: 1 } };
+        },
+        async first() {
+          if (q.includes('FROM email_idempotency')) {
+            return sentKeys.get(this._b[0]) || null;
+          }
+          return null;
+        },
+        async all() { return { results: [] }; },
+      };
+    },
+  };
+
+  const env = {
+    DB: db,
+    EMAIL_PROVIDER: 'resend',
+    EMAIL_PROVIDER_API_KEY: 're_test_idem',
+    BREVO_API_KEY: 'br_test_idem',
+    EMAIL_FROM: 'orders@aasra.shop',
+    EMAIL_FROM_NAME: 'AASRA',
+  };
+
+  const realFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  let lastHeaders = null;
+  globalThis.fetch = async (url, opts) => {
+    fetchCalls += 1;
+    lastHeaders = opts?.headers || {};
+    return new Response(JSON.stringify({ id: 're-idem-' + fetchCalls }), { status: 200 });
+  };
+
+  try {
+    // Invalid email blocked pre-send
+    const badTo = await sendEmail(env, { to: 'not-an-email', subject: 'Hello', html: '<p>Hi</p>' });
+    assert.strictEqual(badTo.ok, false);
+    assert.strictEqual(badTo.error, 'invalid_recipient_email');
+    assert.strictEqual(fetchCalls, 0);
+
+    // Empty body blocked pre-send
+    const emptyBody = await sendEmail(env, { to: 'ok@example.com', subject: 'Hello', html: '   ', text: '' });
+    assert.strictEqual(emptyBody.ok, false);
+    assert.strictEqual(emptyBody.error, 'empty_email_content');
+    assert.strictEqual(fetchCalls, 0);
+
+    // First send passes & includes Idempotency-Key header
+    const firstSend = await sendEmail(env, {
+      to: 'ok@example.com',
+      subject: 'Order confirmed',
+      html: '<p>Paid</p>',
+      eventKey: 'customer_order_paid',
+      idempotencyKey: 'order:AAS-900:paid',
+    });
+    assert.strictEqual(firstSend.ok, true);
+    assert.strictEqual(fetchCalls, 1);
+    assert.strictEqual(lastHeaders['Idempotency-Key'], 'order:AAS-900:paid');
+
+    // Duplicate send is deduplicated without hitting provider
+    const dupSend = await sendEmail(env, {
+      to: 'ok@example.com',
+      subject: 'Order confirmed',
+      html: '<p>Paid</p>',
+      eventKey: 'customer_order_paid',
+      idempotencyKey: 'order:AAS-900:paid',
+    });
+    assert.strictEqual(dupSend.ok, true);
+    assert.strictEqual(dupSend.duplicate, true);
+    assert.strictEqual(dupSend.skipped, true);
+    assert.strictEqual(fetchCalls, 1, 'duplicate email must not hit provider again');
+
+    // Force test send bypasses deduplication
+    const forceSend = await sendEmail(env, {
+      to: 'ok@example.com',
+      subject: 'Order confirmed',
+      html: '<p>Paid</p>',
+      idempotencyKey: 'order:AAS-900:paid',
+      force: true,
+    });
+    assert.strictEqual(forceSend.ok, true);
+    assert.strictEqual(fetchCalls, 2);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+
+  // 2. Checkout idempotency prevents duplicate orders & double stock holds
+  const ordersStore = new Map();
+  const checkoutIdemStore = new Map();
+  let stockRemaining = 5;
+  let safepayCalls = 0;
+  const chkDb = {
+    async batch(stmts) {
+      const out = [];
+      for (const s of stmts) {
+        out.push(await s._execBatch());
+      }
+      return out;
+    },
+    prepare(sql) {
+      const q = String(sql).trim();
+      const stmt = {
+        _b: [],
+        bind(...args) { this._b = args; return this; },
+        async _execBatch() {
+          if (q.startsWith('SELECT quantity_available FROM stock')) {
+            return { success: true, results: [{ quantity_available: stockRemaining }] };
+          }
+          return await this.run();
+        },
+        async run() {
+          if (q.startsWith('UPDATE stock SET quantity_available')) {
+            stockRemaining -= Number(this._b[0] || 0);
+          } else if (q.startsWith('INSERT INTO orders')) {
+            ordersStore.set(this._b[0], { id: this._b[0], status: this._b[1] });
+          } else if (q.startsWith('INSERT INTO checkout_idempotency')) {
+            checkoutIdemStore.set(this._b[0], { key: this._b[0], order_id: this._b[1], response_json: this._b[2], expires_at: this._b[3] });
+          }
+          return { success: true, meta: { changes: 1 } };
+        },
+        async first() {
+          if (q.includes('FROM checkout_idempotency')) return checkoutIdemStore.get(this._b[0]) || null;
+          if (q.includes('SELECT status FROM orders')) return ordersStore.get(this._b[0]) || null;
+          if (q.includes('SELECT 1 FROM orders')) return ordersStore.has(this._b[0]) ? { 1: 1 } : null;
+          if (q.includes('FROM stock')) return { quantity_available: stockRemaining };
+          return null;
+        },
+        async all() { return { results: [] }; },
+      };
+      return stmt;
+    },
+  };
+
+  const products = JSON.parse(src('data/products.json')).products || [];
+  const firstSku = products[0].variants[0].sku;
+  const chkEnv = {
+    DB: chkDb,
+    TURNSTILE_SECRET_KEY: 'ts_chk',
+    SAFEPAY_ENABLED: 'true',
+    SAFEPAY_SECRET_KEY: 'sf_sec',
+    SAFEPAY_API_KEY: 'sec_pub',
+    SAFEPAY_PROTOCOL_VERIFIED: 'true',
+    SAFEPAY_BASE_URL: 'https://sandbox.api.getsafepay.com',
+    SAFEPAY_CHECKOUT_URL: 'https://sandbox.api.getsafepay.com',
+  };
+
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('turnstile')) return new Response(JSON.stringify({ success: true }), { status: 200 });
+    if (u.includes('/order/payments/v3/')) {
+      safepayCalls += 1;
+      return new Response(JSON.stringify({ data: { tracker: { token: 'track_idem_1' } } }), { status: 200 });
+    }
+    if (u.includes('/client/passport/v1/token')) {
+      safepayCalls += 1;
+      return new Response(JSON.stringify({ data: 'tbt_idem_1' }), { status: 200 });
+    }
+    return new Response('{}', { status: 404 });
+  };
+
+  try {
+    const makeReq = () => new Request('https://aasra.shop/api/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cart: [{ sku: firstSku, qty: 1 }],
+        payment_type: 'full',
+        customer: { name: 'Zara', phone: '03001234567', email: 'zara@example.com', city: 'Lahore', address: '12 Main Gulberg' },
+        turnstile_token: 'ok',
+        idempotency_key: 'idem-key-12345678',
+      }),
+    });
+
+    const r1 = await (await checkoutPost({ request: makeReq(), env: chkEnv, state: {} })).json();
+    const r2 = await (await checkoutPost({ request: makeReq(), env: chkEnv, state: {} })).json();
+    assert.strictEqual(r1.ok, true);
+    assert.strictEqual(r2.ok, true);
+    assert.strictEqual(r2.idempotent, true);
+    assert.strictEqual(r2.order_id, r1.order_id);
+    assert.strictEqual(ordersStore.size, 1, 'only 1 order created');
+    assert.strictEqual(stockRemaining, 4, 'stock held only once');
+    assert.strictEqual(safepayCalls, 2, 'gateway session called only once (tracker + tbt), retry uses cached response');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+
+  assert.ok(src('src/pages/checkout.astro').includes('aasra_checkout_idem') && src('src/pages/checkout.astro').includes('idempotency_key'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================

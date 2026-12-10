@@ -245,11 +245,11 @@ export async function processPayment(env, db, { eventId, trackerToken, orderId, 
         env,
       });
       const mail = wrapEmail(env, { subject: tpl.subject, title: 'Order cancelled', body: tpl.html, intro: tpl.intro, outro: tpl.outro, settings: emailSettings });
-      await sendEmail(env, { to: order.email, subject: mail.subject, html: mail.html, text: mail.text, eventKey: 'customer_cancelled', settings: emailSettings });
+      await sendEmail(env, { to: order.email, subject: mail.subject, html: mail.html, text: mail.text, eventKey: 'customer_cancelled', settings: emailSettings, idempotencyKey: `order:${order.id}:stock_short:customer` });
       for (const adminTo of getAdminAlertRecipients(env, emailSettings)) {
         const atpl = adminCancelledOrderEmail({ order, reason: stockShort.reason || 'Stock short after payment', env });
         const amail = wrapEmail(env, { subject: atpl.subject, title: atpl.title, body: atpl.html, intro: atpl.intro, outro: atpl.outro, btnText: atpl.btnText, btnUrl: atpl.btnUrl, settings: emailSettings });
-        await sendEmail(env, { to: adminTo, subject: amail.subject, html: amail.html, text: amail.text, eventKey: 'admin_cancelled_order', settings: emailSettings });
+        await sendEmail(env, { to: adminTo, subject: amail.subject, html: amail.html, text: amail.text, eventKey: 'admin_cancelled_order', settings: emailSettings, idempotencyKey: `order:${order.id}:stock_short:admin:${adminTo.toLowerCase()}` });
       }
     } catch (e) {
       console.warn('[WEBHOOK] stock-short email failed', payment.order_id, e.message);
@@ -288,7 +288,7 @@ export async function processPayment(env, db, { eventId, trackerToken, orderId, 
       btnUrl: tpl.btnUrl,
       settings: emailSettings,
     });
-    await sendEmail(env, { to: order.email, subject: mail.subject, html: mail.html, text: mail.text, eventKey: 'customer_order_paid', settings: emailSettings });
+    await sendEmail(env, { to: order.email, subject: mail.subject, html: mail.html, text: mail.text, eventKey: 'customer_order_paid', settings: emailSettings, idempotencyKey: `order:${order.id}:paid:${payment.kind}:${payment.id || trackerToken}` });
 
     for (const adminTo of getAdminAlertRecipients(env, emailSettings)) {
       const atpl = adminNewOrderEmail({ order, env });
@@ -302,7 +302,7 @@ export async function processPayment(env, db, { eventId, trackerToken, orderId, 
         btnUrl: atpl.btnUrl,
         settings: emailSettings,
       });
-      await sendEmail(env, { to: adminTo, subject: amail.subject, html: amail.html, text: amail.text, eventKey: 'admin_new_order', settings: emailSettings });
+      await sendEmail(env, { to: adminTo, subject: amail.subject, html: amail.html, text: amail.text, eventKey: 'admin_new_order', settings: emailSettings, idempotencyKey: `order:${order.id}:admin_new_order:${adminTo.toLowerCase()}` });
     }
   } catch (e) {
     // Email failure must not fail settlement; log and continue.

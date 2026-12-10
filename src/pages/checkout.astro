@@ -317,19 +317,36 @@ const cities = shipping.rates.map((r) => r.city);
         return;
       }
 
+      const cartPayload = cart.map((i) => ({ sku: i.sku, qty: i.qty }));
+      const customerPayload = {
+        name: formData.get('name'),
+        phone: formData.get('phone'),
+        email: formData.get('email'),
+        city: formData.get('city'),
+        address: formData.get('address'),
+        notes: formData.get('notes') || '',
+      };
+      const couponPayload = formData.get('coupon') || '';
+      const fp = JSON.stringify({ cart: cartPayload, paymentType, customer: customerPayload, couponPayload });
+      let idemKey = '';
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('aasra_checkout_idem') || 'null');
+        if (saved && saved.fp === fp && saved.key) idemKey = saved.key;
+        else {
+          idemKey = (crypto.randomUUID ? crypto.randomUUID() : ('chk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)));
+          sessionStorage.setItem('aasra_checkout_idem', JSON.stringify({ fp, key: idemKey }));
+        }
+      } catch {
+        idemKey = 'chk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      }
+
       const body = {
-        cart: cart.map((i) => ({ sku: i.sku, qty: i.qty })),
+        cart: cartPayload,
         payment_type: paymentType,
-        customer: {
-          name: formData.get('name'),
-          phone: formData.get('phone'),
-          email: formData.get('email'),
-          city: formData.get('city'),
-          address: formData.get('address'),
-          notes: formData.get('notes') || '',
-        },
-        coupon_code: formData.get('coupon') || '',
+        customer: customerPayload,
+        coupon_code: couponPayload,
         turnstile_token: token,
+        idempotency_key: idemKey,
       };
 
       btn.disabled = true;
@@ -339,7 +356,11 @@ const cities = shipping.rates.map((r) => r.city);
         await window.__AASRA_CSRF?.ensure?.();
         const res = await fetch('/api/checkout', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(window.__AASRA_CSRF?.header?.() || {}) },
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idemKey,
+            ...(window.__AASRA_CSRF?.header?.() || {}),
+          },
           body: JSON.stringify(body),
         });
         const text = await res.text();
@@ -347,11 +368,14 @@ const cities = shipping.rates.map((r) => r.city);
         try { data = JSON.parse(text); } catch (e) { data = { ok: false, error: 'Server error (HTTP ' + res.status + ').' }; }
 
         if (!res.ok || !data.ok) {
+          try { if (res.status >= 400 && res.status < 500) sessionStorage.removeItem('aasra_checkout_idem'); } catch {}
           showError(data.error || 'Checkout failed. Please try again.');
           btn.disabled = false;
           btn.textContent = 'Continue to secure payment';
           return;
         }
+
+        try { sessionStorage.removeItem('aasra_checkout_idem'); } catch {}
 
         successEl.textContent = 'Redirecting to secure payment…';
         successEl.hidden = false;

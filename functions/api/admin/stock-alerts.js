@@ -117,6 +117,7 @@ export async function onRequestPost({ request, env }) {
         text: `${pName} (${variantLabel || row.sku}) is back in stock at ${itemUrl}`,
         eventKey: 'customer_stock_alert',
         settings: emailSettings,
+        idempotencyKey: `stock_alert:${row.sku}:${row.id}`,
       });
       if (mailRes && mailRes.ok) {
         sent += 1;
