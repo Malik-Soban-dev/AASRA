@@ -186,12 +186,24 @@ export async function onRequestScheduled(context) {
 }
 
 async function sendBalanceReminder(env, order) {
-  const { sendEmail, balanceReminderEmail } = await import('./lib/email.js');
+  const { sendEmail, balanceReminderEmail, wrapEmail: wrapBranded } = await import('./lib/email.js');
+  const { getEmailSettings } = await import('./lib/email-settings.js');
+  const emailSettings = await getEmailSettings(env.DB);
   const email = balanceReminderEmail({ order, env });
+  const wrapped = wrapBranded(env, {
+    subject: email.subject,
+    title: 'Balance reminder',
+    body: email.html,
+    intro: email.intro,
+    outro: email.outro,
+    settings: emailSettings,
+  });
   return sendEmail(env, {
     to: order.email,
-    subject: email.subject,
-    html: wrapEmail(env, email.subject, email.html, email.intro, email.outro),
+    subject: wrapped.subject,
+    html: wrapped.html,
+    eventKey: 'customer_balance_reminder',
+    settings: emailSettings,
   });
 }
 

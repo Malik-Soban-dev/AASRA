@@ -7,6 +7,7 @@
 import { requireAdminAuth, jsonResponse, errorResponse } from '../../lib/admin-auth.js';
 import { ensureReviewsAndAlertsTables } from '../../lib/reviews.js';
 import { sendEmail, wrapEmail, escapeHtml } from '../../lib/email.js';
+import { getEmailSettings } from '../../lib/email-settings.js';
 import { recordAuditEvent } from '../../lib/security.js';
 
 export async function onRequestGet({ request, env }) {
@@ -91,6 +92,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const baseUrl = (env.PUBLIC_BASE_URL || 'https://aasra.shop').replace(/\/+$/, '');
+    const emailSettings = await getEmailSettings(env.DB);
     let sent = 0;
     let failed = 0;
     for (const row of waitingRows) {
@@ -98,7 +100,7 @@ export async function onRequestPost({ request, env }) {
       const variantLabel = [row.color, row.size].filter(Boolean).join(' · ');
       const itemUrl = `${baseUrl}/product/${encodeURIComponent(row.product_slug)}`;
       const subject = `Back in stock: ${pName}${variantLabel ? ` (${variantLabel})` : ''} — AASRA`;
-      const html = wrapEmail(env, {
+      const wrapped = wrapEmail(env, {
         subject,
         title: `${pName} is back in stock`,
         intro: `Good news — the piece you asked us to watch (${variantLabel || row.sku}) has just been restocked in limited numbers.`,
@@ -106,12 +108,16 @@ export async function onRequestPost({ request, env }) {
         btnText: 'Shop now',
         btnUrl: itemUrl,
         outro: 'Prepaid online only across Pakistan via TCS · 7-day returns.',
+        settings: emailSettings,
       });
       const mailRes = await sendEmail(env, {
         to: row.contact_email,
-        subject,
-        html,
+        subject: wrapped.subject,
+        html: wrapped.html,
         text: `${pName} (${variantLabel || row.sku}) is back in stock at ${itemUrl}`,
+        eventKey: 'customer_stock_alert',
+        settings: emailSettings,
+        idempotencyKey: `stock_alert:${row.sku}:${row.id}`,
       });
       if (mailRes && mailRes.ok) {
         sent += 1;

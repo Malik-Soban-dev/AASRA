@@ -19,7 +19,16 @@
 
 import { verifyWebhookSignature, confirmPaidWithSafepay } from '../lib/gateway.js';
 import { reserveStock, linkReservationsToOrder } from '../lib/stock.js';
-import { sendEmail, paymentPaidEmail, wrapEmail, cancelledEmail } from '../lib/email.js';
+import {
+  sendEmail,
+  paymentPaidEmail,
+  wrapEmail,
+  cancelledEmail,
+  adminNewOrderEmail,
+  adminCancelledOrderEmail,
+  getAdminAlertRecipients,
+} from '../lib/email.js';
+import { getEmailSettings } from '../lib/email-settings.js';
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -222,6 +231,7 @@ export async function processPayment(env, db, { eventId, trackerToken, orderId, 
 
   // Stock could not be restored: the money is recorded, but the order must be refunded.
   // The customer is told, and no receipt or shipping email is sent (KNOWN_ISSUES #4).
+  const emailSettings = await getEmailSettings(db);
   if (stockShort) {
     await createOrderEvent(db, payment.order_id, 'refund_required', {
       reason: stockShort.reason,
@@ -234,8 +244,13 @@ export async function processPayment(env, db, { eventId, trackerToken, orderId, 
         reason: 'We received your payment, but the items were no longer available. A full refund will be issued.',
         env,
       });
-      const mail = wrapEmail(env, { subject: tpl.subject, title: 'Order cancelled', body: tpl.html, intro: tpl.intro, outro: tpl.outro });
-      await sendEmail(env, { to: order.email, subject: mail.subject, html: mail.html, text: mail.text });
+      const mail = wrapEmail(env, { subject: tpl.subject, title: 'Order cancelled', body: tpl.html, intro: tpl.intro, outro: tpl.outro, settings: emailSettings });
+      await sendEmail(env, { to: order.email, subject: mail.subject, html: mail.html, text: mail.text, eventKey: 'customer_cancelled', settings: emailSettings, idempotencyKey: `order:${order.id}:stock_short:customer` });
+      for (const adminTo of getAdminAlertRecipients(env, emailSettings)) {
+        const atpl = adminCancelledOrderEmail({ order, reason: stockShort.reason || 'Stock short after payment', env });
+        const amail = wrapEmail(env, { subject: atpl.subject, title: atpl.title, body: atpl.html, intro: atpl.intro, outro: atpl.outro, btnText: atpl.btnText, btnUrl: atpl.btnUrl, settings: emailSettings });
+        await sendEmail(env, { to: adminTo, subject: amail.subject, html: amail.html, text: amail.text, eventKey: 'admin_cancelled_order', settings: emailSettings, idempotencyKey: `order:${order.id}:stock_short:admin:${adminTo.toLowerCase()}` });
+      }
     } catch (e) {
       console.warn('[WEBHOOK] stock-short email failed', payment.order_id, e.message);
     }
@@ -253,7 +268,7 @@ export async function processPayment(env, db, { eventId, trackerToken, orderId, 
     }
   }
 
-  // Email customer
+  // Email customer + admin notification
   try {
     const tpl = paymentPaidEmail({
       order,
@@ -271,8 +286,24 @@ export async function processPayment(env, db, { eventId, trackerToken, orderId, 
       outro: tpl.outro,
       btnText: tpl.btnText,
       btnUrl: tpl.btnUrl,
+      settings: emailSettings,
     });
-    await sendEmail(env, { to: order.email, subject: mail.subject, html: mail.html, text: mail.text });
+    await sendEmail(env, { to: order.email, subject: mail.subject, html: mail.html, text: mail.text, eventKey: 'customer_order_paid', settings: emailSettings, idempotencyKey: `order:${order.id}:paid:${payment.kind}:${payment.id || trackerToken}` });
+
+    for (const adminTo of getAdminAlertRecipients(env, emailSettings)) {
+      const atpl = adminNewOrderEmail({ order, env });
+      const amail = wrapEmail(env, {
+        subject: atpl.subject,
+        title: atpl.title,
+        body: atpl.html,
+        intro: atpl.intro,
+        outro: atpl.outro,
+        btnText: atpl.btnText,
+        btnUrl: atpl.btnUrl,
+        settings: emailSettings,
+      });
+      await sendEmail(env, { to: adminTo, subject: amail.subject, html: amail.html, text: amail.text, eventKey: 'admin_new_order', settings: emailSettings, idempotencyKey: `order:${order.id}:admin_new_order:${adminTo.toLowerCase()}` });
+    }
   } catch (e) {
     // Email failure must not fail settlement; log and continue.
     console.warn('[WEBHOOK] email failed', payment.order_id, e.message);

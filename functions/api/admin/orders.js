@@ -13,6 +13,7 @@ import {
 import { sanitizeString } from '../../lib/validation.js';
 import { releaseReservations, createOrderEvent } from '../../lib/stock.js';
 import { sendEmail, wrapEmail, cancelledEmail } from '../../lib/email.js';
+import { getEmailSettings } from '../../lib/email-settings.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -155,6 +156,7 @@ export async function onRequestPost(context) {
   let emailSent = false;
   if (body.notify_customer === true && order.email) {
     try {
+      const emailSettings = await getEmailSettings(env.DB);
       const tpl = cancelledEmail({ order, reason, env });
       const wrapped = wrapEmail(env, {
         subject: tpl.subject,
@@ -162,8 +164,9 @@ export async function onRequestPost(context) {
         body: tpl.html,
         intro: tpl.intro,
         outro: tpl.outro,
+        settings: emailSettings,
       });
-      const r = await sendEmail(env, { to: order.email, subject: wrapped.subject, html: wrapped.html });
+      const r = await sendEmail(env, { to: order.email, subject: wrapped.subject, html: wrapped.html, eventKey: 'customer_cancelled', settings: emailSettings, idempotencyKey: `order:${orderId}:admin_cancelled` });
       emailSent = Boolean(r && r.ok);
     } catch {}
   }

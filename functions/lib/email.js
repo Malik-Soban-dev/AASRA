@@ -1,16 +1,20 @@
 import { taxAmount, invoiceConfig } from './invoice.js';
+import { isValidEmail } from './validation.js';
+import {
+  DEFAULT_EMAIL_SETTINGS,
+  getEmailSettings,
+  getProviderKeys,
+  getSentEmailByIdempotencyKey,
+  normalizeEmailSettings,
+  parseRecipientList,
+  recordEmailLog,
+  recordSentEmailIdempotency,
+} from './email-settings.js';
 
 /**
  * Transactional email layer for AASRA.
- * Called from the Worker, sending from the merchant's domain.
- *
- * PROVIDER: choose one (Resend, Mailgun, SendGrid, Postmark, Amazon SES).
- * VERIFY with an accountant/lawyer: tax & invoice rules, required footer content.
- *
- * Set via wrangler secrets: EMAIL_PROVIDER_API_KEY, EMAIL_FROM, EMAIL_FROM_NAME.
- * The provider below is intentionally a stub with a Resend-shaped interface.
- * Replace `send()` with the real provider once credentials are available.
- * Never log full email bodies (they contain customer PII).
+ * Dual-provider routing: Resend (primary) + Brevo (backup) with automatic quota/outage failover.
+ * Never log full email bodies or full recipient addresses (they contain customer PII).
  */
 
 export function emailConfig(env) {
@@ -23,47 +27,280 @@ export function emailConfig(env) {
   };
 }
 
-/**
- * Send a transactional email.
- * Returns { ok: boolean, messageId?: string, error?: string }.
- * Logs only metadata (recipient domain, subject) — never full body/PII.
- */
-export async function sendEmail(env, { to, subject, html, text }) {
-  const cfg = emailConfig(env);
+function shouldFailover(status) {
+  return status === 0 || status === 402 || status === 403 || status === 429 || status >= 500;
+}
 
-  // Metadata-only log (no PII in logs)
-  const domain = String(to || '').split('@')[1] || 'unknown';
-  console.log('[EMAIL]', { to: domain, subject, provider: cfg.provider });
-
-  if (!cfg.provider || !cfg.apiKey || !cfg.from) {
-    return { ok: false, error: 'email_provider_not_configured' };
-  }
-
-  if (cfg.provider !== 'resend') {
-    return { ok: false, error: 'email_provider_not_implemented' };
-  }
-
-  // Resend API. Note: this is the email API host, not PUBLIC_BASE_URL.
-  // Error bodies are not returned or logged; they can echo recipient data.
-  const resp = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${cfg.apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: `${cfg.fromName} <${cfg.from}>`,
+async function sendViaResend({ apiKey, from, fromName, replyToEmail, replyToName, to, subject, html, text, idempotencyKey = '' }) {
+  try {
+    const payload = {
+      from: `${fromName} <${from}>`,
       to: [to],
       subject,
       html,
-      text,
-    }),
-  });
-  if (!resp.ok) {
-    return { ok: false, error: `provider_${resp.status}` };
+      text: text || subject,
+    };
+    if (replyToEmail) {
+      payload.reply_to = replyToName ? `${replyToName} <${replyToEmail}>` : replyToEmail;
+    }
+    const headers = {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    };
+    if (idempotencyKey) {
+      headers['Idempotency-Key'] = String(idempotencyKey).slice(0, 128);
+    }
+    const resp = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: `resend_${resp.status}` };
+    }
+    const data = await resp.json().catch(() => ({}));
+    return { ok: true, status: resp.status, messageId: data.id || '' };
+  } catch (err) {
+    return { ok: false, status: 0, error: 'resend_network_error' };
   }
-  const data = await resp.json().catch(() => ({}));
-  return { ok: true, messageId: data.id };
+}
+
+async function sendViaBrevo({ apiKey, from, fromName, replyToEmail, replyToName, to, subject, html, text }) {
+  try {
+    const payload = {
+      sender: { name: fromName, email: from },
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+      textContent: text || subject,
+    };
+    if (replyToEmail) {
+      payload.replyTo = { email: replyToEmail, ...(replyToName ? { name: replyToName } : {}) };
+    }
+    const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': apiKey,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: `brevo_${resp.status}` };
+    }
+    const data = await resp.json().catch(() => ({}));
+    return { ok: true, status: resp.status, messageId: data.messageId || '' };
+  } catch (err) {
+    return { ok: false, status: 0, error: 'brevo_network_error' };
+  }
+}
+
+export function getAdminAlertRecipients(env, settings) {
+  const fromSettings = parseRecipientList(settings?.admin_recipients || '');
+  if (fromSettings.length) return fromSettings;
+  const fallback = parseRecipientList(env?.BUSINESS_EMAIL || env?.EMAIL_FROM || '');
+  return fallback;
+}
+
+/**
+ * Send a transactional email with primary -> backup automatic failover.
+ * Returns { ok: boolean, provider?: string, failover?: boolean, attempted?: string[], messageId?: string, error?: string, skipped?: boolean }.
+ * Logs only metadata (recipient domain, subject) — never full body/PII.
+ */
+export async function sendEmail(env, { to, subject, html, text, eventKey = '', providerOverride = '', force = false, settings = null, idempotencyKey = '' }) {
+  const safeEnv = env || {};
+  const cfg = emailConfig(safeEnv);
+  const loadedSettings = settings
+    ? normalizeEmailSettings(settings)
+    : safeEnv.__emailSettings
+      ? normalizeEmailSettings(safeEnv.__emailSettings)
+      : safeEnv.DB
+        ? await getEmailSettings(safeEnv.DB)
+        : normalizeEmailSettings(DEFAULT_EMAIL_SETTINGS);
+
+  const cleanTo = String(to || '').trim();
+  const domain = cleanTo.split('@')[1] || 'unknown';
+  const from = loadedSettings.sender.from_email || cfg.from;
+  const fromName = loadedSettings.sender.from_name || cfg.fromName || 'AASRA';
+  const replyToEmail = loadedSettings.sender.reply_to_email || '';
+  const replyToName = loadedSettings.sender.reply_to_name || '';
+
+  if (!force && eventKey && loadedSettings.notifications[eventKey] === false) {
+    console.log('[EMAIL]', { to: domain, subject, eventKey, skipped: 'notification_disabled' });
+    if (safeEnv.DB) {
+      await recordEmailLog(safeEnv.DB, {
+        eventKey,
+        to: cleanTo,
+        subject,
+        provider: 'none',
+        failover: false,
+        status: 'skipped',
+        error: 'notification_disabled',
+      });
+    }
+    return { ok: true, skipped: true, reason: 'notification_disabled' };
+  }
+
+  const keys = getProviderKeys(safeEnv);
+  const keyMap = { resend: keys.resendKey, brevo: keys.brevoKey };
+
+  // Preserve strict fail-closed behavior if neither sender nor provider keys exist
+  const hasExplicitEnvProvider = Boolean(cfg.provider);
+  if (!from) {
+    console.log('[EMAIL]', { to: domain, subject, provider: cfg.provider });
+    return { ok: false, error: 'email_provider_not_configured' };
+  }
+  if (hasExplicitEnvProvider && cfg.provider !== 'resend' && cfg.provider !== 'brevo' && !providerOverride) {
+    console.log('[EMAIL]', { to: domain, subject, provider: cfg.provider });
+    return { ok: false, error: 'email_provider_not_implemented' };
+  }
+
+  let chain = [];
+  if (providerOverride === 'resend' || providerOverride === 'brevo') {
+    if (!keyMap[providerOverride]) {
+      console.log('[EMAIL]', { to: domain, subject, provider: providerOverride });
+      return { ok: false, error: 'email_provider_not_configured' };
+    }
+    chain = [providerOverride];
+  } else {
+    const primary = loadedSettings.providers.primary || (cfg.provider === 'brevo' ? 'brevo' : 'resend');
+    const backup = loadedSettings.providers.backup;
+    if (keyMap[primary]) chain.push(primary);
+    if (
+      loadedSettings.providers.auto_failover !== false &&
+      backup &&
+      backup !== 'none' &&
+      backup !== primary &&
+      keyMap[backup]
+    ) {
+      chain.push(backup);
+    }
+  }
+
+  if (chain.length === 0) {
+    console.log('[EMAIL]', { to: domain, subject, provider: cfg.provider });
+    return { ok: false, error: 'email_provider_not_configured' };
+  }
+
+  // Pre-send validation: confirm recipient, subject, and body before hitting providers
+  if (!isValidEmail(cleanTo)) {
+    if (safeEnv.DB) {
+      await recordEmailLog(safeEnv.DB, {
+        eventKey: eventKey || 'transactional',
+        to: cleanTo,
+        subject: String(subject || ''),
+        provider: 'none',
+        failover: false,
+        status: 'failed',
+        error: 'invalid_recipient_email',
+      });
+    }
+    return { ok: false, error: 'invalid_recipient_email' };
+  }
+  const cleanSubject = String(subject || '').trim();
+  const hasBody = Boolean(String(html || '').trim() || String(text || '').trim());
+  if (!cleanSubject || !hasBody) {
+    if (safeEnv.DB) {
+      await recordEmailLog(safeEnv.DB, {
+        eventKey: eventKey || 'transactional',
+        to: cleanTo,
+        subject: cleanSubject,
+        provider: 'none',
+        failover: false,
+        status: 'failed',
+        error: 'empty_email_content',
+      });
+    }
+    return { ok: false, error: 'empty_email_content' };
+  }
+
+  // Email Idempotency: prevent duplicate sends for the same event key on retries/races
+  const cleanIdem = String(idempotencyKey || '').trim().slice(0, 160);
+  if (cleanIdem && !force && safeEnv.DB) {
+    const prev = await getSentEmailByIdempotencyKey(safeEnv.DB, cleanIdem);
+    if (prev) {
+      console.log('[EMAIL]', { to: domain, subject: cleanSubject, eventKey, skipped: 'already_sent', provider: prev.provider });
+      return {
+        ok: true,
+        duplicate: true,
+        skipped: true,
+        reason: 'already_sent',
+        provider: prev.provider,
+        messageId: prev.message_id || '',
+      };
+    }
+  }
+
+  const attempted = [];
+  let lastRes = { ok: false, error: 'email_provider_not_configured' };
+  for (let i = 0; i < chain.length; i++) {
+    const prov = chain[i];
+    attempted.push(prov);
+    console.log('[EMAIL]', { to: domain, subject: cleanSubject, provider: prov, failoverAttempt: i > 0 });
+    const senderFn = prov === 'brevo' ? sendViaBrevo : sendViaResend;
+    const res = await senderFn({
+      apiKey: keyMap[prov],
+      from,
+      fromName,
+      replyToEmail,
+      replyToName,
+      to: cleanTo,
+      subject: cleanSubject,
+      html,
+      text,
+      idempotencyKey: cleanIdem,
+    });
+    if (res.ok) {
+      if (safeEnv.DB) {
+        if (cleanIdem && !force) {
+          await recordSentEmailIdempotency(safeEnv.DB, {
+            key: cleanIdem,
+            eventKey: eventKey || 'transactional',
+            provider: prov,
+            messageId: res.messageId,
+          });
+        }
+        await recordEmailLog(safeEnv.DB, {
+          eventKey: eventKey || 'transactional',
+          to: cleanTo,
+          subject: cleanSubject,
+          provider: prov,
+          failover: i > 0,
+          status: 'sent',
+          error: '',
+        });
+      }
+      return {
+        ok: true,
+        provider: prov,
+        failover: i > 0,
+        attempted,
+        messageId: res.messageId,
+      };
+    }
+    lastRes = res;
+    if (!shouldFailover(res.status)) break;
+  }
+
+  if (safeEnv.DB) {
+    await recordEmailLog(safeEnv.DB, {
+      eventKey: eventKey || 'transactional',
+      to,
+      subject,
+      provider: attempted[attempted.length - 1] || chain[0],
+      failover: attempted.length > 1,
+      status: 'failed',
+      error: lastRes.error || 'send_failed',
+    });
+  }
+  return {
+    ok: false,
+    provider: attempted[attempted.length - 1] || chain[0],
+    failover: attempted.length > 1,
+    attempted,
+    error: lastRes.error || 'send_failed',
+  };
 }
 
 /* ---------------------------------------------------------------- helpers */
@@ -363,13 +600,86 @@ export function fullPaidEmail({ order, amount, env, trackerToken, paidAt }) {
 }
 
 /**
- * Shared wrapper HTML used by the webhook/email callers.
- * Returns { subject, html } with a consistent branded layout.
+ * Admin alert email for a newly paid order.
  */
-export function wrapEmail(env, { subject, title, body, intro, outro, btnText, btnUrl }) {
-  const b = env.PUBLIC_BASE_URL || 'https://aasra.shop';
-  const from = fromEmail(env);
-  const sender = env.EMAIL_FROM_NAME || 'AASRA';
+export function adminNewOrderEmail({ order, env }) {
+  const b = env?.PUBLIC_BASE_URL || 'https://aasra.shop';
+  const items = parseItems(order.items);
+  const rows = items
+    .map((it) => `<li>${escapeHtml(it.name)} (${escapeHtml(it.sku)}) &times; ${Number(it.qty) || 1} — ${money(it.line_total_pkr)}</li>`)
+    .join('');
+  return {
+    subject: `[New Order] ${order.id} — ${money(order.total)}`,
+    title: 'Admin Order Alert',
+    html: `
+      <p>A new paid order was placed by <strong>${escapeHtml(order.customer_name)}</strong>.</p>
+      <p>
+        <strong>Order ID:</strong> ${escapeHtml(order.id)}<br/>
+        <strong>Total:</strong> ${money(order.total)}<br/>
+        <strong>City:</strong> ${escapeHtml(order.city || '—')}<br/>
+        <strong>Phone:</strong> ${escapeHtml(order.phone || '—')}<br/>
+        <strong>Email:</strong> ${escapeHtml(order.email || '—')}
+      </p>
+      ${rows ? `<ul>${rows}</ul>` : ''}
+    `,
+    intro: 'Open Store Admin -> Orders to pack and dispatch this order.',
+    outro: `Admin console: ${b}/admin`,
+    btnText: 'Open Store Admin',
+    btnUrl: `${b}/admin`,
+  };
+}
+
+/**
+ * Admin alert email when an order is cancelled / stock-short after payment.
+ */
+export function adminCancelledOrderEmail({ order, reason, env }) {
+  const b = env?.PUBLIC_BASE_URL || 'https://aasra.shop';
+  return {
+    subject: `[Order Alert] ${order.id} — ${reason ? 'Action Required' : 'Cancelled'}`,
+    title: 'Admin Order Alert',
+    html: `
+      <p>Order <strong>${escapeHtml(order.id)}</strong> (${escapeHtml(order.customer_name)}) requires attention.</p>
+      <p><strong>Amount:</strong> ${money(order.total)}<br/>
+         <strong>Customer Email:</strong> ${escapeHtml(order.email || '—')}<br/>
+         <strong>Reason:</strong> ${escapeHtml(reason || 'Cancelled')}</p>
+    `,
+    intro: 'Review this order inside Store Admin -> Orders.',
+    outro: `Admin console: ${b}/admin`,
+    btnText: 'Review Order',
+    btnUrl: `${b}/admin`,
+  };
+}
+
+const FONT_STACKS = {
+  inter: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  serif: "'Playfair Display', Georgia, 'Times New Roman', serif",
+  helvetica: "Helvetica, Arial, sans-serif",
+  georgia: "Georgia, 'Times New Roman', serif",
+};
+
+/**
+ * Shared wrapper HTML used by the webhook/email callers.
+ * Returns { subject, html, text } with a consistent branded layout.
+ */
+export function wrapEmail(env, { subject, title, body, intro, outro, btnText, btnUrl, settings = null }) {
+  const safeEnv = env || {};
+  const b = safeEnv.PUBLIC_BASE_URL || 'https://aasra.shop';
+  const cfg = settings
+    ? normalizeEmailSettings(settings)
+    : safeEnv.__emailSettings
+      ? normalizeEmailSettings(safeEnv.__emailSettings)
+      : normalizeEmailSettings(DEFAULT_EMAIL_SETTINGS);
+  const tpl = cfg.template;
+  const from = cfg.sender.from_email || fromEmail(safeEnv);
+  const sender = cfg.sender.from_name || safeEnv.EMAIL_FROM_NAME || 'AASRA';
+  const fontCss = FONT_STACKS[tpl.font_family] || FONT_STACKS.inter;
+  const logoSrc = tpl.logo_url
+    ? (tpl.logo_url.startsWith('http') ? tpl.logo_url : `${b}${tpl.logo_url.startsWith('/') ? '' : '/'}${tpl.logo_url}`)
+    : '';
+  const footerLine = String(tpl.footer_text || '')
+    .replace(/\{site_title\}/g, sender)
+    .replace(/\{year\}/g, String(new Date().getUTCFullYear()));
+
   return {
     subject,
     html: `<!DOCTYPE html>
@@ -379,37 +689,46 @@ export function wrapEmail(env, { subject, title, body, intro, outro, btnText, bt
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${escapeHtml(subject)}</title>
 <style>
-  body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; color: #1a1a1a; line-height: 1.6; margin: 0; padding: 0; background: #f3f3f3; }
-  .wrap { width: 100%; padding: 24px 0; background: #f3f3f3; }
-  .card { max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e5e5e5; padding: 32px 28px; }
-  h1 { font-family: 'Playfair Display', Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 24px; margin: 0 0 12px; color: #1a1a1a; }
-  .kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; color: #666; margin-bottom: 6px; }
-  p { margin: 0 0 14px; }
-  a { color: #1a1a1a; text-decoration: underline; font-weight: 500; }
+  body { font-family: ${fontCss}; font-size: 14px; color: ${tpl.text_color}; line-height: 1.6; margin: 0; padding: 0; background: ${tpl.email_bg}; }
+  .wrap { width: 100%; padding: 24px 12px; background: ${tpl.email_bg}; box-sizing: border-box; }
+  .card { max-width: 600px; margin: 0 auto; background: ${tpl.card_bg}; border: 1px solid #e5e5e5; overflow: hidden; }
+  .hdr-bar { height: 6px; background: ${tpl.accent_color}; }
+  .card-in { padding: 28px 28px 32px; }
+  .brand-head { text-align: ${tpl.header_align}; margin-bottom: 14px; }
+  h1 { font-family: 'Playfair Display', Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 24px; margin: 0 0 12px; color: ${tpl.heading_color}; }
+  .kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; color: ${tpl.muted_color}; margin-bottom: 6px; }
+  p { margin: 0 0 14px; color: ${tpl.text_color}; }
+  a { color: ${tpl.accent_color}; text-decoration: underline; font-weight: 500; }
   .hl { font-weight: 600; }
-  .btn { display: inline-block; background: #1a1a1a; color: #fff; text-decoration: none; padding: 10px 20px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em; border: 1px solid #1a1a1a; margin: 14px 0; }
-  .btn:hover { background: #333; }
+  .btn { display: inline-block; background: ${tpl.accent_color}; color: #ffffff !important; text-decoration: none; padding: 10px 20px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em; border: 1px solid ${tpl.accent_color}; margin: 14px 0; }
   .hr { border: none; border-top: 1px solid #e5e5e5; margin: 24px 0; }
-  .footer { font-size: 11px; color: #666; margin-top: 28px; }
-  .footer p { margin: 0 0 6px; }
-  .footer a { color: #666; text-decoration: none; }
-  @media (max-width: 480px) { .card { padding: 20px 16px; } }
+  .footer { font-size: 11px; color: ${tpl.muted_color}; margin-top: 22px; }
+  .footer p { margin: 0 0 6px; color: ${tpl.muted_color}; }
+  .footer a { color: ${tpl.muted_color}; text-decoration: underline; }
+  @media (max-width: 480px) { .card-in { padding: 20px 16px; } }
 </style>
 </head>
 <body>
   <div class="wrap">
     <div class="card">
-      <div style="font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-size:16px;letter-spacing:0.06em;margin-bottom:4px;">AASRA</div>
-      <div class="kicker">${escapeHtml(title)}</div>
-      <h1>${escapeHtml(subject)}</h1>
-      ${body}
-      ${btnText && btnUrl ? `<a href="${btnUrl}" class="btn">${escapeHtml(btnText)}</a>` : ''}
-      <div class="hr"></div>
-      <div class="footer">
-        <p>${escapeHtml(intro)}</p>
-        <p>${escapeHtml(outro)}</p>
-        <p>Questions? Email <a href="mailto:${from}">${from}</a>.</p>
-        <p>&copy; 2026 ${escapeHtml(sender)}. All rights reserved.</p>
+      <div class="hdr-bar"></div>
+      <div class="card-in">
+        <div class="brand-head">
+          ${logoSrc
+            ? `<img src="${escapeHtml(logoSrc)}" alt="${escapeHtml(sender)}" width="${tpl.logo_width}" style="max-width:100%;height:auto;width:${tpl.logo_width}px;display:inline-block;" />`
+            : `<div style="font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-size:18px;letter-spacing:0.12em;color:${tpl.heading_color};">${escapeHtml(sender)}</div>`}
+        </div>
+        <div class="kicker">${escapeHtml(title)}</div>
+        <h1>${escapeHtml(subject)}</h1>
+        ${body}
+        ${btnText && btnUrl ? `<a href="${escapeHtml(btnUrl)}" class="btn">${escapeHtml(btnText)}</a>` : ''}
+        <div class="hr"></div>
+        <div class="footer">
+          ${intro ? `<p>${escapeHtml(intro)}</p>` : ''}
+          ${outro ? `<p>${escapeHtml(outro)}</p>` : ''}
+          ${from ? `<p>Questions? Email <a href="mailto:${escapeHtml(from)}">${escapeHtml(from)}</a>.</p>` : ''}
+          <p>${escapeHtml(footerLine)} &copy; ${new Date().getUTCFullYear()} ${escapeHtml(sender)}.</p>
+        </div>
       </div>
     </div>
   </div>
@@ -418,4 +737,79 @@ export function wrapEmail(env, { subject, title, body, intro, outro, btnText, bt
     text: subject,
   };
 }
+
+/**
+ * Render any email template with realistic sample order data for Admin Preview & Test Sends.
+ */
+export function buildEmailPreview(env, { templateKey = 'customer_order_paid', settings = null } = {}) {
+  const safeEnv = env || {};
+  const b = safeEnv.PUBLIC_BASE_URL || 'https://aasra.shop';
+  const sampleOrder = {
+    id: 'AAS-SAMPLE-1042',
+    customer_name: 'Ayesha Khan',
+    email: 'customer@example.com',
+    phone: '03001234567',
+    address: 'House 14, Street 6, F-7/2',
+    city: 'Islamabad',
+    courier: 'TCS',
+    subtotal: 18500,
+    discount: 0,
+    shipping_fee: 0,
+    total: 18500,
+    created_at: new Date().toISOString(),
+    balance_token: 'sample-token',
+    items: JSON.stringify([
+      { name: 'Handloom Silk Kaftan — Ivory (M)', sku: 'AS-W101-IVR-M', qty: 1, line_total_pkr: 18500 },
+    ]),
+  };
+
+  let tpl;
+  switch (templateKey) {
+    case 'admin_new_order':
+      tpl = adminNewOrderEmail({ order: sampleOrder, env: safeEnv });
+      break;
+    case 'admin_cancelled_order':
+      tpl = adminCancelledOrderEmail({ order: sampleOrder, reason: 'Variant out of stock during webhook settlement', env: safeEnv });
+      break;
+    case 'customer_shipped':
+      tpl = shippedEmail({ order: sampleOrder, tracking: 'TCS-998120341', env: safeEnv });
+      break;
+    case 'customer_delivered':
+      tpl = deliveredEmail({ order: sampleOrder, env: safeEnv });
+      break;
+    case 'customer_cancelled':
+      tpl = cancelledEmail({ order: sampleOrder, reason: 'Requested before dispatch', env: safeEnv });
+      break;
+    case 'customer_refunded':
+      tpl = refundedEmail({ order: sampleOrder, amount: 18500, reason: 'Customer return approved', env: safeEnv });
+      break;
+    case 'customer_stock_alert':
+      tpl = {
+        subject: 'Back in stock: Handloom Silk Kaftan — AASRA',
+        title: 'Back in Stock',
+        html: `<p>Good news — <strong>Handloom Silk Kaftan</strong> (Ivory / M) is back in stock at AASRA.</p><p>Handwoven quantities are small, so we recommend ordering soon.</p>`,
+        intro: 'You requested an email when this piece returned.',
+        outro: 'Visit aasra.shop to shop before it sells out again.',
+        btnText: 'Shop now',
+        btnUrl: `${b}/women/dresses`,
+      };
+      break;
+    case 'customer_order_paid':
+    default:
+      tpl = fullPaidEmail({ order: sampleOrder, amount: 18500, env: safeEnv, trackerToken: 'track_demo_1042', paidAt: new Date().toISOString() });
+      break;
+  }
+
+  return wrapEmail(safeEnv, {
+    subject: tpl.subject,
+    title: tpl.title || tpl.subject,
+    body: tpl.html,
+    intro: tpl.intro || '',
+    outro: tpl.outro || '',
+    btnText: tpl.btnText,
+    btnUrl: tpl.btnUrl,
+    settings,
+  });
+}
+
 

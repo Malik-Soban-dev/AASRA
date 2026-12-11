@@ -260,6 +260,33 @@ async function handleCheckoutPost(context) {
     });
   }
 
+  // 9.5 Checkout Idempotency: prevent duplicate pending orders & double stock holds on double-click/network retries
+  const rawIdem = String(body.idempotency_key || request.headers.get('Idempotency-Key') || '').trim();
+  const idempotencyKey = /^[A-Za-z0-9_-]{8,100}$/.test(rawIdem) ? rawIdem : '';
+  if (idempotencyKey) {
+    try {
+      await context.env.DB.prepare(
+        `CREATE TABLE IF NOT EXISTS checkout_idempotency (
+          key TEXT PRIMARY KEY,
+          order_id TEXT NOT NULL,
+          response_json TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )`
+      ).run();
+      const cached = await context.env.DB.prepare(
+        'SELECT order_id, response_json, expires_at FROM checkout_idempotency WHERE key = ?'
+      ).bind(idempotencyKey).first();
+      if (cached && cached.response_json && (!cached.expires_at || cached.expires_at > nowIso())) {
+        const ordRow = await context.env.DB.prepare('SELECT status FROM orders WHERE id = ?').bind(cached.order_id).first();
+        if (!ordRow || ['pending-payment', 'pending-deposit'].includes(ordRow.status)) {
+          const parsed = JSON.parse(cached.response_json);
+          return jsonResponse({ ...parsed, idempotent: true });
+        }
+      }
+    } catch {}
+  }
+
   // 10. Reserve stock (15-minute hold)
   let reservationResult;
   try {
@@ -402,7 +429,7 @@ async function handleCheckoutPost(context) {
   // Customer emails are sent only after payment is confirmed (webhook / safepay-return).
 
   // 13. Return hosted checkout URL (browser redirects here; webhook is source of truth)
-  return jsonResponse({
+  const responsePayload = {
     ok: true,
     order_id: orderId,
     checkout_url: session.checkoutUrl,
@@ -412,5 +439,16 @@ async function handleCheckoutPost(context) {
     deposit_amount: computed.deposit_amount,
     balance_amount: computed.balance_amount,
     expires_at: session.expiresAt,
-  });
+  };
+  if (idempotencyKey) {
+    try {
+      const expiresAt = session.expiresAt || new Date(Date.now() + 15 * 60 * 1000).toISOString();
+      await context.env.DB.prepare(
+        `INSERT INTO checkout_idempotency (key, order_id, response_json, expires_at, created_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(key) DO NOTHING`
+      ).bind(idempotencyKey, orderId, JSON.stringify(responsePayload), expiresAt, now).run();
+    } catch {}
+  }
+  return jsonResponse(responsePayload);
 }
