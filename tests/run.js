@@ -3378,6 +3378,8 @@ t('Email Control Center: Resend primary -> Brevo failover, provider switch, togg
   assert.ok(adminSrc.includes('class="admin-sidebar"') && adminSrc.includes('class="workspace-bar"'), 'admin uses spacious sidebar dashboard shell');
   assert.ok(adminSrc.includes('data-tab="emails"') && adminSrc.includes('id="tab-emails"'), 'admin has Emails tab');
   assert.ok(adminSrc.includes('id="em-preview-frame"') && adminSrc.includes('id="em-send-test-btn"') && adminSrc.includes('id="em-logo-browse"'));
+  const sendTestBlock = adminSrc.slice(adminSrc.indexOf("getElementById('em-send-test-btn')"));
+  assert.ok(sendTestBlock.includes('ensureCsrf()') && sendTestBlock.includes("'X-CSRF-Token'"), 'send_test includes CSRF token header');
 });
 
 t('Checkout & Email Idempotency + Pre-Send Email Validation', async () => {
