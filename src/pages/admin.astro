@@ -6240,9 +6240,14 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       btn.textContent = 'Sending…';
       if (resBox) resBox.hidden = true;
       try {
+        const csrf = await ensureCsrf();
         const res = await fetch('/api/admin/emails', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
+          },
           body: JSON.stringify({
             action: 'send_test',
             to,
@@ -6251,6 +6256,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             settings: collectEmailSettings(),
           }),
         });
+        if (res.status === 401) {
+          showLogin('Session expired. Please sign in again.');
+          return;
+        }
         const data = await res.json().catch(() => ({}));
         if (data.logs) renderEmailLogs(data.logs);
         if (resBox) {
