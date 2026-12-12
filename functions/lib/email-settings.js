@@ -262,8 +262,8 @@ export async function getEmailLogs(db, limit = 30) {
 
 export function getProviderKeys(env) {
   const e = env || {};
-  const resendKey = e.RESEND_API_KEY || (e.EMAIL_PROVIDER === 'brevo' ? '' : e.EMAIL_PROVIDER_API_KEY) || '';
-  const brevoKey = e.BREVO_API_KEY || e.EMAIL_BACKUP_API_KEY || (e.EMAIL_PROVIDER === 'brevo' ? e.EMAIL_PROVIDER_API_KEY : '') || '';
+  const resendKey = String(e.RESEND_API_KEY || (e.EMAIL_PROVIDER === 'brevo' ? '' : e.EMAIL_PROVIDER_API_KEY) || '').trim();
+  const brevoKey = String(e.BREVO_API_KEY || e.EMAIL_BACKUP_API_KEY || (e.EMAIL_PROVIDER === 'brevo' ? e.EMAIL_PROVIDER_API_KEY : '') || '').trim();
   return { resendKey, brevoKey };
 }
 

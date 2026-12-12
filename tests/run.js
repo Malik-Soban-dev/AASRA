@@ -3296,6 +3296,21 @@ t('Email Control Center: Resend primary -> Brevo failover, provider switch, togg
     assert.strictEqual(badReqRes.ok, false);
     assert.strictEqual(calls.length, 1, '400 validation error does not trigger backup failover');
 
+    // 3b. Brevo 403 surfaces concise provider error detail for diagnostics
+    globalThis.fetch = async () => new Response(
+      JSON.stringify({ code: 'permission_denied', message: 'SMTP account is not yet activated' }),
+      { status: 403 }
+    );
+    const brevo403Res = await sendEmail(env, {
+      to: 'shopper@example.com',
+      subject: 'Brevo diag',
+      html: '<p>d</p>',
+      providerOverride: 'brevo',
+    });
+    assert.strictEqual(brevo403Res.ok, false);
+    assert.strictEqual(brevo403Res.error, 'brevo_403');
+    assert.ok(brevo403Res.detail.includes('SMTP account is not yet activated'));
+
     // 4. Disabled notification toggle skips sending
     const skipRes = await sendEmail(env, {
       to: 'shopper@example.com',

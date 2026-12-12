@@ -108,6 +108,7 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({
         ok: false,
         error: res.error || 'send_failed',
+        detail: res.detail || '',
         result: res,
         logs,
       }, res.error === 'email_provider_not_configured' ? 400 : 502);
