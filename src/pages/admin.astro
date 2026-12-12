@@ -6270,7 +6270,8 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             resBox.innerHTML = `<strong>Delivered via ${esc(r.provider || providerMode)}</strong>${r.failover ? ' (automatic failover triggered from primary)' : ''}${r.messageId ? ` · ID: <span class="mono">${esc(r.messageId)}</span>` : ''}`;
           } else {
             resBox.style.color = 'var(--bad-fg)';
-            resBox.textContent = `Send failed (${data.error || res.status}). Make sure your API key secret and verified sender domain are configured.`;
+            const detailText = data.detail ? ` — ${data.detail}` : '';
+            resBox.textContent = `Send failed (${data.error || res.status}${detailText}). Make sure your API key secret and verified sender domain are configured.`;
           }
         }
       } catch (e) {

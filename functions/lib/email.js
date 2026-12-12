@@ -31,6 +31,24 @@ function shouldFailover(status) {
   return status === 0 || status === 402 || status === 403 || status === 429 || status >= 500;
 }
 
+async function readProviderErrorDetail(resp) {
+  try {
+    const raw = await resp.text();
+    if (!raw) return '';
+    try {
+      const parsed = JSON.parse(raw);
+      const code = parsed?.code ? String(parsed.code).trim() : '';
+      const msg = parsed?.message || parsed?.error?.message || parsed?.error || '';
+      const combined = [code, typeof msg === 'string' ? msg.trim() : ''].filter(Boolean).join(': ');
+      return combined.replace(/\s+/g, ' ').slice(0, 180);
+    } catch {
+      return raw.replace(/\s+/g, ' ').trim().slice(0, 180);
+    }
+  } catch {
+    return '';
+  }
+}
+
 async function sendViaResend({ apiKey, from, fromName, replyToEmail, replyToName, to, subject, html, text, idempotencyKey = '' }) {
   try {
     const payload = {
@@ -56,12 +74,13 @@ async function sendViaResend({ apiKey, from, fromName, replyToEmail, replyToName
       body: JSON.stringify(payload),
     });
     if (!resp.ok) {
-      return { ok: false, status: resp.status, error: `resend_${resp.status}` };
+      const detail = await readProviderErrorDetail(resp);
+      return { ok: false, status: resp.status, error: `resend_${resp.status}`, detail };
     }
     const data = await resp.json().catch(() => ({}));
     return { ok: true, status: resp.status, messageId: data.id || '' };
   } catch (err) {
-    return { ok: false, status: 0, error: 'resend_network_error' };
+    return { ok: false, status: 0, error: 'resend_network_error', detail: '' };
   }
 }
 
@@ -87,12 +106,13 @@ async function sendViaBrevo({ apiKey, from, fromName, replyToEmail, replyToName,
       body: JSON.stringify(payload),
     });
     if (!resp.ok) {
-      return { ok: false, status: resp.status, error: `brevo_${resp.status}` };
+      const detail = await readProviderErrorDetail(resp);
+      return { ok: false, status: resp.status, error: `brevo_${resp.status}`, detail };
     }
     const data = await resp.json().catch(() => ({}));
     return { ok: true, status: resp.status, messageId: data.messageId || '' };
   } catch (err) {
-    return { ok: false, status: 0, error: 'brevo_network_error' };
+    return { ok: false, status: 0, error: 'brevo_network_error', detail: '' };
   }
 }
 
@@ -283,6 +303,7 @@ export async function sendEmail(env, { to, subject, html, text, eventKey = '', p
     if (!shouldFailover(res.status)) break;
   }
 
+  const errSummary = lastRes.detail ? `${lastRes.error || 'send_failed'}: ${lastRes.detail}` : (lastRes.error || 'send_failed');
   if (safeEnv.DB) {
     await recordEmailLog(safeEnv.DB, {
       eventKey: eventKey || 'transactional',
@@ -291,7 +312,7 @@ export async function sendEmail(env, { to, subject, html, text, eventKey = '', p
       provider: attempted[attempted.length - 1] || chain[0],
       failover: attempted.length > 1,
       status: 'failed',
-      error: lastRes.error || 'send_failed',
+      error: errSummary,
     });
   }
   return {
@@ -300,6 +321,7 @@ export async function sendEmail(env, { to, subject, html, text, eventKey = '', p
     failover: attempted.length > 1,
     attempted,
     error: lastRes.error || 'send_failed',
+    detail: lastRes.detail || '',
   };
 }
 
