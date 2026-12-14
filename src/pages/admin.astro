@@ -773,6 +773,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <button class="tab-btn" data-tab="newsletter">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M4 11a9 9 0 019 9"/><path d="M4 4a16 16 0 0116 16"/><circle cx="5" cy="19" r="1"/></svg>Newsletter</span>
               </button>
+              <button class="tab-btn" data-tab="security">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Security &amp; WAF</span>
+              </button>
             </div>
           </div>
         </nav>
@@ -2520,6 +2523,75 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           </div>
         </div>
       </section>
+
+      <!-- SECURITY & CLOUDFLARE WAF RATE LIMITING -->
+      <section id="tab-security" hidden>
+        <div class="banner" style="background:#f5f2ec; border-color:var(--line); color:var(--ink);">
+          <span><strong>Defense-in-Depth Protection:</strong> Layer 1 runs at the <strong>Cloudflare WAF Edge</strong> (blocks bots, scanners &amp; IP bursts before your Worker runs); Layer 2 runs inside the <strong>Worker + D1</strong> (per-endpoint rate limits, payload caps &amp; 15-min brute-force lockouts).</span>
+          <button type="button" id="sec-refresh-btn" class="btn btn-ghost btn-sm">Refresh</button>
+        </div>
+
+        <div class="card">
+          <div class="toolbar" style="margin-bottom:10px;">
+            <div>
+              <strong style="font-size:15px;">Cloudflare Zone WAF &amp; Edge Rate Limiting</strong>
+              <div class="muted">Sync Free-plan or Pro-plan Rate Limiting + Custom WAF rules directly to your Cloudflare Zone, or copy the exact rule expressions below.</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <span id="sec-cf-status" class="badge b-warn">Checking…</span>
+              <select id="sec-cf-plan" style="width:auto;">
+                <option value="free">Cloudflare Free Plan (1 Rate Limit + 3 Custom WAF)</option>
+                <option value="pro">Cloudflare Pro/Business Plan (4 Rate Limit + 3 Custom WAF)</option>
+              </select>
+              <button type="button" id="sec-sync-waf-btn" class="btn btn-sm">Sync Rules to Cloudflare WAF</button>
+            </div>
+          </div>
+          <div class="muted" style="margin-bottom:10px;">
+            Worker secret setup (optional for one-click sync): set <code>CLOUDFLARE_ZONE_ID</code> &amp; <code>CLOUDFLARE_API_TOKEN</code> (Zone → Firewall Services: Edit), or run locally:
+            <code>CLOUDFLARE_ZONE_ID=... CLOUDFLARE_API_TOKEN=... node scripts/setup-cloudflare-waf.mjs --apply --plan free</code>
+          </div>
+          <div id="sec-waf-blueprint" style="display:grid; gap:8px;"></div>
+        </div>
+
+        <div class="grid-2" style="margin-top:18px;">
+          <div class="card" style="margin:0;">
+            <div class="toolbar" style="margin-bottom:10px;">
+              <div>
+                <strong style="font-size:15px;">Active Login Lockouts &amp; IP Buckets (D1)</strong>
+                <div class="muted">5 failed admin logins trigger a 15-minute IP lockout.</div>
+              </div>
+              <button type="button" id="sec-prune-btn" class="btn btn-ghost btn-sm">Prune Expired</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>IP / Key</th><th>Hits</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="sec-buckets-tbody"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" style="margin:0;">
+            <strong style="display:block; font-size:15px; margin-bottom:6px;">Worker Per-Endpoint Rate Limits</strong>
+            <div class="muted" style="margin-bottom:10px;">Enforced on every <code>/api/*</code> call via <code>functions/lib/rate-limit.js</code> (plus global 120/min read &amp; 30/min write fallback).</div>
+            <div class="table-wrap" style="max-height:300px; overflow:auto;">
+              <table>
+                <thead><tr><th>Endpoint</th><th>Limit</th><th>Window</th></tr></thead>
+                <tbody id="sec-rules-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px;">
+          <strong style="display:block; font-size:15px; margin-bottom:8px;">Recent Admin Security Audit Log</strong>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Time</th><th>Event</th><th>Actor</th><th>IP</th><th>Detail</th></tr></thead>
+              <tbody id="sec-audit-tbody"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
       </div>
     </div>
@@ -2885,6 +2957,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       whatsapp: ['WhatsApp & Recovery', 'Automated WhatsApp order updates, Meta/Brevo routing, and abandoned cart / incomplete checkout recovery.'],
       coupons: ['Coupons', 'Create percentage or fixed PKR promo codes with usage caps.'],
       newsletter: ['Newsletter', 'View, export, and sync storefront subscribers with Brevo Contacts.'],
+      security: ['Security & WAF Rate Limiting', 'Manage Cloudflare edge WAF rules, Worker D1 rate limits, IP lockouts, and admin audit logs.'],
     };
 
     const setSidebarOpen = (open) => {
@@ -2916,7 +2989,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       currentTab = tab;
       setSidebarOpen(false);
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      ['overview', 'orders', 'customers', 'stock', 'products', 'categories', 'posts', 'pages', 'storefront', 'media', 'community', 'emails', 'whatsapp', 'coupons', 'newsletter'].forEach((t) => {
+      ['overview', 'orders', 'customers', 'stock', 'products', 'categories', 'posts', 'pages', 'storefront', 'media', 'community', 'emails', 'whatsapp', 'coupons', 'newsletter', 'security'].forEach((t) => {
         const sec = document.getElementById('tab-' + t);
         if (sec) sec.hidden = t !== tab;
       });
@@ -2950,6 +3023,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (tab === 'whatsapp') loadWhatsApp();
       if (tab === 'coupons') loadCoupons();
       if (tab === 'newsletter') loadNewsletter();
+      if (tab === 'security') loadSecurity();
     });
 
     // ---- Overview ----
@@ -9835,6 +9909,122 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       await api('/api/admin/pages', { method: 'POST', body: JSON.stringify({ action: 'delete', slug: pgEditingPage.slug }) });
       showToast('Deleted custom page');
       await loadPagesAdmin('list');
+    });
+
+    // ---- Security & Cloudflare WAF ----
+    async function loadSecurity() {
+      try {
+        const d = await api('/api/admin/security');
+        const cfStatus = document.getElementById('sec-cf-status');
+        if (cfStatus) {
+          if (d.cloudflare_waf?.configured && !d.cloudflare_waf?.error) {
+            const rlCnt = d.cloudflare_waf.live?.rate_limit_rules?.length ?? 0;
+            const cwCnt = d.cloudflare_waf.live?.custom_waf_rules?.length ?? 0;
+            cfStatus.textContent = `Connected (${rlCnt} RL · ${cwCnt} WAF)`;
+            cfStatus.className = 'badge b-paid';
+          } else if (d.cloudflare_waf?.error) {
+            cfStatus.textContent = 'API Error';
+            cfStatus.className = 'badge b-cancelled';
+          } else {
+            cfStatus.textContent = 'CLI / Manual Setup';
+            cfStatus.className = 'badge b-warn';
+          }
+        }
+
+        const bpHost = document.getElementById('sec-waf-blueprint');
+        if (bpHost && d.waf_blueprint) {
+          const allRules = [
+            { tag: 'Rate Limit (Free Plan)', ...d.waf_blueprint.free_rate_limit_rule },
+            ...(d.waf_blueprint.custom_waf_rules || []).map((r) => ({ tag: `Custom WAF (${r.action})`, ...r })),
+          ];
+          bpHost.innerHTML = allRules.map((r) => `
+            <div style="border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:#faf8f5;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+                <strong style="font-size:13px;">${esc(r.description)}</strong>
+                <span class="badge b-packed">${esc(r.tag)}</span>
+              </div>
+              <code style="display:block; font-size:11px; white-space:pre-wrap; word-break:break-word; color:#4b453e;">${esc(r.expression)}</code>
+            </div>
+          `).join('');
+        }
+
+        const bTbody = document.getElementById('sec-buckets-tbody');
+        if (bTbody) {
+          const rows = [
+            ...(d.lockouts || []).map((l) => ({
+              label: `Login Lockout: ${l.ip}`,
+              hits: `${l.attempts} / 5`,
+              status: l.locked ? `<span class="badge b-cancelled">Locked (${l.expires_in_sec}s)</span>` : '<span class="badge b-warn">Warning</span>',
+              unlockIp: l.ip,
+            })),
+            ...(d.active_buckets || []).slice(0, 25).map((b) => ({
+              label: b.key,
+              hits: String(b.count),
+              status: '<span class="badge b-paid">Active Window</span>',
+              unlockIp: '',
+            })),
+          ];
+          bTbody.innerHTML = rows.length
+            ? rows.map((r) => `
+                <tr>
+                  <td class="mono" style="font-size:11px;">${esc(r.label)}</td>
+                  <td>${esc(r.hits)}</td>
+                  <td>${r.status}</td>
+                  <td>${r.unlockIp ? `<button type="button" class="btn btn-ghost btn-sm" data-sec-unlock="${esc(r.unlockIp)}">Unlock</button>` : '<span class="muted">—</span>'}</td>
+                </tr>`).join('')
+            : '<tr><td colspan="4" class="muted">No active lockouts or rate-limit hits right now.</td></tr>';
+        }
+
+        const rTbody = document.getElementById('sec-rules-tbody');
+        if (rTbody) {
+          rTbody.innerHTML = (d.worker_rules || []).map((r) => `
+            <tr>
+              <td class="mono" style="font-size:11px;">${esc(r.endpoint)}</td>
+              <td>${esc(r.limit)} req</td>
+              <td class="muted">${esc(r.window_sec)}s</td>
+            </tr>`).join('');
+        }
+
+        const aTbody = document.getElementById('sec-audit-tbody');
+        if (aTbody) {
+          aTbody.innerHTML = (d.audit_logs || []).length
+            ? d.audit_logs.map((a) => `
+                <tr>
+                  <td class="muted">${esc(a.created_at)}</td>
+                  <td><span class="badge b-packed">${esc(a.event)}</span></td>
+                  <td class="mono" style="font-size:11px;">${esc(a.actor)}</td>
+                  <td class="mono" style="font-size:11px;">${esc(a.ip)}</td>
+                  <td style="font-size:12px;">${esc(a.detail)}</td>
+                </tr>`).join('')
+            : '<tr><td colspan="5" class="muted">No audit events recorded yet.</td></tr>';
+        }
+      } catch (e) {
+        if (e.message !== 'unauthorized') showToast(e.message);
+      }
+    }
+
+    document.getElementById('sec-refresh-btn')?.addEventListener('click', loadSecurity);
+    document.getElementById('sec-prune-btn')?.addEventListener('click', async () => {
+      const d = await api('/api/admin/security', { method: 'POST', body: JSON.stringify({ action: 'prune_limits' }) });
+      showToast(`Pruned ${d.deleted || 0} expired bucket(s)`);
+      loadSecurity();
+    });
+    document.getElementById('sec-sync-waf-btn')?.addEventListener('click', async () => {
+      const plan = document.getElementById('sec-cf-plan')?.value || 'free';
+      try {
+        const d = await api('/api/admin/security', { method: 'POST', body: JSON.stringify({ action: 'apply_waf', plan }) });
+        showToast(`Synced Cloudflare WAF (${d.summary?.plan}): ${d.summary?.rate_limit_rules_count} RL + ${d.summary?.custom_waf_rules_count} WAF rules`);
+        loadSecurity();
+      } catch (e) {
+        showToast(e.message);
+      }
+    });
+    document.getElementById('sec-buckets-tbody')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-sec-unlock]');
+      if (!btn) return;
+      await api('/api/admin/security', { method: 'POST', body: JSON.stringify({ action: 'unlock_ip', ip: btn.dataset.secUnlock }) });
+      showToast(`Unlocked ${btn.dataset.secUnlock}`);
+      loadSecurity();
     });
 
     // ---- Boot ----

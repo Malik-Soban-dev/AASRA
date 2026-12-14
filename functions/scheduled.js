@@ -13,6 +13,7 @@
 
 import { reconcilePendingPayments } from './lib/reconcile.js';
 import { runRecoveryReminders } from './lib/recovery.js';
+import { pruneExpiredRateLimits } from './lib/rate-limit.js';
 
 // The daily job (reminders, auto-cancel, stock release) must only run once a day.
 const DAILY_CRON = '0 9 * * *';
@@ -97,8 +98,10 @@ export async function onRequestScheduled(context) {
     );
   }
 
-  // ---- 1. Release expired holds (every run; see releaseExpiredReservations) ----
+  // ---- 1. Release expired holds + prune stale rate-limit buckets ----
   await releaseExpiredReservations(env, nowIso, results);
+  const prunedRateLimits = await pruneExpiredRateLimits(env.DB);
+  if (prunedRateLimits > 0) results.push({ pruned_rate_limits: prunedRateLimits });
 
   // ---- 2. Balance reminders (orders with unpaid balance, not yet cancelled) ----
   // VERIFY: N1 and N2 days — read from env or hardcode defaults here.
