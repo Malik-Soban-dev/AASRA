@@ -3822,6 +3822,20 @@ t('Courier CSV Export, Customer Directory, Brevo Contacts Auto-Sync & WhatsApp C
   assert.ok(adminHtml.includes('data-tab="customers"') && adminHtml.includes('id="ord-export-btn"') && adminHtml.includes('id="nl-brevo-sync-btn"') && adminHtml.includes('id="sf-wa-number"'));
 });
 
+t('Admin Console uses WordPress + WooCommerce collapsible groups and separated Storefront Studio sections', async () => {
+  const adminHtml = src('src/pages/admin.astro');
+  ['WooCommerce', 'Pages &amp; Builder', 'Appearance &amp; Options', 'Media &amp; Comms'].forEach((grp) => {
+    assert.ok(adminHtml.includes(grp), `missing sidebar group ${grp}`);
+  });
+  ['home', 'women', 'men', 'campaigns', 'presets', 'header', 'footer', 'whatsapp', 'seo'].forEach((view) => {
+    assert.ok(adminHtml.includes(`data-sf-view="${view}"`), `missing sidebar storefront view ${view}`);
+  });
+  ['header', 'footer', 'whatsapp', 'seo'].forEach((opt) => {
+    assert.ok(adminHtml.includes(`data-sf-opt="${opt}"`), `missing options card group ${opt}`);
+  });
+  assert.ok(adminHtml.includes('id="sf-presets-panel"') && adminHtml.includes('id="sf-options-subtabs"') && adminHtml.includes('function applySfSectionView'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================
