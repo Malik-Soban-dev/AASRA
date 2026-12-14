@@ -102,6 +102,65 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ ok: true, post: formatPostRow(updated) });
   }
 
+  if (action === 'quick_edit') {
+    const id = String(body.id || '').trim();
+    const existing = id ? await env.DB.prepare('SELECT * FROM blog_posts WHERE id = ?').bind(id).first() : null;
+    if (!existing) return errorResponse('post not found', 404);
+    const title = sanitizeString(String(body.title !== undefined ? body.title : existing.title), 200);
+    if (!title) return errorResponse('Post title is required.', 400);
+    const slug = await resolveUniqueSlug(env.DB, body.slug || title, id);
+    const category = sanitizeString(String(body.category !== undefined ? body.category : existing.category), 60) || 'Journal';
+    const author = sanitizeString(String(body.author !== undefined ? body.author : existing.author), 80) || 'AASRA Editorial';
+    const status = ALLOWED_POST_STATUSES.has(String(body.status || '')) ? String(body.status) : existing.status;
+    const pubAt = status === 'published' ? (existing.published_at || new Date().toISOString()) : existing.published_at;
+    await env.DB.prepare(
+      "UPDATE blog_posts SET title = ?, slug = ?, category = ?, author = ?, status = ?, published_at = ?, updated_at = datetime('now') WHERE id = ?"
+    ).bind(title, slug, category, author, status, pubAt, id).run();
+    const updated = await env.DB.prepare('SELECT * FROM blog_posts WHERE id = ?').bind(id).first();
+    return jsonResponse({ ok: true, post: formatPostRow(updated) });
+  }
+
+  if (action === 'duplicate') {
+    const id = String(body.id || '').trim();
+    const src = id ? await env.DB.prepare('SELECT * FROM blog_posts WHERE id = ?').bind(id).first() : null;
+    if (!src) return errorResponse('post not found', 404);
+    const newId = newPostId();
+    const newSlug = await resolveUniqueSlug(env.DB, `${src.slug}-copy`);
+    await env.DB.prepare(
+      `INSERT INTO blog_posts (
+        id, slug, title, excerpt, content_html, featured_image, featured_alt, inline_images_json,
+        category, tags_json, author, status, seo_title, seo_description, focus_keyword, canonical_url, og_image, published_at, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, '', datetime('now'), datetime('now'))`
+    ).bind(
+      newId, newSlug, `${src.title} (Copy)`, src.excerpt, src.content_html,
+      src.featured_image, src.featured_alt, src.inline_images_json,
+      src.category, src.tags_json, src.author,
+      src.seo_title, src.seo_description, src.focus_keyword, src.canonical_url, src.og_image
+    ).run();
+    const created = await env.DB.prepare('SELECT * FROM blog_posts WHERE id = ?').bind(newId).first();
+    return jsonResponse({ ok: true, post: formatPostRow(created) });
+  }
+
+  if (action === 'bulk') {
+    const op = String(body.bulk_action || body.op || '').trim();
+    const ids = Array.isArray(body.ids) ? body.ids.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 100) : [];
+    if (!ids.length) return errorResponse('Select at least one post', 400);
+    for (const pid of ids) {
+      if (op === 'delete') {
+        await env.DB.prepare('DELETE FROM blog_posts WHERE id = ?').bind(pid).run();
+      } else {
+        const nextSt = op === 'publish' || op === 'restore' ? 'published' : (op === 'draft' ? 'draft' : (op === 'trash' ? 'trash' : ''));
+        if (nextSt) {
+          await env.DB.prepare(
+            "UPDATE blog_posts SET status = ?, published_at = CASE WHEN ? = 'published' AND (published_at IS NULL OR published_at = '') THEN datetime('now') ELSE published_at END, updated_at = datetime('now') WHERE id = ?"
+          ).bind(nextSt, nextSt, pid).run();
+        }
+      }
+    }
+    await recordAuditEvent(env.DB, request, 'post_bulk', `${op}:${ids.length}`);
+    return jsonResponse({ ok: true });
+  }
+
   const idRaw = String(body.id || '').trim();
   const existing = idRaw
     ? await env.DB.prepare('SELECT * FROM blog_posts WHERE id = ?').bind(idRaw).first()

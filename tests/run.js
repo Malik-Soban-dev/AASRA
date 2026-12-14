@@ -4408,6 +4408,357 @@ t('WhatsApp automation, Meta/Brevo dispatch, token masking, and Abandoned Cart /
   assert.ok(adminPage.includes('data-tab="whatsapp"') && adminPage.includes('id="tab-whatsapp"') && adminPage.includes('https://wa.me/'));
 });
 
+t('WordPress-style Pages & Posts CMS APIs support nested save, quick_edit, duplicate, trash/restore, and bulk actions', async () => {
+  const adminPagesMod = await import('../functions/api/admin/pages.js');
+  const adminPostsMod = await import('../functions/api/admin/posts.js');
+
+  const pageRows = new Map();
+  const postRows = new Map();
+  const db = {
+    async exec() { return { success: true }; },
+    prepare(sql) {
+      const q = sql.replace(/\s+/g, ' ').trim();
+      const runStmt = (args = []) => ({
+        async first() {
+          if (q.startsWith('SELECT * FROM site_pages WHERE slug = ?')) return pageRows.get(args[0]) || null;
+          if (q.startsWith('SELECT slug FROM site_pages WHERE path = ?')) {
+            for (const p of pageRows.values()) if (p.path === args[0]) return { slug: p.slug };
+            return null;
+          }
+          if (q.startsWith('SELECT id FROM blog_posts WHERE slug = ?')) {
+            for (const p of postRows.values()) if (p.slug === args[0]) return { id: p.id };
+            return null;
+          }
+          if (q.startsWith('SELECT * FROM blog_posts WHERE id = ?')) return postRows.get(args[0]) || null;
+          return null;
+        },
+        async all() {
+          if (q.includes('FROM site_pages')) return { results: [...pageRows.values()] };
+          if (q.includes('FROM blog_posts')) return { results: [...postRows.values()] };
+          return { results: [] };
+        },
+        async run() {
+          if (q.startsWith('DELETE FROM site_pages WHERE slug = ?')) {
+            pageRows.delete(args[0]);
+            return { success: true };
+          }
+          if (q.startsWith('INSERT INTO site_pages')) {
+            const [slug, path, title, page_type, status, kicker, subtitle, hero_img, content_html, blocks_json, seo_title, seo_description, seo_keywords, og_image, noindex, show_in_sitemap] = args;
+            pageRows.set(slug, {
+              slug, path, title, page_type, status, kicker, subtitle, hero_img,
+              content_html, blocks_json, seo_title, seo_description, seo_keywords,
+              og_image, noindex, show_in_sitemap, updated_at: '2026-12-01T00:00:00Z',
+            });
+            return { success: true };
+          }
+          if (q.startsWith('UPDATE site_pages SET title = ?')) {
+            const [title, status, seo_title, noindex, show_in_sitemap, slug] = args;
+            const r = pageRows.get(slug);
+            if (r) Object.assign(r, { title, status, seo_title, noindex, show_in_sitemap, updated_at: '2026-12-01T01:00:00Z' });
+            return { success: true };
+          }
+          if (q.startsWith('UPDATE site_pages SET status = ?')) {
+            const [status, slug] = args;
+            const r = pageRows.get(slug);
+            if (r) Object.assign(r, { status, updated_at: '2026-12-01T01:00:00Z' });
+            return { success: true };
+          }
+          if (q.startsWith('DELETE FROM blog_posts WHERE id = ?')) {
+            postRows.delete(args[0]);
+            return { success: true };
+          }
+          if (q.startsWith('INSERT INTO blog_posts')) {
+            const [id, slug, title, excerpt, content_html, featured_image, featured_alt, inline_images_json, category, tags_json, author, status, published_at, focus_keyword, seo_title, seo_description, canonical_url, og_image] = args;
+            postRows.set(id, {
+              id, slug, title, excerpt, content_html, featured_image, featured_alt, inline_images_json,
+              category, tags_json, author, status, published_at, focus_keyword, seo_title, seo_description,
+              canonical_url, og_image, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z',
+            });
+            return { success: true };
+          }
+          if (q.startsWith('UPDATE blog_posts SET status = ?')) {
+            const [status, published_at, id] = args;
+            const r = postRows.get(id);
+            if (r) Object.assign(r, { status, published_at, updated_at: '2026-12-01T01:00:00Z' });
+            return { success: true };
+          }
+          if (q.startsWith('UPDATE blog_posts SET title = ?')) {
+            const [title, slug, category, author, status, published_at, id] = args;
+            const r = postRows.get(id);
+            if (r) Object.assign(r, { title, slug, category, author, status, published_at, updated_at: '2026-12-01T01:00:00Z' });
+            return { success: true };
+          }
+          return { success: true };
+        },
+      });
+      return {
+        ...runStmt([]),
+        bind(...args) { return runStmt(args); },
+      };
+    },
+  };
+
+  const env = { DB: db, ADMIN_API_KEY: 'test-admin-key', ADMIN_SESSION_SECRET: 'test-session-secret' };
+  const authHeader = { Authorization: 'Bearer test-admin-key', 'Content-Type': 'application/json' };
+
+  // 1. Nested body.page save works (matching admin.astro savePageForm payload)
+  const pgSaveRes = await adminPagesMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/pages', {
+      method: 'POST',
+      headers: authHeader,
+      body: JSON.stringify({
+        action: 'save',
+        page: { title: 'Winter Trunk Show', slug: 'winter-trunk-show', status: 'published', content_html: '<p>Welcome</p>' },
+      }),
+    }),
+    env,
+  });
+  const pgSaveJson = await pgSaveRes.json();
+  assert.strictEqual(pgSaveRes.status, 200);
+  assert.strictEqual(pgSaveJson.page.slug, 'winter-trunk-show');
+  assert.strictEqual(pgSaveJson.page.path, '/winter-trunk-show');
+
+  // 2. Quick Edit updates title, status, and SEO flags
+  const pgQeRes = await adminPagesMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/pages', {
+      method: 'POST',
+      headers: authHeader,
+      body: JSON.stringify({
+        action: 'quick_edit',
+        slug: 'winter-trunk-show',
+        title: 'Winter Trunk Show 2026',
+        status: 'draft',
+        seo_title: 'Trunk Show SEO',
+        show_in_sitemap: false,
+        noindex: true,
+      }),
+    }),
+    env,
+  });
+  const pgQeJson = await pgQeRes.json();
+  assert.strictEqual(pgQeJson.page.title, 'Winter Trunk Show 2026');
+  assert.strictEqual(pgQeJson.page.status, 'draft');
+  assert.strictEqual(pgQeJson.page.noindex, true);
+  assert.strictEqual(pgQeJson.page.show_in_sitemap, false);
+
+  // 3. Duplicate creates a -copy draft page
+  const pgDupRes = await adminPagesMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/pages', {
+      method: 'POST',
+      headers: authHeader,
+      body: JSON.stringify({ action: 'duplicate', slug: 'winter-trunk-show' }),
+    }),
+    env,
+  });
+  const pgDupJson = await pgDupRes.json();
+  assert.strictEqual(pgDupJson.page.slug, 'winter-trunk-show-copy');
+  assert.strictEqual(pgDupJson.page.status, 'draft');
+
+  // 4. Trashing built-in 'home' is rejected; bulk trash & restore works on custom pages
+  const trashHomeRes = await adminPagesMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/pages', {
+      method: 'POST',
+      headers: authHeader,
+      body: JSON.stringify({ action: 'set_status', slug: 'home', status: 'trash' }),
+    }),
+    env,
+  });
+  assert.strictEqual(trashHomeRes.status, 400);
+
+  const bulkPgTrash = await adminPagesMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/pages', {
+      method: 'POST',
+      headers: authHeader,
+      body: JSON.stringify({ action: 'bulk', bulk_action: 'trash', slugs: ['winter-trunk-show', 'winter-trunk-show-copy'] }),
+    }),
+    env,
+  });
+  const bulkPgTrashJson = await bulkPgTrash.json();
+  assert.strictEqual(bulkPgTrashJson.pages.find((p) => p.slug === 'winter-trunk-show').status, 'trash');
+  assert.strictEqual(bulkPgTrashJson.pages.find((p) => p.slug === 'winter-trunk-show-copy').status, 'trash');
+
+  // 5. Blog Posts quick_edit, duplicate, and bulk trash/delete
+  const postCreate = await adminPostsMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/posts', {
+      method: 'POST',
+      headers: authHeader,
+      body: JSON.stringify({ action: 'save', title: 'Handloom Notes', content_html: '<p>Craftsmanship</p>', status: 'published' }),
+    }),
+    env,
+  });
+  const createdPost = (await postCreate.json()).post;
+  assert.strictEqual(createdPost.slug, 'handloom-notes');
+
+  const postQe = await adminPostsMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/posts', {
+      method: 'POST',
+      headers: authHeader,
+      body: JSON.stringify({ action: 'quick_edit', id: createdPost.id, title: 'Handloom Notes Edited', category: 'Craft', status: 'draft' }),
+    }),
+    env,
+  });
+  assert.strictEqual((await postQe.json()).post.status, 'draft');
+
+  const postDup = await adminPostsMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/posts', {
+      method: 'POST',
+      headers: authHeader,
+      body: JSON.stringify({ action: 'duplicate', id: createdPost.id }),
+    }),
+    env,
+  });
+  const dupPost = (await postDup.json()).post;
+  assert.strictEqual(dupPost.status, 'draft');
+  assert.ok(dupPost.slug.includes('handloom-notes-edited-copy'));
+
+  const postBulkDel = await adminPostsMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/posts', {
+      method: 'POST',
+      headers: authHeader,
+      body: JSON.stringify({ action: 'bulk', bulk_action: 'delete', ids: [dupPost.id] }),
+    }),
+    env,
+  });
+  assert.strictEqual((await postBulkDel.json()).ok, true);
+  assert.strictEqual(postRows.has(dupPost.id), false);
+});
+
+t('Storefront Options normalize global chrome & shipping, and Checkout applies live D1 shipping overrides', async () => {
+  const normalized = normalizeStorefrontConfig({
+    header_brand: 'AASRA ATELIER',
+    header_top_link: { label: 'Festive', href: '/campaign/festive' },
+    footer: {
+      region_label: 'Pakistan · PKR (Live)',
+      bottom_links: [{ label: 'Returns', href: '/returns' }],
+    },
+    contact: {
+      email: 'concierge@aasra.shop',
+      hours: 'Mon–Fri, 10:00–18:00',
+      location_note: 'Lahore Atelier',
+      instagram_url: 'https://instagram.com/aasra.test',
+    },
+    shipping: {
+      free_shipping_threshold_pkr: 35000,
+      dispatch_time_days: 3,
+      rates: [{ city: 'Lahore', fee_pkr: 650, estimated_days: '1-2', courier: 'Leopards' }],
+    },
+  });
+  assert.strictEqual(normalized.header_brand, 'AASRA ATELIER');
+  assert.strictEqual(normalized.header_top_link.label, 'Festive');
+  assert.strictEqual(normalized.footer.region_label, 'Pakistan · PKR (Live)');
+  assert.strictEqual(normalized.footer.bottom_links[0].href, '/returns');
+  assert.strictEqual(normalized.contact.email, 'concierge@aasra.shop');
+  assert.strictEqual(normalized.shipping.free_shipping_threshold_pkr, 35000);
+  assert.strictEqual(normalized.shipping.rates[0].fee_pkr, 650);
+
+  // Verify POST /api/checkout honors live D1 storefront_layout shipping rate (Lahore 650 PKR)
+  const productArr = Array.isArray(productsData) ? productsData : (productsData.products || []);
+  const sampleProd = productArr.find((p) => Number(p.price_pkr) > 0 && Number(p.price_pkr) < 35000);
+  const sampleSku = sampleProd?.variants?.[0]?.sku || 'A-101-S';
+  let insertedOrderShipping = null;
+  let insertedOrderCourier = null;
+  const db = {
+    prepare(sql) {
+      const q = sql.replace(/\s+/g, ' ').trim();
+      const stmt = (args = []) => ({
+        async first() {
+          if (q.includes('FROM stock')) return { sku: sampleSku, quantity_available: 10 };
+          return null;
+        },
+        async all() {
+          if (q.includes('FROM storefront_layout')) {
+            return {
+              results: [{
+                id: 'active',
+                name: 'Live',
+                active_preset: 'default',
+                config_json: JSON.stringify({
+                  shipping: {
+                    free_shipping_threshold_pkr: 50000,
+                    dispatch_time_days: 3,
+                    rates: [{ city: 'Lahore', fee_pkr: 650, estimated_days: '1-2', courier: 'Leopards' }],
+                  },
+                }),
+              }],
+            };
+          }
+          if (q.includes('FROM stock')) return { results: [{ sku: sampleSku, quantity_available: 10 }] };
+          return { results: [] };
+        },
+        async run() {
+          if (q.startsWith('SELECT quantity_available FROM stock')) {
+            return { success: true, results: [{ quantity_available: 10 }] };
+          }
+          if (q.startsWith('INSERT INTO orders')) {
+            insertedOrderShipping = args[10];
+            insertedOrderCourier = args[21];
+          }
+          return { success: true, meta: { changes: 1 } };
+        },
+      });
+      return { ...stmt([]), bind(...args) { return stmt(args); } };
+    },
+    async batch(stmts) {
+      const out = [];
+      for (const s of stmts) out.push(await s.run());
+      return out;
+    },
+  };
+
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('turnstile')) return new Response(JSON.stringify({ success: true }), { status: 200 });
+    if (u.includes('/order/payments/v3/')) return new Response(JSON.stringify({ data: { tracker: { token: 'track_ship_1' } } }), { status: 200 });
+    if (u.includes('/client/passport/v1/token')) return new Response(JSON.stringify({ data: 'tbt_ship_1' }), { status: 200 });
+    return new Response(JSON.stringify({ success: true }), { status: 200 });
+  };
+  try {
+    const res = await checkoutPost({
+      request: new Request('https://aasra.shop/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer: { name: 'Zara Khan', email: 'zara@example.com', phone: '03001234567', address: '12 Main Blvd', city: 'Lahore' },
+          cart: [{ sku: sampleSku, qty: 1 }],
+          payment_type: 'full',
+          turnstile_token: 'ok',
+        }),
+      }),
+      env: {
+        DB: db,
+        TURNSTILE_SECRET_KEY: 'ts_chk',
+        SAFEPAY_ENABLED: 'true',
+        SAFEPAY_SECRET_KEY: 'sp_sec',
+        SAFEPAY_API_KEY: 'sec_pub',
+        SAFEPAY_PROTOCOL_VERIFIED: 'true',
+        SAFEPAY_BASE_URL: 'https://sandbox.api.getsafepay.com',
+        SAFEPAY_CHECKOUT_URL: 'https://sandbox.api.getsafepay.com',
+        SITE_URL: 'https://aasra.shop',
+      },
+      state: {},
+    });
+    const json = await res.json();
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(json.total, Number(sampleProd.price_pkr) + 650);
+    assert.strictEqual(insertedOrderShipping, 650);
+    assert.strictEqual(insertedOrderCourier, 'Leopards');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+
+  // Structural verification of live site hydration & WordPress admin UI
+  const storeLayout = src('src/components/layout/StoreLayout.astro');
+  assert.ok(storeLayout.includes('header_brand') && storeLayout.includes('header_top_link') && storeLayout.includes('bottom_links') && storeLayout.includes('aasra:layout'));
+  assert.ok(src('src/components/store/SiteHeader.astro').includes('data-brand-mark') && src('src/components/store/SiteHeader.astro').includes('data-header-top-link'));
+  assert.ok(src('src/components/store/SiteFooter.astro').includes('data-footer-region') && src('src/components/store/SiteFooter.astro').includes('data-footer-bottom-links') && src('src/components/store/SiteFooter.astro').includes('data-footer-social'));
+  assert.ok(src('src/pages/contact.astro').includes('data-contact-email-link') && src('src/pages/contact.astro').includes('data-contact-hours'));
+  assert.ok(src('src/pages/cart.astro').includes('getLiveShipping') && src('src/pages/checkout.astro').includes('getLiveShippingCfg'));
+  assert.ok(src('src/index.js').includes("status === 'trash'") && src('src/index.js').includes("status === 'draft'"));
+  const adminSrc = src('src/pages/admin.astro');
+  assert.ok(adminSrc.includes('pages-status-tabs') && adminSrc.includes('pages-bulk-apply') && adminSrc.includes('posts-bulk-apply') && adminSrc.includes('sf-ship-rates-tbody') && adminSrc.includes('sf-ct-email'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================

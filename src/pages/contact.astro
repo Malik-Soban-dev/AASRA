@@ -15,10 +15,10 @@ import Layout from '../components/Layout.astro';
   <section class="section-tight reveal">
     <div class="container">
       <div class="contact-reasons" data-stagger>
-        <a href="mailto:orders@aasra.shop" target="_blank" rel="noopener" class="contact-reason">
+        <a href="mailto:orders@aasra.shop" target="_blank" rel="noopener" class="contact-reason" data-contact-email-link>
           <h3>Email concierge</h3>
           <p>Order help, sizing advice, gift notes, or returns — answered the same day during business hours.</p>
-          <span class="text-link">orders@aasra.shop</span>
+          <span class="text-link" data-contact-email-text>orders@aasra.shop</span>
         </a>
         <a
           href={WHATSAPP ? `https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hi AASRA, I need help with sizing or an order.')}` : '#'}
@@ -89,9 +89,9 @@ import Layout from '../components/Layout.astro';
   <section class="section-tight" style="background:var(--surface); border-top:1px solid var(--border); text-align:center;">
     <div class="container">
       <p style="font-size:0.85rem; color:var(--muted); line-height:2;">
-        AASRA Online Atelier &middot; Nationwide Delivery across Pakistan &middot; Mon–Sat, 11:00–19:00 PKT<br />
+        <span data-contact-location>AASRA Online Atelier &middot; Nationwide Delivery across Pakistan</span> &middot; <span data-contact-hours>Mon–Sat, 11:00–19:00 PKT</span><br />
         Prepaid online only (no Cash on Delivery) — your money is our amanah.<br />
-        <a href="mailto:orders@aasra.shop" style="text-decoration:underline; text-underline-offset:3px;">orders@aasra.shop</a>
+        <a href="mailto:orders@aasra.shop" data-contact-email-link data-contact-email-text style="text-decoration:underline; text-underline-offset:3px;">orders@aasra.shop</a>
       </p>
     </div>
   </section>

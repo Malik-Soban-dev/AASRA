@@ -10,6 +10,7 @@
  */
 import { sanitizeString } from './validation.js';
 import siteDefaults from '../../data/catalog/site.json' with { type: 'json' };
+import shippingDefaults from '../../data/shipping-rates.json' with { type: 'json' };
 
 export const STOREFRONT_BLOCK_TYPES = [
   'hero',
@@ -1038,6 +1039,8 @@ export const DEFAULT_STOREFRONT_CONFIG = {
     title: 'Handwoven in Pakistan',
     href: '/women/new-in',
   },
+  header_brand: 'AASRA',
+  header_top_link: { label: 'New In', href: '/women/new-in' },
   header_nav: {
     women: (SITE_DATA?.nav?.women || []).map((l) => ({ label: l.label, href: l.href })),
     men: (SITE_DATA?.nav?.men || []).map((l) => ({ label: l.label, href: l.href })),
@@ -1055,7 +1058,36 @@ export const DEFAULT_STOREFRONT_CONFIG = {
     newsletter_title: 'Stay in touch',
     newsletter_copy: 'New work and small drops, a few times a year.',
     legal: SITE_DATA?.footer?.legal || '© AASRA. Made in Pakistan.',
+    region_label: 'Pakistan · PKR',
+    bottom_links: [
+      { label: 'Privacy', href: '/privacy' },
+      { label: 'Terms', href: '/terms' },
+      { label: 'Shipping', href: '/shipping' },
+    ],
   },
+  contact: {
+    email: 'orders@aasra.shop',
+    hours: 'Mon–Sat, 11:00–19:00 PKT',
+    location_note: 'AASRA Online Atelier · Nationwide Delivery across Pakistan',
+    instagram_url: '',
+    facebook_url: '',
+    tiktok_url: '',
+    youtube_url: '',
+  },
+  shipping: (() => {
+    const sd = shippingDefaults?.default || shippingDefaults || {};
+    return {
+      free_shipping_threshold_pkr: Number(sd.free_shipping_threshold_pkr) || 20000,
+      dispatch_time_days: Number(sd.dispatch_time_days) || 2,
+      notes: sd.notes || 'All rates are per order, flat by city. Free shipping above the threshold. COD is not accepted.',
+      rates: Array.isArray(sd.rates) ? sd.rates.map((r) => ({
+        city: r.city,
+        fee_pkr: Number(r.fee_pkr) || 0,
+        estimated_days: r.estimated_days || '2-3',
+        courier: r.courier || 'TCS',
+      })) : [],
+    };
+  })(),
   seo: {
     default_title: 'AASRA — Wear the slow made',
     default_description: 'Handloom linen, natural dyes and small runs, made close to home in Pakistan.',
@@ -1656,6 +1688,16 @@ export function normalizeStorefrontConfig(raw) {
     base.mega_feature.href = safeHref(raw.mega_feature.href, base.mega_feature.href);
   }
 
+  if (raw.header_brand !== undefined) {
+    base.header_brand = cleanStr(raw.header_brand, base.header_brand, 40) || base.header_brand;
+  }
+  if (raw.header_top_link && typeof raw.header_top_link === 'object') {
+    base.header_top_link = {
+      label: cleanStr(raw.header_top_link.label, base.header_top_link.label, 32),
+      href: safeHref(raw.header_top_link.href, base.header_top_link.href),
+    };
+  }
+
   if (raw.header_nav && typeof raw.header_nav === 'object') {
     ['women', 'men'].forEach((g) => {
       if (Array.isArray(raw.header_nav[g])) {
@@ -1708,6 +1750,61 @@ export function normalizeStorefrontConfig(raw) {
     if (raw.footer.newsletter_title !== undefined) base.footer.newsletter_title = cleanStr(raw.footer.newsletter_title, base.footer.newsletter_title, 60);
     if (raw.footer.newsletter_copy !== undefined) base.footer.newsletter_copy = cleanStr(raw.footer.newsletter_copy, base.footer.newsletter_copy, 160);
     if (raw.footer.legal !== undefined) base.footer.legal = cleanStr(raw.footer.legal, base.footer.legal, 120);
+    if (raw.footer.region_label !== undefined) base.footer.region_label = cleanStr(raw.footer.region_label, base.footer.region_label, 48);
+    if (Array.isArray(raw.footer.bottom_links)) {
+      const bl = raw.footer.bottom_links
+        .slice(0, 6)
+        .map((l) => {
+          const label = cleanStr(l?.label, '', 40);
+          const href = safeHref(l?.href, '');
+          return label && href ? { label, href } : null;
+        })
+        .filter(Boolean);
+      if (bl.length) base.footer.bottom_links = bl;
+    }
+  }
+
+  if (raw.contact && typeof raw.contact === 'object') {
+    base.contact.email = cleanStr(raw.contact.email, base.contact.email, 120) || base.contact.email;
+    base.contact.hours = cleanStr(raw.contact.hours, base.contact.hours, 100);
+    base.contact.location_note = cleanStr(raw.contact.location_note, base.contact.location_note, 160);
+    const cleanSocial = (u) => {
+      const s = cleanStr(u, '', 200);
+      return /^https?:\/\//i.test(s) ? s : '';
+    };
+    base.contact.instagram_url = cleanSocial(raw.contact.instagram_url);
+    base.contact.facebook_url = cleanSocial(raw.contact.facebook_url);
+    base.contact.tiktok_url = cleanSocial(raw.contact.tiktok_url);
+    base.contact.youtube_url = cleanSocial(raw.contact.youtube_url);
+  }
+
+  if (raw.shipping && typeof raw.shipping === 'object') {
+    const th = Number(raw.shipping.free_shipping_threshold_pkr);
+    base.shipping.free_shipping_threshold_pkr = Number.isFinite(th) && th >= 0 ? Math.min(500000, Math.round(th)) : base.shipping.free_shipping_threshold_pkr;
+    const dd = Number(raw.shipping.dispatch_time_days);
+    base.shipping.dispatch_time_days = Number.isFinite(dd) && dd >= 1 ? Math.min(30, Math.round(dd)) : base.shipping.dispatch_time_days;
+    if (raw.shipping.notes !== undefined) {
+      base.shipping.notes = cleanStr(raw.shipping.notes, base.shipping.notes, 240);
+    }
+    if (Array.isArray(raw.shipping.rates)) {
+      const seenCities = new Set();
+      const rates = raw.shipping.rates
+        .slice(0, 80)
+        .map((r) => {
+          const city = cleanStr(r?.city, '', 60);
+          if (!city || seenCities.has(city.toLowerCase())) return null;
+          seenCities.add(city.toLowerCase());
+          const fee = Math.max(0, Math.min(50000, Math.round(Number(r?.fee_pkr) || 0)));
+          return {
+            city,
+            fee_pkr: fee,
+            estimated_days: cleanStr(r?.estimated_days, '2-3', 24) || '2-3',
+            courier: cleanStr(r?.courier, 'TCS', 40) || 'TCS',
+          };
+        })
+        .filter(Boolean);
+      if (rates.length) base.shipping.rates = rates;
+    }
   }
 
   if (raw.seo && typeof raw.seo === 'object') {
