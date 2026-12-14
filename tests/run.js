@@ -48,7 +48,9 @@ import { onRequestGet as adminDashGet } from '../functions/api/admin/dashboard.j
 import { onRequestGet as adminOrdersGet, onRequestPost as adminOrdersPost } from '../functions/api/admin/orders.js';
 import { onRequestGet as adminStockGet, onRequestPost as adminStockPost } from '../functions/api/admin/stock.js';
 import { onRequestGet as adminCouponsGet, onRequestPost as adminCouponsPost } from '../functions/api/admin/coupons.js';
-import { onRequestGet as adminNewsletterGet } from '../functions/api/admin/newsletter.js';
+import { onRequestGet as adminNewsletterGet, onRequestPost as adminNewsletterPost } from '../functions/api/admin/newsletter.js';
+import { onRequestGet as adminCustomersGet } from '../functions/api/admin/customers.js';
+import { normalizeStorefrontConfig } from '../functions/lib/storefront.js';
 import { signAdminSession, verifyAdminSession } from '../functions/lib/admin-auth.js';
 import { checkRateLimit, resetMemoryRateLimitsForTest } from '../functions/lib/rate-limit.js';
 import {
@@ -3596,6 +3598,227 @@ t('Checkout & Email Idempotency + Pre-Send Email Validation', async () => {
   }
 
   assert.ok(src('src/pages/checkout.astro').includes('aasra_checkout_idem') && src('src/pages/checkout.astro').includes('idempotency_key'));
+});
+
+t('Courier CSV Export, Customer Directory, Brevo Contacts Auto-Sync & WhatsApp Concierge', async () => {
+  const sampleOrders = [
+    {
+      id: 'AAS-20261212-0001',
+      status: 'paid',
+      customer_name: '=CMD|calc',
+      phone: '03001234567',
+      email: 'Ayesha@Example.com',
+      city: 'Lahore',
+      address: '12 Main Gulberg',
+      notes: 'Ring bell',
+      items: JSON.stringify([{ name: 'Silk Kaftan', sku: 'AS-W101-IVR-M', qty: 2 }]),
+      subtotal: 18500,
+      shipping_fee: 0,
+      discount: 0,
+      total: 18500,
+      payment_type: 'full',
+      coupon_code: '',
+      courier: '',
+      tracking_number: '',
+      created_at: '2026-12-12T10:00:00.000Z',
+      updated_at: '2026-12-12T10:00:00.000Z',
+    },
+    {
+      id: 'AAS-20261212-0002',
+      status: 'delivered',
+      customer_name: 'Ayesha Khan',
+      phone: '03001234567',
+      email: 'ayesha@example.com',
+      city: 'Lahore',
+      address: '12 Main Gulberg',
+      notes: '',
+      items: JSON.stringify([{ name: 'Linen Kurta', sku: 'AS-W102-BLK-S', qty: 1 }]),
+      subtotal: 9500,
+      shipping_fee: 300,
+      discount: 0,
+      total: 9800,
+      payment_type: 'full',
+      coupon_code: '',
+      courier: 'TCS',
+      tracking_number: 'TCS-9988',
+      created_at: '2026-12-10T10:00:00.000Z',
+      updated_at: '2026-12-11T10:00:00.000Z',
+    },
+    {
+      id: 'AAS-20261212-0003',
+      status: 'pending-payment',
+      customer_name: 'Bilal Tariq',
+      phone: '03219876543',
+      email: 'bilal@example.com',
+      city: 'Karachi',
+      address: 'DHA Phase 6',
+      notes: '',
+      items: JSON.stringify([{ name: 'Cotton Shirt', sku: 'AS-M101-SND-L', qty: 1 }]),
+      subtotal: 7500,
+      shipping_fee: 300,
+      discount: 0,
+      total: 7800,
+      payment_type: 'full',
+      coupon_code: '',
+      courier: '',
+      tracking_number: '',
+      created_at: '2026-12-11T10:00:00.000Z',
+      updated_at: '2026-12-11T10:00:00.000Z',
+    },
+  ];
+  const newsletterRows = [
+    { id: 'nl-1', email: 'ayesha@example.com', source: 'website', subscribed_at: '2026-12-11T09:00:00.000Z', unsubscribed_at: null },
+  ];
+
+  const db = {
+    prepare(sql) {
+      const q = String(sql).trim();
+      return {
+        _b: [],
+        bind(...args) { this._b = args; return this; },
+        async run() {
+          if (q.startsWith('INSERT INTO newsletter')) {
+            const email = this._b[1];
+            if (newsletterRows.some((r) => r.email === email)) throw new Error('UNIQUE constraint failed');
+            newsletterRows.push({ id: this._b[0], email, source: this._b[2], subscribed_at: this._b[3], unsubscribed_at: null });
+          }
+          return { success: true, meta: { changes: 1 } };
+        },
+        async first() { return null; },
+        async all() {
+          if (q.includes('FROM orders')) {
+            let list = [...sampleOrders];
+            if (q.includes("status IN ('paid', 'packed')")) list = list.filter((o) => ['paid', 'packed'].includes(o.status));
+            return { results: list };
+          }
+          if (q.includes('FROM newsletter')) {
+            return { results: [...newsletterRows] };
+          }
+          return { results: [] };
+        },
+      };
+    },
+  };
+
+  const env = {
+    DB: db,
+    ADMIN_API_KEY: 'secret-crm-key',
+    TURNSTILE_SECRET_KEY: 'ts_crm',
+    BREVO_API_KEY: 'xkeysib_crm_test',
+    BREVO_LIST_ID: '7',
+  };
+  const authHdr = { Authorization: 'Bearer secret-crm-key', 'Content-Type': 'application/json' };
+
+  // 1. Courier CSV Export (TCS + Generic + formula neutralization)
+  const tcsResp = await adminOrdersGet({
+    request: new Request('https://aasra.shop/api/admin/orders?format=csv&preset=tcs&status=dispatch', { headers: authHdr }),
+    env,
+  });
+  assert.strictEqual(tcsResp.status, 200);
+  assert.ok((tcsResp.headers.get('Content-Type') || '').includes('text/csv'));
+  const tcsCsv = await tcsResp.text();
+  assert.ok(tcsCsv.startsWith('Consignee Name,Consignee Address,'));
+  assert.ok(tcsCsv.includes("'=CMD|calc"), 'neutralizes spreadsheet formula injection');
+  assert.ok(tcsCsv.includes('AAS-20261212-0001') && !tcsCsv.includes('AAS-20261212-0002'), 'status=dispatch exports only paid/packed');
+
+  const postexCsv = await (await adminOrdersGet({
+    request: new Request('https://aasra.shop/api/admin/orders?format=csv&preset=postex', { headers: authHdr }),
+    env,
+  })).text();
+  assert.ok(postexCsv.startsWith('Order Reference Number,Order Amount,'));
+
+  // 2. Customer Directory API (aggregation, sort, detail history, CSV)
+  const custList = await (await adminCustomersGet({
+    request: new Request('https://aasra.shop/api/admin/customers?sort=spent', { headers: authHdr }),
+    env,
+  })).json();
+  assert.strictEqual(custList.ok, true);
+  assert.strictEqual(custList.summary.total_customers, 2);
+  assert.strictEqual(custList.summary.repeat_customers, 1);
+  assert.strictEqual(custList.summary.total_revenue_pkr, 28300);
+  assert.strictEqual(custList.customers[0].email, 'ayesha@example.com');
+  assert.strictEqual(custList.customers[0].paid_orders_count, 2);
+  assert.strictEqual(custList.customers[0].newsletter_subscribed, true);
+
+  const custDetail = await (await adminCustomersGet({
+    request: new Request('https://aasra.shop/api/admin/customers?customer=ayesha%40example.com', { headers: authHdr }),
+    env,
+  })).json();
+  assert.strictEqual(custDetail.ok, true);
+  assert.strictEqual(custDetail.orders.length, 2);
+
+  const custCsv = await (await adminCustomersGet({
+    request: new Request('https://aasra.shop/api/admin/customers?format=csv', { headers: authHdr }),
+    env,
+  })).text();
+  assert.ok(custCsv.includes('Lifetime Spent (PKR)') && custCsv.includes('ayesha@example.com'));
+
+  // 3. Newsletter Brevo Contacts auto-sync & Admin batch backfill
+  const realFetch = globalThis.fetch;
+  const brevoPayloads = [];
+  try {
+    globalThis.fetch = async (url, opts) => {
+      const u = String(url);
+      if (u.includes('turnstile')) return new Response(JSON.stringify({ success: true }), { status: 200 });
+      if (u.includes('api.brevo.com/v3/contacts')) {
+        brevoPayloads.push(JSON.parse(opts?.body || '{}'));
+        return new Response(JSON.stringify({ id: 101 }), { status: 201 });
+      }
+      return new Response('{}', { status: 404 });
+    };
+
+    const subRes = await (await newsletterPost({
+      request: new Request('https://aasra.shop/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'newsub@example.com', consent: true, source: 'waitlist', turnstile_token: 'ok' }),
+      }),
+      env,
+    })).json();
+    assert.strictEqual(subRes.ok, true);
+    assert.strictEqual(subRes.brevo_synced, true);
+    assert.strictEqual(brevoPayloads[0].email, 'newsub@example.com');
+    assert.deepStrictEqual(brevoPayloads[0].listIds, [7]);
+
+    const nlAdminGet = await (await adminNewsletterGet({
+      request: new Request('https://aasra.shop/api/admin/newsletter', { headers: authHdr }),
+      env,
+    })).json();
+    assert.strictEqual(nlAdminGet.ok, true);
+    assert.strictEqual(nlAdminGet.brevo_configured, true);
+    assert.strictEqual(nlAdminGet.count, 2);
+
+    brevoPayloads.length = 0;
+    const syncRes = await (await adminNewsletterPost({
+      request: new Request('https://aasra.shop/api/admin/newsletter', {
+        method: 'POST',
+        headers: authHdr,
+        body: JSON.stringify({ action: 'sync_brevo', list_id: 12 }),
+      }),
+      env,
+    })).json();
+    assert.strictEqual(syncRes.ok, true);
+    assert.strictEqual(syncRes.synced, 2);
+    assert.deepStrictEqual(brevoPayloads[0].listIds, [12]);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+
+  // 4. WhatsApp Concierge config normalization & storefront/admin wiring
+  const sfNorm = normalizeStorefrontConfig({
+    concierge: {
+      whatsapp_enabled: true,
+      whatsapp_number: '0300-1234567',
+      whatsapp_label: 'WhatsApp Stylist',
+      whatsapp_prefill: 'Need sizing help',
+    },
+  });
+  assert.strictEqual(sfNorm.concierge.whatsapp_number, '923001234567');
+  assert.strictEqual(sfNorm.concierge.whatsapp_label, 'WhatsApp Stylist');
+  assert.ok(src('src/components/layout/StoreLayout.astro').includes('id="as-whatsapp-btn"'));
+  assert.ok(src('src/pages/contact.astro').includes('data-whatsapp-card'));
+  const adminHtml = src('src/pages/admin.astro');
+  assert.ok(adminHtml.includes('data-tab="customers"') && adminHtml.includes('id="ord-export-btn"') && adminHtml.includes('id="nl-brevo-sync-btn"') && adminHtml.includes('id="sf-wa-number"'));
 });
 
 // ============================================================

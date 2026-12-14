@@ -133,17 +133,18 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
     </script>
     <SiteFooter />
 
-    {WHATSAPP ? (
-      <a
-        href={`https://wa.me/${WHATSAPP}`}
-        target="_blank"
-        rel="noopener"
-        aria-label="Chat with AASRA concierge on WhatsApp"
-        style="position:fixed;right:18px;bottom:74px;z-index:90;background:#111;color:#fff;padding:10px 14px;border-radius:999px;font-size:0.78rem;letter-spacing:0.06em;text-transform:uppercase;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,0.18);"
-      >
-        WhatsApp Help
-      </a>
-    ) : null}
+    <a
+      id="as-whatsapp-btn"
+      href={WHATSAPP ? `https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hi AASRA, I need help with sizing or an order.')}` : '#'}
+      target="_blank"
+      rel="noopener"
+      aria-label="Chat with AASRA concierge on WhatsApp"
+      hidden={!WHATSAPP}
+      style="position:fixed;right:18px;bottom:74px;z-index:90;display:inline-flex;align-items:center;gap:8px;background:#111;color:#fff;padding:10px 15px;border-radius:999px;font-size:0.76rem;letter-spacing:0.06em;text-transform:uppercase;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,0.18);"
+    >
+      <span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#25D366;display:inline-block;"></span>
+      <span data-wa-label>WhatsApp Help</span>
+    </a>
 
     <!-- Added-to-bag confirmation: slides in after an add, like the reference's cart drawer -->
     <aside class="as-added" id="as-added" transition:persist role="dialog" aria-modal="false" aria-labelledby="as-added-title" aria-hidden="true" inert>
@@ -1403,6 +1404,35 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           if (layout.seo.default_title) document.title = layout.seo.default_title;
           const md = document.querySelector('meta[name="description"]');
           if (md && layout.seo.default_description) md.setAttribute('content', layout.seo.default_description);
+        }
+        if (layout.concierge && typeof layout.concierge === 'object') {
+          const waBtn = document.getElementById('as-whatsapp-btn');
+          const rawNum = String(layout.concierge.whatsapp_number || '').replace(/[^\d]/g, '');
+          const waEnabled = layout.concierge.whatsapp_enabled !== false && rawNum.length >= 7;
+          const prefill = String(layout.concierge.whatsapp_prefill || '').trim();
+          const waHref = rawNum ? `https://wa.me/${rawNum}${prefill ? `?text=${encodeURIComponent(prefill)}` : ''}` : '';
+          if (waBtn) {
+            if (waEnabled && waHref) {
+              waBtn.href = waHref;
+              const lbl = waBtn.querySelector('[data-wa-label]');
+              if (lbl) lbl.textContent = layout.concierge.whatsapp_label || 'WhatsApp Help';
+              waBtn.hidden = false;
+            } else if (!waBtn.getAttribute('href') || waBtn.getAttribute('href') === '#') {
+              waBtn.hidden = true;
+            } else if (layout.concierge.whatsapp_enabled === false) {
+              waBtn.hidden = true;
+            }
+          }
+          const waCard = document.querySelector('[data-whatsapp-card]');
+          const lookupCard = document.querySelector('[data-order-lookup-fallback]');
+          if (waCard && waEnabled && waHref) {
+            waCard.setAttribute('href', waHref);
+            waCard.hidden = false;
+            if (lookupCard) lookupCard.hidden = true;
+          } else if (waCard && layout.concierge.whatsapp_enabled === false) {
+            waCard.hidden = true;
+            if (lookupCard) lookupCard.hidden = false;
+          }
         }
       };
 
