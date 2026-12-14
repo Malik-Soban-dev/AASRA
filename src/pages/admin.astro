@@ -1871,7 +1871,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 </div>
               </div>
               <div id="pg-preview-stage" class="sf-preview-stage">
-                <iframe id="pg-preview-iframe" class="sf-preview-iframe" src="about:blank" title="Live page preview"></iframe>
+                <iframe id="pg-preview-iframe" class="sf-preview-frame" src="about:blank" title="Live page preview"></iframe>
               </div>
             </div>
           </div>
@@ -4694,9 +4694,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       return '/?preview=draft';
     }
 
-    function sfSyncPreviewScale() {
-      const stage = document.getElementById('sf-preview-stage');
-      const iframe = document.getElementById('sf-preview-iframe');
+    function sfSyncPreviewScale(stageId = 'sf-preview-stage', iframeId = 'sf-preview-iframe') {
+      const stage = document.getElementById(stageId);
+      const iframe = document.getElementById(iframeId);
       if (!stage || !iframe) return;
       if (iframe.classList.contains('is-mobile')) {
         iframe.style.transform = '';
@@ -4712,10 +4712,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       iframe.style.transform = `scale(${scale.toFixed(4)})`;
     }
     if (typeof ResizeObserver !== 'undefined') {
-      const stg = document.getElementById('sf-preview-stage');
-      if (stg) new ResizeObserver(() => sfSyncPreviewScale()).observe(stg);
+      ['sf-preview-stage', 'pg-preview-stage'].forEach((sid, idx) => {
+        const stg = document.getElementById(sid);
+        const fid = idx === 0 ? 'sf-preview-iframe' : 'pg-preview-iframe';
+        if (stg) new ResizeObserver(() => sfSyncPreviewScale(sid, fid)).observe(stg);
+      });
     }
-    window.addEventListener('resize', sfSyncPreviewScale);
+    window.addEventListener('resize', () => {
+      sfSyncPreviewScale('sf-preview-stage', 'sf-preview-iframe');
+      sfSyncPreviewScale('pg-preview-stage', 'pg-preview-iframe');
+    });
 
     const SF_BUILTIN_MEDIA = [
       { url: '/images/look/banner-runway.jpg', label: 'Runway Banner', cat: 'look' },
@@ -8464,15 +8470,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const grid = document.getElementById('pg-studio-grid');
       const pane = document.getElementById('pg-preview-pane');
       const toggleBtn = document.getElementById('pg-toggle-preview-btn');
-      const stage = document.getElementById('pg-preview-stage');
+      const iframe = document.getElementById('pg-preview-iframe');
       const deskBtn = document.getElementById('pg-prev-desk');
       const mobBtn = document.getElementById('pg-prev-mob');
       if (pane) pane.hidden = !pgShowPreview;
       if (grid) grid.classList.toggle('is-no-preview', !pgShowPreview);
       if (toggleBtn) toggleBtn.textContent = pgShowPreview ? 'Hide Preview' : 'Show Preview';
-      if (stage) stage.classList.toggle('is-mobile', pgPreviewDevice === 'mobile');
+      if (iframe) iframe.classList.toggle('is-mobile', pgPreviewDevice === 'mobile');
       if (deskBtn) deskBtn.className = pgPreviewDevice === 'desktop' ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
       if (mobBtn) mobBtn.className = pgPreviewDevice === 'mobile' ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
+      requestAnimationFrame(() => sfSyncPreviewScale('pg-preview-stage', 'pg-preview-iframe'));
     }
 
     function pgPushLivePreview(navigate = false) {
