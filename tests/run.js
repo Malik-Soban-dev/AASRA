@@ -4759,6 +4759,142 @@ t('Storefront Options normalize global chrome & shipping, and Checkout applies l
   assert.ok(adminSrc.includes('pages-status-tabs') && adminSrc.includes('pages-bulk-apply') && adminSrc.includes('posts-bulk-apply') && adminSrc.includes('sf-ship-rates-tbody') && adminSrc.includes('sf-ct-email'));
 });
 
+t('Cloudflare WAF blueprint, Worker fallback rate limits, 413 payload guard, D1 pruning, and /api/admin/security work', async () => {
+  const rlMod = await import('../functions/lib/rate-limit.js');
+  const wafMod = await import('../functions/lib/cloudflare-waf.js');
+  const secMod = await import('../functions/api/admin/security.js');
+
+  // 1. Exact rules + global write fallback for unlisted /api/* paths (public catalog/stock reads remain fast & bypassed)
+  assert.strictEqual(rlMod.resolveRateLimitRule('POST', '/api/admin/posts').limit, 30);
+  assert.strictEqual(rlMod.resolveRateLimitRule('GET', '/api/pages').limit, 120);
+  assert.strictEqual(rlMod.resolveRateLimitRule('GET', '/api/stock'), null);
+  assert.strictEqual(rlMod.resolveRateLimitRule('POST', '/api/some-unlisted-write').limit, 30);
+  assert.ok(rlMod.CLOUDFLARE_WAF_BLUEPRINT.free_rate_limit_rule.expression.includes('/api/checkout'));
+  assert.strictEqual(rlMod.CLOUDFLARE_WAF_BLUEPRINT.custom_waf_rules.length, 3);
+
+  // 2. Middleware 413 payload size guard + X-RateLimit headers
+  const bigRes = await apiMiddleware({
+    request: new Request('https://aasra.shop/api/contact', {
+      method: 'POST',
+      headers: { Origin: 'https://aasra.shop', 'Content-Length': String(400 * 1024) },
+    }),
+    env: { ALLOWED_ORIGIN: 'https://aasra.shop' },
+    next: async () => new Response('ok', { status: 200 }),
+  });
+  assert.strictEqual(bigRes.status, 413);
+  assert.strictEqual((await bigRes.json()).code, 'payload_too_large');
+
+  const okRlRes = await mwCall('GET', 'https://aasra.shop/api/pages', { ALLOWED_ORIGIN: 'https://aasra.shop' });
+  assert.strictEqual(okRlRes.status, 200);
+  assert.ok(Number(okRlRes.headers.get('X-RateLimit-Limit')) > 0);
+
+  // 3. syncCloudflareWaf merges aasra_* rules while preserving existing non-AASRA zone rules
+  const putPayloads = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    const method = init.method || 'GET';
+    if (method === 'GET' && u.includes('/phases/http_ratelimit/entrypoint')) {
+      return new Response(JSON.stringify({
+        success: true,
+        result: {
+          id: 'rs_rl',
+          name: 'default',
+          rules: [{ id: 'keep_1', ref: 'custom_user_rule', description: 'Keep me', expression: 'true', action: 'log' }],
+        },
+      }), { status: 200 });
+    }
+    if (method === 'GET' && u.includes('/phases/http_request_firewall_custom/entrypoint')) {
+      return new Response(JSON.stringify({
+        success: true,
+        result: { id: 'rs_cw', name: 'default', rules: [] },
+      }), { status: 200 });
+    }
+    if (method === 'PUT') {
+      const body = JSON.parse(init.body);
+      putPayloads.push({ url: u, body });
+      return new Response(JSON.stringify({ success: true, result: { rules: body.rules } }), { status: 200 });
+    }
+    return new Response('{}', { status: 404 });
+  };
+  try {
+    const resFree = await wafMod.syncCloudflareWaf({ zoneId: 'z1', token: 'tok1', plan: 'free' });
+    assert.strictEqual(resFree.rate_limit_rules_count, 2); // 1 preserved + 1 free rule
+    assert.strictEqual(resFree.custom_waf_rules_count, 3);
+    assert.ok(putPayloads[0].body.rules.some((r) => r.ref === 'custom_user_rule'));
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+
+  // 4. Admin Security API + pruneExpiredRateLimits + unlock_ip
+  const rateRows = new Map([
+    ['login_fail:1.2.3.4', { key: 'login_fail:1.2.3.4', window_start: Math.floor(Date.now() / 1000) - 60, count: 5 }],
+    ['POST:/api/checkout:9.9.9.9', { key: 'POST:/api/checkout:9.9.9.9', window_start: 1000, count: 3 }],
+  ]);
+  const db = {
+    prepare(sql) {
+      const q = sql.replace(/\s+/g, ' ').trim();
+      const stmt = (args = []) => ({
+        async all() {
+          if (q.includes('FROM rate_limits')) {
+            return { results: [...rateRows.values()].filter((r) => r.window_start >= args[0]) };
+          }
+          return { results: [] };
+        },
+        async run() {
+          if (q.startsWith('DELETE FROM rate_limits WHERE key = ?')) {
+            const existed = rateRows.delete(args[0]);
+            return { success: true, meta: { changes: existed ? 1 : 0 } };
+          }
+          if (q.startsWith('DELETE FROM rate_limits WHERE window_start < ?')) {
+            let n = 0;
+            for (const [k, v] of rateRows.entries()) {
+              if (v.window_start < args[0]) { rateRows.delete(k); n++; }
+            }
+            return { success: true, meta: { changes: n } };
+          }
+          return { success: true, meta: { changes: 0 } };
+        },
+      });
+      return { ...stmt([]), bind(...args) { return stmt(args); } };
+    },
+  };
+  const secEnv = { DB: db, ADMIN_API_KEY: 'sec-key', ADMIN_SESSION_SECRET: 'sec-sess' };
+  const authHdr = { Authorization: 'Bearer sec-key', 'Content-Type': 'application/json' };
+
+  const secGet = await secMod.onRequestGet({
+    request: new Request('https://aasra.shop/api/admin/security', { headers: authHdr }),
+    env: secEnv,
+  });
+  const secData = await secGet.json();
+  assert.strictEqual(secData.ok, true);
+  assert.strictEqual(secData.lockouts.length, 1);
+  assert.strictEqual(secData.lockouts[0].locked, true);
+
+  const unlockRes = await secMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/security', {
+      method: 'POST',
+      headers: authHdr,
+      body: JSON.stringify({ action: 'unlock_ip', ip: '1.2.3.4' }),
+    }),
+    env: secEnv,
+  });
+  assert.strictEqual((await unlockRes.json()).ok, true);
+  assert.strictEqual(rateRows.has('login_fail:1.2.3.4'), false);
+
+  const pruneRes = await secMod.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/security', {
+      method: 'POST',
+      headers: authHdr,
+      body: JSON.stringify({ action: 'prune_limits' }),
+    }),
+    env: secEnv,
+  });
+  assert.strictEqual((await pruneRes.json()).deleted, 1);
+
+  assert.ok(src('src/pages/admin.astro').includes('id="tab-security"') && src('functions/scheduled.js').includes('pruneExpiredRateLimits'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================

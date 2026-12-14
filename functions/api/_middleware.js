@@ -82,9 +82,35 @@ export async function onRequest(context) {
         'Retry-After': String(rl.retryAfter),
         'X-RateLimit-Limit': String(rl.limit),
         'X-RateLimit-Remaining': '0',
+        'X-RateLimit-Reset': String(rl.resetAt || ''),
         'Access-Control-Allow-Origin': corsOrigin,
       },
     });
+  }
+
+  // --- Edge-style payload size guard (returns 413 before parsing JSON or hitting D1) ---
+  const rawLen = Number(request.headers.get('Content-Length') || 0);
+  if (Number.isFinite(rawLen) && rawLen > 0) {
+    const isLargeAdminRoute =
+      path === '/api/admin/media' ||
+      path === '/api/admin/layout' ||
+      path === '/api/admin/pages' ||
+      path === '/api/admin/posts';
+    const maxBytes = isLargeAdminRoute ? 4 * 1024 * 1024 : 256 * 1024;
+    if (rawLen > maxBytes) {
+      return new Response(JSON.stringify({
+        ok: false,
+        error: 'payload too large',
+        code: 'payload_too_large',
+      }), {
+        status: 413,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': corsOrigin,
+        },
+      });
+    }
   }
 
   // --- Origin validation for state-changing requests ---
@@ -148,6 +174,11 @@ export async function onRequest(context) {
   out.headers.set('Access-Control-Allow-Credentials', 'true');
   out.headers.set('X-Content-Type-Options', 'nosniff');
   out.headers.set('Referrer-Policy', 'no-referrer');
+  if (rl && !rl.bypassed && rl.limit) {
+    out.headers.set('X-RateLimit-Limit', String(rl.limit));
+    out.headers.set('X-RateLimit-Remaining', String(rl.remaining ?? 0));
+    if (rl.resetAt) out.headers.set('X-RateLimit-Reset', String(rl.resetAt));
+  }
   const isPublicMedia = (method === 'GET' || method === 'HEAD') && path.startsWith('/api/media/');
   if (!isPublicMedia) {
     out.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
