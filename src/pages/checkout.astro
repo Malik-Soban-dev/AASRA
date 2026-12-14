@@ -386,5 +386,39 @@ const cities = shipping.rates.map((r) => r.city);
         btn.textContent = 'Continue to secure payment';
       }
     });
+
+    // Lightweight abandoned-bag capture as guest enters email/phone on Checkout
+    let coCaptureTimer = null;
+    const scheduleCartCapture = () => {
+      clearTimeout(coCaptureTimer);
+      coCaptureTimer = setTimeout(async () => {
+        const items = readCart();
+        if (!items.length) return;
+        const email = (document.getElementById('f-email')?.value || '').trim();
+        const phone = (document.getElementById('f-phone')?.value || '').trim();
+        const name = (document.getElementById('f-name')?.value || '').trim();
+        if (!email.includes('@') && phone.replace(/\D/g, '').length < 10) return;
+        try {
+          await window.__AASRA_CSRF?.ensure?.();
+          const res = await fetch('/api/cart-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...(window.__AASRA_CSRF?.header?.() || {}) },
+            body: JSON.stringify({
+              token: localStorage.getItem('aasra_cart_token') || '',
+              customer_name: name,
+              email: email.includes('@') ? email : '',
+              phone: phone.replace(/\D/g, '').length >= 10 ? phone : '',
+              items,
+            }),
+          });
+          const d = await res.json();
+          if (d?.ok && d.token) localStorage.setItem('aasra_cart_token', d.token);
+        } catch {}
+      }, 900);
+    };
+    ['f-name', 'f-email', 'f-phone'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', scheduleCartCapture);
+      document.getElementById(id)?.addEventListener('blur', scheduleCartCapture);
+    });
   </script>
 </StoreLayout>

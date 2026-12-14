@@ -37,6 +37,15 @@ const maxFee = Math.max(...fees);
           <a class="as-btn as-btn--solid" id="checkout-link" href="/checkout">Checkout</a>
           <p class="as-line-note is-error" id="cart-block-note" hidden>Please resolve the stock notices before checking out.</p>
 
+          <form id="save-bag-form" style="margin-top:var(--as-s5); padding-top:var(--as-s4); border-top:1px solid var(--as-line);">
+            <label class="as-label" for="save-bag-contact" style="font-size:0.78rem; margin-bottom:6px; display:block;">Save bag / remind me later (Email or WhatsApp)</label>
+            <div style="display:flex; gap:6px; align-items:stretch;">
+              <input class="as-input" id="save-bag-contact" type="text" placeholder="you@example.com or 03001234567" style="flex:1; min-width:0; min-height:42px; font-size:0.85rem;" />
+              <button type="submit" class="as-btn as-btn--outline" id="save-bag-btn" style="min-height:42px; padding:0.5rem 0.9rem; font-size:0.72rem;">Save</button>
+            </div>
+            <p class="as-hint" id="save-bag-status" aria-live="polite" style="margin-top:4px;"></p>
+          </form>
+
           <ul class="as-assure">
             <li>Guest checkout. No account needed.</li>
             <li>Returns within 7 days. <a href="/return-policy">Read the return policy</a></li>
@@ -246,7 +255,62 @@ const maxFee = Math.max(...fees);
 
     window.addEventListener('storage', () => { render(); refreshCartStock(); });
     window.addEventListener('aasra:cart', render);
-    render();
-    refreshCartStock();
+
+    (async () => {
+      const sp = new URLSearchParams(window.location.search);
+      const recoverTok = sp.get('recover');
+      if (recoverTok) {
+        try {
+          const r = await fetch(`/api/cart-session?token=${encodeURIComponent(recoverTok)}`);
+          if (r.ok) {
+            const d = await r.json();
+            if (d?.ok && Array.isArray(d.cart?.items) && d.cart.items.length) {
+              write(d.cart.items);
+              try { localStorage.setItem('aasra_cart_token', d.cart.token); } catch {}
+              history.replaceState({}, '', '/cart');
+            }
+          }
+        } catch {}
+      }
+      render();
+      refreshCartStock();
+    })();
+
+    document.getElementById('save-bag-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('save-bag-contact');
+      const statusEl = document.getElementById('save-bag-status');
+      const btn = document.getElementById('save-bag-btn');
+      const val = (input?.value || '').trim();
+      const items = read();
+      if (!val) { if (statusEl) statusEl.textContent = 'Enter your email or mobile number.'; return; }
+      if (!items.length) return;
+      const isEmail = val.includes('@');
+      btn.disabled = true;
+      try {
+        await window.__AASRA_CSRF?.ensure?.();
+        const res = await fetch('/api/cart-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(window.__AASRA_CSRF?.header?.() || {}) },
+          body: JSON.stringify({
+            token: localStorage.getItem('aasra_cart_token') || '',
+            email: isEmail ? val : '',
+            phone: isEmail ? '' : val,
+            items,
+          }),
+        });
+        const d = await res.json();
+        if (d?.ok && d.token) {
+          try { localStorage.setItem('aasra_cart_token', d.token); } catch {}
+          if (statusEl) statusEl.textContent = 'Bag saved — we’ll send a reminder if you don’t finish checkout.';
+        } else if (statusEl) {
+          statusEl.textContent = d?.error || 'Could not save bag.';
+        }
+      } catch {
+        if (statusEl) statusEl.textContent = 'Could not save bag.';
+      } finally {
+        btn.disabled = false;
+      }
+    });
   </script>
 </StoreLayout>

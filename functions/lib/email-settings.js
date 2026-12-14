@@ -17,6 +17,8 @@ export const EMAIL_NOTIFICATIONS = [
   { key: 'customer_cancelled', label: 'Order cancelled', recipientType: 'Customer', desc: 'Sent when an order is cancelled with reason and refund policy link.' },
   { key: 'customer_refunded', label: 'Refunded order', recipientType: 'Customer', desc: 'Sent when a refund is issued in admin.' },
   { key: 'customer_balance_reminder', label: 'Balance reminder', recipientType: 'Customer', desc: 'Automated balance reminder for deposit orders.' },
+  { key: 'customer_incomplete_order', label: 'Incomplete checkout reminder', recipientType: 'Customer', desc: 'Automated "Complete your order" email if checkout payment is still pending.' },
+  { key: 'customer_abandoned_cart', label: 'Abandoned bag reminder', recipientType: 'Customer', desc: 'Automated "Left pieces in your bag" email with a 1-click bag restore link.' },
   { key: 'customer_stock_alert', label: 'Back-in-stock alert', recipientType: 'Customer', desc: 'Sent when restock emails are dispatched from Reviews & Alerts.' },
   { key: 'customer_contact_ack', label: 'Contact form auto-reply', recipientType: 'Customer', desc: 'Confirmation email sent after submitting the Contact form.' },
 ];
@@ -43,6 +45,8 @@ export const DEFAULT_EMAIL_SETTINGS = {
     customer_cancelled: true,
     customer_refunded: true,
     customer_balance_reminder: true,
+    customer_incomplete_order: true,
+    customer_abandoned_cart: true,
     customer_stock_alert: true,
     customer_contact_ack: true,
   },

@@ -4089,6 +4089,325 @@ t('Unified /shop filter panel, global fixed-header clearance across all pages, a
   assert.ok(itemPage.includes('var(--as-header-h, 116px)'));
 });
 
+t('WhatsApp automation, Meta/Brevo dispatch, token masking, and Abandoned Cart / Incomplete Checkout recovery', async () => {
+  const waMod = await import('../functions/lib/whatsapp.js');
+  await import('../functions/lib/recovery.js');
+  const cartSessionMod = await import('../functions/api/cart-session.js');
+  const adminWaMod = await import('../functions/api/admin/whatsapp.js');
+  const emailMod = await import('../functions/lib/email.js');
+  const { onRequestPost: adminLoginPost } = await import('../functions/api/admin/login.js');
+
+  // 1. Phone normalization & masking
+  assert.strictEqual(waMod.toWhatsAppRecipient('0300-1234567'), '923001234567');
+  assert.strictEqual(waMod.toWhatsAppRecipient('+92 321 9876543'), '923219876543');
+  assert.strictEqual(waMod.maskPhone('923001234567'), '9230***4567');
+
+  // 2. Email templates for incomplete checkout & abandoned bag
+  const incEmail = emailMod.incompleteOrderEmail({
+    order: { id: 'AAS-INC-1', customer_name: 'Sana Khan', total: 8500, balance_token: 'tok-inc', items: JSON.stringify([{ name: 'Cotton Kurta', qty: 1, line_total_pkr: 8500 }]) },
+    env: { PUBLIC_BASE_URL: 'https://aasra.shop' },
+  });
+  assert.ok(incEmail.subject.includes('AAS-INC-1') && incEmail.html.includes('AAS-INC-1') && incEmail.html.includes('Sana'));
+
+  const abEmail = emailMod.abandonedCartEmail({
+    cart: { token: 'bag-tok-1', customer_name: 'Zara Ali', subtotal: 6200, items: [{ name: 'Chikankari Dupatta', qty: 1, price: 6200 }] },
+    env: { PUBLIC_BASE_URL: 'https://aasra.shop' },
+  });
+  assert.ok(abEmail.btnUrl.includes('/cart?recover=bag-tok-1') && abEmail.html.includes('Chikankari Dupatta'));
+
+  // 3. Mock D1 state for WhatsApp settings, logs, idempotency, abandoned_carts, and pending orders
+  const settingsMap = new Map();
+  const notifSet = new Set();
+  const emailIdemMap = new Map();
+  const waLogs = [];
+  const emailLogs = [];
+  const abandonedCarts = new Map();
+  const oldTs = new Date(Date.now() - 90 * 60 * 1000).toISOString();
+  const pendingOrders = new Map([
+    ['AAS-PEND-1', {
+      id: 'AAS-PEND-1',
+      status: 'pending-payment',
+      deposit_status: 'unpaid',
+      customer_name: 'Ayesha Tariq',
+      email: 'ayesha@example.com',
+      phone: '03001112233',
+      total: 9200,
+      balance_token: 'bal-pend-1',
+      items: JSON.stringify([{ name: 'Khaadi Suit', qty: 1, line_total_pkr: 9200 }]),
+      created_at: oldTs,
+    }],
+    ['AAS-PAID-2', {
+      id: 'AAS-PAID-2',
+      status: 'paid',
+      deposit_status: 'paid',
+      customer_name: 'Paid Buyer',
+      email: 'paid@example.com',
+      phone: '03009998877',
+      total: 4500,
+      balance_token: 'bal-paid-2',
+      items: '[]',
+      created_at: oldTs,
+    }],
+  ]);
+
+  const makeStmt = (sql, args = []) => ({
+    async first() {
+      if (/FROM whatsapp_settings WHERE id = \?/.test(sql)) {
+        const s = settingsMap.get(args[0] || 'default');
+        return s ? { settings_json: s } : null;
+      }
+      if (/FROM email_settings WHERE id = \?/.test(sql)) return null;
+      if (/FROM email_idempotency WHERE key = \?/.test(sql)) {
+        return emailIdemMap.get(args[0]) || null;
+      }
+      if (/FROM abandoned_carts WHERE token = \?/.test(sql)) {
+        return abandonedCarts.get(args[0]) || null;
+      }
+      if (/FROM abandoned_carts WHERE (email|phone) = \?/.test(sql)) {
+        for (const c of abandonedCarts.values()) {
+          if (c.status === 'open' && (c.email === args[0] || c.phone === args[0])) return c;
+        }
+        return null;
+      }
+      if (/FROM orders/.test(sql) && /status IN/.test(sql) && /paid/.test(sql)) {
+        return null;
+      }
+      if (/FROM orders/.test(sql) && /created_at >= \?/.test(sql)) {
+        return null;
+      }
+      return null;
+    },
+    async all() {
+      if (/FROM whatsapp_logs/.test(sql)) return { results: [...waLogs].reverse() };
+      if (/FROM abandoned_carts/.test(sql) && /WHERE status = 'open'/.test(sql)) {
+        return { results: [...abandonedCarts.values()].filter((c) => c.status === 'open' && c.reminded_count === 0) };
+      }
+      if (/FROM abandoned_carts ORDER BY/.test(sql)) {
+        return { results: [...abandonedCarts.values()] };
+      }
+      if (/FROM orders/.test(sql) && /deposit_status = 'unpaid'/.test(sql)) {
+        return { results: [...pendingOrders.values()].filter((o) => o.deposit_status === 'unpaid') };
+      }
+      return { results: [] };
+    },
+    async run() {
+      if (/INSERT INTO whatsapp_settings/.test(sql)) {
+        settingsMap.set(args[0], args[1]);
+      } else if (/INSERT OR IGNORE INTO notification_log/.test(sql)) {
+        const key = args[0];
+        if (notifSet.has(key)) return { success: true, meta: { changes: 0 } };
+        notifSet.add(key);
+        return { success: true, meta: { changes: 1 } };
+      } else if (/INSERT INTO email_idempotency/.test(sql)) {
+        emailIdemMap.set(args[0], { key: args[0], provider: args[2], message_id: args[3] });
+      } else if (/INSERT INTO whatsapp_logs/.test(sql)) {
+        waLogs.push({ id: args[0], event_key: args[1], provider: args[2], to_phone_masked: args[3], status: args[4], error: args[5], created_at: args[6] });
+      } else if (/INSERT INTO email_logs/.test(sql)) {
+        emailLogs.push({ event_key: args[0], recipient_domain: args[1], subject: args[2], provider: args[3], status: args[5] });
+      } else if (/INSERT INTO abandoned_carts/.test(sql)) {
+        abandonedCarts.set(args[0], {
+          token: args[0],
+          session_key: args[1],
+          customer_name: args[2],
+          email: args[3],
+          phone: args[4],
+          items_json: args[5],
+          subtotal: args[6],
+          currency: 'PKR',
+          status: 'open',
+          reminded_count: 0,
+          last_reminded_at: null,
+          created_at: oldTs,
+          updated_at: oldTs,
+        });
+      } else if (/UPDATE abandoned_carts SET status = 'reminded_1'/.test(sql)) {
+        const c = abandonedCarts.get(args[2]);
+        if (c) { c.status = 'reminded_1'; c.last_reminded_at = args[0]; c.reminded_count += 1; }
+      } else if (/UPDATE abandoned_carts SET status = \?/.test(sql)) {
+        const status = args[0];
+        for (const c of abandonedCarts.values()) {
+          if (c.email === args[3] || c.phone === args[3]) c.status = status;
+        }
+      }
+      return { success: true, meta: { changes: 1 } };
+    },
+  });
+
+  const db = {
+    prepare(sql) {
+      const stmt = makeStmt(sql, []);
+      stmt.bind = (...args) => makeStmt(sql, args);
+      return stmt;
+    },
+  };
+
+  // Intercept outbound fetch for Resend Email & Meta WhatsApp Cloud API
+  const origFetch = globalThis.fetch;
+  const fetchCalls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    fetchCalls.push({ url: u, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
+    if (u.includes('graph.facebook.com')) {
+      return new Response(JSON.stringify({ messages: [{ id: 'wamid.test.123' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (u.includes('api.resend.com/emails')) {
+      return new Response(JSON.stringify({ id: 're_test_123' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (u.includes('api.brevo.com/v3/whatsapp')) {
+      return new Response(JSON.stringify({ messageId: 'brv_wa_123' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    throw new Error('Unexpected fetch in test: ' + u);
+  };
+
+  try {
+    const env = {
+      DB: db,
+      ADMIN_API_KEY: 'test-pass-123',
+      EMAIL_PROVIDER: 'resend',
+      EMAIL_PROVIDER_API_KEY: 're_mock_key',
+      EMAIL_FROM: 'orders@aasra.shop',
+      PUBLIC_BASE_URL: 'https://aasra.shop',
+    };
+
+    const loginRes = await adminLoginPost({
+      request: new Request('https://aasra.shop/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_key: 'test-pass-123' }),
+      }),
+      env,
+    });
+    const cookieHeader = (loginRes.headers.get('Set-Cookie') || '').split(';')[0];
+
+    // 4. Save WhatsApp settings via Admin API and verify access_token is NEVER leaked back & __KEEP__ preserves it
+    const saveRes = await adminWaMod.onRequestPost({
+      request: new Request('https://aasra.shop/api/admin/whatsapp', {
+        method: 'POST',
+        headers: { Cookie: cookieHeader, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save',
+          settings: {
+            enabled: true,
+            provider: 'meta',
+            message_mode: 'text',
+            phone_number_id: '9988776655',
+            access_token: 'EAA-super-secret-token',
+            admin_phones: '03005556677',
+            recovery: { incomplete_enabled: true, incomplete_delay_mins: 30, cart_enabled: true, cart_delay_mins: 30 },
+          },
+        }),
+      }),
+      env,
+    });
+    const saveJson = await saveRes.json();
+    assert.strictEqual(saveRes.status, 200);
+    assert.strictEqual(saveJson.settings.access_token, '');
+    assert.strictEqual(saveJson.settings.has_saved_token, true);
+
+    // Re-save with __KEEP__ sentinel
+    await adminWaMod.onRequestPost({
+      request: new Request('https://aasra.shop/api/admin/whatsapp', {
+        method: 'POST',
+        headers: { Cookie: cookieHeader, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save',
+          settings: { enabled: true, provider: 'meta', message_mode: 'text', phone_number_id: '9988776655', access_token: '__KEEP__' },
+        }),
+      }),
+      env,
+    });
+    const internalSaved = await waMod.getWhatsAppSettings(db);
+    assert.strictEqual(internalSaved.access_token, 'EAA-super-secret-token');
+
+    // 5. Save & restore abandoned bag via /api/cart-session
+    const postCartRes = await cartSessionMod.onRequestPost({
+      request: new Request('https://aasra.shop/api/cart-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_name: 'Hira Malik',
+          email: 'hira@example.com',
+          phone: '03214445566',
+          items: [{ sku: 'A-101-S', name: 'Handloom Shirt', price: 4800, qty: 1 }],
+        }),
+      }),
+      env,
+    });
+    const postCartJson = await postCartRes.json();
+    assert.strictEqual(postCartRes.status, 200);
+    assert.ok(postCartJson.token);
+
+    const getCartRes = await cartSessionMod.onRequestGet({
+      request: new Request(`https://aasra.shop/api/cart-session?token=${encodeURIComponent(postCartJson.token)}`),
+      env,
+    });
+    const getCartJson = await getCartRes.json();
+    assert.strictEqual(getCartJson.ok, true);
+    assert.strictEqual(getCartJson.cart.items.length, 1);
+    assert.strictEqual(getCartJson.cart.items[0].sku, 'A-101-S');
+
+    // 6. Run automated recovery via Admin API -> sends BOTH Email & WhatsApp for pending order AND abandoned bag
+    const recRes = await adminWaMod.onRequestPost({
+      request: new Request('https://aasra.shop/api/admin/whatsapp', {
+        method: 'POST',
+        headers: { Cookie: cookieHeader, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'run_recovery' }),
+      }),
+      env,
+    });
+    const recJson = await recRes.json();
+    assert.strictEqual(recJson.ok, true);
+    assert.strictEqual(recJson.summary.incomplete_emailed, 1);
+    assert.strictEqual(recJson.summary.incomplete_whatsapp, 1);
+    assert.strictEqual(recJson.summary.carts_emailed, 1);
+    assert.strictEqual(recJson.summary.carts_whatsapp, 1);
+    // Paid order AAS-PAID-2 must NOT receive an incomplete reminder
+    assert.ok(!fetchCalls.some((c) => JSON.stringify(c.body).includes('AAS-PAID-2')));
+    // Both WhatsApp (Meta) and Email (Resend) dispatched for pending order & abandoned cart
+    assert.strictEqual(fetchCalls.filter((c) => c.url.includes('graph.facebook.com')).length, 2);
+    assert.strictEqual(fetchCalls.filter((c) => c.url.includes('api.resend.com')).length, 2);
+
+    // 7. Running recovery a second time is idempotent (0 duplicate reminders)
+    const recRes2 = await adminWaMod.onRequestPost({
+      request: new Request('https://aasra.shop/api/admin/whatsapp', {
+        method: 'POST',
+        headers: { Cookie: cookieHeader, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'run_recovery' }),
+      }),
+      env,
+    });
+    const recJson2 = await recRes2.json();
+    assert.strictEqual(recJson2.summary.incomplete_emailed, 0);
+    assert.strictEqual(recJson2.summary.incomplete_whatsapp, 0);
+    assert.strictEqual(recJson2.summary.carts_emailed, 0);
+    assert.strictEqual(recJson2.summary.carts_whatsapp, 0);
+
+    // 8. Admin GET /api/admin/whatsapp returns masked logs & queue
+    const waGetRes = await adminWaMod.onRequestGet({
+      request: new Request('https://aasra.shop/api/admin/whatsapp', { headers: { Cookie: cookieHeader } }),
+      env,
+    });
+    const waGetJson = await waGetRes.json();
+    assert.strictEqual(waGetRes.status, 200);
+    assert.ok(waGetJson.logs.length >= 2);
+    assert.ok(waGetJson.logs.every((l) => l.to_phone_masked.includes('***')));
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+
+  // 9. Structural verification across storefront, admin, webhooks, fulfillment & scheduled cron
+  assert.ok(src('migrations/0015_whatsapp_and_recovery.sql').includes('abandoned_carts') && src('migrations/0015_whatsapp_and_recovery.sql').includes('whatsapp_logs'));
+  assert.ok(src('functions/api/webhook.js').includes('sendWhatsAppNotification') && src('functions/api/webhook.js').includes('markAbandonedCartRecovered'));
+  assert.ok(src('functions/api/admin/fulfill.js').includes('sendWhatsAppNotification') && src('functions/api/admin/fulfill.js').includes('whatsapp_sent'));
+  assert.ok(src('functions/api/admin/stock-alerts.js').includes('sendWhatsAppNotification'));
+  assert.ok(src('functions/api/checkout.js').includes('markAbandonedCartRecovered'));
+  assert.ok(src('functions/scheduled.js').includes('runRecoveryReminders') && src('functions/scheduled.js').includes('customer_balance_reminder'));
+  assert.ok(src('src/pages/cart.astro').includes('recover') && src('src/pages/cart.astro').includes('/api/cart-session'));
+  assert.ok(src('src/pages/checkout.astro').includes('/api/cart-session'));
+  const adminPage = src('src/pages/admin.astro');
+  assert.ok(adminPage.includes('data-tab="whatsapp"') && adminPage.includes('id="tab-whatsapp"') && adminPage.includes('https://wa.me/'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================

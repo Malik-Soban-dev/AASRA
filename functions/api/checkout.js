@@ -380,6 +380,10 @@ async function handleCheckoutPost(context) {
     skus: items.map((i) => i.sku),
     hold_minutes: 15,
   });
+  try {
+    const { markAbandonedCartRecovered } = await import('../lib/recovery.js');
+    await markAbandonedCartRecovered(context.env.DB, { email, phone, orderId, targetStatus: 'converted' });
+  } catch {}
 
   // 12. Create gateway payment session (hosted checkout)
   let session;

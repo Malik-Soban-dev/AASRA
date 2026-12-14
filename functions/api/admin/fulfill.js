@@ -26,6 +26,7 @@ import {
   refundedEmail,
 } from '../../lib/email.js';
 import { getEmailSettings } from '../../lib/email-settings.js';
+import { getWhatsAppSettings, sendWhatsAppNotification } from '../../lib/whatsapp.js';
 
 const ACTIONS = {
   ship: {
@@ -118,8 +119,9 @@ export async function onRequestPost(context) {
   await createOrderEvent(env.DB, orderId, action, eventDetails);
 
   let emailSent = false;
+  let whatsappSent = false;
+  const eventKey = action === 'ship' ? 'customer_shipped' : action === 'deliver' ? 'customer_delivered' : 'customer_refunded';
   if (order.email && emailTpl) {
-    const eventKey = action === 'ship' ? 'customer_shipped' : action === 'deliver' ? 'customer_delivered' : 'customer_refunded';
     try {
       const emailSettings = await getEmailSettings(env.DB);
       const wrapped = wrapEmail(env, {
@@ -153,6 +155,26 @@ export async function onRequestPost(context) {
     }
   }
 
+  if (order.phone) {
+    try {
+      const waSettings = await getWhatsAppSettings(env.DB);
+      const waRes = await sendWhatsAppNotification(env, {
+        to: order.phone,
+        eventKey,
+        data: {
+          order: updatedOrder,
+          courier: updatedOrder.courier,
+          tracking: updatedOrder.tracking_number,
+          amount: eventDetails.amount || order.total,
+          reason: eventDetails.reason || '',
+        },
+        settings: waSettings,
+        idempotencyKey: `order:${orderId}:fulfill:${action}`,
+      });
+      whatsappSent = Boolean(waRes && waRes.ok && !waRes.skipped);
+    } catch {}
+  }
+
   return jsonResponse({
     ok: true,
     order_id: orderId,
@@ -160,5 +182,6 @@ export async function onRequestPost(context) {
     courier: updatedOrder.courier || null,
     tracking_number: updatedOrder.tracking_number || null,
     email_sent: emailSent,
+    whatsapp_sent: whatsappSent,
   });
 }
