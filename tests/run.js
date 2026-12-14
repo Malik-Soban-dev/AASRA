@@ -3816,6 +3816,7 @@ t('Courier CSV Export, Customer Directory, Brevo Contacts Auto-Sync & WhatsApp C
   assert.strictEqual(sfNorm.concierge.whatsapp_number, '923001234567');
   assert.strictEqual(sfNorm.concierge.whatsapp_label, 'WhatsApp Stylist');
   assert.ok(src('src/components/layout/StoreLayout.astro').includes('id="as-whatsapp-btn"'));
+  assert.ok(src('src/components/layout/StoreLayout.astro').includes('#25D366'));
   assert.ok(src('src/pages/contact.astro').includes('data-whatsapp-card'));
   const adminHtml = src('src/pages/admin.astro');
   assert.ok(adminHtml.includes('data-tab="customers"') && adminHtml.includes('id="ord-export-btn"') && adminHtml.includes('id="nl-brevo-sync-btn"') && adminHtml.includes('id="sf-wa-number"'));
