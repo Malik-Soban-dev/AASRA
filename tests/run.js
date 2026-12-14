@@ -4921,6 +4921,12 @@ t('Step 1 Hardening: ADMIN_TURNSTILE_REQUIRED is enabled in production and fails
   assert.strictEqual(data.ok, false);
 });
 
+t('Step 2 Hardening: POST /api/cart-session rate limit is tightened to 10/min', async () => {
+  const { resolveRateLimitRule } = await import('../functions/lib/rate-limit.js');
+  const rule = resolveRateLimitRule('POST', '/api/cart-session');
+  assert.deepStrictEqual(rule, { limit: 10, windowSec: 60 });
+});
+
 // ============================================================
 // Run all tests
 // ============================================================
