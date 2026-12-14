@@ -52,6 +52,7 @@ SAFEPAY_API_KEY = "sec_74e393e2-ca7f-4cb6-9229-7ba73eddd29b"   # public key (sec
 # Required secrets: SAFEPAY_SECRET_KEY, TURNSTILE_SECRET_KEY
 # Optional secrets: SAFEPAY_WEBHOOK_SECRET (webhook verification), SAFEPAY_V1_SECRET
 # Build-time variable, set as the GitHub repository variable PUBLIC_TURNSTILE_SITE_KEY (not here).
+ADMIN_TURNSTILE_REQUIRED = "true"
 PAYFAST_ENABLED = "false"
 
 # --- Secrets (set via dashboard > Settings > Variables and Secrets, or
@@ -107,4 +108,5 @@ SAFEPAY_PROTOCOL_VERIFIED = "false"
 SAFEPAY_BASE_URL = "https://sandbox.api.getsafepay.com"
 SAFEPAY_CHECKOUT_URL = "https://sandbox.api.getsafepay.com"
 SAFEPAY_API_KEY = ""
+ADMIN_TURNSTILE_REQUIRED = "false"
 PAYFAST_ENABLED = "false"
