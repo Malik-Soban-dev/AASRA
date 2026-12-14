@@ -4927,6 +4927,16 @@ t('Step 2 Hardening: POST /api/cart-session rate limit is tightened to 10/min', 
   assert.deepStrictEqual(rule, { limit: 10, windowSec: 60 });
 });
 
+t('Step 3 Hardening: production ALLOWED_ORIGIN excludes workers.dev while previews keep staging origin', () => {
+  const toml = src('wrangler.toml');
+  const varsMatch = toml.match(/\[vars\]([\s\S]*?)\n\[/);
+  const previewsMatch = toml.match(/\[previews\.vars\]([\s\S]*)$/);
+  assert.ok(varsMatch && previewsMatch);
+  assert.ok(/ALLOWED_ORIGIN\s*=\s*"https:\/\/aasra\.shop,https:\/\/www\.aasra\.shop"/.test(varsMatch[1]));
+  assert.ok(!varsMatch[1].includes('workers.dev'));
+  assert.ok(previewsMatch[1].includes('aasra.shanzeeey.workers.dev'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================
