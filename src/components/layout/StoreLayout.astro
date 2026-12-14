@@ -1069,14 +1069,19 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           }
           el.className = `as-cat-rail ${modCls}`;
           el.style.setProperty('--rail-cols', String(Math.min(cols, Math.max(2, cards.length || cols))));
+          const needsScroll = cards.length > cols;
           el.innerHTML = `
-            ${(b.kicker || b.heading) ? `<div class="container as-cat-rail-head">${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}${b.heading ? `<h2 class="as-h2">${escapeHtml(b.heading)}</h2>` : ''}</div>` : ''}
-            <div class="as-cat-rail-track">
-              ${cards.map((c) => `
-                <a class="as-cat-rail-card" href="${escapeHtml(safeUrlClient(c.href, '/shop'))}">
-                  <span class="as-cat-rail-media"><img src="${escapeHtml(safeUrlClient(c.img, '/images/garments/m-shirt-slate.jpg'))}" alt="${escapeHtml(c.label || '')}" loading="lazy" /></span>
-                  <span class="as-cat-rail-label">${escapeHtml(c.label || '')}</span>
-                </a>`).join('')}
+            ${(b.kicker || b.heading) ? `<div class="container as-cat-rail-head"><div>${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}${b.heading ? `<h2 class="as-h2">${escapeHtml(b.heading)}</h2>` : ''}</div></div>` : ''}
+            <div class="as-cat-rail-wrap">
+              ${needsScroll ? `<button type="button" class="as-cat-rail-arrow as-cat-rail-arrow--prev" data-cat-rail-prev aria-label="Scroll categories left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>` : ''}
+              <div class="as-cat-rail-track" data-cat-rail-track>
+                ${cards.map((c) => `
+                  <a class="as-cat-rail-card" href="${escapeHtml(safeUrlClient(c.href, '/shop'))}">
+                    <span class="as-cat-rail-media"><img src="${escapeHtml(safeUrlClient(c.img, '/images/garments/m-shirt-slate.jpg'))}" alt="${escapeHtml(c.label || '')}" loading="lazy" /></span>
+                    <span class="as-cat-rail-label">${escapeHtml(c.label || '')}</span>
+                  </a>`).join('')}
+              </div>
+              ${needsScroll ? `<button type="button" class="as-cat-rail-arrow as-cat-rail-arrow--next" data-cat-rail-next aria-label="Scroll categories right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>` : ''}
             </div>`;
         } else if (b.type === 'bento_mosaic') {
           const tiles = Array.isArray(b.tiles) ? b.tiles : [];
@@ -1307,6 +1312,142 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
                 ${b.right_cta ? `<span class="as-btn as-btn--solid" style="width:max-content;">${escapeHtml(b.right_cta)}</span>` : ''}
               </div>
             </a>`;
+        } else if (b.type === 'tabbed_showcase') {
+          const tabs = Array.isArray(b.tabs) ? b.tabs : [];
+          el.className = 'as-tabs-sec container';
+          el.innerHTML = `
+            <div class="as-tabs-head">
+              <div>
+                ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+                ${b.heading ? `<h2 class="as-h2">${escapeHtml(b.heading)}</h2>` : ''}
+              </div>
+              <div class="as-tabs-bar" role="tablist">
+                ${tabs.map((t, ti) => `<button type="button" class="as-tab-pill${ti === 0 ? ' is-active' : ''}" data-tabbed-btn="${ti}" aria-selected="${ti === 0 ? 'true' : 'false'}">${escapeHtml(t.label || '')}</button>`).join('')}
+              </div>
+            </div>
+            ${tabs.map((t, ti) => `
+              <div data-tabbed-panel="${ti}" ${ti === 0 ? '' : 'hidden'}>
+                <div class="as-tabs-grid">
+                  ${(Array.isArray(t.cards) ? t.cards : []).map((c) => `
+                    <a class="as-tabs-card" href="${escapeHtml(safeUrlClient(c.href, '/shop'))}">
+                      <span class="as-tabs-card-media"><img src="${escapeHtml(safeUrlClient(c.img, '/images/garments/w-dress-clay.jpg'))}" alt="${escapeHtml(c.title || '')}" loading="lazy" /></span>
+                      <span class="as-tabs-card-title">${escapeHtml(c.title || '')}</span>
+                      ${c.price ? `<span class="as-tabs-card-price">${escapeHtml(c.price)}</span>` : ''}
+                    </a>`).join('')}
+                </div>
+                ${t.cta_label ? `<div style="margin-top:var(--as-s5);"><a class="as-btn as-btn--outline" href="${escapeHtml(safeUrlClient(t.cta_href, '/shop'))}">${escapeHtml(t.cta_label)}</a></div>` : ''}
+              </div>`).join('')}`;
+        } else if (b.type === 'editorial_spread') {
+          const pieces = Array.isArray(b.pieces) ? b.pieces : [];
+          el.className = `as-spread container ${b.align === 'right' ? 'as-spread--right' : ''}`;
+          el.innerHTML = `
+            <div class="as-spread-grid">
+              <div class="as-spread-media">
+                <img src="${escapeHtml(safeUrlClient(b.img, '/images/look/hero-women.jpg'))}" alt="${escapeHtml(b.title || '')}" loading="lazy" />
+              </div>
+              <div class="as-spread-copy">
+                ${b.spread_num ? `<span class="as-spread-num">${escapeHtml(b.spread_num)}</span>` : ''}
+                ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+                ${b.title ? `<h2 class="as-h2">${escapeHtml(b.title)}</h2>` : ''}
+                ${b.notes ? `<p class="as-spread-notes">${escapeHtml(b.notes)}</p>` : ''}
+                ${pieces.length ? `
+                  <div class="as-spread-list">
+                    ${pieces.map((p) => `
+                      <a class="as-spread-item" href="${escapeHtml(safeUrlClient(p.href, '/shop'))}">
+                        <div><strong>${escapeHtml(p.label || '')}</strong>${p.detail ? `<small>${escapeHtml(p.detail)}</small>` : ''}</div>
+                        <span>${escapeHtml(p.price || 'Shop →')}</span>
+                      </a>`).join('')}
+                  </div>` : ''}
+              </div>
+            </div>`;
+        } else if (b.type === 'bundle_builder') {
+          const pieces = Array.isArray(b.pieces) ? b.pieces : [];
+          el.className = 'as-bundle container';
+          el.innerHTML = `
+            <div class="as-bundle-grid">
+              <div class="as-bundle-hero">
+                ${b.savings_badge ? `<span class="as-bundle-badge">${escapeHtml(b.savings_badge)}</span>` : ''}
+                <img src="${escapeHtml(safeUrlClient(b.hero_img, '/images/look/hero-men.jpg'))}" alt="${escapeHtml(b.heading || '')}" loading="lazy" />
+              </div>
+              <div class="as-bundle-panel">
+                <div>
+                  ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+                  ${b.heading ? `<h2 class="as-h2">${escapeHtml(b.heading)}</h2>` : ''}
+                  ${b.subtitle ? `<p class="as-lede" style="margin-top:0.5rem;">${escapeHtml(b.subtitle)}</p>` : ''}
+                </div>
+                <div class="as-bundle-pieces">
+                  ${pieces.map((p) => `
+                    <a class="as-bundle-piece" href="${escapeHtml(safeUrlClient(p.href, '/shop'))}">
+                      <img src="${escapeHtml(safeUrlClient(p.img, '/images/garments/m-shirt-slate.jpg'))}" alt="${escapeHtml(p.label || '')}" loading="lazy" />
+                      <div><strong>${escapeHtml(p.label || '')}</strong>${p.meta ? `<small>${escapeHtml(p.meta)}</small>` : ''}</div>
+                      <span style="font-size:0.9rem; font-weight:500; white-space:nowrap;">${escapeHtml(p.price || 'View')}</span>
+                    </a>`).join('')}
+                </div>
+                ${b.cta_label ? `<div><a class="as-btn as-btn--solid" href="${escapeHtml(safeUrlClient(b.cta_href, '/shop'))}">${escapeHtml(b.cta_label)}</a></div>` : ''}
+              </div>
+            </div>`;
+        } else if (b.type === 'asymmetric_masonry') {
+          const tiles = Array.isArray(b.tiles) ? b.tiles : [];
+          el.className = 'as-masonry container';
+          el.innerHTML = `
+            ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+            ${b.heading ? `<h2 class="as-h2">${escapeHtml(b.heading)}</h2>` : ''}
+            <div class="as-masonry-cols">
+              ${tiles.map((t) => `
+                <a class="as-masonry-item as-masonry-item--${escapeHtml(t.ratio || 'tall')}" href="${escapeHtml(safeUrlClient(t.href, '/shop'))}">
+                  <img src="${escapeHtml(safeUrlClient(t.img, '/images/garments/w-dress-clay.jpg'))}" alt="${escapeHtml(t.title || '')}" loading="lazy" />
+                  <span class="as-masonry-cap">
+                    <span>${t.kicker ? `<span class="as-kicker" style="color:rgba(255,255,255,0.8);">${escapeHtml(t.kicker)}</span>` : ''}<strong>${escapeHtml(t.title || '')}</strong></span>
+                    ${t.tag ? `<span class="as-masonry-pill">${escapeHtml(t.tag)}</span>` : ''}
+                  </span>
+                </a>`).join('')}
+            </div>`;
+        } else if (b.type === 'trust_guarantees') {
+          const items = Array.isArray(b.items) ? b.items : [];
+          const toneCls = b.tone === 'ink' ? 'as-trust--ink' : (b.tone === 'sand' ? 'as-trust--sand' : '');
+          const icoFor = (k) => {
+            if (k === 'truck') return '<svg class="as-trust-ico" aria-hidden="true" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>';
+            if (k === 'refresh') return '<svg class="as-trust-ico" aria-hidden="true" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>';
+            if (k === 'leaf') return '<svg class="as-trust-ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M11 20A7 7 0 019.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>';
+            return '<svg class="as-trust-ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>';
+          };
+          el.className = `as-trust ${toneCls}`;
+          el.innerHTML = `
+            <div class="container">
+              ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+              ${b.heading ? `<h2 class="as-h2">${escapeHtml(b.heading)}</h2>` : ''}
+              <div class="as-trust-grid">
+                ${items.map((it) => `
+                  <a class="as-trust-card" href="${escapeHtml(safeUrlClient(it.href, '/shipping'))}">
+                    ${icoFor(it.icon)}
+                    <h3>${escapeHtml(it.title || '')}</h3>
+                    ${it.detail ? `<p>${escapeHtml(it.detail)}</p>` : ''}
+                  </a>`).join('')}
+              </div>
+            </div>`;
+        } else if (b.type === 'scroll_chapters') {
+          const chs = Array.isArray(b.chapters) ? b.chapters : [];
+          el.className = 'as-chapters container';
+          el.innerHTML = `
+            ${b.kicker ? `<p class="as-kicker">${escapeHtml(b.kicker)}</p>` : ''}
+            ${b.heading ? `<h2 class="as-h2">${escapeHtml(b.heading)}</h2>` : ''}
+            <div class="as-chapters-grid">
+              <div class="as-chapters-list">
+                ${chs.map((c, ci) => `
+                  <button type="button" class="as-chapter-btn${ci === 0 ? ' is-active' : ''}" data-chapter-btn="${ci}">
+                    <span>${escapeHtml(c.num || `0${ci + 1}`)} ${c.subtitle ? `· ${escapeHtml(c.subtitle)}` : ''}</span>
+                    <strong>${escapeHtml(c.title || '')}</strong>
+                    ${c.body ? `<p>${escapeHtml(c.body)}</p>` : ''}
+                  </button>`).join('')}
+              </div>
+              <div class="as-chapters-stage">
+                ${chs.map((c, ci) => `
+                  <div data-chapter-stage="${ci}" ${ci === 0 ? '' : 'hidden'}>
+                    <img src="${escapeHtml(safeUrlClient(c.img, '/images/look/banner-runway.jpg'))}" alt="${escapeHtml(c.title || '')}" loading="lazy" />
+                    ${c.cta_label ? `<a class="as-btn as-btn--solid as-chapters-cta" href="${escapeHtml(safeUrlClient(c.cta_href, '/shop'))}">${escapeHtml(c.cta_label)}</a>` : ''}
+                  </div>`).join('')}
+              </div>
+            </div>`;
         }
       };
 
@@ -1439,6 +1580,35 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
             const tr = sec?.querySelector('.as-focus-panel:not([hidden]) .as-focus-track');
             const step = (tr?.querySelector('.as-focus-card')?.getBoundingClientRect().width || 280) + 14;
             tr?.scrollBy({ left: fPrev ? -step : step, behavior: 'smooth' });
+            return;
+          }
+          const cPrev = e.target.closest('[data-cat-rail-prev]');
+          const cNext = e.target.closest('[data-cat-rail-next]');
+          if (cPrev || cNext) {
+            const wrap = (cPrev || cNext).closest('.as-cat-rail-wrap');
+            const tr = wrap?.querySelector('[data-cat-rail-track]');
+            const step = (tr?.firstElementChild?.getBoundingClientRect().width || 220) * 2;
+            tr?.scrollBy({ left: cPrev ? -step : step, behavior: 'smooth' });
+            return;
+          }
+          const tabBtn = e.target.closest('[data-tabbed-btn]');
+          if (tabBtn) {
+            const sec = tabBtn.closest('.as-tabs-sec');
+            const idx = tabBtn.dataset.tabbedBtn;
+            sec?.querySelectorAll('[data-tabbed-btn]').forEach((b) => {
+              const on = b === tabBtn;
+              b.classList.toggle('is-active', on);
+              b.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            sec?.querySelectorAll('[data-tabbed-panel]').forEach((p) => { p.hidden = p.dataset.tabbedPanel !== idx; });
+            return;
+          }
+          const chBtn = e.target.closest('[data-chapter-btn]');
+          if (chBtn) {
+            const sec = chBtn.closest('.as-chapters');
+            const idx = chBtn.dataset.chapterBtn;
+            sec?.querySelectorAll('[data-chapter-btn]').forEach((b) => b.classList.toggle('is-active', b === chBtn));
+            sec?.querySelectorAll('[data-chapter-stage]').forEach((s) => { s.hidden = s.dataset.chapterStage !== idx; });
           }
         });
       }

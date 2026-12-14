@@ -2220,7 +2220,7 @@ t('Storefront Studio Tier 1/2/3: scheduling, drafts, history rollback, 11 blocks
   const { onRequestGet: catalogGet } = await import('../functions/api/catalog.js');
   const { onRequestPost: adminLoginPost } = await import('../functions/api/admin/login.js');
 
-  assert.strictEqual(STOREFRONT_BLOCK_TYPES.length, 24);
+  assert.strictEqual(STOREFRONT_BLOCK_TYPES.length, 30);
   assert.strictEqual(slugifyCampaignSlug('Eid Capsule 2026!'), 'eid-capsule-2026');
   assert.strictEqual(isWithinSchedule({ enabled: true, start_at: '2020-01-01T00:00:00Z', end_at: '2099-01-01T00:00:00Z' }, Date.parse('2026-12-01T00:00:00Z')), true);
   assert.strictEqual(isWithinSchedule({ enabled: true, start_at: '2027-01-01T00:00:00Z' }, Date.parse('2026-12-01T00:00:00Z')), false);
@@ -3908,6 +3908,41 @@ t('Desktop inline filters + categories facet, equal-height mobile cards, WhatsAp
   const adminHtml = src('src/pages/admin.astro');
   assert.ok(adminHtml.includes('id="tab-posts"') && adminHtml.includes('id="post-visual-editor"') && adminHtml.includes('id="post-inline-list"') && adminHtml.includes('id="post-feat-img"') && adminHtml.includes('id="wp-serp-title"'));
   assert.ok(adminHtml.includes('id="med-attach-modal"') && adminHtml.includes('id="med-attach-alt"') && adminHtml.includes('id="sf-modal-upload-alt"'));
+});
+
+t('Storefront Studio: 6 new conversion/editorial blocks, single-row category rail scroll, and full-width /admin description spacing', async () => {
+  const { STOREFRONT_BLOCK_TYPES, createDefaultBlock, normalizeBlock } = await import('../functions/lib/storefront.js');
+  const newTypes = ['tabbed_showcase', 'editorial_spread', 'bundle_builder', 'asymmetric_masonry', 'trust_guarantees', 'scroll_chapters'];
+  for (const type of newTypes) {
+    assert.ok(STOREFRONT_BLOCK_TYPES.includes(type), `missing block type ${type}`);
+    const def = createDefaultBlock(type);
+    assert.strictEqual(def.type, type);
+  }
+  const normalized = newTypes.map((t, i) => normalizeBlock(createDefaultBlock(t), i));
+  assert.strictEqual(normalized.length, newTypes.length);
+  assert.ok(normalized.find((b) => b.type === 'tabbed_showcase').tabs.length >= 2);
+  assert.ok(normalized.find((b) => b.type === 'bundle_builder').pieces.length >= 3);
+  assert.ok(normalized.find((b) => b.type === 'editorial_spread').pieces.length >= 2);
+  assert.ok(normalized.find((b) => b.type === 'asymmetric_masonry').tiles.length >= 4);
+  assert.ok(normalized.find((b) => b.type === 'trust_guarantees').items.length === 4);
+  assert.ok(normalized.find((b) => b.type === 'scroll_chapters').chapters.length >= 2);
+
+  const css = src('src/styles/store.css');
+  assert.ok(css.includes('grid-auto-flow: column;') && css.includes('.as-cat-rail-arrow'));
+  assert.ok(css.includes('.as-tab-pill') && css.includes('.as-spread-grid') && css.includes('.as-bundle-grid') && css.includes('.as-masonry-cols') && css.includes('.as-trust-grid') && css.includes('.as-chapters-grid'));
+
+  const layout = src('src/components/layout/StoreLayout.astro');
+  assert.ok(layout.includes('data-cat-rail-prev') && layout.includes('data-cat-rail-next'));
+  for (const type of newTypes) {
+    assert.ok(layout.includes(`b.type === '${type}'`), `StoreLayout missing renderer for ${type}`);
+  }
+
+  const admin = src('src/pages/admin.astro');
+  assert.ok(admin.includes('.wp-box-body label:not(.btn)') && admin.includes('.wp-label-head'));
+  assert.ok(admin.includes('id="post-seo-desc" rows="4"') && admin.includes('id="np-seo-desc" rows="3"'));
+  for (const type of newTypes) {
+    assert.ok(admin.includes(`${type}:`) && admin.includes(`b.type === '${type}'`), `admin.astro missing studio support for ${type}`);
+  }
 });
 
 // ============================================================

@@ -36,6 +36,12 @@ export const STOREFRONT_BLOCK_TYPES = [
   'video_reel_grid',
   'newsletter_banner',
   'dual_banner',
+  'tabbed_showcase',
+  'editorial_spread',
+  'bundle_builder',
+  'asymmetric_masonry',
+  'trust_guarantees',
+  'scroll_chapters',
 ];
 
 export const STOREFRONT_SECTIONS = ['hero', 'collections', 'featured_rail', 'campaign_drop', 'focus'];
@@ -605,6 +611,149 @@ export function createDefaultBlock(type, id = '') {
       right_cta: 'Shop Men',
       right_href: '/men',
       right_img: '/images/look/hero-men.jpg',
+    };
+  }
+  if (type === 'tabbed_showcase') {
+    return {
+      id: uid,
+      type: 'tabbed_showcase',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'Curated Capsules',
+      heading: 'Shop by Mood',
+      tabs: [
+        {
+          id: 'ts1',
+          label: 'New Arrivals',
+          cta_label: 'Explore New In',
+          cta_href: '/women/new-in',
+          cards: [
+            { title: 'Clay Handloom Dress', price: 'PKR 12,800', href: '/women/dresses', img: '/images/garments/w-dress-clay.jpg' },
+            { title: 'Ivory Everyday Kurta', price: 'PKR 9,400', href: '/women/kurtas', img: '/images/garments/w-kurta-ivory.jpg' },
+            { title: 'Indigo Relaxed Shirt', price: 'PKR 8,200', href: '/men/shirts', img: '/images/garments/m-kurta-indigo.jpg' },
+            { title: 'Sand Trench Coat', price: 'PKR 18,500', href: '/women/outerwear', img: '/images/garments/w-coat-sand.jpg' },
+          ],
+        },
+        {
+          id: 'ts2',
+          label: 'Linen & Cotton',
+          cta_label: 'Shop Linen',
+          cta_href: '/shop',
+          cards: [
+            { title: 'Slate Linen Shirt', price: 'PKR 7,900', href: '/men/shirts', img: '/images/garments/m-shirt-slate.jpg' },
+            { title: 'Olive Handloom Cardigan', price: 'PKR 11,200', href: '/women/knitwear', img: '/images/garments/w-cardigan-olive.jpg' },
+            { title: 'Wide Indigo Denim', price: 'PKR 10,500', href: '/women/denim', img: '/images/garments/w-denim-wide-indigo.jpg' },
+            { title: 'Oat Canvas Sneaker', price: 'PKR 11,900', href: '/women/footwear', img: '/images/garments/w-footwear-sneaker-oat.jpg' },
+          ],
+        },
+        {
+          id: 'ts3',
+          label: 'Footwear & Craft',
+          cta_label: 'View Footwear',
+          cta_href: '/women/footwear',
+          cards: [
+            { title: 'Tan Leather Mule', price: 'PKR 13,500', href: '/women/footwear', img: '/images/garments/w-footwear-mule-tan.jpg' },
+            { title: 'Brown Suede Derby', price: 'PKR 15,200', href: '/men/footwear', img: '/images/garments/m-footwear-derby-brown.jpg' },
+            { title: 'Navy Hand-Stitched Loafer', price: 'PKR 14,800', href: '/men/footwear', img: '/images/garments/m-footwear-loafer-navy.jpg' },
+            { title: 'Black Ankle Boot', price: 'PKR 16,900', href: '/women/footwear', img: '/images/garments/w-footwear-boot-black.jpg' },
+          ],
+        },
+      ],
+    };
+  }
+  if (type === 'editorial_spread') {
+    return {
+      id: uid,
+      type: 'editorial_spread',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      spread_num: '01 / THE SPREAD',
+      align: 'left',
+      kicker: 'Styling Notes',
+      title: 'Why unbleached cotton softens with every season',
+      notes: 'Cut slightly generous through the shoulder so air circulates in warm weather. Pair raw-edge textures with structured leather footwear for effortless day-to-evening balance.',
+      img: '/images/look/hero-women.jpg',
+      pieces: [
+        { label: 'Ivory Handloom Kurta', detail: '100% Unbleached Cotton', price: 'PKR 9,400', href: '/women/kurtas' },
+        { label: 'Wide Leg Indigo Denim', detail: '12oz Selvedge Weave', price: 'PKR 10,500', href: '/women/denim' },
+        { label: 'Tan Hand-Lasted Mule', detail: 'Vegetable-Tanned Leather', price: 'PKR 13,500', href: '/women/footwear' },
+      ],
+    };
+  }
+  if (type === 'bundle_builder') {
+    return {
+      id: uid,
+      type: 'bundle_builder',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'Complete the Look',
+      heading: 'The Weekend Linen Uniform',
+      subtitle: 'Pair three slow-made staples worn together across every season.',
+      savings_badge: 'Curated 3-Piece Edit',
+      hero_img: '/images/look/hero-men.jpg',
+      cta_label: 'Shop This Edit',
+      cta_href: '/men/shirts',
+      pieces: [
+        { label: 'Slate Handloom Shirt', meta: 'Breathable 2-ply cotton', price: 'PKR 7,900', href: '/men/shirts', img: '/images/garments/m-shirt-slate.jpg' },
+        { label: 'Relaxed Mid-Wash Denim', meta: 'Straight tapered cut', price: 'PKR 10,800', href: '/men/denim', img: '/images/garments/m-denim-relaxed-mid.jpg' },
+        { label: 'Stone Suede Sneaker', meta: 'Hand-stitched sole', price: 'PKR 13,400', href: '/men/footwear', img: '/images/garments/m-footwear-sneaker-stone.jpg' },
+      ],
+    };
+  }
+  if (type === 'asymmetric_masonry') {
+    return {
+      id: uid,
+      type: 'asymmetric_masonry',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'Visual Archive',
+      heading: 'From the Studio Pinboard',
+      tiles: [
+        { id: 'am1', kicker: 'Look 01', title: 'Clay Linen Silhouette', tag: 'Shop Dresses', href: '/women/dresses', img: '/images/garments/w-dress-clay.jpg', ratio: 'tall' },
+        { id: 'am2', kicker: 'Look 02', title: 'Indigo Overshirt', tag: 'Menswear', href: '/men/denim', img: '/images/garments/m-denim-overshirt-indigo.jpg', ratio: 'square' },
+        { id: 'am3', kicker: 'Look 03', title: 'Sand Layering Coat', tag: 'Outerwear', href: '/women/outerwear', img: '/images/garments/w-coat-sand.jpg', ratio: 'tall' },
+        { id: 'am4', kicker: 'Look 04', title: 'Barrel Stone Denim', tag: 'New Cut', href: '/women/denim', img: '/images/garments/w-denim-barrel-stone.jpg', ratio: 'square' },
+        { id: 'am5', kicker: 'Look 05', title: 'Tan Leather Mules', tag: 'Footwear', href: '/women/footwear', img: '/images/garments/w-footwear-mule-tan.jpg', ratio: 'wide' },
+        { id: 'am6', kicker: 'Look 06', title: 'Charcoal Crew Knit', tag: 'Knitwear', href: '/men/knitwear', img: '/images/garments/m-crew-charcoal.jpg', ratio: 'tall' },
+      ],
+    };
+  }
+  if (type === 'trust_guarantees') {
+    return {
+      id: uid,
+      type: 'trust_guarantees',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'The AASRA Standard',
+      heading: 'Made slowly. Delivered with care.',
+      tone: 'paper',
+      items: [
+        { icon: 'truck', title: '48-Hour Dispatch', detail: 'Tracked delivery across Pakistan with free shipping over PKR 10,000.', href: '/shipping' },
+        { icon: 'refresh', title: '7-Day Easy Exchanges', detail: 'Simple size swaps or returns within 7 days of receiving your order.', href: '/return-policy' },
+        { icon: 'leaf', title: '100% Natural Fibres', detail: 'Small-batch handloom cotton, pure linen, silk and vegetable-dyed cloth.', href: '/responsibility' },
+        { icon: 'shield', title: 'Secure Checkout', detail: 'Cash on Delivery & Safepay card/wallet payments protected end-to-end.', href: '/faq' },
+      ],
+    };
+  }
+  if (type === 'scroll_chapters') {
+    return {
+      id: uid,
+      type: 'scroll_chapters',
+      enabled: true,
+      start_at: '',
+      end_at: '',
+      kicker: 'Collection Chapters',
+      heading: 'Three Stages of Craft',
+      chapters: [
+        { num: '01', title: 'The Loom', subtitle: 'Hand-spun threads in rural workshops', body: 'Every yard begins on wooden shuttle looms where slight slubs and variations remain intact — giving the cloth its unmistakable drape.', cta_label: 'Read Our Journal', cta_href: '/journal/the-dhurrie', img: '/images/look/banner-runway.jpg' },
+        { num: '02', title: 'Natural Dye Vats', subtitle: 'Earth pigments, indigo & walnut husk', body: 'Small dye batches create muted, calm tones that age gracefully rather than fading harshly under harsh chemical bleaches.', cta_label: 'Explore Dresses', cta_href: '/women/dresses', img: '/images/look/hero-women.jpg' },
+        { num: '03', title: 'Slow Tailoring', subtitle: 'French seams & horn buttons', body: 'Finished in single-tailor rooms with reinforced seams and breathable linings built to outlast seasonal trends.', cta_label: 'Explore Menswear', cta_href: '/men/shirts', img: '/images/look/hero-men.jpg' },
+      ],
     };
   }
   return null;
@@ -1342,6 +1491,123 @@ export function normalizeBlock(raw, idx = 0) {
     def.right_cta = cleanStr(raw.right_cta, def.right_cta, 48);
     def.right_href = safeHref(raw.right_href, def.right_href);
     def.right_img = safeUrlOrData(raw.right_img, def.right_img);
+  } else if (type === 'tabbed_showcase') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.heading = cleanStr(raw.heading, def.heading, 100);
+    if (Array.isArray(raw.tabs)) {
+      const tabs = raw.tabs.slice(0, 4).map((t, ti) => {
+        if (!t || typeof t !== 'object') return null;
+        const cards = (Array.isArray(t.cards) ? t.cards : []).slice(0, 8).map((c) => {
+          if (!c || typeof c !== 'object') return null;
+          return {
+            title: cleanStr(c.title, 'Piece', 80),
+            price: cleanStr(c.price, '', 40),
+            href: safeHref(c.href, '/shop'),
+            img: safeUrlOrData(c.img, '/images/garments/w-dress-clay.jpg'),
+          };
+        }).filter(Boolean);
+        return {
+          id: cleanStr(t.id, `ts${ti + 1}`, 32) || `ts${ti + 1}`,
+          label: cleanStr(t.label, `Tab ${ti + 1}`, 40),
+          cta_label: cleanStr(t.cta_label, 'View All', 40),
+          cta_href: safeHref(t.cta_href, '/shop'),
+          cards,
+        };
+      }).filter(Boolean);
+      if (tabs.length) def.tabs = tabs;
+    }
+  } else if (type === 'editorial_spread') {
+    def.spread_num = cleanStr(raw.spread_num, def.spread_num, 40);
+    def.align = raw.align === 'right' ? 'right' : 'left';
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.title = cleanStr(raw.title, def.title, 120);
+    def.notes = cleanStr(raw.notes, def.notes, 500);
+    def.img = safeUrlOrData(raw.img, def.img);
+    if (Array.isArray(raw.pieces)) {
+      const pieces = raw.pieces.slice(0, 6).map((p) => {
+        if (!p || typeof p !== 'object') return null;
+        return {
+          label: cleanStr(p.label, 'Piece', 80),
+          detail: cleanStr(p.detail, '', 80),
+          price: cleanStr(p.price, '', 40),
+          href: safeHref(p.href, '/shop'),
+        };
+      }).filter(Boolean);
+      if (pieces.length) def.pieces = pieces;
+    }
+  } else if (type === 'bundle_builder') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.heading = cleanStr(raw.heading, def.heading, 100);
+    def.subtitle = cleanStr(raw.subtitle, def.subtitle, 220);
+    def.savings_badge = cleanStr(raw.savings_badge, def.savings_badge, 48);
+    def.hero_img = safeUrlOrData(raw.hero_img, def.hero_img);
+    def.cta_label = cleanStr(raw.cta_label, def.cta_label, 48);
+    def.cta_href = safeHref(raw.cta_href, def.cta_href);
+    if (Array.isArray(raw.pieces)) {
+      const pieces = raw.pieces.slice(0, 6).map((p) => {
+        if (!p || typeof p !== 'object') return null;
+        return {
+          label: cleanStr(p.label, 'Piece', 80),
+          meta: cleanStr(p.meta, '', 80),
+          price: cleanStr(p.price, '', 40),
+          href: safeHref(p.href, '/shop'),
+          img: safeUrlOrData(p.img, '/images/garments/m-shirt-slate.jpg'),
+        };
+      }).filter(Boolean);
+      if (pieces.length) def.pieces = pieces;
+    }
+  } else if (type === 'asymmetric_masonry') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.heading = cleanStr(raw.heading, def.heading, 100);
+    if (Array.isArray(raw.tiles)) {
+      const tiles = raw.tiles.slice(0, 12).map((t, ti) => {
+        if (!t || typeof t !== 'object') return null;
+        return {
+          id: cleanStr(t.id, `am${ti + 1}`, 32) || `am${ti + 1}`,
+          kicker: cleanStr(t.kicker, '', 40),
+          title: cleanStr(t.title, 'Look', 80),
+          tag: cleanStr(t.tag, '', 36),
+          href: safeHref(t.href, '/shop'),
+          img: safeUrlOrData(t.img, '/images/garments/w-dress-clay.jpg'),
+          ratio: ['tall', 'wide', 'square'].includes(t.ratio) ? t.ratio : 'tall',
+        };
+      }).filter(Boolean);
+      if (tiles.length) def.tiles = tiles;
+    }
+  } else if (type === 'trust_guarantees') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.heading = cleanStr(raw.heading, def.heading, 100);
+    def.tone = ['paper', 'sand', 'ink'].includes(raw.tone) ? raw.tone : 'paper';
+    if (Array.isArray(raw.items)) {
+      const items = raw.items.slice(0, 6).map((it) => {
+        if (!it || typeof it !== 'object') return null;
+        return {
+          icon: ['truck', 'refresh', 'leaf', 'shield', 'sparkle'].includes(it.icon) ? it.icon : 'shield',
+          title: cleanStr(it.title, 'Guarantee', 60),
+          detail: cleanStr(it.detail, '', 160),
+          href: safeHref(it.href, '/shipping'),
+        };
+      }).filter(Boolean);
+      if (items.length) def.items = items;
+    }
+  } else if (type === 'scroll_chapters') {
+    def.kicker = cleanStr(raw.kicker, def.kicker, 60);
+    def.heading = cleanStr(raw.heading, def.heading, 100);
+    if (Array.isArray(raw.chapters)) {
+      const chapters = raw.chapters.slice(0, 6).map((c, ci) => {
+        if (!c || typeof c !== 'object') return null;
+        return {
+          num: cleanStr(c.num, `0${ci + 1}`, 12),
+          title: cleanStr(c.title, `Chapter ${ci + 1}`, 80),
+          subtitle: cleanStr(c.subtitle, '', 100),
+          body: cleanStr(c.body, '', 420),
+          cta_label: cleanStr(c.cta_label, 'Explore', 48),
+          cta_href: safeHref(c.cta_href, '/shop'),
+          img: safeUrlOrData(c.img, '/images/look/banner-runway.jpg'),
+        };
+      }).filter(Boolean);
+      if (chapters.length) def.chapters = chapters;
+    }
   }
   return def;
 }
