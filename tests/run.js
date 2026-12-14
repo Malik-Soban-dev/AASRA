@@ -3872,7 +3872,7 @@ t('Desktop inline filters + categories facet, equal-height mobile cards, WhatsAp
   const shopPage = src('src/pages/shop.astro');
   assert.ok(catPage.includes('id="as-facet-categories"') && catPage.includes('data-filter-sub'));
   assert.ok(dynCatPage.includes('id="as-facet-categories"') && dynCatPage.includes('data-filter-sub'));
-  assert.ok(shopPage.includes('id="filter-gender"') && shopPage.includes('id="filter-category"'));
+  assert.ok(shopPage.includes('data-filter-gender') && shopPage.includes('data-filter-cat'));
 
   // 3. Skip link + WhatsApp non-overlap
   const storeLayout = src('src/components/layout/StoreLayout.astro');
@@ -4068,6 +4068,24 @@ t('Dynamic Pages CMS: all built-in pages + Add New Page workflow + Edge SEO/site
   assert.ok(adminHtml.includes('data-tab="pages" data-pages-view="list"') && adminHtml.includes('data-tab="pages" data-pages-view="new"'));
   assert.ok(adminHtml.includes('id="tab-pages"') && adminHtml.includes('id="pg-visual-editor"') && adminHtml.includes('id="pg-blocks-list"') && adminHtml.includes('id="pg-preview-iframe"'));
   assert.ok(adminHtml.includes('pagesAdminCache') && adminHtml.includes('renderSfBlockCards'));
+});
+
+t('Unified /shop filter panel, global fixed-header clearance across all pages, and refined mobile buttons', () => {
+  const shop = src('src/pages/shop.astro');
+  assert.ok(shop.includes('as-plp-body') && shop.includes('as-plp-toolbar') && shop.includes('data-filter-toggle') && shop.includes('id="as-filter-panel"'));
+  assert.ok(!shop.includes('class="as-filterbar"'), '/shop must use the unified filter panel, not legacy as-filterbar');
+  assert.ok(shop.includes('data-filter-gender') && shop.includes('data-filter-cat') && shop.includes('data-filter-color') && shop.includes('data-filter-size') && shop.includes('data-filter-instock'));
+
+  const css = src('src/styles/store.css');
+  assert.ok(css.includes('main#main > .section:first-child') && css.includes('main#main > .page-title-block:first-child') && css.includes('var(--as-header-h, 116px)'));
+  assert.ok(css.includes('white-space: nowrap;') && !css.includes('flex: 1 1 calc(50% - var(--as-s3));'));
+  assert.ok(css.includes('.as-home-hero .as-home-actions .as-btn') && css.includes('backdrop-filter: blur(8px);'));
+
+  const ccCss = src('src/styles/store-commerce.css');
+  assert.ok(ccCss.includes('var(--as-header-h, 116px)'));
+
+  const itemPage = src('src/pages/item.astro');
+  assert.ok(itemPage.includes('var(--as-header-h, 116px)'));
 });
 
 // ============================================================

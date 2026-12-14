@@ -139,10 +139,12 @@ const megaFeature = {
   // Publish the header height so sticky bars (filters) sit just below it.
   const measureHeader = () => document.documentElement.style.setProperty('--as-header-h', header.offsetHeight + 'px');
   measureHeader();
+  requestAnimationFrame(measureHeader);
+  if (document.fonts?.ready) document.fonts.ready.then(measureHeader).catch(() => {});
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(measureHeader).observe(header);
   }
-  document.addEventListener('astro:page-load', () => { measureHeader(); onScroll(); });
+  document.addEventListener('astro:page-load', () => { measureHeader(); requestAnimationFrame(measureHeader); onScroll(); });
   window.addEventListener('resize', measureHeader, { passive: true });
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();

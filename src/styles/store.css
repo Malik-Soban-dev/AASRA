@@ -60,9 +60,10 @@ ul, ol { list-style: none; }
 /* ---------- buttons & links ---------- */
 .as-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.6em;
-  min-height: 48px; padding: 0.95rem 2.4rem;
+  min-height: 46px; padding: 0.85rem 2.1rem;
   font-family: var(--as-ui); font-size: var(--as-t-label); font-weight: 500;
   letter-spacing: var(--as-track-label); text-transform: uppercase;
+  line-height: 1.2; white-space: nowrap; text-align: center;
   border: 1px solid var(--as-ink); border-radius: var(--as-radius);
   transition: background var(--as-fast) var(--as-ease), color var(--as-fast) var(--as-ease),
     border-color var(--as-fast) var(--as-ease), opacity var(--as-fast) var(--as-ease);
@@ -871,7 +872,7 @@ main table { display: block; max-width: 100%; overflow-x: auto; }
   .as-home-hero-copy { padding: var(--as-s6) var(--as-gutter) var(--as-s7); }
   .as-home-title { font-size: clamp(2.5rem, 12vw, 3.2rem); margin: var(--as-s2) 0 var(--as-s3); }
   .as-home-lede { font-size: 1rem; margin-bottom: var(--as-s5); }
-  .as-home-actions .as-btn { flex: 1 1 calc(50% - var(--as-s3)); }
+  .as-home-actions .as-btn { flex: 0 1 auto; }
   .as-home-section { padding: var(--as-s7) var(--as-gutter) var(--as-s6); }
   .as-home-head { margin-bottom: var(--as-s5); }
   .as-cat-title { font-size: 1.1rem; }
@@ -1079,7 +1080,7 @@ main:has(> .as-home-hero) { overflow-x: clip; }
   .as-denim-banner { height: 100svh; min-height: 420px; }
   .as-denim-title { font-size: clamp(2.4rem, 11vw, 3.2rem); }
   .as-denim-banner-copy { padding: var(--as-s6) var(--as-gutter) var(--as-s7); }
-  .as-denim-actions .as-btn { flex: 1 1 calc(50% - var(--as-s3)); }
+  .as-denim-actions .as-btn { flex: 0 1 auto; }
 }
 
 
@@ -2205,4 +2206,84 @@ html.hdr-hidden .as-plp-toolbar { top: 0; }
 .as-dyn-prose a {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Global fixed-header top clearance for all non-hero storefront pages (Order lookup, Info, Policies, Cart, Checkout, Item, Dynamic Pages) */
+main#main > .section:first-child,
+main#main > .page-title-block:first-child,
+main#main > .as-dyn-head:first-child,
+main#main > [data-dyn-custom-header]:first-child .as-dyn-head,
+main#main > [data-dyn-custom-header]:first-child:empty + [data-dyn-custom-prose] .as-dyn-prose {
+  padding-top: calc(var(--as-header-h, 116px) + clamp(1.75rem, 3.5vw, 3rem));
+}
+main#main > .hero:first-child .hero-content {
+  padding-top: calc(var(--as-header-h, 116px) + 1rem);
+}
+
+/* Mobile button refinement across every page & section */
+@media (max-width: 720px) {
+  .as-btn,
+  .btn {
+    min-height: 42px;
+    padding: 0.68rem 1.3rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.13em;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .as-home-actions,
+  .as-denim-actions {
+    gap: 10px;
+  }
+  .as-home-hero .as-home-actions .as-btn,
+  .as-denim-banner .as-denim-actions .as-btn {
+    flex: 0 1 auto;
+    min-height: 42px;
+    padding: 0.68rem 1.35rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.13em;
+  }
+  .as-home-hero .as-home-men,
+  .as-home-hero .as-btn--outline,
+  .as-home-hero .as-btn--light,
+  .as-denim-banner .as-btn--outline,
+  .as-home-campaign .as-btn--light {
+    background: rgba(17, 17, 17, 0.36);
+    color: var(--as-paper);
+    border-color: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .as-home-hero .as-home-men:hover,
+  .as-home-hero .as-btn--outline:hover,
+  .as-home-hero .as-btn--light:hover,
+  .as-denim-banner .as-btn--outline:hover {
+    background: var(--as-paper);
+    color: var(--as-ink);
+    border-color: var(--as-paper);
+  }
+  .as-card-quick .as-btn {
+    min-height: 38px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.68rem;
+  }
+  .as-bundle-actions .as-btn,
+  .as-cc-summary .as-btn,
+  .btn-full {
+    width: 100%;
+    min-height: 44px;
+  }
+  .as-filter-toggle {
+    min-height: 40px;
+    padding: 0 1rem;
+    font-size: 0.68rem;
+  }
+}
+@media (max-width: 360px) {
+  .as-home-hero .as-home-actions .as-btn,
+  .as-denim-banner .as-denim-actions .as-btn {
+    padding: 0.65rem 1.05rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+  }
 }

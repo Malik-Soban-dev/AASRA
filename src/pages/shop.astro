@@ -56,54 +56,73 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
       </nav>
     ))}
 
-    <div class="as-filterbar" style="display:flex;flex-wrap:wrap;gap:0.75rem 1.25rem;align-items:center;">
-      <div class="as-filter-group">
-        <label class="as-filter-legend" for="filter-gender">Gender</label>
-        <select class="as-sort" id="filter-gender" aria-label="Filter by gender">
-          <option value="">All</option>
-          <option value="women">Women</option>
-          <option value="men">Men</option>
-        </select>
-      </div>
-      <div class="as-filter-group">
-        <label class="as-filter-legend" for="filter-category">Category</label>
-        <select class="as-sort" id="filter-category" aria-label="Filter by category">
-          <option value="">All categories</option>
-          {categories.map((cat) => <option value={cat}>{label(cat)}</option>)}
-        </select>
-      </div>
-      <div class="as-filter-group">
-        <label class="as-filter-legend" for="filter-size">Size</label>
-        <select class="as-sort" id="filter-size" aria-label="Filter by size">
-          <option value="">All sizes</option>
-          {allSizes.map((sz) => <option value={sz}>{sz}</option>)}
-        </select>
-      </div>
-      <div class="as-filter-group">
-        <label class="as-filter-legend" for="filter-color">Colour</label>
-        <select class="as-sort" id="filter-color" aria-label="Filter by colour">
-          <option value="">All colours</option>
-          {allColors.map((c) => <option value={c.name}>{c.name}</option>)}
-        </select>
-      </div>
-      <label class="as-filter-group" style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.85rem;">
-        <input type="checkbox" id="filter-instock" />
-        <span>In stock only</span>
-      </label>
-      <div class="as-filter-group" style="margin-left:auto;">
-        <label class="as-filter-legend" for="sort-select">Sort</label>
-        <select class="as-sort" id="sort-select" aria-label="Sort products">
-          <option value="" selected>Featured</option>
-          <option value="price-asc">Price: low to high</option>
-          <option value="price-desc">Price: high to low</option>
-          <option value="name">Name A–Z</option>
-        </select>
-      </div>
-    </div>
+    <div class="as-plp-body" data-plp-bar>
+      <div class="as-plp-toolbar">
+        <button type="button" class="as-filter-toggle" aria-expanded="false" aria-controls="as-filter-panel" data-filter-toggle>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
+          <span>Filter</span>
+          <span class="as-filter-count" data-filter-count hidden>0</span>
+        </button>
+        <p class="as-plp-count" id="as-count-items" aria-live="polite">{visible.length} {visible.length === 1 ? 'item' : 'items'}</p>
+        <div class="as-sort-wrap">
+          <label class="as-filter-legend" for="sort-select">Sort</label>
+          <select class="as-sort" id="sort-select" aria-label="Sort products">
+            <option value="" selected>Featured</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </div>
 
-    <p class="as-kicker" id="as-count-items" style="margin:var(--as-s4) 0" aria-live="polite">{visible.length} {visible.length === 1 ? 'item' : 'items'}</p>
+        <div class="as-filter-backdrop" data-filter-backdrop hidden></div>
+        <div class="as-filter-panel" id="as-filter-panel" data-filter-panel hidden>
+          <div class="as-facet">
+            <p class="as-facet-legend">Gender</p>
+            <div class="as-facet-opts">
+              <button type="button" class="as-opt" aria-pressed="false" data-filter-gender="women">Women</button>
+              <button type="button" class="as-opt" aria-pressed="false" data-filter-gender="men">Men</button>
+            </div>
+          </div>
+          <div class="as-facet">
+            <p class="as-facet-legend">Category</p>
+            <div class="as-facet-opts" id="as-facet-categories">
+              {categories.map((cat) => (
+                <button type="button" class="as-opt" aria-pressed="false" data-filter-cat={cat}>{label(cat)}</button>
+              ))}
+            </div>
+          </div>
+          <div class="as-facet">
+            <p class="as-facet-legend">Colour</p>
+            <div class="as-facet-opts">
+              {allColors.map((c) => (
+                <button type="button" class="as-opt as-opt--colour" aria-pressed="false" data-filter-color={c.name}>
+                  <i style={`background:${c.hex}`} aria-hidden="true"></i>{c.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div class="as-facet">
+            <p class="as-facet-legend">Size</p>
+            <div class="as-facet-opts">
+              {allSizes.map((sz) => (
+                <button type="button" class="as-opt as-opt--size" aria-pressed="false" data-filter-size={sz}>{sz}</button>
+              ))}
+            </div>
+          </div>
+          <div class="as-facet">
+            <p class="as-facet-legend">Availability</p>
+            <div class="as-facet-opts">
+              <button type="button" class="as-opt" aria-pressed="false" data-filter-instock>In stock only</button>
+            </div>
+          </div>
+          <div class="as-facet-foot">
+            <button type="button" class="as-filter-clear" data-filter-clear disabled>Clear all</button>
+            <button type="button" class="as-btn as-btn--solid as-filter-done" data-filter-done>Done</button>
+          </div>
+        </div>
+      </div>
 
-    <div class="as-grid" id="as-grid">
+      <div class="as-grid" id="as-grid">
       {visible.map((p, i) => (
         <div
           class="as-reveal as-grid-item"
@@ -131,6 +150,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           <button type="button" class="as-btn as-btn--outline" id="shop-clear-filters">Clear filters</button>
         </p>
       </div>
+    </div>
     </div>
   </div>
 
@@ -164,12 +184,24 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
       const countHead = document.getElementById('as-count-head');
       const countItems = document.getElementById('as-count-items');
       const sortSel = document.getElementById('sort-select');
-      const genderSel = document.getElementById('filter-gender');
-      const catSel = document.getElementById('filter-category');
-      const sizeSel = document.getElementById('filter-size');
-      const colorSel = document.getElementById('filter-color');
-      const instockCb = document.getElementById('filter-instock');
+      const toggle = document.querySelector('[data-filter-toggle]');
+      const panel = document.getElementById('as-filter-panel');
+      const backdrop = document.querySelector('[data-filter-backdrop]');
+      const badge = document.querySelector('[data-filter-count]');
+      const clearBtn = document.querySelector('[data-filter-clear]');
       const chips = [...document.querySelectorAll('.as-subcats .as-chip[data-cat]')];
+
+      const setOpen = (open) => {
+        if (!panel || !backdrop || !toggle) return;
+        panel.hidden = !open;
+        backdrop.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+      };
+      toggle?.addEventListener('click', () => setOpen(panel.hidden));
+      backdrop?.addEventListener('click', () => { setOpen(false); toggle?.focus(); });
+      const onKeyEsc = (e) => { if (e.key === 'Escape' && panel && !panel.hidden) { setOpen(false); toggle?.focus(); } };
+      document.addEventListener('keydown', onKeyEsc);
+      document.querySelector('[data-filter-done]')?.addEventListener('click', () => { setOpen(false); toggle?.focus(); });
 
       let stockMap = null;
       let stockPromise = null;
@@ -265,9 +297,15 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           });
         });
         if (sortSel) sortSel.value = s.sort;
-        if (sizeSel) sizeSel.value = s.size;
-        if (colorSel) colorSel.value = s.color;
-        if (instockCb) instockCb.checked = s.instock;
+        document.querySelectorAll('[data-filter-gender]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterGender === s.gender)));
+        document.querySelectorAll('[data-filter-cat]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterCat === s.cat)));
+        document.querySelectorAll('[data-filter-color]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterColor === s.color)));
+        document.querySelectorAll('[data-filter-size]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterSize === s.size)));
+        document.querySelectorAll('[data-filter-instock]').forEach((b) => b.setAttribute('aria-pressed', String(s.instock)));
+        const activeCount = (s.gender ? 1 : 0) + (s.cat ? 1 : 0) + (s.color ? 1 : 0) + (s.size ? 1 : 0) + (s.instock ? 1 : 0);
+        if (badge) { badge.textContent = String(activeCount); badge.hidden = activeCount === 0; }
+        toggle?.classList.toggle('has-filters', activeCount > 0);
+        if (clearBtn) clearBtn.disabled = activeCount === 0;
       };
 
       const go = (mutate) => {
@@ -306,21 +344,46 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
       });
 
       sortSel?.addEventListener('change', (e) => go((sp) => { e.target.value ? sp.set('sort', e.target.value) : sp.delete('sort'); }));
-      genderSel?.addEventListener('change', (e) => go((sp) => { e.target.value ? sp.set('gender', e.target.value) : sp.delete('gender'); }));
-      catSel?.addEventListener('change', (e) => go((sp) => { sp.delete('type'); e.target.value ? sp.set('category', e.target.value) : sp.delete('category'); }));
-      sizeSel?.addEventListener('change', (e) => go((sp) => { e.target.value ? sp.set('size', e.target.value) : sp.delete('size'); }));
-      colorSel?.addEventListener('change', (e) => go((sp) => { e.target.value ? sp.set('color', e.target.value) : sp.delete('color'); }));
-      instockCb?.addEventListener('change', async (e) => {
-        const on = e.target.checked;
-        if (on) await loadStock();
-        go((sp) => { on ? sp.set('instock', '1') : sp.delete('instock'); });
+      document.getElementById('as-filter-panel')?.addEventListener('click', async (e) => {
+        const gBtn = e.target.closest('[data-filter-gender]');
+        if (gBtn) {
+          const val = gBtn.dataset.filterGender;
+          go((sp) => { sp.get('gender') === val ? sp.delete('gender') : sp.set('gender', val); });
+          return;
+        }
+        const cBtn = e.target.closest('[data-filter-cat]');
+        if (cBtn) {
+          const val = cBtn.dataset.filterCat;
+          go((sp) => { sp.delete('type'); sp.get('category') === val ? sp.delete('category') : sp.set('category', val); });
+          return;
+        }
+        const colBtn = e.target.closest('[data-filter-color]');
+        if (colBtn) {
+          const val = colBtn.dataset.filterColor;
+          go((sp) => { sp.get('color') === val ? sp.delete('color') : sp.set('color', val); });
+          return;
+        }
+        const szBtn = e.target.closest('[data-filter-size]');
+        if (szBtn) {
+          const val = szBtn.dataset.filterSize;
+          go((sp) => { sp.get('size') === val ? sp.delete('size') : sp.set('size', val); });
+          return;
+        }
+        const stBtn = e.target.closest('[data-filter-instock]');
+        if (stBtn) {
+          const nextOn = readState().instock ? false : true;
+          if (nextOn) await loadStock();
+          go((sp) => { nextOn ? sp.set('instock', '1') : sp.delete('instock'); });
+        }
       });
 
-      document.getElementById('shop-clear-filters')?.addEventListener('click', () => {
+      const clearAllShop = () => {
         go((sp) => {
           sp.delete('gender'); sp.delete('category'); sp.delete('type'); sp.delete('size'); sp.delete('color'); sp.delete('instock'); sp.delete('q');
         });
-      });
+      };
+      clearBtn?.addEventListener('click', clearAllShop);
+      document.getElementById('shop-clear-filters')?.addEventListener('click', clearAllShop);
 
       const onPop = () => apply();
       window.addEventListener('popstate', onPop);
@@ -480,25 +543,39 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           items.push(wrap);
         }
 
-        // Append any custom D1 categories to the category chip bar on /shop
+        // Append any custom D1 categories to the category chip bar and filter panel on /shop
         const catBar = document.querySelector('.as-subcats[aria-label="Categories"]');
-        if (catBar && cat.categories) {
+        const facetCats = document.getElementById('as-facet-categories');
+        if ((catBar || facetCats) && cat.categories) {
           const allCats = [...(cat.categories.women || []), ...(cat.categories.men || [])];
-          const existingCatKeys = new Set([...catBar.querySelectorAll('[data-cat]')].map((a) => a.dataset.cat));
+          const existingCatKeys = new Set([...(catBar?.querySelectorAll('[data-cat]') || [])].map((a) => a.dataset.cat));
+          const existingFacetKeys = new Set([...(facetCats?.querySelectorAll('[data-filter-cat]') || [])].map((b) => b.dataset.filterCat));
           for (const cObj of allCats) {
-            if (!cObj.category || cObj.visible === false || existingCatKeys.has(cObj.category)) continue;
-            existingCatKeys.add(cObj.category);
-            const chip = document.createElement('a');
-            chip.className = 'as-chip';
-            chip.href = `/shop?category=${encodeURIComponent(cObj.category)}`;
-            chip.dataset.cat = cObj.category;
-            chip.textContent = cObj.label || cObj.category;
-            chip.addEventListener('click', (e) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-              e.preventDefault();
-              go((sp) => { sp.delete('type'); sp.set('category', cObj.category); });
-            });
-            catBar.appendChild(chip);
+            if (!cObj.category || cObj.visible === false) continue;
+            if (catBar && !existingCatKeys.has(cObj.category)) {
+              existingCatKeys.add(cObj.category);
+              const chip = document.createElement('a');
+              chip.className = 'as-chip';
+              chip.href = `/shop?category=${encodeURIComponent(cObj.category)}`;
+              chip.dataset.cat = cObj.category;
+              chip.textContent = cObj.label || cObj.category;
+              chip.addEventListener('click', (e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                go((sp) => { sp.delete('type'); sp.set('category', cObj.category); });
+              });
+              catBar.appendChild(chip);
+            }
+            if (facetCats && !existingFacetKeys.has(cObj.category)) {
+              existingFacetKeys.add(cObj.category);
+              const fBtn = document.createElement('button');
+              fBtn.type = 'button';
+              fBtn.className = 'as-opt';
+              fBtn.setAttribute('aria-pressed', 'false');
+              fBtn.dataset.filterCat = cObj.category;
+              fBtn.textContent = cObj.label || cObj.category;
+              facetCats.appendChild(fBtn);
+            }
           }
         }
         apply();
@@ -507,6 +584,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
       apply();
       return () => {
         window.removeEventListener('popstate', onPop);
+        document.removeEventListener('keydown', onKeyEsc);
         onClickCat.forEach(([a, h]) => a.removeEventListener('click', h));
       };
     };
