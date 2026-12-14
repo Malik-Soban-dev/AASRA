@@ -48,8 +48,16 @@ export async function onRequestGet(context) {
     if (/no such table/i.test(e.message || '')) migrationNeeded = true;
   }
 
-  const baseCats = (defaultProductsData.default || defaultProductsData).categories;
-  const categories = mergeCatalogCategories(baseCats, rows);
+  let prodRows = [];
+  try {
+    const pres = await env.DB.prepare('SELECT gender, category, subcategory, images_json, visible FROM catalog_products').all();
+    prodRows = (pres && pres.results) || [];
+  } catch {}
+
+  const baseObj = defaultProductsData.default || defaultProductsData;
+  const baseCats = baseObj.categories;
+  const allProducts = [...(baseObj.products || []), ...prodRows];
+  const categories = mergeCatalogCategories(baseCats, rows, allProducts);
   return jsonResponse({ ok: true, categories, migration_needed: migrationNeeded });
 }
 

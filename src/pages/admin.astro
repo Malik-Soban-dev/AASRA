@@ -901,6 +901,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         <div class="toolbar">
           <div class="toolbar-group" id="prod-status-tabs">
             <input id="prod-search" type="text" placeholder="Search product ID, name, category…" style="min-width:220px;" />
+            <select id="prod-cat-filter" aria-label="Filter by category" style="min-width:165px;"><option value="all">All categories</option></select>
             <button type="button" class="btn btn-sm" data-prod-filter="active">All Active</button>
             <button type="button" class="btn btn-ghost btn-sm" data-prod-filter="published">Published</button>
             <button type="button" class="btn btn-ghost btn-sm" data-prod-filter="draft">Drafts (<span id="cnt-draft">0</span>)</button>
@@ -2320,16 +2321,39 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             Subtotal ${esc(fmtPKR(order.subtotal))} · Shipping ${esc(fmtPKR(order.shipping_fee))} · Discount ${esc(fmtPKR(order.discount))} ${order.coupon_code ? '(' + esc(order.coupon_code) + ')' : ''} · <strong>Total ${esc(fmtPKR(order.total))}</strong>
           </div>
 
-          ${canShip ? `
+          ${canShip ? (() => {
+            const COURIER_OPTS = [
+              'TCS',
+              'Leopards Courier',
+              'PostEx',
+              'Trax',
+              'M&P (Muller & Phipps)',
+              'Call Courier',
+              'BlueEx',
+              'Rider',
+              'Daewoo Express',
+              'Pakistan Post',
+              'DHL Express',
+              'FedEx',
+              'Bykea / Local Rider',
+            ];
+            const curCourier = (order.courier || 'TCS').trim();
+            const isKnown = COURIER_OPTS.some((c) => c.toLowerCase() === curCourier.toLowerCase());
+            const selectedVal = isKnown ? COURIER_OPTS.find((c) => c.toLowerCase() === curCourier.toLowerCase()) : '__other__';
+            return `
             <div class="action-box">
               <strong>Ship Order &amp; Email Tracking</strong>
               <div class="form-row" style="margin-top:8px;">
-                <input id="ship-courier" type="text" value="${esc(order.courier || 'TCS')}" placeholder="Courier (TCS)" />
+                <select id="ship-courier" aria-label="Courier service" style="width:100%;">
+                  ${COURIER_OPTS.map((c) => `<option value="${esc(c)}"${selectedVal === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}
+                  <option value="__other__"${selectedVal === '__other__' ? ' selected' : ''}>Other / Custom Courier…</option>
+                </select>
                 <input id="ship-tracking" type="text" placeholder="Tracking number" />
               </div>
+              <input id="ship-courier-custom" type="text" value="${selectedVal === '__other__' ? esc(curCourier) : ''}" placeholder="Enter custom courier name" style="width:100%; margin-bottom:8px;"${selectedVal === '__other__' ? '' : ' hidden'} />
               <button class="btn btn-sm" data-ord-act="ship" data-ord-id="${esc(order.id)}">Mark Shipped + Send Email</button>
-            </div>
-          ` : ''}
+            </div>`;
+          })() : ''}
 
           ${canRefund ? `
             <div class="action-box">
@@ -2380,6 +2404,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             return `<div class="timeline-item"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${esc(ev.type)}</strong><span class="muted">${esc(fmtDate(ev.created_at))}</span></div>${detailLine ? `<div class="muted mono" style="margin-top:3px;">${esc(detailLine)}</div>` : ''}</div>`;
           }).join('')}</div>` : '<div class="muted">No events.</div>'}
         `;
+        document.getElementById('ship-courier')?.addEventListener('change', (e) => {
+          const customInp = document.getElementById('ship-courier-custom');
+          if (!customInp) return;
+          const isOther = e.target.value === '__other__';
+          customInp.hidden = !isOther;
+          if (isOther) customInp.focus();
+        });
       } catch (e) {
         body.innerHTML = `<p class="muted" style="color:var(--bad-fg);">${esc(e.message)}</p>`;
       }
@@ -2409,7 +2440,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     };
 
     window.doShip = (orderId) => {
-      const courier = document.getElementById('ship-courier').value.trim() || 'TCS';
+      const sel = document.getElementById('ship-courier');
+      const customInp = document.getElementById('ship-courier-custom');
+      const courier = (sel?.value === '__other__' ? customInp?.value.trim() : sel?.value.trim()) || '';
+      if (!courier) return showToast('Select or enter a courier name first.');
       const tracking = document.getElementById('ship-tracking').value.trim();
       if (!tracking) return showToast('Enter tracking number first.');
       window.doFulfill(orderId, 'ship', { courier, tracking_number: tracking });
@@ -3349,9 +3383,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           const refreshed = await api('/api/admin/categories');
           catalogCategories = refreshed.categories || catalogCategories;
           if (targetGender === 'women' || targetGender === 'men') genderSel.value = targetGender;
-          populateCatSubSelects(npGender, npCat, npSub, prefix === 'np' ? category : npCat.value, npSub.value);
-          populateCatSubSelects(peGender, peCat, peSub, prefix === 'pe' ? category : peCat.value, peSub.value);
-          if (sfConfig) { renderSfBlocks(); sfPushLivePreview(); }
+          syncCategoryDropdownsEverywhere(targetGender, category);
+          if (prefix === 'np') { populateCatSubSelects(npGender, npCat, npSub, category, ''); }
+          if (prefix === 'pe') { populateCatSubSelects(peGender, peCat, peSub, category, ''); }
           box.hidden = true;
           lblIn.value = ''; keyIn.value = ''; keyManual = false;
           if (subsIn) subsIn.value = '';
@@ -3385,6 +3419,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           });
           const refreshed = await api('/api/admin/categories');
           catalogCategories = refreshed.categories || catalogCategories;
+          syncCategoryDropdownsEverywhere();
           populateCatSubSelects(genderSel, catSel, subSel, catKey, subSlug);
           showToast(`Added subcategory "${cleanSub}"`);
         } catch (err) { showToast(err.message); }
@@ -3395,12 +3430,73 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     // Seed initial colour row in Add form
     addColorRow(npColorsList, { name: 'Natural', hex: '#d8d0c4', image: '/images/look/banner-runway.jpg' });
 
+    function renderCategoriesTable() {
+      const tb = document.getElementById('cat-tbody');
+      if (!tb) return;
+      const rows = [];
+      for (const g of ['women', 'men']) {
+        for (const c of (catalogCategories[g] || [])) {
+          rows.push({ gender: g, ...c });
+        }
+      }
+      tb.innerHTML = rows.map((c) => `
+        <tr>
+          <td><strong>${esc(c.gender)}</strong></td>
+          <td class="mono">${esc(c.category)}</td>
+          <td>${esc(c.label)}${c.from_products ? ' <span class="badge b-packed" title="Discovered from existing products">From Products</span>' : ''}</td>
+          <td class="muted">${(c.subcategories || []).map((s) => esc(s.label)).join(', ') || '—'}</td>
+          <td>${c.visible !== false ? '<span class="badge b-paid">Visible</span>' : '<span class="badge b-warn">Hidden</span>'}</td>
+          <td style="white-space:nowrap;">
+            <a href="/${esc(c.gender)}/${esc(c.category)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">View ↗</a>
+            <button type="button" class="btn btn-ghost btn-sm" data-cat-edit="${esc(c.gender + ':' + c.category)}">Edit</button>
+            ${c.overridden ? `<button type="button" class="btn btn-ghost btn-sm" data-cat-reset="${esc(c.gender + ':' + c.category)}">Reset</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function syncCategoryDropdownsEverywhere(preferGender = '', preferCat = '') {
+      renderCategoriesTable();
+      if (preferGender === 'women' || preferGender === 'men') {
+        npGender.value = preferGender;
+      }
+      populateCatSubSelects(
+        npGender,
+        npCat,
+        npSub,
+        preferCat || npCat.value,
+        preferCat ? '' : npSub.value
+      );
+      populateCatSubSelects(peGender, peCat, peSub, peCat.value, peSub.value);
+
+      const catFilter = document.getElementById('prod-cat-filter');
+      if (catFilter) {
+        const prev = catFilter.value || 'all';
+        const opts = ['<option value="all">All categories</option>'];
+        for (const g of ['women', 'men']) {
+          for (const c of (catalogCategories[g] || [])) {
+            const val = `${g}:${c.category}`;
+            opts.push(`<option value="${esc(val)}">${g === 'women' ? 'Women' : 'Men'} — ${esc(c.label || c.category)}</option>`);
+          }
+        }
+        catFilter.innerHTML = opts.join('');
+        if ([...catFilter.options].some((o) => o.value === prev)) catFilter.value = prev;
+      }
+
+      if (typeof refreshAdminLinkSuggestions === 'function') refreshAdminLinkSuggestions();
+      if (sfConfig) { renderSfBlocks(); sfPushLivePreview(); }
+    }
+
     async function loadProducts() {
       try {
-        const d = await api('/api/admin/products');
+        const [d, catD] = await Promise.all([
+          api('/api/admin/products'),
+          api('/api/admin/categories').catch(() => null),
+        ]);
         productsList = d.products || [];
-        if (d.categories) catalogCategories = d.categories;
-        populateCatSubSelects(npGender, npCat, npSub, npCat.value, npSub.value);
+        if (catD?.categories) catalogCategories = catD.categories;
+        else if (d.categories) catalogCategories = d.categories;
+        syncCategoryDropdownsEverywhere();
         renderProducts();
       } catch (e) {
         if (e.message !== 'unauthorized') showToast(e.message);
@@ -3410,6 +3506,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     let prodStatusFilter = 'active';
     function renderProducts() {
       const q = (document.getElementById('prod-search').value || '').trim().toLowerCase();
+      const catFilterVal = document.getElementById('prod-cat-filter')?.value || 'all';
       const draftCount = productsList.filter((p) => (p.status || (p.visible ? 'published' : 'draft')) === 'draft').length;
       const trashCount = productsList.filter((p) => (p.status || (p.visible ? 'published' : 'draft')) === 'trash').length;
       const dEl = document.getElementById('cnt-draft');
@@ -3428,6 +3525,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         if (prodStatusFilter === 'published' && st !== 'published') return false;
         if (prodStatusFilter === 'draft' && st !== 'draft') return false;
         if (prodStatusFilter === 'trash' && st !== 'trash') return false;
+        if (catFilterVal && catFilterVal !== 'all') {
+          const [fg, fc] = catFilterVal.split(':');
+          if (p.gender !== fg || p.category !== fc) return false;
+        }
         return !q || p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || (p.subcategory || '').toLowerCase().includes(q);
       });
       const tb = document.getElementById('prod-tbody');
@@ -3479,6 +3580,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     }
 
     document.getElementById('prod-search').addEventListener('input', renderProducts);
+    document.getElementById('prod-cat-filter')?.addEventListener('change', renderProducts);
     document.getElementById('prod-refresh').addEventListener('click', loadProducts);
     document.getElementById('prod-status-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-prod-filter]');
@@ -3618,7 +3720,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     });
 
     // ---- Categories ----
-    async function loadCategories() {
+    async function loadCategories(preferGender = '', preferCat = '') {
       try {
         const d = await api('/api/admin/categories');
         catalogCategories = d.categories || { women: [], men: [] };
@@ -3626,28 +3728,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         alertEl.innerHTML = d.migration_needed
           ? `<div class="banner banner-warn"><span><strong>Setup needed to save categories:</strong> Run <code>migrations/0005_catalog_categories.sql</code> in Cloudflare D1 Console first.</span></div>`
           : '';
-        const rows = [];
-        for (const g of ['women', 'men']) {
-          for (const c of (catalogCategories[g] || [])) {
-            rows.push({ gender: g, ...c });
-          }
-        }
-        document.getElementById('cat-tbody').innerHTML = rows.map((c) => `
-          <tr>
-            <td><strong>${esc(c.gender)}</strong></td>
-            <td class="mono">${esc(c.category)}</td>
-            <td>${esc(c.label)}</td>
-            <td class="muted">${(c.subcategories || []).map((s) => esc(s.label)).join(', ') || '—'}</td>
-            <td>${c.visible !== false ? '<span class="badge b-paid">Visible</span>' : '<span class="badge b-warn">Hidden</span>'}</td>
-            <td style="white-space:nowrap;">
-              <a href="/${esc(c.gender)}/${esc(c.category)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">View ↗</a>
-              <button type="button" class="btn btn-ghost btn-sm" data-cat-edit="${esc(c.gender + ':' + c.category)}">Edit</button>
-              ${c.overridden ? `<button type="button" class="btn btn-ghost btn-sm" data-cat-reset="${esc(c.gender + ':' + c.category)}">Reset</button>` : ''}
-            </td>
-          </tr>
-        `).join('');
-        if (typeof populateCatSubSelects === 'function') populateCatSubSelects(npGender, npCat, npSub);
-        if (sfConfig) { renderSfBlocks(); sfPushLivePreview(); }
+        syncCategoryDropdownsEverywhere(preferGender, preferCat);
       } catch (e) { if (e.message !== 'unauthorized') showToast(e.message); }
     }
 
@@ -3678,16 +3759,17 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             subcategories: subs,
           }),
         });
-        showToast('Category saved');
+        showToast('Category saved & synced to Products');
+        const slug = res.category || chosenKey.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const targetG = (res.genders && res.genders[0]) || chosenGender;
         const bannerEl = document.getElementById('cat-saved-banner');
         if (bannerEl) {
-          const slug = res.category || chosenKey.toLowerCase().replace(/[^a-z0-9]+/g, '-');
           const links = (res.genders || [chosenGender]).map((g) => `<a href="/${esc(g)}/${esc(slug)}" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600;">/${esc(g)}/${esc(slug)} ↗</a>`).join(' · ');
-          bannerEl.innerHTML = `Saved! View live: ${links}`;
+          bannerEl.innerHTML = `Saved! View live: ${links} · <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="products" style="padding:2px 8px; margin-left:4px;">Open Products →</button>`;
         }
         e.target.reset();
         cfKeyManual = false;
-        loadCategories();
+        await loadCategories(targetG, slug);
       } catch (err) { showToast(err.message); }
     });
 

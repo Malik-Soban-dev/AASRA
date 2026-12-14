@@ -3836,6 +3836,25 @@ t('Admin Console uses WordPress + WooCommerce collapsible groups and separated S
   assert.ok(adminHtml.includes('id="sf-presets-panel"') && adminHtml.includes('id="sf-options-subtabs"') && adminHtml.includes('function applySfSectionView'));
 });
 
+t('WhatsApp icon-only hover tooltip, multi-shipper courier dropdown, and category auto-discovery + AJAX sync', async () => {
+  const { mergeCatalogCategories } = await import('../functions/lib/pricing.js');
+  const layoutHtml = src('src/components/layout/StoreLayout.astro');
+  assert.ok(layoutHtml.includes('class="as-wa-tooltip"') && layoutHtml.includes('#as-whatsapp-btn:hover .as-wa-tooltip'));
+
+  const adminHtml = src('src/pages/admin.astro');
+  assert.ok(adminHtml.includes('id="ship-courier"') && adminHtml.includes('Leopards Courier') && adminHtml.includes('PostEx') && adminHtml.includes('DHL Express') && adminHtml.includes('id="ship-courier-custom"'));
+  assert.ok(adminHtml.includes('id="prod-cat-filter"') && adminHtml.includes('function syncCategoryDropdownsEverywhere'));
+
+  const merged = mergeCatalogCategories(
+    { women: [{ category: 'dresses', label: 'Dresses', subcategories: [] }], men: [] },
+    [],
+    [{ gender: 'women', category: 'resort-edits', subcategory: 'linen-sets' }]
+  );
+  const discovered = merged.women.find((c) => c.category === 'resort-edits');
+  assert.ok(discovered && discovered.from_products === true && discovered.label === 'Resort Edits');
+  assert.ok(discovered.subcategories.some((s) => s.key === 'linen-sets'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================
