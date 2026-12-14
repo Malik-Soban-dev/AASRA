@@ -5,8 +5,9 @@
  * Rate-limited via WAF.
  */
 
-import { isValidEmail } from '../lib/validation.js';
+import { isValidEmail, sanitizeString } from '../lib/validation.js';
 import { verifyTurnstile } from '../lib/turnstile.js';
+import { syncBrevoContact } from '../lib/brevo-contacts.js';
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -34,6 +35,7 @@ export async function onRequestPost(context) {
   }
 
   const { email, consent, turnstile_token } = body;
+  const source = sanitizeString(body.source, 40) || 'website';
 
   if (!isValidEmail(email)) {
     return errorResponse('invalid email address', 400, 'invalid_email');
@@ -50,17 +52,31 @@ export async function onRequestPost(context) {
   const normalizedEmail = String(email).trim().toLowerCase();
   const now = new Date().toISOString();
 
+  let alreadySubscribed = false;
   try {
     await context.env.DB.prepare(
       `INSERT INTO newsletter (id, email, source, subscribed_at) VALUES (?, ?, ?, ?)`
-    ).bind(makeId('nl'), normalizedEmail, 'website', now).run();
+    ).bind(makeId('nl'), normalizedEmail, source, now).run();
   } catch (e) {
     if (e.message && e.message.includes('UNIQUE')) {
-      // Already subscribed — idempotent
-      return jsonResponse({ ok: true, message: 'already_subscribed' });
+      alreadySubscribed = true;
+    } else {
+      return errorResponse('signup_failed', 500, 'db_error');
     }
-    return errorResponse('signup_failed', 500, 'db_error');
   }
 
-  return jsonResponse({ ok: true, message: 'subscribed' });
+  const syncTask = syncBrevoContact(env, { email: normalizedEmail, source }).catch(() => ({ ok: false }));
+  if (typeof context.waitUntil === 'function') {
+    context.waitUntil(syncTask);
+    return jsonResponse({
+      ok: true,
+      message: alreadySubscribed ? 'already_subscribed' : 'subscribed',
+    });
+  }
+  const brevoSync = await syncTask;
+  return jsonResponse({
+    ok: true,
+    message: alreadySubscribed ? 'already_subscribed' : 'subscribed',
+    ...(brevoSync && !brevoSync.skipped ? { brevo_synced: Boolean(brevoSync.ok) } : {}),
+  });
 }

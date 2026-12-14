@@ -20,19 +20,23 @@ import Layout from '../components/Layout.astro';
           <p>Order help, sizing advice, gift notes, or returns — answered the same day during business hours.</p>
           <span class="text-link">orders@aasra.shop</span>
         </a>
-        {WHATSAPP ? (
-          <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener" class="contact-reason">
-            <h3>WhatsApp styling &amp; sizing</h3>
-            <p>Quick help choosing a size, fabric check, or checking an order directly on WhatsApp.</p>
-            <span class="text-link">Chat on WhatsApp</span>
-          </a>
-        ) : (
-          <a href="/order-lookup" class="contact-reason">
-            <h3>Order lookup &amp; tracking</h3>
-            <p>Check your order status, courier tracking, or complete a pending payment — no account needed.</p>
-            <span class="text-link">Order lookup</span>
-          </a>
-        )}
+        <a
+          href={WHATSAPP ? `https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hi AASRA, I need help with sizing or an order.')}` : '#'}
+          target="_blank"
+          rel="noopener"
+          class="contact-reason"
+          data-whatsapp-card
+          hidden={!WHATSAPP}
+        >
+          <h3>WhatsApp styling &amp; sizing</h3>
+          <p>Quick help choosing a size, fabric check, or checking an order directly on WhatsApp.</p>
+          <span class="text-link">Chat on WhatsApp</span>
+        </a>
+        <a href="/order-lookup" class="contact-reason" data-order-lookup-fallback hidden={Boolean(WHATSAPP)}>
+          <h3>Order lookup &amp; tracking</h3>
+          <p>Check your order status, courier tracking, or complete a pending payment — no account needed.</p>
+          <span class="text-link">Order lookup</span>
+        </a>
         <a href="/appointment" class="contact-reason">
           <h3>Video styling consultation</h3>
           <p>Online-only atelier — book a 1-on-1 video call for sizing, fabric walkthroughs, or gifting.</p>

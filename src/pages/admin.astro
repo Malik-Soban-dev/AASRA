@@ -518,6 +518,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>Orders</span>
               <span id="nav-orders-badge" class="sb-pill" hidden>0</span>
             </button>
+            <button class="tab-btn" data-tab="customers">
+              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>Customers</span>
+            </button>
             <button class="tab-btn" data-tab="stock">
               <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>Inventory</span>
             </button>
@@ -607,10 +610,20 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <option value="cancelled">Cancelled</option>
               <option value="refunded">Refunded</option>
             </select>
-            <input id="ord-search" type="text" placeholder="Search order ID, name, phone, city, tracking…" style="min-width:260px;" />
+            <input id="ord-search" type="text" placeholder="Search order ID, name, phone, city, tracking…" style="min-width:240px;" />
             <button id="ord-search-btn" class="btn btn-sm">Search</button>
           </div>
-          <button id="ord-refresh" class="btn btn-ghost btn-sm">Refresh</button>
+          <div class="toolbar-group">
+            <select id="ord-csv-preset" title="Courier CSV export format">
+              <option value="generic">CSV: Generic Manifest</option>
+              <option value="tcs">CSV: TCS Booking</option>
+              <option value="leopards">CSV: Leopards Courier</option>
+              <option value="postex">CSV: PostEx Portal</option>
+            </select>
+            <button id="ord-export-dispatch-btn" type="button" class="btn btn-ghost btn-sm" title="Export only Paid & Packed orders ready for courier pickup">Export Paid/Packed</button>
+            <button id="ord-export-btn" type="button" class="btn btn-sm">Export Filtered CSV</button>
+            <button id="ord-refresh" class="btn btn-ghost btn-sm">Refresh</button>
+          </div>
         </div>
         <div class="table-wrap">
           <table>
@@ -626,6 +639,44 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               </tr>
             </thead>
             <tbody id="ord-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CUSTOMERS -->
+      <section id="tab-customers" hidden>
+        <div id="cust-kpis" class="grid-kpi"></div>
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <input id="cust-search" type="text" placeholder="Search customer name, email, phone, city…" style="min-width:260px;" />
+            <select id="cust-sort">
+              <option value="recent">Sort: Most Recent Order</option>
+              <option value="spent">Sort: Highest Lifetime Spend</option>
+              <option value="orders">Sort: Most Orders</option>
+              <option value="name">Sort: Name (A–Z)</option>
+            </select>
+            <button id="cust-search-btn" type="button" class="btn btn-sm">Search</button>
+          </div>
+          <div class="toolbar-group">
+            <button id="cust-export-btn" type="button" class="btn btn-ghost btn-sm">Export Customers CSV</button>
+            <button id="cust-refresh" type="button" class="btn btn-ghost btn-sm">Refresh</button>
+          </div>
+        </div>
+        <div id="cust-detail-card" class="card" style="margin-bottom:16px;" hidden></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th>City</th>
+                <th>Orders</th>
+                <th>Lifetime Spend</th>
+                <th>Newsletter</th>
+                <th>Last Order</th>
+              </tr>
+            </thead>
+            <tbody id="cust-tbody"></tbody>
           </table>
         </div>
       </section>
@@ -1015,6 +1066,25 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                   <div><label class="muted">TikTok Pixel ID</label><input id="sf-seo-tt-px" type="text" placeholder="CXXXXXXXXXXXX" style="width:100%;" /></div>
                 </div>
               </div>
+              <div class="card" style="margin-top:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+                  <div>
+                    <strong>WhatsApp Concierge Button</strong>
+                    <div class="muted">Shows the floating Chat on WhatsApp button across the store and on /contact (no rebuild needed).</div>
+                  </div>
+                  <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;">
+                    <input id="sf-wa-enabled" type="checkbox" checked /> Enabled
+                  </label>
+                </div>
+                <div class="form-row">
+                  <div><label class="muted">WhatsApp Business Number</label><input id="sf-wa-number" type="text" placeholder="03001234567 or 923001234567" style="width:100%;" /></div>
+                  <div><label class="muted">Button Label</label><input id="sf-wa-label" type="text" placeholder="WhatsApp Help" style="width:100%;" /></div>
+                </div>
+                <div style="margin-top:8px;">
+                  <label class="muted">Pre-filled Customer Message</label>
+                  <input id="sf-wa-prefill" type="text" placeholder="Hi AASRA, I need help with sizing or an order." style="width:100%;" />
+                </div>
+              </div>
             </div>
 
             <div id="sf-blocks-wrap">
@@ -1113,6 +1183,19 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
       <!-- NEWSLETTER -->
       <section id="tab-newsletter" hidden>
+        <div class="card" style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong>Brevo Contacts Auto-Sync</strong>
+              <span id="nl-brevo-badge" class="badge b-pending">Checking…</span>
+            </div>
+            <div class="muted" style="margin-top:4px;">New footer &amp; drop-waitlist signups automatically sync into Brevo CRM. Use the button on the right to backfill past subscribers.</div>
+          </div>
+          <div class="toolbar-group">
+            <input id="nl-brevo-list" type="number" min="1" placeholder="Optional Brevo List ID" style="width:170px;" />
+            <button id="nl-brevo-sync-btn" type="button" class="btn btn-sm">Sync Existing to Brevo</button>
+          </div>
+        </div>
         <div class="toolbar">
           <div><strong id="nl-count">Subscribers</strong></div>
           <div class="toolbar-group">
@@ -1125,6 +1208,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <thead>
               <tr>
                 <th>Email</th>
+                <th>Source</th>
                 <th>Consent</th>
                 <th>Subscribed</th>
               </tr>
@@ -1776,15 +1860,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     const TAB_META = {
       overview: ['Overview', 'Store revenue, order pipeline, and inventory health at a glance.'],
       orders: ['Orders', 'Inspect order timelines, pack items, add TCS tracking, and process refunds.'],
+      customers: ['Customers', 'Searchable buyer directory with order history, repeat buyers, and lifetime spend.'],
       stock: ['Inventory', 'Manage available variant stock across all 256+ catalog SKUs.'],
       products: ['Products', 'Create, edit, price, and organize catalog products, videos, and swatches.'],
       categories: ['Categories', 'Manage storefront collections, subcategories, and route visibility.'],
-      storefront: ['Storefront Studio', 'Customize homepage, Women/Men pages, campaigns, SEO, and pixels.'],
+      storefront: ['Storefront Studio', 'Customize homepage, Women/Men pages, campaigns, SEO, WhatsApp, and pixels.'],
       media: ['Media Library', 'Upload images and product videos to Cloudflare D1 with quota tracking.'],
       community: ['Reviews & Alerts', 'Approve verified buyer reviews and dispatch back-in-stock alerts.'],
       emails: ['Emails & Failover', 'Resend primary + Brevo backup routing, notification toggles, branding, and live preview.'],
       coupons: ['Coupons', 'Create percentage or fixed PKR promo codes with usage caps.'],
-      newsletter: ['Newsletter', 'View and export storefront newsletter subscribers.'],
+      newsletter: ['Newsletter', 'View, export, and sync storefront subscribers with Brevo Contacts.'],
     };
 
     const setSidebarOpen = (open) => {
@@ -1803,7 +1888,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       currentTab = tab;
       setSidebarOpen(false);
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      ['overview', 'orders', 'stock', 'products', 'categories', 'storefront', 'media', 'community', 'emails', 'coupons', 'newsletter'].forEach((t) => {
+      ['overview', 'orders', 'customers', 'stock', 'products', 'categories', 'storefront', 'media', 'community', 'emails', 'coupons', 'newsletter'].forEach((t) => {
         const sec = document.getElementById('tab-' + t);
         if (sec) sec.hidden = t !== tab;
       });
@@ -1814,6 +1899,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (wsSub) wsSub.textContent = meta[1];
       if (tab === 'overview') loadOverview();
       if (tab === 'orders') loadOrders();
+      if (tab === 'customers') loadCustomers();
       if (tab === 'stock') loadStock();
       if (tab === 'products') loadProducts();
       if (tab === 'categories') loadCategories();
@@ -1913,6 +1999,145 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('ord-search-btn').addEventListener('click', loadOrders);
     document.getElementById('ord-refresh').addEventListener('click', loadOrders);
     document.getElementById('ord-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadOrders(); });
+
+    async function downloadAdminCsv(url, fallbackName) {
+      const res = await fetch(url, { credentials: 'same-origin' });
+      if (res.status === 401) {
+        showLogin('Session expired. Please sign in again.');
+        return;
+      }
+      if (!res.ok) throw new Error('CSV export failed (' + res.status + ')');
+      const blob = await res.blob();
+      const disp = res.headers.get('Content-Disposition') || '';
+      const m = disp.match(/filename="([^"]+)"/i);
+      const filename = m ? m[1] : fallbackName;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 250);
+    }
+
+    function buildOrdersCsvUrl(forceDispatch = false) {
+      const preset = document.getElementById('ord-csv-preset')?.value || 'generic';
+      const status = forceDispatch ? 'dispatch' : (document.getElementById('ord-status')?.value || 'all');
+      const q = document.getElementById('ord-search')?.value.trim() || '';
+      const qs = new URLSearchParams({ format: 'csv', preset, status });
+      if (q && !forceDispatch) qs.set('q', q);
+      return `/api/admin/orders?${qs.toString()}`;
+    }
+    document.getElementById('ord-export-btn')?.addEventListener('click', async () => {
+      try {
+        await downloadAdminCsv(buildOrdersCsvUrl(false), 'aasra-orders.csv');
+        showToast('Courier CSV exported');
+      } catch (e) { showToast(e.message); }
+    });
+    document.getElementById('ord-export-dispatch-btn')?.addEventListener('click', async () => {
+      try {
+        await downloadAdminCsv(buildOrdersCsvUrl(true), 'aasra-dispatch-orders.csv');
+        showToast('Paid & packed courier CSV exported');
+      } catch (e) { showToast(e.message); }
+    });
+
+    // ---- Customers Directory ----
+    async function loadCustomers() {
+      const q = document.getElementById('cust-search')?.value.trim() || '';
+      const sort = document.getElementById('cust-sort')?.value || 'recent';
+      const qs = new URLSearchParams({ sort });
+      if (q) qs.set('q', q);
+      try {
+        const data = await api('/api/admin/customers?' + qs.toString());
+        const s = data.summary || {};
+        const kpiEl = document.getElementById('cust-kpis');
+        if (kpiEl) {
+          kpiEl.innerHTML = `
+            <div class="card"><div class="kpi-label">Total Customers</div><div class="kpi-val">${Number(s.total_customers || 0)}</div><div class="kpi-sub">unique buyers</div></div>
+            <div class="card"><div class="kpi-label">Repeat Buyers</div><div class="kpi-val">${Number(s.repeat_customers || 0)}</div><div class="kpi-sub">2+ paid orders</div></div>
+            <div class="card"><div class="kpi-label">Lifetime Revenue</div><div class="kpi-val">${fmtPkr(s.total_revenue_pkr || 0)}</div><div class="kpi-sub">paid orders</div></div>
+            <div class="card"><div class="kpi-label">Newsletter Opt-ins</div><div class="kpi-val">${Number(s.newsletter_customers || 0)}</div><div class="kpi-sub">active subscribers</div></div>
+          `;
+        }
+        const rows = data.customers || [];
+        document.getElementById('cust-tbody').innerHTML = rows.length ? rows.map((c) => `
+          <tr class="clickable" data-cust-key="${esc(c.key)}">
+            <td><strong>${esc(c.name || 'Customer')}</strong><br><span class="muted">${esc(c.email || '—')}</span></td>
+            <td class="mono">${esc(c.phone || '—')}</td>
+            <td>${esc(c.city || '—')}</td>
+            <td><strong>${Number(c.paid_orders_count || 0)}</strong> paid <span class="muted">/ ${Number(c.orders_count || 0)}</span></td>
+            <td><strong>${fmtPkr(c.total_spent_pkr || 0)}</strong></td>
+            <td>${c.newsletter_subscribed ? '<span class="badge b-paid">Subscribed</span>' : '<span class="muted">No</span>'}</td>
+            <td><span class="mono">${esc(c.last_order_id || '—')}</span><br><span class="muted">${esc(fmtDate(c.last_order_at))}</span></td>
+          </tr>
+        `).join('') : '<tr><td colspan="7" class="muted">No matching customers found.</td></tr>';
+      } catch (e) { if (e.message !== 'unauthorized') showToast(e.message); }
+    }
+
+    async function openCustomerDetail(key) {
+      const box = document.getElementById('cust-detail-card');
+      if (!box || !key) return;
+      box.hidden = false;
+      box.innerHTML = '<p class="muted">Loading customer profile…</p>';
+      try {
+        const data = await api('/api/admin/customers?customer=' + encodeURIComponent(key));
+        const c = data.customer || {};
+        const ords = data.orders || [];
+        box.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+            <div>
+              <strong style="font-size:15px;">${esc(c.name || 'Customer')}</strong>
+              <div class="muted" style="margin-top:2px;">${esc(c.email || '—')} · <span class="mono">${esc(c.phone || '—')}</span> · ${esc(c.address ? `${c.address}, ` : '')}${esc(c.city || '')}</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span class="badge b-paid">${Number(c.paid_orders_count || 0)} paid orders · ${fmtPkr(c.total_spent_pkr || 0)}</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="cust-detail-close">Close</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Order</th><th>Status</th><th>Total</th><th>Courier / Tracking</th><th>Date</th></tr></thead>
+              <tbody>
+                ${ords.map((o) => `
+                  <tr class="clickable" data-jump-order="${esc(o.id)}">
+                    <td class="mono"><strong>${esc(o.id)}</strong></td>
+                    <td><span class="badge b-${esc(o.status)}">${esc(o.status)}</span></td>
+                    <td>${fmtPkr(o.total)}</td>
+                    <td>${o.tracking_number ? `${esc(o.courier || 'TCS')} · <span class="mono">${esc(o.tracking_number)}</span>` : '<span class="muted">—</span>'}</td>
+                    <td class="muted">${esc(fmtDate(o.created_at))}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        document.getElementById('cust-detail-close')?.addEventListener('click', () => { box.hidden = true; });
+      } catch (e) {
+        box.innerHTML = `<p class="muted">${esc(e.message)}</p>`;
+      }
+    }
+
+    document.getElementById('cust-tbody')?.addEventListener('click', (e) => {
+      const tr = e.target.closest('[data-cust-key]');
+      if (tr) openCustomerDetail(tr.dataset.custKey);
+    });
+    document.getElementById('cust-detail-card')?.addEventListener('click', (e) => {
+      const tr = e.target.closest('[data-jump-order]');
+      if (tr && window.openOrder) window.openOrder(tr.dataset.jumpOrder);
+    });
+    document.getElementById('cust-sort')?.addEventListener('change', loadCustomers);
+    document.getElementById('cust-search-btn')?.addEventListener('click', loadCustomers);
+    document.getElementById('cust-refresh')?.addEventListener('click', loadCustomers);
+    document.getElementById('cust-search')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadCustomers(); });
+    document.getElementById('cust-export-btn')?.addEventListener('click', async () => {
+      const q = document.getElementById('cust-search')?.value.trim() || '';
+      const sort = document.getElementById('cust-sort')?.value || 'recent';
+      const qs = new URLSearchParams({ format: 'csv', sort });
+      if (q) qs.set('q', q);
+      try {
+        await downloadAdminCsv('/api/admin/customers?' + qs.toString(), 'aasra-customers.csv');
+        showToast('Customers CSV exported');
+      } catch (e) { showToast(e.message); }
+    });
 
     // ---- Order Detail Drawer ----
     window.openOrder = async (orderId) => {
@@ -2243,17 +2468,44 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       try {
         const data = await api('/api/admin/newsletter');
         document.getElementById('nl-count').textContent = `Subscribers (${data.count})`;
+        const bBadge = document.getElementById('nl-brevo-badge');
+        if (bBadge) {
+          bBadge.textContent = data.brevo_configured ? 'Active (Auto-Syncing)' : 'Brevo Not Configured';
+          bBadge.className = 'badge ' + (data.brevo_configured ? 'b-paid' : 'b-pending');
+        }
+        const bList = document.getElementById('nl-brevo-list');
+        if (bList && !bList.value && data.brevo_list_id) bList.value = String(data.brevo_list_id);
         const subs = data.subscribers || [];
         document.getElementById('nl-tbody').innerHTML = subs.length ? subs.map((s) => `
           <tr>
             <td>${esc(s.email)}</td>
+            <td class="muted">${esc(s.source || 'website')}</td>
             <td>${s.consent ? 'Yes' : 'No'}</td>
-            <td class="muted">${esc(fmtDate(s.created_at))}</td>
+            <td class="muted">${esc(fmtDate(s.subscribed_at || s.created_at))}</td>
           </tr>
-        `).join('') : '<tr><td colspan="3" class="muted">No subscribers yet.</td></tr>';
+        `).join('') : '<tr><td colspan="4" class="muted">No subscribers yet.</td></tr>';
       } catch (e) { if (e.message !== 'unauthorized') showToast(e.message); }
     }
     document.getElementById('nl-refresh').addEventListener('click', loadNewsletter);
+    document.getElementById('nl-brevo-sync-btn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('nl-brevo-sync-btn');
+      const listIdRaw = document.getElementById('nl-brevo-list')?.value.trim() || '';
+      const listId = Number(listIdRaw) > 0 ? Number(listIdRaw) : null;
+      btn.disabled = true;
+      btn.textContent = 'Syncing…';
+      try {
+        const res = await api('/api/admin/newsletter', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'sync_brevo', ...(listId ? { list_id: listId } : {}) }),
+        });
+        showToast(`Synced ${res.synced || 0} of ${res.total || 0} subscribers to Brevo`);
+      } catch (e) {
+        showToast(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sync Existing to Brevo';
+      }
+    });
 
     // ---- Reviews Moderation & Back-in-Stock Alerts ----
     async function loadCommunity() {
@@ -4220,6 +4472,14 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       document.getElementById('sf-seo-ga4').value = sfConfig.seo?.ga4_id || '';
       document.getElementById('sf-seo-meta-px').value = sfConfig.seo?.meta_pixel_id || '';
       document.getElementById('sf-seo-tt-px').value = sfConfig.seo?.tiktok_pixel_id || '';
+      const waEn = document.getElementById('sf-wa-enabled');
+      if (waEn) waEn.checked = sfConfig.concierge?.whatsapp_enabled !== false;
+      const waNum = document.getElementById('sf-wa-number');
+      if (waNum) waNum.value = sfConfig.concierge?.whatsapp_number || '';
+      const waLbl = document.getElementById('sf-wa-label');
+      if (waLbl) waLbl.value = sfConfig.concierge?.whatsapp_label || 'WhatsApp Help';
+      const waPre = document.getElementById('sf-wa-prefill');
+      if (waPre) waPre.value = sfConfig.concierge?.whatsapp_prefill || 'Hi AASRA, I need help with sizing or an order.';
       enhanceLinkInputs(document.getElementById('sf-settings-panel'));
     }
 
@@ -5687,6 +5947,12 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           ga4_id: document.getElementById('sf-seo-ga4').value.trim(),
           meta_pixel_id: document.getElementById('sf-seo-meta-px').value.trim(),
           tiktok_pixel_id: document.getElementById('sf-seo-tt-px').value.trim(),
+        },
+        concierge: {
+          whatsapp_enabled: document.getElementById('sf-wa-enabled')?.checked !== false,
+          whatsapp_number: document.getElementById('sf-wa-number')?.value.trim() || '',
+          whatsapp_label: document.getElementById('sf-wa-label')?.value.trim() || 'WhatsApp Help',
+          whatsapp_prefill: document.getElementById('sf-wa-prefill')?.value.trim() || 'Hi AASRA, I need help with sizing or an order.',
         },
         pages: cleanPages,
         custom_pages: cleanCustomPages,

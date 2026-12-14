@@ -919,6 +919,12 @@ export const DEFAULT_STOREFRONT_CONFIG = {
     meta_pixel_id: '',
     tiktok_pixel_id: '',
   },
+  concierge: {
+    whatsapp_enabled: true,
+    whatsapp_number: '',
+    whatsapp_label: 'WhatsApp Help',
+    whatsapp_prefill: 'Hi AASRA, I need help with sizing or an order.',
+  },
   pages: {
     home: DEFAULT_HOME_BLOCKS,
     women: DEFAULT_WOMEN_BLOCKS,
@@ -1488,6 +1494,19 @@ export function normalizeStorefrontConfig(raw) {
         };
       })
       .filter(Boolean);
+  }
+
+  if (raw.concierge && typeof raw.concierge === 'object') {
+    let waDigits = String(raw.concierge.whatsapp_number || '').replace(/[^\d]/g, '');
+    if (waDigits.startsWith('03') && waDigits.length === 11) {
+      waDigits = '92' + waDigits.slice(1);
+    } else if (waDigits.startsWith('00')) {
+      waDigits = waDigits.slice(2);
+    }
+    base.concierge.whatsapp_enabled = raw.concierge.whatsapp_enabled !== false;
+    base.concierge.whatsapp_number = waDigits.length >= 7 && waDigits.length <= 15 ? waDigits : '';
+    base.concierge.whatsapp_label = cleanStr(raw.concierge.whatsapp_label, base.concierge.whatsapp_label, 32) || base.concierge.whatsapp_label;
+    base.concierge.whatsapp_prefill = cleanStr(raw.concierge.whatsapp_prefill, base.concierge.whatsapp_prefill, 160);
   }
 
   return base;
