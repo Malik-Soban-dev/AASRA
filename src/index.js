@@ -20,6 +20,11 @@ import {
   buildVerificationAndAnalyticsHtml,
 } from '../functions/lib/seo.js';
 import { ensureBlogTables, formatPostRow, slugifyPost } from '../functions/lib/posts.js';
+import {
+  ensureSitePagesTable,
+  formatSitePageRow,
+  normalizePagePath,
+} from '../functions/lib/pages.js';
 import defaultProductsData from '../data/products.json' with { type: 'json' };
 
 export default {
@@ -28,6 +33,8 @@ export default {
     let campaignSlug = null;
     let dynamicCategoryCtx = null;
     let dynamicPost = null;
+    let dynamicSitePage = null;
+    let isCustomRootPage = false;
     let fetchReq = request;
 
     // Live dynamic /sitemap.xml from D1 (products, categories/subcategories, published campaigns)
@@ -151,6 +158,38 @@ export default {
       } catch {}
     }
 
+    // Route custom D1 pages (/<slug>) when static asset returns 404
+    const rootPageMatch = !campaignSlug && !dynamicCategoryCtx && !dynamicPost && (request.method === 'GET' || request.method === 'HEAD') && response && response.status === 404
+      ? url.pathname.match(/^\/([a-z0-9-]+)\/?$/i)
+      : null;
+    if (rootPageMatch && env?.DB) {
+      try {
+        await ensureSitePagesTable(env.DB);
+        const normPath = normalizePagePath(url.pathname);
+        let previewPage = false;
+        if (url.searchParams.get('preview') === 'draft') {
+          const auth = await requireAdminAuth(request, env);
+          if (auth.ok) previewPage = true;
+        }
+        const pRow = await env.DB.prepare(
+          previewPage
+            ? "SELECT * FROM site_pages WHERE path = ? AND status != 'trash' LIMIT 1"
+            : "SELECT * FROM site_pages WHERE path = ? AND status = 'published' LIMIT 1"
+        ).bind(normPath).first();
+        if (pRow) {
+          dynamicSitePage = formatSitePageRow(pRow);
+          isCustomRootPage = true;
+          const campShellUrl = new URL(url.toString());
+          campShellUrl.pathname = '/campaign/';
+          const campReq = new Request(campShellUrl.toString(), request);
+          const shellRes = functionsRouter && typeof functionsRouter.fetch === 'function'
+            ? await functionsRouter.fetch(campReq, env, ctx)
+            : await env.ASSETS.fetch(campReq);
+          if (shellRes && shellRes.ok) response = shellRes;
+        }
+      } catch {}
+    }
+
     try {
       const ct = response.headers.get('content-type') || '';
       if (
@@ -190,11 +229,25 @@ export default {
               }
             }
 
+            if (!dynamicSitePage && !dynamicPost && !dynamicCategoryCtx && !campaignSlug) {
+              try {
+                await ensureSitePagesTable(env.DB);
+                const normPath = normalizePagePath(url.pathname);
+                const pRow = await env.DB.prepare(
+                  previewDraft
+                    ? "SELECT * FROM site_pages WHERE path = ? AND status != 'trash' LIMIT 1"
+                    : "SELECT * FROM site_pages WHERE path = ? AND status = 'published' LIMIT 1"
+                ).bind(normPath).first();
+                if (pRow) dynamicSitePage = formatSitePageRow(pRow);
+              } catch {}
+            }
+
             const safeJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
             const safeSlug = campaignSlug ? JSON.stringify(campaignSlug) : 'null';
             const safeCatCtx = dynamicCategoryCtx ? JSON.stringify(dynamicCategoryCtx).replace(/</g, '\\u003c') : 'null';
             const safePost = dynamicPost ? JSON.stringify(dynamicPost).replace(/</g, '\\u003c') : 'null';
-            liveScriptHtml = `<script id="as-live-layout" nonce="${nonce}">window.__AASRA_LAYOUT__=${safeJson};window.__AASRA_CAMPAIGN_SLUG__=${safeSlug};window.__AASRA_CATEGORY_CTX__=${safeCatCtx};window.__AASRA_POST__=${safePost};window.__AASRA_PREVIEW_DRAFT__=${previewDraft ? 'true' : 'false'};</script>`;
+            const safePage = dynamicSitePage ? JSON.stringify(dynamicSitePage).replace(/</g, '\\u003c') : 'null';
+            liveScriptHtml = `<script id="as-live-layout" nonce="${nonce}">window.__AASRA_LAYOUT__=${safeJson};window.__AASRA_CAMPAIGN_SLUG__=${safeSlug};window.__AASRA_CATEGORY_CTX__=${safeCatCtx};window.__AASRA_POST__=${safePost};window.__AASRA_PAGE__=${safePage};window.__AASRA_IS_CUSTOM_PAGE__=${isCustomRootPage ? 'true' : 'false'};window.__AASRA_PREVIEW_DRAFT__=${previewDraft ? 'true' : 'false'};</script>`;
           }
 
           edgeSeo = await resolveEdgePageSeo({
@@ -204,13 +257,15 @@ export default {
             campaignSlug,
             dynamicCategoryCtx,
             dynamicPost,
+            dynamicSitePage,
           }).catch(() => null);
 
           const jsonLdTags = (edgeSeo?.jsonLd || []).map(
             (ld) => `<script type="application/ld+json" nonce="${nonce}">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`
           ).join('');
           const analyticsAndVerify = buildVerificationAndAnalyticsHtml({ seo: cfg.seo, nonce });
-          headInjectHtml = `${liveScriptHtml}${jsonLdTags}${analyticsAndVerify}`;
+          const noindexTag = edgeSeo?.forceNoindex ? '<meta name="robots" content="noindex, nofollow" />' : '';
+          headInjectHtml = `${liveScriptHtml}${noindexTag}${jsonLdTags}${analyticsAndVerify}`;
         }
 
         const rewriter = new HTMLRewriter()
