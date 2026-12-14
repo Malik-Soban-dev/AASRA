@@ -19,6 +19,7 @@ import {
   resolveEdgePageSeo,
   buildVerificationAndAnalyticsHtml,
 } from '../functions/lib/seo.js';
+import { ensureBlogTables, formatPostRow, slugifyPost } from '../functions/lib/posts.js';
 import defaultProductsData from '../data/products.json' with { type: 'json' };
 
 export default {
@@ -26,6 +27,7 @@ export default {
     const url = new URL(request.url);
     let campaignSlug = null;
     let dynamicCategoryCtx = null;
+    let dynamicPost = null;
     let fetchReq = request;
 
     // Live dynamic /sitemap.xml from D1 (products, categories/subcategories, published campaigns)
@@ -40,6 +42,11 @@ export default {
           },
         });
       } catch {}
+    }
+
+    // Route /blog -> /journal cleanly
+    if ((request.method === 'GET' || request.method === 'HEAD') && /^\/blog\/?$/i.test(url.pathname)) {
+      return Response.redirect(`${url.origin}/journal`, 301);
     }
 
     // Route /campaign/<slug> to the static /campaign/ shell so custom D1 campaign pages work with 0 rebuild
@@ -111,6 +118,39 @@ export default {
       } catch {}
     }
 
+    // Route dynamic D1 blog posts (/journal/<slug> or /blog/<slug>) when static asset returns 404
+    const postMatch = !campaignSlug && !dynamicCategoryCtx && (request.method === 'GET' || request.method === 'HEAD') && response && response.status === 404
+      ? url.pathname.match(/^\/(?:journal|blog)\/([a-z0-9-]+)\/?$/i)
+      : null;
+    if (postMatch && env?.DB) {
+      try {
+        await ensureBlogTables(env.DB);
+        const postSlug = slugifyPost(postMatch[1], '');
+        let previewPost = false;
+        if (url.searchParams.get('preview') === 'draft') {
+          const auth = await requireAdminAuth(request, env);
+          if (auth.ok) previewPost = true;
+        }
+        const row = postSlug
+          ? await env.DB.prepare(
+              previewPost
+                ? 'SELECT * FROM blog_posts WHERE slug = ? LIMIT 1'
+                : "SELECT * FROM blog_posts WHERE slug = ? AND status = 'published' LIMIT 1"
+            ).bind(postSlug).first()
+          : null;
+        if (row) {
+          dynamicPost = formatPostRow(row);
+          const postShellUrl = new URL(url.toString());
+          postShellUrl.pathname = '/journal/post/';
+          const postReq = new Request(postShellUrl.toString(), request);
+          const shellRes = functionsRouter && typeof functionsRouter.fetch === 'function'
+            ? await functionsRouter.fetch(postReq, env, ctx)
+            : await env.ASSETS.fetch(postReq);
+          if (shellRes && shellRes.ok) response = shellRes;
+        }
+      } catch {}
+    }
+
     try {
       const ct = response.headers.get('content-type') || '';
       if (
@@ -153,7 +193,8 @@ export default {
             const safeJson = JSON.stringify(cfg).replace(/</g, '\\u003c');
             const safeSlug = campaignSlug ? JSON.stringify(campaignSlug) : 'null';
             const safeCatCtx = dynamicCategoryCtx ? JSON.stringify(dynamicCategoryCtx).replace(/</g, '\\u003c') : 'null';
-            liveScriptHtml = `<script id="as-live-layout" nonce="${nonce}">window.__AASRA_LAYOUT__=${safeJson};window.__AASRA_CAMPAIGN_SLUG__=${safeSlug};window.__AASRA_CATEGORY_CTX__=${safeCatCtx};window.__AASRA_PREVIEW_DRAFT__=${previewDraft ? 'true' : 'false'};</script>`;
+            const safePost = dynamicPost ? JSON.stringify(dynamicPost).replace(/</g, '\\u003c') : 'null';
+            liveScriptHtml = `<script id="as-live-layout" nonce="${nonce}">window.__AASRA_LAYOUT__=${safeJson};window.__AASRA_CAMPAIGN_SLUG__=${safeSlug};window.__AASRA_CATEGORY_CTX__=${safeCatCtx};window.__AASRA_POST__=${safePost};window.__AASRA_PREVIEW_DRAFT__=${previewDraft ? 'true' : 'false'};</script>`;
           }
 
           edgeSeo = await resolveEdgePageSeo({
@@ -162,6 +203,7 @@ export default {
             env,
             campaignSlug,
             dynamicCategoryCtx,
+            dynamicPost,
           }).catch(() => null);
 
           const jsonLdTags = (edgeSeo?.jsonLd || []).map(

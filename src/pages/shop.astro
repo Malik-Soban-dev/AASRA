@@ -58,6 +58,21 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
 
     <div class="as-filterbar" style="display:flex;flex-wrap:wrap;gap:0.75rem 1.25rem;align-items:center;">
       <div class="as-filter-group">
+        <label class="as-filter-legend" for="filter-gender">Gender</label>
+        <select class="as-sort" id="filter-gender" aria-label="Filter by gender">
+          <option value="">All</option>
+          <option value="women">Women</option>
+          <option value="men">Men</option>
+        </select>
+      </div>
+      <div class="as-filter-group">
+        <label class="as-filter-legend" for="filter-category">Category</label>
+        <select class="as-sort" id="filter-category" aria-label="Filter by category">
+          <option value="">All categories</option>
+          {categories.map((cat) => <option value={cat}>{label(cat)}</option>)}
+        </select>
+      </div>
+      <div class="as-filter-group">
         <label class="as-filter-legend" for="filter-size">Size</label>
         <select class="as-sort" id="filter-size" aria-label="Filter by size">
           <option value="">All sizes</option>
@@ -149,6 +164,8 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
       const countHead = document.getElementById('as-count-head');
       const countItems = document.getElementById('as-count-items');
       const sortSel = document.getElementById('sort-select');
+      const genderSel = document.getElementById('filter-gender');
+      const catSel = document.getElementById('filter-category');
       const sizeSel = document.getElementById('filter-size');
       const colorSel = document.getElementById('filter-color');
       const instockCb = document.getElementById('filter-instock');
@@ -289,6 +306,8 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
       });
 
       sortSel?.addEventListener('change', (e) => go((sp) => { e.target.value ? sp.set('sort', e.target.value) : sp.delete('sort'); }));
+      genderSel?.addEventListener('change', (e) => go((sp) => { e.target.value ? sp.set('gender', e.target.value) : sp.delete('gender'); }));
+      catSel?.addEventListener('change', (e) => go((sp) => { sp.delete('type'); e.target.value ? sp.set('category', e.target.value) : sp.delete('category'); }));
       sizeSel?.addEventListener('change', (e) => go((sp) => { e.target.value ? sp.set('size', e.target.value) : sp.delete('size'); }));
       colorSel?.addEventListener('change', (e) => go((sp) => { e.target.value ? sp.set('color', e.target.value) : sp.delete('color'); }));
       instockCb?.addEventListener('change', async (e) => {
@@ -299,7 +318,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
 
       document.getElementById('shop-clear-filters')?.addEventListener('click', () => {
         go((sp) => {
-          sp.delete('category'); sp.delete('type'); sp.delete('size'); sp.delete('color'); sp.delete('instock'); sp.delete('q');
+          sp.delete('gender'); sp.delete('category'); sp.delete('type'); sp.delete('size'); sp.delete('color'); sp.delete('instock'); sp.delete('q');
         });
       });
 

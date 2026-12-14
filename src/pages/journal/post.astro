@@ -1,0 +1,162 @@
+---
+import StoreLayout from '../../components/layout/StoreLayout.astro';
+---
+
+<StoreLayout
+  title="Journal — AASRA"
+  description="Notes on handloom cloth, natural dyes, slow tailoring, and care from the AASRA studio."
+  noindex={true}
+>
+  <article class="container as-article" id="as-dyn-post">
+    <nav class="as-breadcrumb" aria-label="Breadcrumb" id="as-post-bc">
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="/journal">Journal</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page" id="as-post-bc-cur">Story</span>
+    </nav>
+
+    <header class="as-article-head">
+      <p class="as-kicker" id="as-post-meta">Journal</p>
+      <h1 class="as-title" id="as-post-title">Loading story…</h1>
+      <p class="as-lede" id="as-post-excerpt" hidden></p>
+    </header>
+
+    <figure class="as-article-hero" id="as-post-hero" hidden>
+      <img id="as-post-hero-img" src="" alt="" />
+    </figure>
+
+    <div class="as-article-body as-post-richtext" id="as-post-body"></div>
+
+    <div class="as-post-tags" id="as-post-tags" hidden></div>
+
+    <footer class="as-article-foot">
+      <a class="as-btn as-btn--outline" href="/journal">All Journal Stories</a>
+      <a class="as-btn as-btn--solid" href="/shop">Explore the Collection</a>
+    </footer>
+  </article>
+
+  <style is:global>
+    .as-article {
+      max-width: 780px;
+      padding-top: calc(var(--as-header-h, 96px) + var(--as-s6));
+      padding-bottom: var(--as-s8);
+    }
+    .as-article-head { margin-bottom: var(--as-s6); display: grid; gap: var(--as-s3); }
+    .as-article-hero { margin: 0 0 var(--as-s6); background: var(--as-sand); overflow: hidden; }
+    .as-article-hero img { width: 100%; max-height: 540px; object-fit: cover; display: block; }
+    .as-post-richtext { font-size: 1.05rem; line-height: 1.78; color: var(--as-ink); }
+    .as-post-richtext h2 {
+      font-family: var(--as-display); font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 450; margin: 2rem 0 0.75rem; line-height: 1.25;
+    }
+    .as-post-richtext h3 {
+      font-family: var(--as-display); font-size: 1.3rem;
+      font-weight: 500; margin: 1.6rem 0 0.6rem; line-height: 1.3;
+    }
+    .as-post-richtext p { margin: 0 0 1.2rem; }
+    .as-post-richtext blockquote {
+      margin: 1.6rem 0; padding: 0.75rem 1.25rem;
+      border-left: 2px solid var(--as-ink); font-style: italic; color: var(--as-graphite);
+      background: rgba(216, 208, 196, 0.25);
+    }
+    .as-post-richtext ul, .as-post-richtext ol { margin: 0 0 1.25rem 1.4rem; }
+    .as-post-richtext li { margin-bottom: 0.4rem; }
+    .as-post-richtext a { text-decoration: underline; text-underline-offset: 3px; }
+    .as-post-richtext figure { margin: 1.8rem 0; }
+    .as-post-richtext img { width: 100%; height: auto; display: block; border-radius: 4px; background: var(--as-sand); }
+    .as-post-richtext figcaption {
+      margin-top: 0.5rem; font-size: 0.84rem; color: var(--as-graphite); font-style: italic;
+    }
+    .as-post-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--as-s6); }
+    .as-post-tag {
+      display: inline-block; padding: 4px 12px; border: 1px solid var(--as-line);
+      border-radius: 999px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--as-graphite);
+    }
+    .as-article-foot {
+      margin-top: var(--as-s7); padding-top: var(--as-s5);
+      border-top: 1px solid var(--as-line);
+      display: flex; flex-wrap: wrap; gap: var(--as-s3);
+    }
+  </style>
+
+  <script>
+    const renderDynamicPost = async () => {
+      const root = document.getElementById('as-dyn-post');
+      if (!root || root.dataset.postBound === '1') return;
+      root.dataset.postBound = '1';
+
+      const pathParts = window.location.pathname.replace(/\/+$/, '').split('/').filter(Boolean);
+      const slugFromPath = pathParts.length >= 2 && (pathParts[0] === 'journal' || pathParts[0] === 'blog')
+        ? pathParts[1]
+        : (new URLSearchParams(window.location.search).get('slug') || '');
+
+      let post = window.__AASRA_POST__ && window.__AASRA_POST__.slug === slugFromPath ? window.__AASRA_POST__ : null;
+      if (!post && slugFromPath) {
+        try {
+          const res = await fetch(`/api/posts?slug=${encodeURIComponent(slugFromPath)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.post) post = data.post;
+          }
+        } catch {}
+      }
+
+      const titleEl = document.getElementById('as-post-title');
+      const metaEl = document.getElementById('as-post-meta');
+      const excEl = document.getElementById('as-post-excerpt');
+      const bcEl = document.getElementById('as-post-bc-cur');
+      const heroFig = document.getElementById('as-post-hero');
+      const heroImg = document.getElementById('as-post-hero-img');
+      const bodyEl = document.getElementById('as-post-body');
+      const tagsEl = document.getElementById('as-post-tags');
+
+      if (!post) {
+        if (titleEl) titleEl.textContent = 'Story not found';
+        if (bodyEl) {
+          bodyEl.textContent = '';
+          const p = document.createElement('p');
+          p.textContent = 'This journal post could not be found or is no longer published.';
+          bodyEl.appendChild(p);
+        }
+        return;
+      }
+
+      document.title = `${post.seo_title || post.title} — AASRA`;
+      if (bcEl) bcEl.textContent = post.title;
+      if (titleEl) titleEl.textContent = post.title;
+
+      const dateStr = post.published_at || post.updated_at || post.created_at || '';
+      const niceDate = dateStr ? new Date(dateStr).toLocaleDateString('en-PK', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+      if (metaEl) {
+        metaEl.textContent = [post.category || 'Journal', niceDate, post.author].filter(Boolean).join(' · ');
+      }
+      if (excEl && post.excerpt) {
+        excEl.textContent = post.excerpt;
+        excEl.hidden = false;
+      }
+      if (heroFig && heroImg && post.featured_image) {
+        heroImg.src = post.featured_image;
+        heroImg.alt = post.featured_alt || post.title || '';
+        heroFig.hidden = false;
+      }
+      if (bodyEl) {
+        bodyEl.innerHTML = post.content_html || '';
+      }
+      if (tagsEl && Array.isArray(post.tags) && post.tags.length) {
+        tagsEl.textContent = '';
+        post.tags.forEach((t) => {
+          const span = document.createElement('span');
+          span.className = 'as-post-tag';
+          span.textContent = t;
+          tagsEl.appendChild(span);
+        });
+        tagsEl.hidden = false;
+      }
+    };
+
+    document.addEventListener('astro:page-load', renderDynamicPost);
+    renderDynamicPost();
+  </script>
+</StoreLayout>

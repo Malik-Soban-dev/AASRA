@@ -18,34 +18,83 @@ export function getProducts() {
   return PRODUCTS;
 }
 
-export function mergeCatalogCategories(baseCategories, categoryRows = []) {
+function slugToLabel(slug) {
+  return String(slug || '')
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+function normCatSlug(s) {
+  return String(s || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function mergeCatalogCategories(baseCategories, categoryRows = [], productRows = []) {
   const base = baseCategories || (defaultProductsData.default || defaultProductsData).categories || { women: [], men: [] };
   const result = {
     women: (base.women || []).map((c) => ({ ...c, subcategories: [...(c.subcategories || [])], visible: c.visible !== false })),
     men: (base.men || []).map((c) => ({ ...c, subcategories: [...(c.subcategories || [])], visible: c.visible !== false })),
   };
-  if (!Array.isArray(categoryRows) || categoryRows.length === 0) return result;
-  for (const row of categoryRows) {
-    if (!row || !row.gender || !row.category || !['women', 'men'].includes(row.gender)) continue;
-    let subs = [];
-    try { subs = JSON.parse(row.subcategories_json || '[]'); } catch {}
-    if (!Array.isArray(subs)) subs = [];
-    const list = result[row.gender];
-    const idx = list.findIndex((c) => c.category === row.category);
-    const entry = {
-      category: row.category,
-      label: row.label || row.category,
-      href: `/${row.gender}/${row.category}`,
-      subcategories: subs,
-      visible: row.visible !== undefined && row.visible !== null ? Boolean(Number(row.visible)) : true,
-      overridden: true,
-    };
-    if (idx >= 0) {
-      list[idx] = { ...list[idx], ...entry, href: list[idx].href || entry.href };
-    } else {
-      entry.href = `/shop?gender=${row.gender}&category=${encodeURIComponent(row.category)}`;
-      entry.is_custom = true;
-      list.push(entry);
+  if (Array.isArray(categoryRows) && categoryRows.length > 0) {
+    for (const row of categoryRows) {
+      if (!row || !row.gender || !row.category || !['women', 'men'].includes(row.gender)) continue;
+      let subs = [];
+      try { subs = JSON.parse(row.subcategories_json || '[]'); } catch {}
+      if (!Array.isArray(subs)) subs = [];
+      const list = result[row.gender];
+      const idx = list.findIndex((c) => c.category === row.category);
+      const entry = {
+        category: row.category,
+        label: row.label || row.category,
+        href: `/${row.gender}/${row.category}`,
+        subcategories: subs,
+        visible: row.visible !== undefined && row.visible !== null ? Boolean(Number(row.visible)) : true,
+        overridden: true,
+      };
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], ...entry, href: list[idx].href || entry.href };
+      } else {
+        entry.href = `/shop?gender=${row.gender}&category=${encodeURIComponent(row.category)}`;
+        entry.is_custom = true;
+        list.push(entry);
+      }
+    }
+  }
+  if (Array.isArray(productRows) && productRows.length > 0) {
+    for (const p of productRows) {
+      if (!p || !['women', 'men'].includes(p.gender)) continue;
+      if (p.status === 'trash') continue;
+      if (p.images_json) {
+        const parsed = parseImagesPayload(p.images_json);
+        if (parsed.status === 'trash') continue;
+      }
+      const catSlug = normCatSlug(p.category);
+      if (!catSlug) continue;
+      const list = result[p.gender];
+      let catObj = list.find((c) => c.category === catSlug);
+      if (!catObj) {
+        catObj = {
+          category: catSlug,
+          label: slugToLabel(catSlug),
+          href: `/${p.gender}/${catSlug}`,
+          subcategories: [],
+          visible: true,
+          from_products: true,
+        };
+        list.push(catObj);
+      }
+      const subSlug = normCatSlug(p.subcategory);
+      if (subSlug) {
+        if (!Array.isArray(catObj.subcategories)) catObj.subcategories = [];
+        if (!catObj.subcategories.some((s) => (s.key || normCatSlug(s.label)) === subSlug)) {
+          catObj.subcategories.push({ key: subSlug, label: slugToLabel(subSlug) });
+        }
+      }
     }
   }
   return result;
@@ -135,8 +184,8 @@ function hydrateColorsAndImages(row, fallbackImages = [], fallbackColors = []) {
 export function mergeCatalogProducts(baseCatalog, overrideRows = [], categoryRows = []) {
   const base = baseCatalog || defaultProductsData.default || defaultProductsData;
   const products = (base.products || []).map((p) => ({ ...p }));
-  const categories = mergeCatalogCategories(base.categories, categoryRows);
   if (!Array.isArray(overrideRows) || overrideRows.length === 0) {
+    const categories = mergeCatalogCategories(base.categories, categoryRows, products);
     return { ...base, categories, products };
   }
   const byId = new Map(products.map((p, idx) => [p.id, idx]));
@@ -197,6 +246,7 @@ export function mergeCatalogProducts(baseCatalog, overrideRows = [], categoryRow
       });
     }
   }
+  const categories = mergeCatalogCategories(base.categories, categoryRows, products);
   return { ...base, categories, products };
 }
 

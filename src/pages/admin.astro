@@ -318,6 +318,75 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     .sf-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
     .sf-chip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; }
 
+    /* WordPress-style Posts / Blog Editor & SEO Meta Box */
+    .wp-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 18px; align-items: start; }
+    @media (max-width: 980px) { .wp-layout { grid-template-columns: 1fr; } }
+    .wp-main { display: grid; gap: 14px; }
+    .wp-side { display: grid; gap: 14px; }
+    .wp-box { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .wp-box-head {
+      padding: 10px 14px; border-bottom: 1px solid var(--line); background: #faf8f4;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 13px;
+    }
+    .wp-box-body { padding: 14px; display: grid; gap: 10px; }
+    .wp-title-input { font-size: 21px !important; font-weight: 600 !important; padding: 10px 14px !important; width: 100%; }
+    .wp-permalink { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--muted); }
+    .wp-editor-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .wp-editor-tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 6px 6px 0 0; overflow: hidden; }
+    .wp-editor-tab { border: 0; background: #f3efe6; color: var(--muted); padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .wp-editor-tab.is-active { background: #fff; color: var(--ink); }
+    .wp-toolbar {
+      background: #f6f4ef; border: 1px solid var(--line); border-bottom: 0; border-radius: 0 6px 0 0;
+      padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+    }
+    .wp-tbtn {
+      border: 1px solid transparent; background: #fff; color: var(--ink); border-radius: 4px;
+      padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; min-height: 28px;
+    }
+    .wp-tbtn:hover { border-color: var(--ink); background: #faf8f4; }
+    .wp-visual-area {
+      min-height: 320px; max-height: 560px; overflow-y: auto; border: 1px solid var(--line);
+      border-radius: 0 0 6px 6px; padding: 14px 16px; background: #fff;
+      font-size: 14px; line-height: 1.72; outline: none;
+    }
+    .wp-visual-area:focus { border-color: var(--ink); }
+    .wp-visual-area h2 { font-size: 20px; margin: 14px 0 6px; }
+    .wp-visual-area h3 { font-size: 16px; margin: 12px 0 6px; }
+    .wp-visual-area blockquote { margin: 10px 0; padding: 6px 12px; border-left: 3px solid var(--ink); background: #faf8f4; color: var(--muted); }
+    .wp-visual-area figure { margin: 12px 0; padding: 6px; border: 1px dashed #d8d0c4; border-radius: 6px; }
+    .wp-visual-area img { max-width: 100%; height: auto; border-radius: 4px; display: block; }
+    .wp-visual-area figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; font-style: italic; }
+    .wp-code-area {
+      width: 100%; min-height: 320px; border: 1px solid var(--line); border-radius: 0 0 6px 6px;
+      padding: 12px; font-family: var(--mono); font-size: 12px; line-height: 1.6;
+    }
+    .wp-feat-preview { width: 100%; aspect-ratio: 16 / 10; background: #f2eee6; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .wp-feat-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .wp-inline-list { display: grid; gap: 10px; }
+    .wp-inline-row {
+      display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+      padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #faf8f4;
+    }
+    @media (max-width: 640px) { .wp-inline-row { grid-template-columns: 1fr; } }
+    .wp-inline-thumb { width: 84px; height: 64px; object-fit: cover; border-radius: 6px; background: #e8e3d9; }
+    .wp-serp-box { background: #fff; border: 1px solid #e2ddd3; border-radius: 8px; padding: 12px 14px; display: grid; gap: 3px; }
+    .wp-serp-url { font-size: 12px; color: #202124; }
+    .wp-serp-title { font-size: 17px; color: #1a0dab; font-weight: 500; line-height: 1.3; }
+    .wp-serp-desc { font-size: 13px; color: #4d5156; line-height: 1.45; }
+    .wp-seo-meter { height: 5px; background: #e8e3d9; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .wp-seo-meter > div { height: 100%; width: 0%; transition: width 0.2s ease, background-color 0.2s ease; }
+    .wp-seo-checks { display: grid; gap: 6px; font-size: 12px; }
+    .wp-seo-chk { display: flex; align-items: center; gap: 8px; }
+    .wp-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+    .wp-dot.good { background: #1e7e4f; }
+    .wp-dot.warn { background: #c57a17; }
+    .wp-dot.bad { background: #b42318; }
+    .wp-score-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .wp-score-pill.good { background: #e8f5ee; color: #1e7e4f; }
+    .wp-score-pill.warn { background: #fef3c7; color: #9a5b13; }
+    .wp-score-pill.bad { background: #fee4e2; color: #b42318; }
+
     /* Spacious SaaS Sidebar Dashboard Shell */
     .admin-shell {
       display: grid;
@@ -567,6 +636,21 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               </button>
               <button class="tab-btn" data-tab="community">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Reviews &amp; Alerts</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-group-toggle" aria-expanded="true">
+              <span class="sb-group-label">Posts (Blog &amp; SEO)</span>
+              <span class="sb-caret">▾</span>
+            </button>
+            <div class="sb-group-items">
+              <button class="tab-btn" data-tab="posts" data-post-view="list">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>All Posts</span>
+              </button>
+              <button class="tab-btn" data-tab="posts" data-post-view="new">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add New Post</span>
               </button>
             </div>
           </div>
@@ -901,6 +985,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         <div class="toolbar">
           <div class="toolbar-group" id="prod-status-tabs">
             <input id="prod-search" type="text" placeholder="Search product ID, name, category…" style="min-width:220px;" />
+            <select id="prod-cat-filter" aria-label="Filter by category" style="min-width:165px;"><option value="all">All categories</option></select>
             <button type="button" class="btn btn-sm" data-prod-filter="active">All Active</button>
             <button type="button" class="btn btn-ghost btn-sm" data-prod-filter="published">Published</button>
             <button type="button" class="btn btn-ghost btn-sm" data-prod-filter="draft">Drafts (<span id="cnt-draft">0</span>)</button>
@@ -1309,6 +1394,245 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       </section>
 
       <!-- MEDIA LIBRARY -->
+      <!-- WORDPRESS-STYLE BLOG POSTS & SEO -->
+      <section id="tab-posts" hidden>
+        <div id="posts-list-view">
+          <div class="toolbar">
+            <div class="toolbar-group" id="posts-status-tabs">
+              <button type="button" class="btn btn-sm" data-post-status="all">All (<span id="posts-cnt-all">0</span>)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-post-status="published">Published (<span id="posts-cnt-pub">0</span>)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-post-status="draft">Drafts (<span id="posts-cnt-draft">0</span>)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-post-status="trash">Trash (<span id="posts-cnt-trash">0</span>)</button>
+              <input id="posts-search" type="text" placeholder="Search title, keyword, slug…" style="min-width:220px;" />
+            </div>
+            <div class="toolbar-group">
+              <a href="/journal" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">View Journal ↗</a>
+              <button type="button" id="posts-new-btn" class="btn btn-sm">+ Add New Post</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Featured</th>
+                  <th>Category</th>
+                  <th>SEO Score</th>
+                  <th>Status</th>
+                  <th>Updated</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="posts-tbody">
+                <tr><td colspan="7" class="muted">Loading posts…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="posts-editor-view" hidden>
+          <div class="toolbar" style="margin-bottom:14px;">
+            <div class="toolbar-group">
+              <button type="button" id="post-back-list" class="btn btn-ghost btn-sm">← All Posts</button>
+              <strong id="post-editor-mode-lbl" style="font-size:15px;">Add New Post</strong>
+            </div>
+            <div class="toolbar-group">
+              <span id="post-seo-badge-top" class="wp-score-pill warn">SEO: Needs review</span>
+            </div>
+          </div>
+
+          <form id="post-editor-form" class="wp-layout">
+            <input type="hidden" id="post-id" />
+            <div class="wp-main">
+              <div class="wp-box">
+                <div class="wp-box-body">
+                  <input id="post-title" class="wp-title-input" type="text" placeholder="Add title" required />
+                  <div class="wp-permalink">
+                    <span><strong>Permalink:</strong> <span class="mono">https://aasra.shop/journal/</span></span>
+                    <input id="post-slug" type="text" class="mono" placeholder="post-url-slug" style="min-width:200px; font-size:12px;" />
+                    <a id="post-view-link" href="/journal" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;" hidden>View Post ↗</a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- WordPress Classic Visual / Code Editor -->
+              <div class="wp-box">
+                <div class="wp-box-head">
+                  <span>Post Content Editor</span>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <button type="button" id="post-add-media-btn" class="btn btn-ghost btn-sm">🖼 Add Media into Post</button>
+                  </div>
+                </div>
+                <div class="wp-box-body" style="gap:0;">
+                  <div class="wp-editor-top">
+                    <div class="wp-editor-tabs" role="tablist">
+                      <button type="button" class="wp-editor-tab is-active" data-wp-mode="visual">Visual</button>
+                      <button type="button" class="wp-editor-tab" data-wp-mode="code">Code (HTML)</button>
+                    </div>
+                  </div>
+                  <div class="wp-toolbar" id="wp-toolbar">
+                    <button type="button" class="wp-tbtn" data-wp-cmd="bold" title="Bold"><strong>B</strong></button>
+                    <button type="button" class="wp-tbtn" data-wp-cmd="italic" title="Italic"><em>I</em></button>
+                    <button type="button" class="wp-tbtn" data-wp-cmd="underline" title="Underline"><u>U</u></button>
+                    <button type="button" class="wp-tbtn" data-wp-block="H2" title="Heading 2">H2</button>
+                    <button type="button" class="wp-tbtn" data-wp-block="H3" title="Heading 3">H3</button>
+                    <button type="button" class="wp-tbtn" data-wp-block="P" title="Paragraph">¶ Paragraph</button>
+                    <button type="button" class="wp-tbtn" data-wp-block="BLOCKQUOTE" title="Blockquote">“ Quote</button>
+                    <button type="button" class="wp-tbtn" data-wp-cmd="insertUnorderedList" title="Bulleted List">• List</button>
+                    <button type="button" class="wp-tbtn" data-wp-cmd="insertOrderedList" title="Numbered List">1. List</button>
+                    <button type="button" class="wp-tbtn" id="wp-btn-link" title="Insert Link">🔗 Link</button>
+                    <button type="button" class="wp-tbtn" id="wp-btn-unlink" title="Remove Link">Unlink</button>
+                    <span id="post-word-count" class="muted" style="margin-left:auto; font-size:11px;">0 words</span>
+                  </div>
+                  <div id="post-visual-editor" class="wp-visual-area" contenteditable="true" aria-label="Post visual content editor"></div>
+                  <textarea id="post-content-html" class="wp-code-area" hidden aria-label="Post HTML source editor"></textarea>
+                </div>
+              </div>
+
+              <!-- Dedicated Inside-Post Images Section (separate from Featured Image for SEO) -->
+              <div class="wp-box">
+                <div class="wp-box-head">
+                  <span>Inside-Post Images (SEO Body Images)</span>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <label class="btn btn-ghost btn-sm" style="cursor:pointer;">+ Upload Inside Image<input id="post-inline-upload" type="file" accept="image/*" multiple hidden /></label>
+                    <button type="button" id="post-inline-pick" class="btn btn-sm">+ Pick from Library</button>
+                  </div>
+                </div>
+                <div class="wp-box-body">
+                  <div class="muted">Keep article body images separate from the Featured Image. Set descriptive <strong>Alt Text</strong> on every image, then click <strong>Insert into Post</strong> to place it inside your story for stronger image SEO &amp; Section 508 accessibility.</div>
+                  <div id="post-inline-list" class="wp-inline-list"></div>
+                </div>
+              </div>
+
+              <!-- Excerpt -->
+              <div class="wp-box">
+                <div class="wp-box-head"><span>Excerpt</span><span class="muted" style="font-weight:400;">Shown on /journal listing cards</span></div>
+                <div class="wp-box-body">
+                  <textarea id="post-excerpt" rows="2" placeholder="Optional short summary (auto-generated from content if left blank)…"></textarea>
+                </div>
+              </div>
+
+              <!-- WordPress / Yoast-style SEO Meta Box -->
+              <div class="wp-box">
+                <div class="wp-box-head">
+                  <span>Search Engine Optimization (WordPress / Yoast Style)</span>
+                  <span id="post-seo-pill" class="wp-score-pill warn">SEO Score: 0/100</span>
+                </div>
+                <div class="wp-box-body">
+                  <label style="font-weight:600;">Focus Keyphrase
+                    <input id="post-focus-kw" type="text" placeholder="e.g. handloom cotton kurta pakistan" />
+                  </label>
+
+                  <div>
+                    <div class="muted" style="margin-bottom:5px; font-weight:600;">Google Search Preview</div>
+                    <div class="wp-serp-box">
+                      <div class="wp-serp-url" id="wp-serp-url">https://aasra.shop › journal › your-post-slug</div>
+                      <div class="wp-serp-title" id="wp-serp-title">Your Post Title — AASRA</div>
+                      <div class="wp-serp-desc" id="wp-serp-desc">Write a compelling meta description so searchers click your article on Google.</div>
+                    </div>
+                  </div>
+
+                  <label style="font-weight:600;">SEO Title <span id="wp-seo-title-cnt" class="muted" style="font-weight:400;">0 / 60</span>
+                    <input id="post-seo-title" type="text" placeholder="Leave blank to use Post Title — AASRA" />
+                    <div class="wp-seo-meter"><div id="wp-seo-title-bar"></div></div>
+                  </label>
+
+                  <label style="font-weight:600;">Meta Description <span id="wp-seo-desc-cnt" class="muted" style="font-weight:400;">0 / 160</span>
+                    <textarea id="post-seo-desc" rows="2" placeholder="Summarize what readers learn (aim for 120–160 characters with your focus keyphrase)…"></textarea>
+                    <div class="wp-seo-meter"><div id="wp-seo-desc-bar"></div></div>
+                  </label>
+
+                  <div class="form-row">
+                    <label>Canonical URL (optional)
+                      <input id="post-canonical" type="text" placeholder="https://aasra.shop/journal/..." />
+                    </label>
+                    <label>Social / OG Image (defaults to Featured Image)
+                      <div style="display:flex; gap:6px;">
+                        <input id="post-og-image" type="text" placeholder="/api/media/..." style="flex:1;" />
+                        <button type="button" id="post-og-pick" class="btn btn-ghost btn-sm">Pick</button>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div>
+                    <div style="font-weight:700; font-size:12px; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted);">SEO Analysis</div>
+                    <div id="wp-seo-checks" class="wp-seo-checks"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- WordPress Right Sidebar -->
+            <aside class="wp-side">
+              <div class="wp-box">
+                <div class="wp-box-head"><span>Publish</span></div>
+                <div class="wp-box-body">
+                  <label>Status
+                    <select id="post-status">
+                      <option value="draft">Draft</option>
+                      <option value="published">Published (Live on /journal)</option>
+                      <option value="trash">Trash</option>
+                    </select>
+                  </label>
+                  <label>Publish Date / Time
+                    <input id="post-pub-at" type="datetime-local" />
+                  </label>
+                  <label>Author
+                    <input id="post-author" type="text" value="AASRA Editorial" />
+                  </label>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; padding-top:4px;">
+                    <button type="button" id="post-save-draft" class="btn btn-ghost btn-sm">Save Draft</button>
+                    <a id="post-preview-link" href="/journal" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;" hidden>Preview ↗</a>
+                    <button type="submit" id="post-publish-btn" class="btn btn-sm" style="margin-left:auto;">Publish</button>
+                  </div>
+                  <button type="button" id="post-trash-btn" class="btn btn-ghost btn-sm" style="color:var(--bad-fg); justify-self:start;" hidden>Move to Trash</button>
+                </div>
+              </div>
+
+              <!-- Separate Featured Image Section -->
+              <div class="wp-box">
+                <div class="wp-box-head"><span>Featured Image</span></div>
+                <div class="wp-box-body">
+                  <div class="wp-feat-preview" id="post-feat-preview">
+                    <span class="muted">No featured image selected</span>
+                  </div>
+                  <input id="post-feat-img" type="hidden" />
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" id="post-feat-pick" class="btn btn-sm">Set Featured Image</button>
+                    <label class="btn btn-ghost btn-sm" style="cursor:pointer;">Upload<input id="post-feat-upload" type="file" accept="image/*" hidden /></label>
+                    <button type="button" id="post-feat-remove" class="btn btn-ghost btn-sm" style="color:var(--bad-fg);" hidden>Remove</button>
+                  </div>
+                  <label>Featured Image Alt Text <span class="muted">(SEO &amp; 508)</span>
+                    <input id="post-feat-alt" type="text" placeholder="Describe the featured image…" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="wp-box">
+                <div class="wp-box-head"><span>Categories &amp; Tags</span></div>
+                <div class="wp-box-body">
+                  <label>Category
+                    <input id="post-category" type="text" list="post-cat-datalist" value="Journal" />
+                    <datalist id="post-cat-datalist">
+                      <option value="Craft &amp; Loom"></option>
+                      <option value="Care Guide"></option>
+                      <option value="Seasonal Journal"></option>
+                      <option value="Style Notes"></option>
+                      <option value="Behind the Brand"></option>
+                      <option value="Journal"></option>
+                    </datalist>
+                  </label>
+                  <label>Tags <span class="muted">(comma-separated)</span>
+                    <input id="post-tags" type="text" placeholder="linen, handloom, pakistan, summer" />
+                  </label>
+                </div>
+              </div>
+            </aside>
+          </form>
+        </div>
+      </section>
+
       <section id="tab-media" hidden>
         <div id="med-storage-card" class="card" style="margin-bottom:16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
@@ -1345,7 +1669,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <strong style="font-size:15px;">Media Gallery &amp; Uploader</strong>
               <div class="muted">Upload photos &amp; videos directly to AASRA (no git commit needed) and browse every product image, campaign photo &amp; video in one place.</div>
             </div>
-            <div style="display:flex; gap:8px; align-items:center;">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <label class="muted" for="med-folder">Folder</label>
               <select id="med-folder">
                 <option value="uploads">Uploads</option>
@@ -1354,6 +1678,11 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <option value="products">Products</option>
               </select>
             </div>
+          </div>
+          <div style="margin-bottom:10px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <label style="flex:1; min-width:240px; font-weight:600; font-size:12px;">Default Alt Text for Upload (WordPress-style SEO &amp; Section 508)
+              <input id="med-upload-alt" type="text" placeholder="Describe what is shown in the image (e.g. Women indigo handloom kurta front view)" style="margin-top:4px; width:100%;" />
+            </label>
           </div>
           <label id="med-dropzone" class="media-dropzone" style="display:block;">
             <strong style="display:block; font-size:14px; margin-bottom:4px;">Drop images or videos here, or click to upload</strong>
@@ -1782,15 +2111,55 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     </div>
   </div>
 
+  <!-- WordPress-style Media Attachment Details Modal (Alt Text & Title) -->
+  <div id="med-attach-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="med-attach-title" hidden>
+    <div class="modal" style="max-width:540px;">
+      <div class="modal-head">
+        <strong id="med-attach-title" style="font-size:16px;">Attachment Details</strong>
+        <button type="button" class="btn btn-ghost btn-sm" id="med-attach-close">✕ Close</button>
+      </div>
+      <form id="med-attach-form" style="display:grid; gap:12px;">
+        <input type="hidden" id="med-attach-id" />
+        <div style="display:flex; gap:12px; align-items:center;">
+          <img id="med-attach-preview" src="" alt="" style="width:92px; height:92px; object-fit:cover; border-radius:6px; border:1px solid var(--line); background:#faf8f4;" />
+          <div style="min-width:0; flex:1;">
+            <div id="med-attach-filename" style="font-weight:600; font-size:13px;"></div>
+            <div id="med-attach-url" class="mono muted" style="font-size:11px; word-break:break-all; margin-top:4px;"></div>
+          </div>
+        </div>
+        <label style="font-weight:600;">Alternative Text (Alt Text)
+          <input id="med-attach-alt" type="text" placeholder="Describe the purpose of the image. Leave empty if purely decorative." />
+          <span class="muted" style="font-weight:400; font-size:11px;">Used by screen readers (Section 508 / WCAG 2.1 AA) and Google Image SEO.</span>
+        </label>
+        <label style="font-weight:600;">Title
+          <input id="med-attach-name" type="text" required />
+        </label>
+        <label style="font-weight:600;">Folder
+          <select id="med-attach-folder">
+            <option value="uploads">Uploads</option>
+            <option value="campaigns">Campaigns</option>
+            <option value="banners">Banners</option>
+            <option value="products">Products</option>
+          </select>
+        </label>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="med-attach-cancel">Cancel</button>
+          <button type="submit" class="btn btn-sm">Save Attachment Details</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Media Library Picker Modal -->
   <div id="sf-media-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sf-media-modal-title" hidden>
     <div class="modal">
       <div class="modal-head">
         <div>
           <strong id="sf-media-modal-title" style="font-size:16px;">Media Library</strong>
-          <div class="muted">Pick an uploaded photo/video, product image, or site lookbook shot — or upload a new file.</div>
+          <div class="muted">Pick an uploaded photo/video, product image, or site lookbook shot — or upload a new file with Alt Text.</div>
         </div>
-        <div style="display:flex; gap:8px; align-items:center;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="sf-modal-upload-alt" type="text" placeholder="Alt text for upload (SEO &amp; 508)…" style="min-width:210px;" aria-label="Alt text for upload" />
           <label class="btn btn-sm" style="cursor:pointer;">+ Upload File<input id="sf-modal-upload-input" type="file" accept="image/*,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v" hidden /></label>
           <button type="button" class="btn btn-ghost btn-sm" id="sf-media-close">✕ Close</button>
         </div>
@@ -1967,6 +2336,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       stock: ['Inventory', 'Manage available variant stock across all 256+ catalog SKUs.'],
       products: ['Products', 'Create, edit, price, and organize catalog products, videos, and swatches.'],
       categories: ['Categories', 'Manage storefront collections, subcategories, and route visibility.'],
+      posts: ['Posts (Blog & SEO)', 'Write editorial articles with Featured Image, Inside-Post Images, and WordPress-style SEO analysis.'],
       storefront: ['Pages & Appearance', 'Customize storefront pages, menus, presets, WhatsApp concierge, and SEO.'],
       media: ['Media Library', 'Upload images and product videos to Cloudflare D1 with quota tracking.'],
       community: ['Reviews & Alerts', 'Approve verified buyer reviews and dispatch back-in-stock alerts.'],
@@ -2004,7 +2374,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       currentTab = tab;
       setSidebarOpen(false);
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      ['overview', 'orders', 'customers', 'stock', 'products', 'categories', 'storefront', 'media', 'community', 'emails', 'coupons', 'newsletter'].forEach((t) => {
+      ['overview', 'orders', 'customers', 'stock', 'products', 'categories', 'posts', 'storefront', 'media', 'community', 'emails', 'coupons', 'newsletter'].forEach((t) => {
         const sec = document.getElementById('tab-' + t);
         if (sec) sec.hidden = t !== tab;
       });
@@ -2023,6 +2393,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (tab === 'stock') loadStock();
       if (tab === 'products') loadProducts();
       if (tab === 'categories') loadCategories();
+      if (tab === 'posts') loadPostsAdmin(btn.dataset.postView || 'list');
       if (tab === 'storefront') {
         if (wasStorefront && sfConfig) {
           applySfSectionView(sfSectionView, true);
@@ -2320,16 +2691,39 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             Subtotal ${esc(fmtPKR(order.subtotal))} · Shipping ${esc(fmtPKR(order.shipping_fee))} · Discount ${esc(fmtPKR(order.discount))} ${order.coupon_code ? '(' + esc(order.coupon_code) + ')' : ''} · <strong>Total ${esc(fmtPKR(order.total))}</strong>
           </div>
 
-          ${canShip ? `
+          ${canShip ? (() => {
+            const COURIER_OPTS = [
+              'TCS',
+              'Leopards Courier',
+              'PostEx',
+              'Trax',
+              'M&P (Muller & Phipps)',
+              'Call Courier',
+              'BlueEx',
+              'Rider',
+              'Daewoo Express',
+              'Pakistan Post',
+              'DHL Express',
+              'FedEx',
+              'Bykea / Local Rider',
+            ];
+            const curCourier = (order.courier || 'TCS').trim();
+            const isKnown = COURIER_OPTS.some((c) => c.toLowerCase() === curCourier.toLowerCase());
+            const selectedVal = isKnown ? COURIER_OPTS.find((c) => c.toLowerCase() === curCourier.toLowerCase()) : '__other__';
+            return `
             <div class="action-box">
               <strong>Ship Order &amp; Email Tracking</strong>
               <div class="form-row" style="margin-top:8px;">
-                <input id="ship-courier" type="text" value="${esc(order.courier || 'TCS')}" placeholder="Courier (TCS)" />
+                <select id="ship-courier" aria-label="Courier service" style="width:100%;">
+                  ${COURIER_OPTS.map((c) => `<option value="${esc(c)}"${selectedVal === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}
+                  <option value="__other__"${selectedVal === '__other__' ? ' selected' : ''}>Other / Custom Courier…</option>
+                </select>
                 <input id="ship-tracking" type="text" placeholder="Tracking number" />
               </div>
+              <input id="ship-courier-custom" type="text" value="${selectedVal === '__other__' ? esc(curCourier) : ''}" placeholder="Enter custom courier name" style="width:100%; margin-bottom:8px;"${selectedVal === '__other__' ? '' : ' hidden'} />
               <button class="btn btn-sm" data-ord-act="ship" data-ord-id="${esc(order.id)}">Mark Shipped + Send Email</button>
-            </div>
-          ` : ''}
+            </div>`;
+          })() : ''}
 
           ${canRefund ? `
             <div class="action-box">
@@ -2380,6 +2774,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             return `<div class="timeline-item"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${esc(ev.type)}</strong><span class="muted">${esc(fmtDate(ev.created_at))}</span></div>${detailLine ? `<div class="muted mono" style="margin-top:3px;">${esc(detailLine)}</div>` : ''}</div>`;
           }).join('')}</div>` : '<div class="muted">No events.</div>'}
         `;
+        document.getElementById('ship-courier')?.addEventListener('change', (e) => {
+          const customInp = document.getElementById('ship-courier-custom');
+          if (!customInp) return;
+          const isOther = e.target.value === '__other__';
+          customInp.hidden = !isOther;
+          if (isOther) customInp.focus();
+        });
       } catch (e) {
         body.innerHTML = `<p class="muted" style="color:var(--bad-fg);">${esc(e.message)}</p>`;
       }
@@ -2409,7 +2810,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     };
 
     window.doShip = (orderId) => {
-      const courier = document.getElementById('ship-courier').value.trim() || 'TCS';
+      const sel = document.getElementById('ship-courier');
+      const customInp = document.getElementById('ship-courier-custom');
+      const courier = (sel?.value === '__other__' ? customInp?.value.trim() : sel?.value.trim()) || '';
+      if (!courier) return showToast('Select or enter a courier name first.');
       const tracking = document.getElementById('ship-tracking').value.trim();
       if (!tracking) return showToast('Enter tracking number first.');
       window.doFulfill(orderId, 'ship', { courier, tracking_number: tracking });
@@ -2797,6 +3201,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           action: 'init',
           filename: file.name || 'upload',
           title: opts.title || file.name || 'Upload',
+          alt_text: opts.alt_text || '',
           mime_type: file.type || '',
           size_bytes: file.size,
           folder,
@@ -2954,25 +3359,30 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         const isVid = m.kind === 'video';
         const thumbHtml = isVid
           ? `<video src="${esc(m.url)}" controls muted playsinline preload="metadata"></video>`
-          : `<img src="${esc(m.url)}" alt="${esc(m.label)}" loading="lazy" />`;
+          : `<img src="${esc(m.url)}" alt="${esc(m.alt_text || m.label)}" loading="lazy" />`;
         const sourceLbl = m.source === 'uploaded' ? (m.folder || 'Uploaded') : (m.source === 'product' ? 'Product' : 'Site');
         const sizeLbl = m.size_bytes ? fmtBytes(m.size_bytes) : (m.category || m.cat || '');
+        const hasAlt = Boolean((m.alt_text || '').trim());
+        const altBadge = !isVid && m.source === 'uploaded'
+          ? `<span class="media-pill" style="background:${hasAlt ? 'rgba(30,126,79,0.9)' : 'rgba(180,35,24,0.88)'};">${hasAlt ? 'ALT ✓' : 'NO ALT'}</span>`
+          : '';
         return `
           <div class="media-card">
             <div class="media-thumb">
               ${thumbHtml}
               <div class="media-badge-row">
                 <span class="media-pill">${isVid ? 'VIDEO' : 'IMG'}</span>
-                <span class="media-pill">${esc(sourceLbl)}</span>
+                <div style="display:flex; gap:4px;">${altBadge}<span class="media-pill">${esc(sourceLbl)}</span></div>
               </div>
             </div>
             <div class="media-body">
               <div class="media-title" title="${esc(m.label)}">${esc(m.label)}</div>
+              ${m.source === 'uploaded' ? `<div class="muted" style="font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(m.alt_text || '')}">Alt: ${m.alt_text ? esc(m.alt_text) : '<span style="color:var(--bad-fg);">Missing alt text</span>'}</div>` : ''}
               <div class="media-meta"><span>${esc(sizeLbl)}</span><span class="mono" style="overflow:hidden;text-overflow:ellipsis;max-width:110px;">${esc(m.url)}</span></div>
               <div class="media-actions">
                 <button type="button" class="btn btn-ghost btn-sm" data-med-copy="${esc(m.url)}">Copy URL</button>
                 <a class="btn btn-ghost btn-sm" style="text-decoration:none;" href="${esc(m.url)}" target="_blank" rel="noopener">Open</a>
-                ${m.source === 'uploaded' ? `<button type="button" class="btn btn-ghost btn-sm" data-med-rename="${esc(m.id)}" data-med-title="${esc(m.label)}">Rename</button><button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad-fg);" data-med-del="${esc(m.id)}">Delete</button>` : ''}
+                ${m.source === 'uploaded' ? `<button type="button" class="btn btn-ghost btn-sm" data-med-edit="${esc(m.id)}">Edit Alt / Title</button><button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad-fg);" data-med-del="${esc(m.id)}">Delete</button>` : ''}
               </div>
             </div>
           </div>`;
@@ -2987,6 +3397,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const pctEl = document.getElementById('med-upload-pct');
       const barEl = document.getElementById('med-upload-bar');
       const folder = document.getElementById('med-folder')?.value || 'uploads';
+      const defaultAlt = (document.getElementById('med-upload-alt')?.value || '').trim();
       if (statusEl) statusEl.hidden = false;
       let okCount = 0;
       for (let i = 0; i < list.length; i++) {
@@ -2997,6 +3408,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           if (barEl) barEl.style.width = '0%';
           await uploadMediaToLibrary(f, {
             folder,
+            alt_text: defaultAlt,
             onProgress: (p) => {
               if (pctEl) pctEl.textContent = p + '%';
               if (barEl) barEl.style.width = p + '%';
@@ -3042,15 +3454,20 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         try { await navigator.clipboard.writeText(url); showToast('Copied: ' + url); } catch { showToast(url); }
         return;
       }
-      const renBtn = e.target.closest('[data-med-rename]');
-      if (renBtn) {
-        const nextTitle = prompt('New title:', renBtn.dataset.medTitle || '');
-        if (!nextTitle || !nextTitle.trim()) return;
-        try {
-          await api('/api/admin/media', { method: 'POST', body: JSON.stringify({ action: 'rename', id: renBtn.dataset.medRename, title: nextTitle.trim() }) });
-          showToast('Renamed');
-          loadMediaLibrary(true);
-        } catch (err) { showToast(err.message); }
+      const editBtn = e.target.closest('[data-med-edit]');
+      if (editBtn) {
+        const id = editBtn.dataset.medEdit;
+        const item = (mediaLibraryData.uploaded || []).find((x) => x.id === id);
+        if (!item) return;
+        document.getElementById('med-attach-id').value = item.id;
+        document.getElementById('med-attach-preview').src = item.url;
+        document.getElementById('med-attach-filename').textContent = item.filename || item.title || item.id;
+        document.getElementById('med-attach-url').textContent = item.url;
+        document.getElementById('med-attach-alt').value = item.alt_text || '';
+        document.getElementById('med-attach-name').value = item.title || '';
+        document.getElementById('med-attach-folder').value = item.folder || 'uploads';
+        document.getElementById('med-attach-modal').hidden = false;
+        document.getElementById('med-attach-alt').focus();
         return;
       }
       const delBtn = e.target.closest('[data-med-del]');
@@ -3062,6 +3479,30 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           loadMediaLibrary(true);
         } catch (err) { showToast(err.message); }
       }
+    });
+
+    const closeMedAttach = () => { const m = document.getElementById('med-attach-modal'); if (m) m.hidden = true; };
+    document.getElementById('med-attach-close')?.addEventListener('click', closeMedAttach);
+    document.getElementById('med-attach-cancel')?.addEventListener('click', closeMedAttach);
+    document.getElementById('med-attach-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'med-attach-modal') closeMedAttach();
+    });
+    document.getElementById('med-attach-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('med-attach-id')?.value || '';
+      const alt_text = document.getElementById('med-attach-alt')?.value || '';
+      const title = document.getElementById('med-attach-name')?.value.trim() || '';
+      const folder = document.getElementById('med-attach-folder')?.value || 'uploads';
+      if (!id || !title) return;
+      try {
+        await api('/api/admin/media', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'update', id, title, alt_text, folder }),
+        });
+        closeMedAttach();
+        showToast('Saved Attachment Details & Alt Text');
+        loadMediaLibrary(true);
+      } catch (err) { showToast(err.message); }
     });
 
     // ---- Products, Swatches, Photos & Categories ----
@@ -3349,9 +3790,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           const refreshed = await api('/api/admin/categories');
           catalogCategories = refreshed.categories || catalogCategories;
           if (targetGender === 'women' || targetGender === 'men') genderSel.value = targetGender;
-          populateCatSubSelects(npGender, npCat, npSub, prefix === 'np' ? category : npCat.value, npSub.value);
-          populateCatSubSelects(peGender, peCat, peSub, prefix === 'pe' ? category : peCat.value, peSub.value);
-          if (sfConfig) { renderSfBlocks(); sfPushLivePreview(); }
+          syncCategoryDropdownsEverywhere(targetGender, category);
+          if (prefix === 'np') { populateCatSubSelects(npGender, npCat, npSub, category, ''); }
+          if (prefix === 'pe') { populateCatSubSelects(peGender, peCat, peSub, category, ''); }
           box.hidden = true;
           lblIn.value = ''; keyIn.value = ''; keyManual = false;
           if (subsIn) subsIn.value = '';
@@ -3385,6 +3826,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           });
           const refreshed = await api('/api/admin/categories');
           catalogCategories = refreshed.categories || catalogCategories;
+          syncCategoryDropdownsEverywhere();
           populateCatSubSelects(genderSel, catSel, subSel, catKey, subSlug);
           showToast(`Added subcategory "${cleanSub}"`);
         } catch (err) { showToast(err.message); }
@@ -3395,12 +3837,73 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     // Seed initial colour row in Add form
     addColorRow(npColorsList, { name: 'Natural', hex: '#d8d0c4', image: '/images/look/banner-runway.jpg' });
 
+    function renderCategoriesTable() {
+      const tb = document.getElementById('cat-tbody');
+      if (!tb) return;
+      const rows = [];
+      for (const g of ['women', 'men']) {
+        for (const c of (catalogCategories[g] || [])) {
+          rows.push({ gender: g, ...c });
+        }
+      }
+      tb.innerHTML = rows.map((c) => `
+        <tr>
+          <td><strong>${esc(c.gender)}</strong></td>
+          <td class="mono">${esc(c.category)}</td>
+          <td>${esc(c.label)}${c.from_products ? ' <span class="badge b-packed" title="Discovered from existing products">From Products</span>' : ''}</td>
+          <td class="muted">${(c.subcategories || []).map((s) => esc(s.label)).join(', ') || '—'}</td>
+          <td>${c.visible !== false ? '<span class="badge b-paid">Visible</span>' : '<span class="badge b-warn">Hidden</span>'}</td>
+          <td style="white-space:nowrap;">
+            <a href="/${esc(c.gender)}/${esc(c.category)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">View ↗</a>
+            <button type="button" class="btn btn-ghost btn-sm" data-cat-edit="${esc(c.gender + ':' + c.category)}">Edit</button>
+            ${c.overridden ? `<button type="button" class="btn btn-ghost btn-sm" data-cat-reset="${esc(c.gender + ':' + c.category)}">Reset</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function syncCategoryDropdownsEverywhere(preferGender = '', preferCat = '') {
+      renderCategoriesTable();
+      if (preferGender === 'women' || preferGender === 'men') {
+        npGender.value = preferGender;
+      }
+      populateCatSubSelects(
+        npGender,
+        npCat,
+        npSub,
+        preferCat || npCat.value,
+        preferCat ? '' : npSub.value
+      );
+      populateCatSubSelects(peGender, peCat, peSub, peCat.value, peSub.value);
+
+      const catFilter = document.getElementById('prod-cat-filter');
+      if (catFilter) {
+        const prev = catFilter.value || 'all';
+        const opts = ['<option value="all">All categories</option>'];
+        for (const g of ['women', 'men']) {
+          for (const c of (catalogCategories[g] || [])) {
+            const val = `${g}:${c.category}`;
+            opts.push(`<option value="${esc(val)}">${g === 'women' ? 'Women' : 'Men'} — ${esc(c.label || c.category)}</option>`);
+          }
+        }
+        catFilter.innerHTML = opts.join('');
+        if ([...catFilter.options].some((o) => o.value === prev)) catFilter.value = prev;
+      }
+
+      if (typeof refreshAdminLinkSuggestions === 'function') refreshAdminLinkSuggestions();
+      if (sfConfig) { renderSfBlocks(); sfPushLivePreview(); }
+    }
+
     async function loadProducts() {
       try {
-        const d = await api('/api/admin/products');
+        const [d, catD] = await Promise.all([
+          api('/api/admin/products'),
+          api('/api/admin/categories').catch(() => null),
+        ]);
         productsList = d.products || [];
-        if (d.categories) catalogCategories = d.categories;
-        populateCatSubSelects(npGender, npCat, npSub, npCat.value, npSub.value);
+        if (catD?.categories) catalogCategories = catD.categories;
+        else if (d.categories) catalogCategories = d.categories;
+        syncCategoryDropdownsEverywhere();
         renderProducts();
       } catch (e) {
         if (e.message !== 'unauthorized') showToast(e.message);
@@ -3410,6 +3913,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     let prodStatusFilter = 'active';
     function renderProducts() {
       const q = (document.getElementById('prod-search').value || '').trim().toLowerCase();
+      const catFilterVal = document.getElementById('prod-cat-filter')?.value || 'all';
       const draftCount = productsList.filter((p) => (p.status || (p.visible ? 'published' : 'draft')) === 'draft').length;
       const trashCount = productsList.filter((p) => (p.status || (p.visible ? 'published' : 'draft')) === 'trash').length;
       const dEl = document.getElementById('cnt-draft');
@@ -3428,6 +3932,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         if (prodStatusFilter === 'published' && st !== 'published') return false;
         if (prodStatusFilter === 'draft' && st !== 'draft') return false;
         if (prodStatusFilter === 'trash' && st !== 'trash') return false;
+        if (catFilterVal && catFilterVal !== 'all') {
+          const [fg, fc] = catFilterVal.split(':');
+          if (p.gender !== fg || p.category !== fc) return false;
+        }
         return !q || p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || (p.subcategory || '').toLowerCase().includes(q);
       });
       const tb = document.getElementById('prod-tbody');
@@ -3479,6 +3987,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     }
 
     document.getElementById('prod-search').addEventListener('input', renderProducts);
+    document.getElementById('prod-cat-filter')?.addEventListener('change', renderProducts);
     document.getElementById('prod-refresh').addEventListener('click', loadProducts);
     document.getElementById('prod-status-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-prod-filter]');
@@ -3618,7 +4127,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     });
 
     // ---- Categories ----
-    async function loadCategories() {
+    async function loadCategories(preferGender = '', preferCat = '') {
       try {
         const d = await api('/api/admin/categories');
         catalogCategories = d.categories || { women: [], men: [] };
@@ -3626,28 +4135,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         alertEl.innerHTML = d.migration_needed
           ? `<div class="banner banner-warn"><span><strong>Setup needed to save categories:</strong> Run <code>migrations/0005_catalog_categories.sql</code> in Cloudflare D1 Console first.</span></div>`
           : '';
-        const rows = [];
-        for (const g of ['women', 'men']) {
-          for (const c of (catalogCategories[g] || [])) {
-            rows.push({ gender: g, ...c });
-          }
-        }
-        document.getElementById('cat-tbody').innerHTML = rows.map((c) => `
-          <tr>
-            <td><strong>${esc(c.gender)}</strong></td>
-            <td class="mono">${esc(c.category)}</td>
-            <td>${esc(c.label)}</td>
-            <td class="muted">${(c.subcategories || []).map((s) => esc(s.label)).join(', ') || '—'}</td>
-            <td>${c.visible !== false ? '<span class="badge b-paid">Visible</span>' : '<span class="badge b-warn">Hidden</span>'}</td>
-            <td style="white-space:nowrap;">
-              <a href="/${esc(c.gender)}/${esc(c.category)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">View ↗</a>
-              <button type="button" class="btn btn-ghost btn-sm" data-cat-edit="${esc(c.gender + ':' + c.category)}">Edit</button>
-              ${c.overridden ? `<button type="button" class="btn btn-ghost btn-sm" data-cat-reset="${esc(c.gender + ':' + c.category)}">Reset</button>` : ''}
-            </td>
-          </tr>
-        `).join('');
-        if (typeof populateCatSubSelects === 'function') populateCatSubSelects(npGender, npCat, npSub);
-        if (sfConfig) { renderSfBlocks(); sfPushLivePreview(); }
+        syncCategoryDropdownsEverywhere(preferGender, preferCat);
       } catch (e) { if (e.message !== 'unauthorized') showToast(e.message); }
     }
 
@@ -3678,16 +4166,17 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             subcategories: subs,
           }),
         });
-        showToast('Category saved');
+        showToast('Category saved & synced to Products');
+        const slug = res.category || chosenKey.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const targetG = (res.genders && res.genders[0]) || chosenGender;
         const bannerEl = document.getElementById('cat-saved-banner');
         if (bannerEl) {
-          const slug = res.category || chosenKey.toLowerCase().replace(/[^a-z0-9]+/g, '-');
           const links = (res.genders || [chosenGender]).map((g) => `<a href="/${esc(g)}/${esc(slug)}" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600;">/${esc(g)}/${esc(slug)} ↗</a>`).join(' · ');
-          bannerEl.innerHTML = `Saved! View live: ${links}`;
+          bannerEl.innerHTML = `Saved! View live: ${links} · <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="products" style="padding:2px 8px; margin-left:4px;">Open Products →</button>`;
         }
         e.target.reset();
         cfKeyManual = false;
-        loadCategories();
+        await loadCategories(targetG, slug);
       } catch (err) { showToast(err.message); }
     });
 
@@ -4021,13 +4510,14 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       grid.innerHTML = filtered.map((m) => {
         const isVid = m.kind === 'video';
         const tag = isVid ? 'VIDEO' : (m.source === 'uploaded' ? 'UPLOAD' : (m.source === 'product' ? 'PRODUCT' : 'LOOKBOOK'));
+        const altAttr = esc(m.alt_text || m.label || '');
         return `
-          <button type="button" class="sf-media-item" data-pick-media="${esc(m.url)}">
+          <button type="button" class="sf-media-item" data-pick-media="${esc(m.url)}" data-pick-alt="${altAttr}" data-pick-title="${esc(m.label || '')}">
             <div class="sf-media-thumb">
               <span class="sf-media-tag">${tag}</span>
               ${isVid
                 ? `<video src="${esc(m.url)}" muted playsinline preload="metadata"></video>`
-                : `<img src="${esc(m.url)}" alt="${esc(m.label)}" loading="lazy" />`}
+                : `<img src="${esc(m.url)}" alt="${altAttr}" loading="lazy" />`}
             </div>
             <span class="sf-media-lbl">${esc(m.label)}</span>
           </button>`;
@@ -4063,13 +4553,17 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (st) st.hidden = false;
       try {
         if (lbl) lbl.textContent = `Uploading ${f.name}…`;
+        const uploadAlt = (document.getElementById('sf-modal-upload-alt')?.value || '').trim();
         const item = await uploadMediaToLibrary(f, {
           folder: 'uploads',
+          alt_text: uploadAlt,
           onProgress: (p) => {
             if (pct) pct.textContent = p + '%';
             if (bar) bar.style.width = p + '%';
           },
         });
+        const altInput = document.getElementById('sf-modal-upload-alt');
+        if (altInput) altInput.value = '';
         showToast(`Uploaded ${f.name}`);
         await loadMediaLibrary(true);
         if (item?.url && sfMediaCallback) {
@@ -4078,7 +4572,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             document.getElementById('sf-media-modal').hidden = true;
             const cb = sfMediaCallback;
             sfMediaCallback = null;
-            cb(item.url);
+            cb(item.url, { url: item.url, alt_text: item.alt_text || uploadAlt, title: item.title || f.name });
           }
         }
       } catch (err) { showToast(err.message); }
@@ -4098,10 +4592,15 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const btn = e.target.closest('[data-pick-media]');
       if (btn && sfMediaCallback) {
         const url = btn.dataset.pickMedia;
+        const meta = {
+          url,
+          alt_text: btn.dataset.pickAlt || '',
+          title: btn.dataset.pickTitle || '',
+        };
         document.getElementById('sf-media-modal').hidden = true;
         const cb = sfMediaCallback;
         sfMediaCallback = null;
-        cb(url);
+        cb(url, meta);
       }
     });
     document.getElementById('sf-media-filters')?.addEventListener('click', (e) => {
@@ -6740,6 +7239,632 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     });
 
     document.getElementById('em-logs-refresh')?.addEventListener('click', loadEmails);
+
+    // ---- WordPress-Style Blog Posts & SEO Engine ----
+    let postsCache = [];
+    let postsFilterStatus = 'all';
+    let postEditorMode = 'visual';
+    let postSlugTouched = false;
+    let postInlineImages = [];
+
+    const wpSlugify = (str) => String(str || '').toLowerCase().trim()
+      .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 96);
+
+    const wpGetContentHtml = () => {
+      const vis = document.getElementById('post-visual-editor');
+      const code = document.getElementById('post-content-html');
+      return postEditorMode === 'code' ? (code?.value || '') : (vis?.innerHTML || '');
+    };
+
+    const wpSyncFromVisual = () => {
+      const vis = document.getElementById('post-visual-editor');
+      const code = document.getElementById('post-content-html');
+      if (vis && code && postEditorMode === 'visual') {
+        code.value = vis.innerHTML;
+      }
+      updatePostSeoAnalysis();
+    };
+
+    const wpSyncFromCode = () => {
+      const vis = document.getElementById('post-visual-editor');
+      const code = document.getElementById('post-content-html');
+      if (vis && code && postEditorMode === 'code') {
+        vis.innerHTML = code.value;
+      }
+      updatePostSeoAnalysis();
+    };
+
+    function computePostSeoScore(p) {
+      const title = String(p.title || '').trim();
+      const slug = String(p.slug || wpSlugify(title)).trim();
+      const seoTitle = String(p.seo_title || (title ? `${title} — AASRA` : '')).trim();
+      const seoDesc = String(p.seo_description || p.excerpt || '').trim();
+      const kw = String(p.focus_keyword || '').trim().toLowerCase();
+      const html = String(p.content_html || '');
+      const text = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
+      const words = text ? text.split(' ').filter(Boolean).length : 0;
+      const hasFeat = Boolean(p.featured_image);
+      const hasFeatAlt = Boolean((p.featured_alt || '').trim());
+      const inlineList = Array.isArray(p.inline_images) ? p.inline_images : [];
+      const inlineWithAlt = inlineList.filter((im) => im && im.url && (im.alt || '').trim()).length;
+      const imgsInHtml = (html.match(/<img\b/gi) || []).length;
+
+      const checks = [];
+      let pts = 0;
+
+      if (words >= 300) {
+        pts += 20;
+        checks.push({ level: 'good', text: `Content length: ${words} words (great for SEO ranking).` });
+      } else if (words >= 120) {
+        pts += 10;
+        checks.push({ level: 'warn', text: `Content length: ${words} words (aim for 300+ words).` });
+      } else {
+        checks.push({ level: 'bad', text: `Content is too short (${words} words). Aim for at least 300 words.` });
+      }
+
+      if (seoTitle.length >= 30 && seoTitle.length <= 65) {
+        pts += 15;
+        checks.push({ level: 'good', text: `SEO Title length (${seoTitle.length} chars) fits Google cleanly.` });
+      } else {
+        pts += seoTitle.length > 0 ? 6 : 0;
+        checks.push({ level: 'warn', text: `SEO Title is ${seoTitle.length} chars (recommended 35–60 chars).` });
+      }
+
+      if (seoDesc.length >= 110 && seoDesc.length <= 165) {
+        pts += 15;
+        checks.push({ level: 'good', text: `Meta Description length (${seoDesc.length} chars) is optimal.` });
+      } else {
+        pts += seoDesc.length > 0 ? 6 : 0;
+        checks.push({ level: 'warn', text: `Meta Description is ${seoDesc.length} chars (recommended 120–160 chars).` });
+      }
+
+      if (hasFeat && hasFeatAlt) {
+        pts += 15;
+        checks.push({ level: 'good', text: 'Featured Image & Alt Text are set.' });
+      } else if (hasFeat) {
+        pts += 6;
+        checks.push({ level: 'warn', text: 'Featured Image is set, but its Alt Text is empty.' });
+      } else {
+        checks.push({ level: 'bad', text: 'Missing Featured Image (important for Discover & social previews).' });
+      }
+
+      if ((inlineWithAlt >= 1 || imgsInHtml >= 1) && (inlineList.length === 0 || inlineWithAlt === inlineList.length)) {
+        pts += 15;
+        checks.push({ level: 'good', text: `Inside-Post SEO Images: ${Math.max(inlineWithAlt, imgsInHtml)} image(s) with Alt Text inside content.` });
+      } else if (inlineList.length > 0) {
+        pts += 6;
+        checks.push({ level: 'warn', text: 'Add Alt Text & click "Insert into Post" for your Inside-Post Images.' });
+      } else {
+        checks.push({ level: 'bad', text: 'No Inside-Post Images yet. Adding images with Alt Text boosts SEO engagement.' });
+      }
+
+      if (kw) {
+        const kwInTitle = title.toLowerCase().includes(kw) || seoTitle.toLowerCase().includes(kw);
+        const kwInBody = text.toLowerCase().includes(kw);
+        const kwInDesc = seoDesc.toLowerCase().includes(kw);
+        const kwInSlug = slug.includes(wpSlugify(kw));
+        const kwHits = [kwInTitle, kwInBody, kwInDesc, kwInSlug].filter(Boolean).length;
+        pts += kwHits * 5;
+        if (kwHits >= 3) {
+          checks.push({ level: 'good', text: `Focus keyphrase "${kw}" appears in ${kwHits}/4 key spots (title, slug, meta, body).` });
+        } else {
+          checks.push({ level: 'warn', text: `Focus keyphrase "${kw}" appears in ${kwHits}/4 key spots (title, slug, meta, body).` });
+        }
+      } else {
+        checks.push({ level: 'warn', text: 'Set a Focus Keyphrase to track keyword placement.' });
+      }
+
+      const score = Math.min(100, pts);
+      const grade = score >= 75 ? 'good' : (score >= 45 ? 'warn' : 'bad');
+      return { score, grade, words, checks, seoTitle, seoDesc, slug };
+    }
+
+    function updatePostSeoAnalysis() {
+      const title = document.getElementById('post-title')?.value.trim() || '';
+      const slugVal = document.getElementById('post-slug')?.value.trim() || wpSlugify(title) || 'your-post-slug';
+      const seoTitle = document.getElementById('post-seo-title')?.value.trim() || '';
+      const seoDesc = document.getElementById('post-seo-desc')?.value.trim() || '';
+      const excerpt = document.getElementById('post-excerpt')?.value.trim() || '';
+      const kw = document.getElementById('post-focus-kw')?.value.trim() || '';
+      const featImg = document.getElementById('post-feat-img')?.value.trim() || '';
+      const featAlt = document.getElementById('post-feat-alt')?.value.trim() || '';
+      const html = wpGetContentHtml();
+
+      const res = computePostSeoScore({
+        title,
+        slug: slugVal,
+        seo_title: seoTitle,
+        seo_description: seoDesc,
+        excerpt,
+        focus_keyword: kw,
+        featured_image: featImg,
+        featured_alt: featAlt,
+        inline_images: postInlineImages,
+        content_html: html,
+      });
+
+      const wc = document.getElementById('post-word-count');
+      if (wc) wc.textContent = `${res.words} word${res.words === 1 ? '' : 's'}`;
+
+      const sUrl = document.getElementById('wp-serp-url');
+      const sTitle = document.getElementById('wp-serp-title');
+      const sDesc = document.getElementById('wp-serp-desc');
+      if (sUrl) sUrl.textContent = `https://aasra.shop › journal › ${slugVal}`;
+      if (sTitle) sTitle.textContent = res.seoTitle || 'Your Post Title — AASRA';
+      if (sDesc) sDesc.textContent = res.seoDesc || 'Write a compelling meta description so searchers click your article on Google.';
+
+      const tLen = res.seoTitle.length;
+      const dLen = res.seoDesc.length;
+      const tCnt = document.getElementById('wp-seo-title-cnt');
+      const dCnt = document.getElementById('wp-seo-desc-cnt');
+      const tBar = document.getElementById('wp-seo-title-bar');
+      const dBar = document.getElementById('wp-seo-desc-bar');
+      if (tCnt) tCnt.textContent = `${tLen} / 60`;
+      if (dCnt) dCnt.textContent = `${dLen} / 160`;
+      if (tBar) {
+        tBar.style.width = `${Math.min(100, (tLen / 60) * 100)}%`;
+        tBar.style.background = tLen >= 30 && tLen <= 65 ? '#1e7e4f' : (tLen > 65 ? '#b42318' : '#c57a17');
+      }
+      if (dBar) {
+        dBar.style.width = `${Math.min(100, (dLen / 160) * 100)}%`;
+        dBar.style.background = dLen >= 110 && dLen <= 165 ? '#1e7e4f' : (dLen > 165 ? '#b42318' : '#c57a17');
+      }
+
+      const pill = document.getElementById('post-seo-pill');
+      const topPill = document.getElementById('post-seo-badge-top');
+      const label = res.grade === 'good' ? `SEO: Good (${res.score}/100)` : (res.grade === 'warn' ? `SEO: OK (${res.score}/100)` : `SEO: Needs work (${res.score}/100)`);
+      if (pill) { pill.className = `wp-score-pill ${res.grade}`; pill.textContent = label; }
+      if (topPill) { topPill.className = `wp-score-pill ${res.grade}`; topPill.textContent = label; }
+
+      const chkHost = document.getElementById('wp-seo-checks');
+      if (chkHost) {
+        chkHost.innerHTML = res.checks.map((c) => `
+          <div class="wp-seo-chk">
+            <span class="wp-dot ${c.level}"></span>
+            <span>${esc(c.text)}</span>
+          </div>`).join('');
+      }
+    }
+
+    function renderPostFeaturedPreview() {
+      const box = document.getElementById('post-feat-preview');
+      const url = document.getElementById('post-feat-img')?.value.trim() || '';
+      const rmBtn = document.getElementById('post-feat-remove');
+      if (box) {
+        box.innerHTML = url
+          ? `<img src="${esc(url)}" alt="Featured preview" />`
+          : '<span class="muted">No featured image selected</span>';
+      }
+      if (rmBtn) rmBtn.hidden = !url;
+      updatePostSeoAnalysis();
+    }
+
+    function renderPostInlineImages() {
+      const host = document.getElementById('post-inline-list');
+      if (!host) return;
+      if (!postInlineImages.length) {
+        host.innerHTML = '<div class="muted" style="padding:10px; border:1px dashed var(--line); border-radius:8px; text-align:center;">No inside-post images yet. Upload or pick images above, set their Alt Text, and click "Insert into Post".</div>';
+        updatePostSeoAnalysis();
+        return;
+      }
+      host.innerHTML = postInlineImages.map((im, idx) => `
+        <div class="wp-inline-row" data-inline-idx="${idx}">
+          <img class="wp-inline-thumb" src="${esc(im.url)}" alt="${esc(im.alt || '')}" />
+          <div style="display:grid; gap:6px;">
+            <input type="text" data-inline-alt="${idx}" value="${esc(im.alt || '')}" placeholder="Alt text (required for SEO & Section 508)" />
+            <input type="text" data-inline-cap="${idx}" value="${esc(im.caption || '')}" placeholder="Optional caption shown below image…" />
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" data-inline-insert="${idx}">Insert into Post</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad-fg);" data-inline-del="${idx}">Remove</button>
+          </div>
+        </div>`).join('');
+      updatePostSeoAnalysis();
+    }
+
+    function insertImageFigureIntoPost(url, alt = '', caption = '') {
+      const escAttr = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const figHtml = `<figure><img src="${escAttr(url)}" alt="${escAttr(alt)}" loading="lazy" />${caption ? `<figcaption>${escHtml(caption)}</figcaption>` : ''}</figure><p><br></p>`;
+      const vis = document.getElementById('post-visual-editor');
+      const code = document.getElementById('post-content-html');
+      if (postEditorMode === 'visual' && vis) {
+        vis.focus();
+        try {
+          document.execCommand('insertHTML', false, figHtml);
+        } catch {
+          vis.insertAdjacentHTML('beforeend', figHtml);
+        }
+        wpSyncFromVisual();
+      } else if (code) {
+        code.value = (code.value || '') + '\n' + figHtml;
+        wpSyncFromCode();
+      }
+      showToast('Inserted image into post content');
+    }
+
+    function openPostEditor(post = null) {
+      document.getElementById('posts-list-view').hidden = true;
+      document.getElementById('posts-editor-view').hidden = false;
+      const isNew = !post;
+      postSlugTouched = Boolean(post && post.slug);
+      document.getElementById('post-editor-mode-lbl').textContent = isNew ? 'Add New Post' : `Edit Post: ${post.title || ''}`;
+      document.getElementById('post-id').value = post?.id || '';
+      document.getElementById('post-title').value = post?.title || '';
+      document.getElementById('post-slug').value = post?.slug || '';
+      document.getElementById('post-excerpt').value = post?.excerpt || '';
+      document.getElementById('post-status').value = post?.status || 'draft';
+      document.getElementById('post-author').value = post?.author || 'AASRA Editorial';
+      document.getElementById('post-category').value = post?.category || 'Journal';
+      document.getElementById('post-tags').value = Array.isArray(post?.tags) ? post.tags.join(', ') : '';
+
+      const pubEl = document.getElementById('post-pub-at');
+      if (pubEl) {
+        if (post?.published_at) {
+          const d = new Date(post.published_at);
+          pubEl.value = Number.isFinite(d.getTime()) ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+        } else {
+          pubEl.value = '';
+        }
+      }
+
+      document.getElementById('post-feat-img').value = post?.featured_image || '';
+      document.getElementById('post-feat-alt').value = post?.featured_alt || '';
+      postInlineImages = Array.isArray(post?.inline_images) ? post.inline_images.map((x) => ({ ...x })) : [];
+
+      document.getElementById('post-focus-kw').value = post?.focus_keyword || '';
+      document.getElementById('post-seo-title').value = post?.seo_title || '';
+      document.getElementById('post-seo-desc').value = post?.seo_description || '';
+      document.getElementById('post-canonical').value = post?.canonical_url || '';
+      document.getElementById('post-og-image').value = post?.og_image || '';
+
+      const vis = document.getElementById('post-visual-editor');
+      const code = document.getElementById('post-content-html');
+      const html = post?.content_html || '<p></p>';
+      if (vis) vis.innerHTML = html;
+      if (code) code.value = html;
+
+      const viewLink = document.getElementById('post-view-link');
+      const prevLink = document.getElementById('post-preview-link');
+      const trashBtn = document.getElementById('post-trash-btn');
+      if (post?.slug) {
+        if (viewLink) { viewLink.href = `/journal/${encodeURIComponent(post.slug)}`; viewLink.hidden = post.status !== 'published'; }
+        if (prevLink) { prevLink.href = `/journal/${encodeURIComponent(post.slug)}?preview=draft`; prevLink.hidden = false; }
+      } else {
+        if (viewLink) viewLink.hidden = true;
+        if (prevLink) prevLink.hidden = true;
+      }
+      if (trashBtn) trashBtn.hidden = !post?.id || post.status === 'trash';
+      const pubBtn = document.getElementById('post-publish-btn');
+      if (pubBtn) pubBtn.textContent = post?.status === 'published' ? 'Update' : 'Publish';
+
+      renderPostFeaturedPreview();
+      renderPostInlineImages();
+    }
+
+    function renderPostsTable() {
+      const tbody = document.getElementById('posts-tbody');
+      if (!tbody) return;
+      const cnt = (s) => postsCache.filter((p) => p.status === s).length;
+      const setTxt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = String(n); };
+      setTxt('posts-cnt-all', postsCache.filter((p) => p.status !== 'trash').length);
+      setTxt('posts-cnt-pub', cnt('published'));
+      setTxt('posts-cnt-draft', cnt('draft'));
+      setTxt('posts-cnt-trash', cnt('trash'));
+
+      const q = (document.getElementById('posts-search')?.value || '').trim().toLowerCase();
+      const filtered = postsCache.filter((p) => {
+        if (postsFilterStatus === 'all' && p.status === 'trash') return false;
+        if (postsFilterStatus !== 'all' && p.status !== postsFilterStatus) return false;
+        if (q) {
+          const hay = `${p.title || ''} ${p.slug || ''} ${p.focus_keyword || ''} ${p.category || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="muted">No posts found. Click "+ Add New Post" to write your first SEO article.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((p) => {
+        const seo = computePostSeoScore(p);
+        const stCls = p.status === 'published' ? 'b-paid' : (p.status === 'trash' ? 'b-cancelled' : 'b-pending');
+        const thumb = p.featured_image
+          ? `<img src="${esc(p.featured_image)}" alt="" style="width:46px; height:36px; object-fit:cover; border-radius:4px; border:1px solid var(--line);" />`
+          : '<span class="muted">—</span>';
+        const actions = p.status === 'trash'
+          ? `<button type="button" class="btn btn-ghost btn-sm" data-post-restore="${esc(p.id)}">Restore</button><button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad-fg);" data-post-delete="${esc(p.id)}">Delete Permanently</button>`
+          : `<button type="button" class="btn btn-ghost btn-sm" data-post-edit="${esc(p.id)}">Edit</button>${p.status === 'published' ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none;" href="/journal/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">View ↗</a>` : `<a class="btn btn-ghost btn-sm" style="text-decoration:none;" href="/journal/${encodeURIComponent(p.slug)}?preview=draft" target="_blank" rel="noopener">Preview ↗</a>`}<button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad-fg);" data-post-trash="${esc(p.id)}">Trash</button>`;
+        return `
+          <tr>
+            <td>
+              <button type="button" class="btn btn-ghost btn-sm" style="padding:0; font-weight:700; text-align:left;" data-post-edit="${esc(p.id)}">${esc(p.title)}</button>
+              <div class="mono muted" style="font-size:11px;">/journal/${esc(p.slug)}</div>
+            </td>
+            <td>${thumb}</td>
+            <td>${esc(p.category || 'Journal')}</td>
+            <td><span class="wp-score-pill ${seo.grade}">${seo.score}/100</span></td>
+            <td><span class="badge ${stCls}">${esc(p.status)}</span></td>
+            <td class="muted">${fmtDate(p.updated_at || p.created_at)}</td>
+            <td><div style="display:flex; gap:6px; flex-wrap:wrap;">${actions}</div></td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function loadPostsAdmin(view = 'list') {
+      if (view === 'new') {
+        openPostEditor(null);
+      } else {
+        document.getElementById('posts-list-view').hidden = false;
+        document.getElementById('posts-editor-view').hidden = true;
+      }
+      try {
+        const d = await api('/api/admin/posts');
+        postsCache = Array.isArray(d.posts) ? d.posts : [];
+        renderPostsTable();
+      } catch (e) {
+        if (e.message !== 'unauthorized') showToast(e.message);
+      }
+    }
+
+    async function savePostForm(overrideStatus = null) {
+      const title = document.getElementById('post-title')?.value.trim() || '';
+      if (!title) { showToast('Post title is required'); return; }
+      const status = overrideStatus || document.getElementById('post-status')?.value || 'draft';
+      const pubVal = document.getElementById('post-pub-at')?.value || '';
+      const payload = {
+        action: 'save',
+        id: document.getElementById('post-id')?.value || '',
+        title,
+        slug: document.getElementById('post-slug')?.value.trim() || wpSlugify(title),
+        excerpt: document.getElementById('post-excerpt')?.value.trim() || '',
+        content_html: wpGetContentHtml(),
+        featured_image: document.getElementById('post-feat-img')?.value.trim() || '',
+        featured_alt: document.getElementById('post-feat-alt')?.value.trim() || '',
+        inline_images: postInlineImages,
+        category: document.getElementById('post-category')?.value.trim() || 'Journal',
+        tags: document.getElementById('post-tags')?.value || '',
+        author: document.getElementById('post-author')?.value.trim() || 'AASRA Editorial',
+        status,
+        published_at: pubVal ? new Date(pubVal).toISOString() : '',
+        focus_keyword: document.getElementById('post-focus-kw')?.value.trim() || '',
+        seo_title: document.getElementById('post-seo-title')?.value.trim() || '',
+        seo_description: document.getElementById('post-seo-desc')?.value.trim() || '',
+        canonical_url: document.getElementById('post-canonical')?.value.trim() || '',
+        og_image: document.getElementById('post-og-image')?.value.trim() || '',
+      };
+
+      const d = await api('/api/admin/posts', { method: 'POST', body: JSON.stringify(payload) });
+      showToast(status === 'published' ? 'Post published live to /journal!' : 'Draft saved');
+      await loadPostsAdmin('keep');
+      if (d.post) openPostEditor(d.post);
+    }
+
+    document.getElementById('posts-new-btn')?.addEventListener('click', () => openPostEditor(null));
+    document.getElementById('post-back-list')?.addEventListener('click', () => loadPostsAdmin('list'));
+    document.getElementById('posts-search')?.addEventListener('input', renderPostsTable);
+    document.getElementById('posts-status-tabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-post-status]');
+      if (!btn) return;
+      postsFilterStatus = btn.dataset.postStatus;
+      document.querySelectorAll('#posts-status-tabs [data-post-status]').forEach((b) => {
+        b.className = b === btn ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
+      });
+      renderPostsTable();
+    });
+
+    document.getElementById('posts-tbody')?.addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-post-edit]');
+      if (editBtn) {
+        const post = postsCache.find((x) => x.id === editBtn.dataset.postEdit);
+        if (post) openPostEditor(post);
+        return;
+      }
+      const trashBtn = e.target.closest('[data-post-trash]');
+      if (trashBtn) {
+        await api('/api/admin/posts', { method: 'POST', body: JSON.stringify({ action: 'set_status', id: trashBtn.dataset.postTrash, status: 'trash' }) });
+        showToast('Moved post to Trash');
+        loadPostsAdmin('list');
+        return;
+      }
+      const resBtn = e.target.closest('[data-post-restore]');
+      if (resBtn) {
+        await api('/api/admin/posts', { method: 'POST', body: JSON.stringify({ action: 'set_status', id: resBtn.dataset.postRestore, status: 'draft' }) });
+        showToast('Restored post as Draft');
+        loadPostsAdmin('list');
+        return;
+      }
+      const delBtn = e.target.closest('[data-post-delete]');
+      if (delBtn) {
+        if (!confirm('Permanently delete this blog post?')) return;
+        await api('/api/admin/posts', { method: 'POST', body: JSON.stringify({ action: 'delete', id: delBtn.dataset.postDelete }) });
+        showToast('Deleted permanently');
+        loadPostsAdmin('list');
+      }
+    });
+
+    document.getElementById('post-title')?.addEventListener('input', (e) => {
+      const slugEl = document.getElementById('post-slug');
+      if (slugEl && !postSlugTouched) slugEl.value = wpSlugify(e.target.value);
+      updatePostSeoAnalysis();
+    });
+    document.getElementById('post-slug')?.addEventListener('input', () => {
+      postSlugTouched = Boolean(document.getElementById('post-slug')?.value.trim());
+      updatePostSeoAnalysis();
+    });
+    ['post-excerpt', 'post-focus-kw', 'post-seo-title', 'post-seo-desc', 'post-feat-alt'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', updatePostSeoAnalysis);
+    });
+
+    document.getElementById('post-visual-editor')?.addEventListener('input', wpSyncFromVisual);
+    document.getElementById('post-content-html')?.addEventListener('input', wpSyncFromCode);
+
+    document.querySelectorAll('[data-wp-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.wpMode;
+        if (mode === postEditorMode) return;
+        const vis = document.getElementById('post-visual-editor');
+        const code = document.getElementById('post-content-html');
+        const tb = document.getElementById('wp-toolbar');
+        if (mode === 'code') {
+          if (vis && code) code.value = vis.innerHTML;
+          if (vis) vis.hidden = true;
+          if (code) code.hidden = false;
+          if (tb) tb.style.opacity = '0.45';
+        } else {
+          if (vis && code) vis.innerHTML = code.value;
+          if (vis) vis.hidden = false;
+          if (code) code.hidden = true;
+          if (tb) tb.style.opacity = '1';
+        }
+        postEditorMode = mode;
+        document.querySelectorAll('[data-wp-mode]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        updatePostSeoAnalysis();
+      });
+    });
+
+    document.getElementById('wp-toolbar')?.addEventListener('click', (e) => {
+      if (postEditorMode !== 'visual') return;
+      const cmdBtn = e.target.closest('[data-wp-cmd]');
+      const blkBtn = e.target.closest('[data-wp-block]');
+      const vis = document.getElementById('post-visual-editor');
+      if (!vis) return;
+      if (cmdBtn) {
+        vis.focus();
+        document.execCommand(cmdBtn.dataset.wpCmd, false, null);
+        wpSyncFromVisual();
+      } else if (blkBtn) {
+        vis.focus();
+        document.execCommand('formatBlock', false, blkBtn.dataset.wpBlock);
+        wpSyncFromVisual();
+      }
+    });
+    document.getElementById('wp-btn-link')?.addEventListener('click', () => {
+      if (postEditorMode !== 'visual') return;
+      const href = prompt('Enter URL (e.g. /women/kurtas or https://...):');
+      if (!href) return;
+      document.getElementById('post-visual-editor')?.focus();
+      document.execCommand('createLink', false, href);
+      wpSyncFromVisual();
+    });
+    document.getElementById('wp-btn-unlink')?.addEventListener('click', () => {
+      if (postEditorMode !== 'visual') return;
+      document.getElementById('post-visual-editor')?.focus();
+      document.execCommand('unlink', false, null);
+      wpSyncFromVisual();
+    });
+
+    document.getElementById('post-add-media-btn')?.addEventListener('click', () => {
+      openSfMediaPicker((url, meta) => {
+        const alt = prompt('Image Alt Text (for SEO & Section 508):', meta?.alt_text || meta?.title || '') ?? '';
+        const cap = prompt('Optional caption below image (leave empty for none):', '') ?? '';
+        if (!postInlineImages.some((x) => x.url === url)) {
+          postInlineImages.push({ url, alt, caption: cap });
+          renderPostInlineImages();
+        }
+        insertImageFigureIntoPost(url, alt, cap);
+      }, { type: 'image' });
+    });
+
+    document.getElementById('post-feat-pick')?.addEventListener('click', () => {
+      openSfMediaPicker((url, meta) => {
+        document.getElementById('post-feat-img').value = url;
+        const altEl = document.getElementById('post-feat-alt');
+        if (altEl && !altEl.value.trim() && meta?.alt_text) altEl.value = meta.alt_text;
+        renderPostFeaturedPreview();
+      }, { type: 'image' });
+    });
+    document.getElementById('post-feat-remove')?.addEventListener('click', () => {
+      document.getElementById('post-feat-img').value = '';
+      renderPostFeaturedPreview();
+    });
+    document.getElementById('post-feat-upload')?.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const altVal = document.getElementById('post-feat-alt')?.value.trim() || '';
+      try {
+        const item = await uploadMediaToLibrary(f, { folder: 'uploads', alt_text: altVal });
+        if (item?.url) {
+          document.getElementById('post-feat-img').value = item.url;
+          renderPostFeaturedPreview();
+          showToast('Featured image uploaded');
+        }
+      } catch (err) { showToast(err.message); }
+      e.target.value = '';
+    });
+
+    document.getElementById('post-og-pick')?.addEventListener('click', () => {
+      openSfMediaPicker((url) => {
+        document.getElementById('post-og-image').value = url;
+      }, { type: 'image' });
+    });
+
+    document.getElementById('post-inline-pick')?.addEventListener('click', () => {
+      openSfMediaPicker((url, meta) => {
+        postInlineImages.push({ url, alt: meta?.alt_text || meta?.title || '', caption: '' });
+        renderPostInlineImages();
+      }, { type: 'image' });
+    });
+    document.getElementById('post-inline-upload')?.addEventListener('change', async (e) => {
+      const files = [...(e.target.files || [])];
+      for (const f of files) {
+        try {
+          const alt = prompt(`Alt Text for "${f.name}" (SEO & Section 508):`, '') ?? '';
+          const item = await uploadMediaToLibrary(f, { folder: 'uploads', alt_text: alt });
+          if (item?.url) {
+            postInlineImages.push({ url: item.url, alt: item.alt_text || alt, caption: '' });
+          }
+        } catch (err) { showToast(err.message); }
+      }
+      renderPostInlineImages();
+      e.target.value = '';
+    });
+
+    document.getElementById('post-inline-list')?.addEventListener('input', (e) => {
+      const a = e.target.closest('[data-inline-alt]');
+      if (a) {
+        const i = Number(a.dataset.inlineAlt);
+        if (postInlineImages[i]) postInlineImages[i].alt = a.value;
+        updatePostSeoAnalysis();
+        return;
+      }
+      const c = e.target.closest('[data-inline-cap]');
+      if (c) {
+        const i = Number(c.dataset.inlineCap);
+        if (postInlineImages[i]) postInlineImages[i].caption = c.value;
+      }
+    });
+    document.getElementById('post-inline-list')?.addEventListener('click', (e) => {
+      const ins = e.target.closest('[data-inline-insert]');
+      if (ins) {
+        const im = postInlineImages[Number(ins.dataset.inlineInsert)];
+        if (im) insertImageFigureIntoPost(im.url, im.alt, im.caption);
+        return;
+      }
+      const del = e.target.closest('[data-inline-del]');
+      if (del) {
+        postInlineImages.splice(Number(del.dataset.inlineDel), 1);
+        renderPostInlineImages();
+      }
+    });
+
+    document.getElementById('post-save-draft')?.addEventListener('click', () => savePostForm('draft').catch((err) => showToast(err.message)));
+    document.getElementById('post-trash-btn')?.addEventListener('click', async () => {
+      const id = document.getElementById('post-id')?.value;
+      if (!id) return;
+      await api('/api/admin/posts', { method: 'POST', body: JSON.stringify({ action: 'set_status', id, status: 'trash' }) });
+      showToast('Moved post to Trash');
+      loadPostsAdmin('list');
+    });
+    document.getElementById('post-editor-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const statusSel = document.getElementById('post-status')?.value || 'published';
+      const targetStatus = statusSel === 'trash' ? 'trash' : 'published';
+      document.getElementById('post-status').value = targetStatus;
+      savePostForm(targetStatus).catch((err) => showToast(err.message));
+    });
 
     // ---- Boot ----
     (async () => {

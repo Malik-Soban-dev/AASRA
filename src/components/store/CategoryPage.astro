@@ -93,6 +93,20 @@ const catBreadcrumb = {
       <div class="as-filter-backdrop" data-filter-backdrop hidden></div>
       <div class="as-filter-panel" id="as-filter-panel" data-filter-panel hidden>
         <div class="as-facet">
+          <p class="as-facet-legend">{subcats.length > 0 ? 'Category / Type' : 'Category'}</p>
+          <div class="as-facet-opts" id="as-facet-categories">
+            {subcats.length > 0 ? (
+              subcats.map((s) => (
+                <button type="button" class="as-opt" aria-pressed="false" data-filter-sub={s.key}>{s.label}</button>
+              ))
+            ) : (
+              topCats.map((c) => (
+                <a class="as-opt" href={c.href} aria-current={c.category === category ? 'page' : undefined}>{c.label}</a>
+              ))
+            )}
+          </div>
+        </div>
+        <div class="as-facet">
           <p class="as-facet-legend">Colour</p>
           <div class="as-facet-opts">
             {allColors.map((c) => (
@@ -133,6 +147,8 @@ const catBreadcrumb = {
       {items.map((p, i) => (
         <div class="as-reveal as-grid-item" style={`--i:${i}`}
           data-id={p.id}
+          data-cat={p.category || ''}
+          data-sub={p.subcategory || ''}
           data-badge={p.badge || ''}
           data-orig-idx={i}
           data-colors={p.colors.map((c) => c.name).join(',')}
@@ -171,7 +187,7 @@ const catBreadcrumb = {
     const badge = document.querySelector('[data-filter-count]');
     const clearBtn = document.querySelector('[data-filter-clear]');
     const noMatch = document.getElementById('as-nomatch');
-    const active = { color: null, size: null, instock: false };
+    const active = { sub: null, cat: null, color: null, size: null, instock: false };
     let stockMap = null;
     let stockPromise = null;
     const loadStock = () => {
@@ -214,6 +230,8 @@ const catBreadcrumb = {
     document.querySelector('[data-filter-done]')?.addEventListener('click', () => { setOpen(false); toggle.focus(); });
 
     const syncPressed = () => {
+      document.querySelectorAll('[data-filter-sub]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterSub === active.sub)));
+      document.querySelectorAll('[data-filter-cat]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterCat === active.cat)));
       document.querySelectorAll('[data-filter-color]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterColor === active.color)));
       document.querySelectorAll('[data-filter-size]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterSize === active.size)));
       document.querySelectorAll('[data-filter-instock]').forEach((b) => b.setAttribute('aria-pressed', String(active.instock)));
@@ -226,6 +244,8 @@ const catBreadcrumb = {
         const colors = el.dataset.colors.split(',');
         const sizes = el.dataset.sizes.split(',');
         const ok =
+          (!active.sub || el.dataset.sub === active.sub) &&
+          (!active.cat || el.dataset.cat === active.cat) &&
           (!active.color || colors.includes(active.color)) &&
           (!active.size || sizes.includes(active.size)) &&
           (!active.instock || isItemInStock(el));
@@ -233,7 +253,7 @@ const catBreadcrumb = {
         if (ok) visible++;
       });
       countEl.textContent = `${visible} item${visible === 1 ? '' : 's'}`;
-      const n = (active.color ? 1 : 0) + (active.size ? 1 : 0) + (active.instock ? 1 : 0);
+      const n = (active.sub ? 1 : 0) + (active.cat ? 1 : 0) + (active.color ? 1 : 0) + (active.size ? 1 : 0) + (active.instock ? 1 : 0);
       badge.textContent = String(n);
       badge.hidden = n === 0;
       toggle.classList.toggle('has-filters', n > 0);
@@ -242,9 +262,24 @@ const catBreadcrumb = {
       syncPressed();
     };
 
-    const clearAll = () => { active.color = null; active.size = null; active.instock = false; apply(); };
+    const clearAll = () => { active.sub = null; active.cat = null; active.color = null; active.size = null; active.instock = false; apply(); };
     clearBtn.addEventListener('click', clearAll);
     document.querySelector('[data-filter-clear-inline]')?.addEventListener('click', clearAll);
+
+    document.querySelectorAll('[data-filter-sub]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const value = btn.dataset.filterSub;
+        active.sub = active.sub === value ? null : value;
+        apply();
+      });
+    });
+    document.querySelectorAll('[data-filter-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const value = btn.dataset.filterCat;
+        active.cat = active.cat === value ? null : value;
+        apply();
+      });
+    });
 
     document.querySelectorAll('[data-filter-color]').forEach((btn) => {
       btn.addEventListener('click', () => {
