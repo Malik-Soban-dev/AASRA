@@ -2136,6 +2136,73 @@ html.hdr-hidden .as-plp-toolbar { top: 0; }
 .as-chapters-cta { position: absolute; left: 20px; bottom: 20px; z-index: 2; }
 @media (max-width: 860px) { .as-chapters-grid { grid-template-columns: 1fr; } }
 
-
-
-
+/* Dynamic / Editable Site Pages */
+.as-dyn-head {
+  padding: clamp(3.5rem, 7vw, 6rem) 0 clamp(2rem, 4vw, 3rem);
+  border-bottom: 1px solid var(--as-line);
+  text-align: center;
+}
+.as-dyn-title {
+  font-family: var(--as-display);
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 450;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  margin: 0.5rem auto 0;
+  max-width: 780px;
+}
+.as-dyn-sub {
+  margin: 1rem auto 0;
+  max-width: 620px;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--as-graphite);
+}
+.as-dyn-prose {
+  padding: clamp(2.5rem, 5vw, 4.5rem) 0;
+}
+.as-dyn-prose--compact {
+  padding: clamp(1.5rem, 3vw, 2.5rem) 0 0;
+}
+.as-dyn-prose .container {
+  max-width: 760px;
+}
+.as-dyn-prose h2 {
+  font-family: var(--as-display);
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-weight: 450;
+  margin: 2.2rem 0 0.75rem;
+}
+.as-dyn-prose h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 1.6rem 0 0.5rem;
+}
+.as-dyn-prose p,
+.as-dyn-prose li {
+  font-size: 0.98rem;
+  line-height: 1.8;
+  color: var(--as-ink);
+}
+.as-dyn-prose p { margin: 0 0 1.1rem; }
+.as-dyn-prose ul,
+.as-dyn-prose ol { margin: 0 0 1.25rem; padding-left: 1.35rem; display: grid; gap: 0.45rem; }
+.as-dyn-prose blockquote {
+  margin: 1.8rem 0;
+  padding: 0.8rem 1.4rem;
+  border-left: 2px solid var(--as-ink);
+  font-family: var(--as-display);
+  font-size: 1.3rem;
+  line-height: 1.55;
+  color: var(--as-ink);
+}
+.as-dyn-prose img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1.5rem 0;
+}
+.as-dyn-prose a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

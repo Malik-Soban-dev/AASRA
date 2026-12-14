@@ -141,6 +141,17 @@ export async function buildDynamicSitemapXml(env, baseProductsData) {
         addEntry(`/journal/${row.slug}`, row.updated_at || row.published_at || '');
       }
     } catch {}
+
+    // Published Dynamic Site Pages
+    try {
+      const sres = await env.DB.prepare(
+        "SELECT path, updated_at, show_in_sitemap, noindex FROM site_pages WHERE status = 'published' ORDER BY updated_at DESC LIMIT 300"
+      ).all();
+      for (const row of (sres?.results || [])) {
+        if (!row?.path || Number(row.show_in_sitemap) === 0 || Number(row.noindex) === 1) continue;
+        addEntry(row.path, row.updated_at || '');
+      }
+    } catch {}
   }
 
   const body = entries
@@ -159,10 +170,39 @@ export async function resolveEdgePageSeo({
   campaignSlug = null,
   dynamicCategoryCtx = null,
   dynamicPost = null,
+  dynamicSitePage = null,
 }) {
   const path = url.pathname;
   const seoCfg = cfg?.seo || {};
   const siteName = seoCfg.og_site_name || 'AASRA';
+
+  // -1. Dynamic Site Page override / custom page (from D1 site_pages)
+  if (dynamicSitePage && (dynamicSitePage.seo_title || dynamicSitePage.seo_description || dynamicSitePage.og_image || !dynamicSitePage.is_builtin)) {
+    const title = dynamicSitePage.seo_title || `${dynamicSitePage.title} — ${siteName}`;
+    const description = dynamicSitePage.seo_description || dynamicSitePage.subtitle || seoCfg.default_description || 'Handloom clothing made slowly in Pakistan.';
+    const pagePath = dynamicSitePage.path || path;
+    const canonical = `${BASE_URL}${pagePath === '/' ? '/' : pagePath}`;
+    const ogImg = toAbsoluteSiteUrl(dynamicSitePage.og_image || dynamicSitePage.hero_img || seoCfg.og_image || '/images/look/banner-runway.jpg');
+    return {
+      overrideMeta: true,
+      removeNoindex: !dynamicSitePage.noindex,
+      forceNoindex: Boolean(dynamicSitePage.noindex),
+      title,
+      description,
+      canonical,
+      ogTitle: title,
+      ogDescription: description,
+      ogImage: ogImg,
+      ogType: 'website',
+      jsonLd: [{
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: dynamicSitePage.title,
+        description,
+        url: canonical,
+      }],
+    };
+  }
 
   // 0. Dynamic Blog / Journal post (/journal/<slug> or /blog/<slug>)
   if (dynamicPost) {

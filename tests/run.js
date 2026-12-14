@@ -3945,6 +3945,131 @@ t('Storefront Studio: 6 new conversion/editorial blocks, single-row category rai
   }
 });
 
+t('Dynamic Pages CMS: all built-in pages + Add New Page workflow + Edge SEO/sitemap + /admin editor', async () => {
+  const {
+    BUILTIN_SITE_PAGES,
+    RESERVED_PAGE_SLUGS,
+    mergeSitePages,
+    sanitizePagePayload,
+    slugifyPageSlug,
+    normalizePagePath,
+  } = await import('../functions/lib/pages.js');
+  const { buildDynamicSitemapXml, resolveEdgePageSeo } = await import('../functions/lib/seo.js');
+
+  assert.ok(BUILTIN_SITE_PAGES.length >= 24, 'all storefront pages registered');
+  for (const reqSlug of ['home', 'women', 'men', 'new-arrivals', 'shop', 'gifts', 'about', 'faq', 'shipping', 'return-policy', 'size-guide', 'privacy', 'terms', 'contact']) {
+    assert.ok(BUILTIN_SITE_PAGES.some((p) => p.slug === reqSlug), `missing built-in page ${reqSlug}`);
+  }
+  assert.ok(RESERVED_PAGE_SLUGS.has('admin') && RESERVED_PAGE_SLUGS.has('api') && RESERVED_PAGE_SLUGS.has('campaign'));
+
+  // Sanitization & custom page creation
+  assert.strictEqual(slugifyPageSlug('/Eid Studio 2026!'), 'eid-studio-2026');
+  assert.strictEqual(normalizePagePath('/eid-studio/'), '/eid-studio');
+  const cleanCustom = sanitizePagePayload({
+    slug: 'eid-studio',
+    title: 'Eid Studio Edit',
+    status: 'published',
+    content_html: '<p>Handloom silk capsule</p><script>alert(1)</script>',
+    blocks: [{ id: 'b1', type: 'hero', slides: [{ img: '/images/a.jpg', title: 'Eid' }] }],
+    show_in_sitemap: true,
+  });
+  assert.ok(!cleanCustom.error && cleanCustom.page);
+  assert.strictEqual(cleanCustom.page.path, '/eid-studio');
+  assert.ok(!cleanCustom.page.content_html.includes('<script>'), 'XSS script stripped');
+  assert.strictEqual(JSON.parse(cleanCustom.page.blocks_json).length, 1);
+
+  const reservedAttempt = sanitizePagePayload({ slug: 'admin', title: 'Bad' });
+  assert.ok(typeof reservedAttempt.error === 'string' && reservedAttempt.error.includes('reserved'));
+
+  // Merge built-in + custom D1 rows
+  const merged = mergeSitePages([
+    {
+      slug: 'faq',
+      path: '/faq',
+      title: 'Frequently Asked Questions — Updated',
+      page_type: 'editorial',
+      status: 'published',
+      content_html: '<h2>Orders</h2><p>Updated FAQ copy</p>',
+      blocks_json: '[]',
+      seo_title: 'FAQ | AASRA',
+      seo_description: 'Custom FAQ meta',
+      noindex: 0,
+      show_in_sitemap: 1,
+      updated_at: '2026-12-01T00:00:00Z',
+    },
+    {
+      slug: 'eid-studio',
+      path: '/eid-studio',
+      title: 'Eid Studio Edit',
+      page_type: 'custom',
+      status: 'published',
+      content_html: '<p>Custom page body</p>',
+      blocks_json: '[]',
+      noindex: 0,
+      show_in_sitemap: 1,
+      updated_at: '2026-12-01T00:00:00Z',
+    },
+  ]);
+  const faqMerged = merged.find((p) => p.slug === 'faq');
+  const customMerged = merged.find((p) => p.slug === 'eid-studio');
+  assert.ok(faqMerged && faqMerged.is_builtin && faqMerged.is_customized);
+  assert.strictEqual(faqMerged.title, 'Frequently Asked Questions — Updated');
+  assert.ok(customMerged && !customMerged.is_builtin && customMerged.path === '/eid-studio');
+
+  // Dynamic sitemap includes custom published pages & skips noindex
+  const mockSitemapEnv = {
+    DB: {
+      prepare(sql) {
+        return {
+          all: async () => ({
+            results: sql.includes('FROM site_pages')
+              ? [
+                  { path: '/eid-studio', status: 'published', show_in_sitemap: 1, noindex: 0, updated_at: '2026-12-01T00:00:00Z' },
+                  { path: '/hidden-noindex', status: 'published', show_in_sitemap: 1, noindex: 1 },
+                  { path: '/hidden-sitemap', status: 'published', show_in_sitemap: 0, noindex: 0 },
+                ]
+              : [],
+          }),
+        };
+      },
+    },
+  };
+  const xml = await buildDynamicSitemapXml(mockSitemapEnv, 'https://aasra.shop');
+  assert.ok(xml.includes('https://aasra.shop/eid-studio'));
+  assert.ok(!xml.includes('hidden-noindex') && !xml.includes('hidden-sitemap'));
+
+  // Edge SEO supports dynamicSitePage & forceNoindex
+  const edgeCustom = await resolveEdgePageSeo({
+    url: new URL('https://aasra.shop/eid-studio'),
+    cfg: { seo: { og_site_name: 'AASRA' } },
+    env: {},
+    dynamicSitePage: {
+      slug: 'eid-studio',
+      path: '/eid-studio',
+      title: 'Eid Studio Edit',
+      seo_title: 'Eid Studio Edit — AASRA',
+      seo_description: 'Handwoven Eid capsule',
+      noindex: true,
+    },
+  });
+  assert.strictEqual(edgeCustom.title, 'Eid Studio Edit — AASRA');
+  assert.strictEqual(edgeCustom.forceNoindex, true);
+  assert.ok(edgeCustom.jsonLd.some((ld) => ld['@type'] === 'WebPage'));
+
+  // Structural checks across Worker, API, StoreLayout, CSS, and Admin
+  assert.ok(src('migrations/0014_site_pages.sql').includes('CREATE TABLE IF NOT EXISTS site_pages'));
+  assert.ok(src('functions/api/admin/pages.js').includes('requireAdminAuth') && src('functions/api/admin/pages.js').includes('mergeSitePages'));
+  assert.ok(src('functions/api/pages.js').includes('site_pages'));
+  assert.ok(src('src/index.js').includes('window.__AASRA_PAGE__') && src('src/index.js').includes('window.__AASRA_IS_CUSTOM_PAGE__'));
+  assert.ok(src('src/components/layout/StoreLayout.astro').includes('data-site-page-shell') && src('src/components/layout/StoreLayout.astro').includes('applySitePageOverride') && src('src/components/layout/StoreLayout.astro').includes('aasra:preview-page'));
+  assert.ok(src('src/styles/store.css').includes('.as-dyn-head') && src('src/styles/store.css').includes('.as-dyn-prose'));
+
+  const adminHtml = src('src/pages/admin.astro');
+  assert.ok(adminHtml.includes('data-tab="pages" data-pages-view="list"') && adminHtml.includes('data-tab="pages" data-pages-view="new"'));
+  assert.ok(adminHtml.includes('id="tab-pages"') && adminHtml.includes('id="pg-visual-editor"') && adminHtml.includes('id="pg-blocks-list"') && adminHtml.includes('id="pg-preview-iframe"'));
+  assert.ok(adminHtml.includes('pagesAdminCache') && adminHtml.includes('renderSfBlockCards'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================

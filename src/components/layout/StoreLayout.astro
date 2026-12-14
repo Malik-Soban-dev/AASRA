@@ -61,7 +61,7 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
     <a class="as-skip-link" href="#main">Skip to main content</a>
     <div class="as-progress" id="as-progress" aria-hidden="true"></div>
     <SiteHeader />
-    <main id="main" tabindex="-1">
+    <main id="main" tabindex="-1" data-site-page-shell data-page-path={Astro.url.pathname}>
       <slot />
     </main>
     <script is:inline>
@@ -1692,58 +1692,8 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
         return qs ? String(qs) : '';
       };
 
-      const applyStorefrontLayout = (layout, allProducts = null, categoriesObj = null) => {
-        if (!layout || typeof layout !== 'object') return;
-        applySiteChromeLayout(layout);
-        const annEl = document.querySelector('[data-announce]');
-        if (annEl && layout.announcement) {
-          const annLive = isWithinScheduleClient(layout.announcement) && !!layout.announcement.text;
-          annEl.hidden = !annLive;
-          if (annLive) {
-            const textHtml = layout.announcement.href
-              ? `<a href="${escapeHtml(layout.announcement.href)}" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${escapeHtml(layout.announcement.text)}</a>`
-              : escapeHtml(layout.announcement.text);
-            const cd = layout.announcement.countdown_end ? formatCountdown(layout.announcement.countdown_end) : '';
-            const cdHtml = layout.announcement.countdown_end
-              ? `<span class="as-countdown" data-countdown-end="${escapeHtml(layout.announcement.countdown_end)}" ${cd ? '' : 'hidden'}>${escapeHtml(cd)}</span>`
-              : '';
-            annEl.innerHTML = textHtml + cdHtml;
-            if (layout.announcement.countdown_end) ensureCountdownLoop();
-          }
-        }
-        if (layout.mega_feature) {
-          document.querySelectorAll('[data-mega-feature]').forEach((feat) => {
-            if (layout.mega_feature.href) feat.setAttribute('href', layout.mega_feature.href);
-            const fImg = feat.querySelector('img');
-            if (fImg && layout.mega_feature.img) fImg.src = layout.mega_feature.img;
-            const fK = feat.querySelector('[data-mega-kicker]');
-            if (fK && layout.mega_feature.kicker !== undefined) fK.textContent = layout.mega_feature.kicker;
-            const fT = feat.querySelector('[data-mega-title]');
-            if (fT && layout.mega_feature.title !== undefined) fT.textContent = layout.mega_feature.title;
-          });
-        }
-        const pageRoot = document.querySelector('[data-page-sections]');
-        if (!pageRoot) return;
-        const pageKey = pageRoot.dataset.pageSections || 'home';
-        let blocks = null;
-        if (pageKey === 'campaign') {
-          const cSlug = resolveCampaignSlugFromPath();
-          const cp = (layout.custom_pages || []).find((p) => p.slug === cSlug);
-          if (cp && (isWithinScheduleClient(cp) || window.__AASRA_PREVIEW_DRAFT__ || window.__AASRA_PREVIEW_LIVE__)) {
-            if (cp.title) document.title = `${cp.title} — AASRA`;
-            const md = document.querySelector('meta[name="description"]');
-            const cDesc = cp.description || cp.seo_description;
-            if (md && cDesc) md.setAttribute('content', cDesc);
-            blocks = Array.isArray(cp.blocks) ? cp.blocks : [];
-          } else {
-            pageRoot.innerHTML = `<section class="container" style="padding:140px 0 90px;text-align:center"><p class="as-kicker">Campaign</p><h1 class="as-h2" style="margin:12px 0 18px">This campaign is not currently active</h1><a class="as-btn as-btn--outline" href="/shop">Explore Shop</a></section>`;
-            return;
-          }
-        } else {
-          blocks = layout.pages && Array.isArray(layout.pages[pageKey]) ? layout.pages[pageKey] : null;
-        }
-        if (!blocks) return;
-
+      const renderBlocksIntoRoot = (pageRoot, blocks, pageKey, allProducts = null, categoriesObj = null) => {
+        if (!pageRoot || !Array.isArray(blocks)) return;
         const existing = {};
         pageRoot.querySelectorAll(':scope > [data-block-id]').forEach((el) => { existing[el.dataset.blockId] = el; });
         const usedIds = new Set();
@@ -1864,15 +1814,211 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           if (!usedIds.has(id)) existing[id].hidden = true;
         });
       };
+
+      const renderDynamicPageHeaderHtml = (pg) => {
+        if (!pg) return '';
+        const hasTitle = Boolean(pg.title || pg.kicker || pg.subtitle);
+        if (!hasTitle) return '';
+        if (pg.hero_img) {
+          return `
+            <section class="as-home-hero as-dyn-hero" aria-label="${escapeHtml(pg.title || 'Page header')}">
+              <div class="as-home-hero-media">
+                <img src="${escapeHtml(pg.hero_img)}" alt="${escapeHtml(pg.title || '')}" width="2000" height="1125" loading="eager" />
+              </div>
+              <div class="as-home-hero-copy">
+                ${pg.kicker ? `<p class="as-kicker">${escapeHtml(pg.kicker)}</p>` : ''}
+                ${pg.title ? `<h1 class="as-home-title">${escapeHtml(pg.title)}</h1>` : ''}
+                ${pg.subtitle ? `<p class="as-home-lede">${escapeHtml(pg.subtitle)}</p>` : ''}
+              </div>
+            </section>`;
+        }
+        return `
+          <header class="as-dyn-head">
+            <div class="container">
+              ${pg.kicker ? `<p class="as-kicker">${escapeHtml(pg.kicker)}</p>` : ''}
+              ${pg.title ? `<h1 class="as-dyn-title">${escapeHtml(pg.title)}</h1>` : ''}
+              ${pg.subtitle ? `<p class="as-dyn-sub">${escapeHtml(pg.subtitle)}</p>` : ''}
+            </div>
+          </header>`;
+      };
+
+      const applySitePageOverride = (pg, allProducts = null, categoriesObj = null) => {
+        if (!pg || typeof pg !== 'object') return;
+        const pageShell = document.querySelector('[data-site-page-shell]');
+        if (!pageShell) return;
+        if (pg.seo_title || pg.title) document.title = pg.seo_title || `${pg.title} — AASRA`;
+        const md = document.querySelector('meta[name="description"]');
+        if (md && (pg.seo_description || pg.subtitle)) md.setAttribute('content', pg.seo_description || pg.subtitle);
+
+        const blocks = Array.isArray(pg.blocks) ? pg.blocks : [];
+        const hasHeroBlockFirst = blocks.length > 0 && (blocks[0].type === 'hero' || blocks[0].type === 'video_hero');
+        const campaignRoot = pageShell.querySelector('[data-page-sections="campaign"]');
+
+        if (campaignRoot && (window.__AASRA_IS_CUSTOM_PAGE__ || !pg.is_builtin || pg.is_preview_custom)) {
+          let headerEl = pageShell.querySelector('[data-dyn-custom-header]');
+          let proseEl = pageShell.querySelector('[data-dyn-custom-prose]');
+          if (!headerEl) {
+            headerEl = document.createElement('div');
+            headerEl.setAttribute('data-dyn-custom-header', '1');
+            campaignRoot.parentNode.insertBefore(headerEl, campaignRoot);
+          }
+          if (!proseEl) {
+            proseEl = document.createElement('div');
+            proseEl.setAttribute('data-dyn-custom-prose', '1');
+            campaignRoot.parentNode.insertBefore(proseEl, campaignRoot);
+          }
+          headerEl.innerHTML = hasHeroBlockFirst ? '' : renderDynamicPageHeaderHtml(pg);
+          proseEl.innerHTML = pg.content_html ? `<section class="as-dyn-prose"><div class="container">${pg.content_html}</div></section>` : '';
+          proseEl.hidden = !pg.content_html;
+          renderBlocksIntoRoot(campaignRoot, blocks, pg.slug || 'campaign', allProducts, categoriesObj);
+          return;
+        }
+
+        if (pg.page_type === 'builder' || !pg.is_customized && !pg.is_preview) return;
+
+        if (pg.page_type === 'editorial') {
+          const factsEl = pageShell.querySelector('.as-home-facts');
+          const factsHtml = factsEl ? factsEl.outerHTML : '';
+          pageShell.innerHTML = `
+            ${hasHeroBlockFirst ? '' : renderDynamicPageHeaderHtml(pg)}
+            ${pg.content_html ? `<section class="as-dyn-prose"><div class="container">${pg.content_html}</div></section>` : ''}
+            <div data-dyn-page-blocks></div>
+            ${factsHtml}
+          `;
+          const bRoot = pageShell.querySelector('[data-dyn-page-blocks]');
+          if (bRoot && blocks.length) renderBlocksIntoRoot(bRoot, blocks, pg.slug || 'page', allProducts, categoriesObj);
+          return;
+        }
+
+        if (pg.page_type === 'functional') {
+          const heroSec = pageShell.querySelector('.hero');
+          const titleBlk = pageShell.querySelector('.page-title-block');
+          if (heroSec) {
+            const hImg = heroSec.querySelector('.hero-image');
+            if (hImg && pg.hero_img) hImg.src = pg.hero_img;
+            const hk = heroSec.querySelector('.kicker'); if (hk && pg.kicker) hk.textContent = pg.kicker;
+            const hh = heroSec.querySelector('h1'); if (hh && pg.title) hh.textContent = pg.title;
+          } else if (titleBlk) {
+            const tk = titleBlk.querySelector('.kicker'); if (tk && pg.kicker) tk.textContent = pg.kicker;
+            const th = titleBlk.querySelector('h1'); if (th && pg.title) th.textContent = pg.title;
+            const ts = titleBlk.querySelector('.page-sub'); if (ts && pg.subtitle) ts.textContent = pg.subtitle;
+          }
+          if (pg.content_html) {
+            let intro = pageShell.querySelector('[data-dyn-page-intro]');
+            if (!intro) {
+              intro = document.createElement('section');
+              intro.className = 'as-dyn-prose as-dyn-prose--compact';
+              intro.setAttribute('data-dyn-page-intro', '1');
+              const anchor = heroSec || titleBlk || pageShell.firstElementChild;
+              if (anchor && anchor.nextSibling) pageShell.insertBefore(intro, anchor.nextSibling);
+              else pageShell.prepend(intro);
+            }
+            intro.innerHTML = `<div class="container">${pg.content_html}</div>`;
+          }
+          if (blocks.length) {
+            let bRoot = pageShell.querySelector('[data-dyn-page-blocks]');
+            if (!bRoot) {
+              bRoot = document.createElement('div');
+              bRoot.setAttribute('data-dyn-page-blocks', '1');
+              pageShell.appendChild(bRoot);
+            }
+            renderBlocksIntoRoot(bRoot, blocks, pg.slug || 'page', allProducts, categoriesObj);
+          }
+        }
+      };
+
+      const applyStorefrontLayout = (layout, allProducts = null, categoriesObj = null) => {
+        if (!layout || typeof layout !== 'object') return;
+        applySiteChromeLayout(layout);
+        const annEl = document.querySelector('[data-announce]');
+        if (annEl && layout.announcement) {
+          const annLive = isWithinScheduleClient(layout.announcement) && !!layout.announcement.text;
+          annEl.hidden = !annLive;
+          if (annLive) {
+            const textHtml = layout.announcement.href
+              ? `<a href="${escapeHtml(layout.announcement.href)}" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${escapeHtml(layout.announcement.text)}</a>`
+              : escapeHtml(layout.announcement.text);
+            const cd = layout.announcement.countdown_end ? formatCountdown(layout.announcement.countdown_end) : '';
+            const cdHtml = layout.announcement.countdown_end
+              ? `<span class="as-countdown" data-countdown-end="${escapeHtml(layout.announcement.countdown_end)}" ${cd ? '' : 'hidden'}>${escapeHtml(cd)}</span>`
+              : '';
+            annEl.innerHTML = textHtml + cdHtml;
+            if (layout.announcement.countdown_end) ensureCountdownLoop();
+          }
+        }
+        if (layout.mega_feature) {
+          document.querySelectorAll('[data-mega-feature]').forEach((feat) => {
+            if (layout.mega_feature.href) feat.setAttribute('href', layout.mega_feature.href);
+            const fImg = feat.querySelector('img');
+            if (fImg && layout.mega_feature.img) fImg.src = layout.mega_feature.img;
+            const fK = feat.querySelector('[data-mega-kicker]');
+            if (fK && layout.mega_feature.kicker !== undefined) fK.textContent = layout.mega_feature.kicker;
+            const fT = feat.querySelector('[data-mega-title]');
+            if (fT && layout.mega_feature.title !== undefined) fT.textContent = layout.mega_feature.title;
+          });
+        }
+
+        const normPath = (p) => (String(p || '/').replace(/\/+$/, '') || '/');
+        const curPath = normPath(window.location.pathname);
+        if (window.__AASRA_PAGE__ && normPath(window.__AASRA_PAGE__.path) === curPath) {
+          applySitePageOverride(window.__AASRA_PAGE__, allProducts, categoriesObj);
+          if (window.__AASRA_IS_CUSTOM_PAGE__) return;
+        }
+
+        const pageRoot = document.querySelector('[data-page-sections]');
+        if (!pageRoot) return;
+        const pageKey = pageRoot.dataset.pageSections || 'home';
+        let blocks = null;
+        if (pageKey === 'campaign') {
+          const cSlug = resolveCampaignSlugFromPath();
+          const cp = (layout.custom_pages || []).find((p) => p.slug === cSlug);
+          if (cp && (isWithinScheduleClient(cp) || window.__AASRA_PREVIEW_DRAFT__ || window.__AASRA_PREVIEW_LIVE__)) {
+            if (cp.title) document.title = `${cp.title} — AASRA`;
+            const md = document.querySelector('meta[name="description"]');
+            const cDesc = cp.description || cp.seo_description;
+            if (md && cDesc) md.setAttribute('content', cDesc);
+            blocks = Array.isArray(cp.blocks) ? cp.blocks : [];
+          } else {
+            pageRoot.innerHTML = `<section class="container" style="padding:140px 0 90px;text-align:center"><p class="as-kicker">Campaign</p><h1 class="as-h2" style="margin:12px 0 18px">This campaign is not currently active</h1><a class="as-btn as-btn--outline" href="/shop">Explore Shop</a></section>`;
+            return;
+          }
+        } else {
+          blocks = layout.pages && Array.isArray(layout.pages[pageKey]) ? layout.pages[pageKey] : null;
+        }
+        if (!blocks) return;
+        renderBlocksIntoRoot(pageRoot, blocks, pageKey, allProducts, categoriesObj);
+      };
       window.__aasra_applyLayout = applyStorefrontLayout;
+      window.__aasra_applyPage = applySitePageOverride;
       if (window.__AASRA_LAYOUT__) applyStorefrontLayout(window.__AASRA_LAYOUT__);
+      else if (window.__AASRA_PAGE__) applySitePageOverride(window.__AASRA_PAGE__);
 
       if (!window.__aasra_previewListener) {
         window.__aasra_previewListener = true;
         window.addEventListener('message', async (ev) => {
           if (ev.origin !== window.location.origin) return;
           const msg = ev.data;
-          if (!msg || msg.type !== 'aasra:preview-layout' || !msg.layout) return;
+          if (!msg) return;
+          if (msg.type === 'aasra:preview-page' && msg.page) {
+            window.__AASRA_PREVIEW_LIVE__ = true;
+            window.__AASRA_PAGE__ = { ...msg.page, is_preview: true, is_customized: true };
+            if (!msg.page.is_builtin) window.__AASRA_IS_CUSTOM_PAGE__ = true;
+            if (!window.__aasra_allMergedProducts || !window.__AASRA_CATEGORIES__) {
+              try {
+                const [pr, cat] = await Promise.all([
+                  fetch('/data/products.json').then((x) => x.ok ? x.json() : null),
+                  fetch('/api/catalog').then((x) => x.ok ? x.json() : null),
+                ]);
+                window.__aasra_baseProducts = pr?.products || [];
+                window.__aasra_allMergedProducts = mergeCatalogProducts(window.__aasra_baseProducts, cat?.overrides || []);
+                if (cat?.categories) window.__AASRA_CATEGORIES__ = cat.categories;
+                else if (pr?.categories) window.__AASRA_CATEGORIES__ = pr.categories;
+              } catch {}
+            }
+            applySitePageOverride(window.__AASRA_PAGE__, window.__aasra_allMergedProducts || null, window.__AASRA_CATEGORIES__ || null);
+            return;
+          }
+          if (msg.type !== 'aasra:preview-layout' || !msg.layout) return;
           window.__AASRA_PREVIEW_LIVE__ = true;
           if (msg.campaignSlug) window.__AASRA_CAMPAIGN_SLUG__ = msg.campaignSlug;
           window.__AASRA_LAYOUT__ = msg.layout;
@@ -1894,11 +2040,26 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
 
       // Hydrate static product cards & Categories-in-Focus cards across Home/PLPs with live D1 overrides
       const syncCardsFromCatalog = () => {
+        const normPath = (p) => (String(p || '/').replace(/\/+$/, '') || '/');
+        const curPath = normPath(window.location.pathname);
+        if (!window.__AASRA_PREVIEW_LIVE__ && window.__AASRA_PAGE__ && normPath(window.__AASRA_PAGE__.path) !== curPath) {
+          window.__AASRA_PAGE__ = null;
+          window.__AASRA_IS_CUSTOM_PAGE__ = false;
+        }
         if (window.__AASRA_LAYOUT__) applyStorefrontLayout(window.__AASRA_LAYOUT__, window.__aasra_allMergedProducts || null, window.__AASRA_CATEGORIES__ || null);
         const hasPageSections = !!document.querySelector('[data-page-sections]');
         const cards = [...document.querySelectorAll('.as-card[data-product-id], .as-focus-card[data-product-id]')];
-        if (!cards.length && !hasPageSections) return;
         const isDraftPreview = new URLSearchParams(window.location.search).get('preview') === 'draft' || !!window.__AASRA_PREVIEW_DRAFT__;
+        if (!window.__AASRA_PREVIEW_LIVE__ && !window.__AASRA_PAGE__) {
+          const pgUrl = `/api/pages?path=${encodeURIComponent(curPath)}${isDraftPreview ? '&preview=draft' : ''}`;
+          fetch(pgUrl).then((r) => r.ok ? r.json() : null).then((pd) => {
+            if (pd?.page && normPath(pd.page.path) === curPath) {
+              window.__AASRA_PAGE__ = pd.page;
+              applySitePageOverride(pd.page, window.__aasra_allMergedProducts || null, window.__aasra_CATEGORIES__ || window.__AASRA_CATEGORIES__ || null);
+            }
+          }).catch(() => {});
+        }
+        if (!cards.length && !hasPageSections && !(window.__AASRA_PAGE__?.blocks?.length)) return;
         const catalogUrl = isDraftPreview ? '/api/catalog?preview=draft' : '/api/catalog';
         fetch(catalogUrl).then((r) => r.ok ? r.json() : null).then(async (cat) => {
           if (!cat) return;
@@ -1906,7 +2067,7 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           if (cat.layout) {
             window.__AASRA_LAYOUT__ = cat.layout;
             let allMerged = null;
-            if (hasPageSections) {
+            if (hasPageSections || (window.__AASRA_PAGE__?.blocks?.length)) {
               try {
                 if (!window.__aasra_baseProducts) {
                   const pr = await fetch('/data/products.json').then((x) => x.ok ? x.json() : null);

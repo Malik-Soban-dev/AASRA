@@ -695,6 +695,12 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <span class="sb-caret">▾</span>
             </button>
             <div class="sb-group-items">
+              <button class="tab-btn" data-tab="pages" data-pages-view="list">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>All Pages</span>
+              </button>
+              <button class="tab-btn" data-tab="pages" data-pages-view="new">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add New Page</span>
+              </button>
               <button class="tab-btn" data-tab="storefront" data-sf-view="home">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Homepage (/)</span>
               </button>
@@ -1670,6 +1676,208 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         </div>
       </section>
 
+      <!-- DYNAMIC ALL PAGES & PAGE BUILDER -->
+      <section id="tab-pages" hidden>
+        <div id="pages-list-view">
+          <div class="toolbar">
+            <div class="toolbar-group" id="pages-filter-tabs">
+              <button type="button" class="btn btn-sm" data-pages-filter="all">All (<span id="pages-cnt-all">0</span>)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-pages-filter="Core Landings">Core (<span id="pages-cnt-core">0</span>)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-pages-filter="Shopping & Catalog">Shopping (<span id="pages-cnt-shop">0</span>)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-pages-filter="Brand & Editorial">Brand (<span id="pages-cnt-brand">0</span>)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-pages-filter="Help & Customer Care">Help (<span id="pages-cnt-help">0</span>)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-pages-filter="Policies & Legal">Legal (<span id="pages-cnt-legal">0</span>)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-pages-filter="Custom Pages">Custom (<span id="pages-cnt-custom">0</span>)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-pages-filter="customized">Edited (<span id="pages-cnt-edited">0</span>)</button>
+              <input id="pages-search" type="text" placeholder="Search page title, URL path…" style="min-width:210px;" />
+            </div>
+            <div class="toolbar-group">
+              <button type="button" id="pages-refresh-btn" class="btn btn-ghost btn-sm">Refresh</button>
+              <button type="button" id="pages-new-btn" class="btn btn-sm">+ Add New Page</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Page Title</th>
+                  <th>URL Path</th>
+                  <th>Group</th>
+                  <th>Status</th>
+                  <th>Updated</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="pages-tbody">
+                <tr><td colspan="6" class="muted">Loading pages…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="pages-editor-view" hidden>
+          <div class="toolbar" style="margin-bottom:14px;">
+            <div class="toolbar-group">
+              <button type="button" id="pg-back-list" class="btn btn-ghost btn-sm">← All Pages</button>
+              <strong id="pg-editor-mode-lbl" style="font-size:15px;">Add New Page</strong>
+              <span id="pg-type-badge" class="badge b-packed">Custom Page</span>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" id="pg-toggle-preview-btn" class="btn btn-ghost btn-sm">Hide Preview</button>
+              <a id="pg-view-live-link" href="/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;" hidden>View Page ↗</a>
+              <button type="button" id="pg-save-draft-btn" class="btn btn-ghost btn-sm">Save Draft</button>
+              <button type="button" id="pg-publish-btn" class="btn btn-sm">Save &amp; Publish</button>
+            </div>
+          </div>
+
+          <div id="pg-studio-grid" class="sf-studio-grid">
+            <div id="pg-editor-col" style="display:grid; gap:14px;">
+              <div class="wp-box">
+                <div class="wp-box-body">
+                  <input id="pg-title" class="wp-title-input" type="text" placeholder="Add page title (e.g. Eid Studio Edit, Careers, Sizing Guide)" required />
+                  <div class="wp-permalink">
+                    <span><strong>URL Path:</strong> <span class="mono">https://aasra.shop/</span></span>
+                    <input id="pg-slug" type="text" class="mono" placeholder="page-url-slug" style="min-width:210px; font-size:12px;" />
+                    <span id="pg-slug-lock-note" class="muted" hidden>(Built-in storefront route)</span>
+                  </div>
+                  <div id="pg-builder-hint" class="banner banner-ok" hidden style="margin-bottom:0;">
+                    <span>This landing page uses Storefront Studio visual sections. Edit SEO/title below or jump straight to its drag-and-drop sections.</span>
+                    <button type="button" id="pg-open-studio-btn" class="btn btn-sm">Open in Visual Builder →</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Page Header / Hero -->
+              <div class="wp-box" id="pg-header-box">
+                <div class="wp-box-head">
+                  <span>Page Header &amp; Hero</span>
+                  <select id="pg-status" style="width:auto; min-width:140px; padding:4px 8px; font-size:12px;">
+                    <option value="published">Published (Live)</option>
+                    <option value="draft">Draft (Hidden)</option>
+                  </select>
+                </div>
+                <div class="wp-box-body">
+                  <div class="form-row">
+                    <label>Kicker (optional small eyebrow)
+                      <input id="pg-kicker" type="text" placeholder="e.g. New Season, Customer Care, Atelier" />
+                    </label>
+                    <label>Hero Banner Image (optional)
+                      <div style="display:flex; gap:6px; width:100%;">
+                        <input id="pg-hero-img" type="text" placeholder="/images/look/banner-runway.jpg" style="flex:1;" />
+                        <button type="button" id="pg-hero-pick" class="btn btn-ghost btn-sm">Browse</button>
+                      </div>
+                    </label>
+                  </div>
+                  <label>Subtitle / Lead Summary
+                    <textarea id="pg-subtitle" rows="2" placeholder="Optional introductory sentence shown under the page heading…"></textarea>
+                  </label>
+                </div>
+              </div>
+
+              <!-- WordPress Classic Visual / Code Content Editor -->
+              <div class="wp-box" id="pg-content-box">
+                <div class="wp-box-head">
+                  <span>Page Content Editor</span>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <button type="button" id="pg-add-media-btn" class="btn btn-ghost btn-sm">🖼 Insert Media</button>
+                  </div>
+                </div>
+                <div class="wp-box-body" style="gap:0;">
+                  <div class="wp-editor-top">
+                    <div class="wp-editor-tabs" role="tablist">
+                      <button type="button" class="wp-editor-tab is-active" data-pg-mode="visual">Visual</button>
+                      <button type="button" class="wp-editor-tab" data-pg-mode="code">Code (HTML)</button>
+                    </div>
+                  </div>
+                  <div class="wp-toolbar" id="pg-toolbar">
+                    <button type="button" class="wp-tbtn" data-pg-cmd="bold" title="Bold"><strong>B</strong></button>
+                    <button type="button" class="wp-tbtn" data-pg-cmd="italic" title="Italic"><em>I</em></button>
+                    <button type="button" class="wp-tbtn" data-pg-cmd="underline" title="Underline"><u>U</u></button>
+                    <button type="button" class="wp-tbtn" data-pg-block="H2" title="Heading 2">H2</button>
+                    <button type="button" class="wp-tbtn" data-pg-block="H3" title="Heading 3">H3</button>
+                    <button type="button" class="wp-tbtn" data-pg-block="P" title="Paragraph">¶ Paragraph</button>
+                    <button type="button" class="wp-tbtn" data-pg-block="BLOCKQUOTE" title="Blockquote">“ Quote</button>
+                    <button type="button" class="wp-tbtn" data-pg-cmd="insertUnorderedList" title="Bulleted List">• List</button>
+                    <button type="button" class="wp-tbtn" data-pg-cmd="insertOrderedList" title="Numbered List">1. List</button>
+                    <button type="button" class="wp-tbtn" id="pg-btn-link" title="Insert Link">🔗 Link</button>
+                    <button type="button" class="wp-tbtn" id="pg-btn-unlink" title="Remove Link">Unlink</button>
+                  </div>
+                  <div id="pg-visual-editor" class="wp-visual-area" contenteditable="true" aria-label="Page visual content editor"></div>
+                  <textarea id="pg-content-html" class="wp-code-area" hidden aria-label="Page HTML source editor"></textarea>
+                </div>
+              </div>
+
+              <!-- Optional Storefront Studio Blocks inside any Page -->
+              <div class="wp-box" id="pg-blocks-box">
+                <div class="wp-box-head">
+                  <span>Dynamic Section Blocks (30 Storefront Layouts)</span>
+                  <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <select id="pg-add-block-type" style="width:auto; min-width:190px; padding:4px 8px; font-size:12px;"></select>
+                    <button type="button" id="pg-add-block-btn" class="btn btn-sm">+ Add Block</button>
+                  </div>
+                </div>
+                <div class="wp-box-body">
+                  <div class="muted">Stack any Storefront Studio layout blocks (Hero Slider, Category Rail, Tabbed Showcase, Editorial Spread, Bundle Builder, FAQ Accordion, Trust Strip, etc.) onto this page.</div>
+                  <div id="pg-blocks-list" style="display:grid; gap:10px;"></div>
+                </div>
+              </div>
+
+              <!-- Page SEO & Meta -->
+              <div class="wp-box">
+                <div class="wp-box-head"><span>Search Engine Optimization (SEO &amp; Social)</span></div>
+                <div class="wp-box-body">
+                  <div class="form-row">
+                    <label>SEO Title
+                      <input id="pg-seo-title" type="text" placeholder="Leave blank to use Page Title — AASRA" />
+                    </label>
+                    <label>SEO Keywords
+                      <input id="pg-seo-keywords" type="text" placeholder="handloom, pakistan, aasra" />
+                    </label>
+                  </div>
+                  <label>Meta Description
+                    <textarea id="pg-seo-desc" rows="3" style="min-height:84px; resize:vertical;" placeholder="Search snippet description (aim for 120–160 characters)…"></textarea>
+                  </label>
+                  <div class="form-row">
+                    <label>Social / OG Image (defaults to Hero Image)
+                      <div style="display:flex; gap:6px; width:100%;">
+                        <input id="pg-og-img" type="text" placeholder="/images/look/banner-runway.jpg" style="flex:1;" />
+                        <button type="button" id="pg-og-pick" class="btn btn-ghost btn-sm">Browse</button>
+                      </div>
+                    </label>
+                    <div style="display:flex; flex-direction:column; justify-content:center; gap:8px; padding-top:12px;">
+                      <label style="display:flex; align-items:center; gap:8px; font-weight:500; cursor:pointer;"><input type="checkbox" id="pg-sitemap" checked style="width:auto;" /> Include in <code>/sitemap.xml</code></label>
+                      <label style="display:flex; align-items:center; gap:8px; font-weight:500; cursor:pointer;"><input type="checkbox" id="pg-noindex" style="width:auto;" /> Hide from search engines (noindex)</label>
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; padding-top:4px; border-top:1px dashed var(--line);">
+                    <button type="button" id="pg-reset-btn" class="btn btn-ghost btn-sm" hidden>Revert Built-in Page to Default</button>
+                    <button type="button" id="pg-delete-btn" class="btn btn-ghost btn-sm" style="color:var(--bad-fg);" hidden>Delete Custom Page</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="pg-preview-pane" class="sf-preview-pane">
+              <div class="sf-preview-toolbar">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <strong style="font-size:12px;">Live Page Preview</strong>
+                  <span id="pg-preview-path" class="muted mono">/</span>
+                </div>
+                <div style="display:flex; gap:4px; align-items:center;">
+                  <button type="button" id="pg-prev-desk" class="btn btn-sm">Desktop</button>
+                  <button type="button" id="pg-prev-mob" class="btn btn-ghost btn-sm">Mobile</button>
+                  <button type="button" id="pg-prev-reload" class="btn btn-ghost btn-sm" title="Reload preview">↻</button>
+                </div>
+              </div>
+              <div id="pg-preview-stage" class="sf-preview-stage">
+                <iframe id="pg-preview-iframe" class="sf-preview-iframe" src="about:blank" title="Live page preview"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="tab-media" hidden>
         <div id="med-storage-card" class="card" style="margin-bottom:16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
@@ -2291,6 +2499,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       document.getElementById('login-view').hidden = true;
       document.getElementById('app-view').hidden = false;
       loadOverview();
+      api('/api/admin/pages').then((d) => { if (d?.pages) pagesAdminCache = d.pages; }).catch(() => {});
     }
 
     // ---- Auth ----
@@ -2374,6 +2583,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       products: ['Products', 'Create, edit, price, and organize catalog products, videos, and swatches.'],
       categories: ['Categories', 'Manage storefront collections, subcategories, and route visibility.'],
       posts: ['Posts (Blog & SEO)', 'Write editorial articles with Featured Image, Inside-Post Images, and WordPress-style SEO analysis.'],
+      pages: ['All Pages', 'Edit every storefront page or add brand-new custom pages dynamically with zero rebuilds.'],
       storefront: ['Pages & Appearance', 'Customize storefront pages, menus, presets, WhatsApp concierge, and SEO.'],
       media: ['Media Library', 'Upload images and product videos to Cloudflare D1 with quota tracking.'],
       community: ['Reviews & Alerts', 'Approve verified buyer reviews and dispatch back-in-stock alerts.'],
@@ -2411,7 +2621,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       currentTab = tab;
       setSidebarOpen(false);
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      ['overview', 'orders', 'customers', 'stock', 'products', 'categories', 'posts', 'storefront', 'media', 'community', 'emails', 'coupons', 'newsletter'].forEach((t) => {
+      ['overview', 'orders', 'customers', 'stock', 'products', 'categories', 'posts', 'pages', 'storefront', 'media', 'community', 'emails', 'coupons', 'newsletter'].forEach((t) => {
         const sec = document.getElementById('tab-' + t);
         if (sec) sec.hidden = t !== tab;
       });
@@ -2431,6 +2641,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (tab === 'products') loadProducts();
       if (tab === 'categories') loadCategories();
       if (tab === 'posts') loadPostsAdmin(btn.dataset.postView || 'list');
+      if (tab === 'pages') loadPagesAdmin(btn.dataset.pagesView || 'list');
       if (tab === 'storefront') {
         if (wasStorefront && sfConfig) {
           applySfSectionView(sfSectionView, true);
@@ -4669,6 +4880,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     });
 
     // ---- Smart Link Autocomplete + Quick Dropdown Picker ----
+    let pagesAdminCache = [];
     let activeLinkTargetInput = null;
     function getAdminLinkGroups() {
       const core = [
@@ -4678,10 +4890,23 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         { label: 'Men Storefront', url: '/men' },
         { label: 'Women · New In', url: '/women/new-in' },
         { label: 'Men · New In', url: '/men/new-in' },
-        { label: 'Sustainability & Craft', url: '/sustainability' },
-        { label: 'Track Order', url: '/track' },
+        { label: 'New Arrivals', url: '/new-arrivals' },
+        { label: 'Gift Selection', url: '/gifts' },
+        { label: 'Our Story', url: '/about' },
+        { label: 'Responsibility', url: '/responsibility' },
+        { label: 'Services', url: '/services' },
+        { label: 'The Journal', url: '/journal' },
+        { label: 'FAQ', url: '/faq' },
+        { label: 'Shipping & Delivery', url: '/shipping' },
+        { label: 'Returns & Exchanges', url: '/return-policy' },
+        { label: 'Size & Care Guide', url: '/size-guide' },
+        { label: 'Order Lookup', url: '/order-lookup' },
         { label: 'Contact', url: '/contact' },
       ];
+      const coreUrls = new Set(core.map((c) => c.url));
+      const customDynamicPages = (pagesAdminCache || [])
+        .filter((p) => p && !p.is_builtin && p.status !== 'trash' && !coreUrls.has(p.path))
+        .map((p) => ({ label: p.title || p.slug, url: p.path }));
       const womenCats = [];
       const menCats = [];
       ['women', 'men'].forEach((g) => {
@@ -4704,6 +4929,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       }));
       return [
         { title: 'Store Pages', items: core },
+        ...(customDynamicPages.length ? [{ title: 'Custom Pages', items: customDynamicPages }] : []),
         ...(womenCats.length ? [{ title: 'Women Categories', items: womenCats }] : []),
         ...(menCats.length ? [{ title: 'Men Categories', items: menCats }] : []),
         ...(campaigns.length ? [{ title: 'Campaign Pages', items: campaigns }] : []),
@@ -4833,6 +5059,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     });
 
     function sfPushLivePreview(navigate = false) {
+      if (currentTab === 'pages' && typeof pgPushLivePreview === 'function') {
+        pgPushLivePreview(navigate);
+        return;
+      }
       const link = document.getElementById('sf-open-draft-link');
       const path = sfGetPreviewPath();
       if (link) link.href = path;
@@ -5315,7 +5545,11 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const blocks = sfGetTargetBlocks();
       const cntEl = document.getElementById('sf-block-count');
       if (cntEl) cntEl.textContent = `${blocks.length} layout block${blocks.length === 1 ? '' : 's'}`;
+      renderSfBlockCards(listEl, blocks, renderSfBlocks);
+    }
 
+    function renderSfBlockCards(listEl, blocks, onReRender = renderSfBlocks) {
+      if (!listEl) return;
       listEl.innerHTML = '';
       if (!blocks.length) {
         listEl.innerHTML = '<div class="card muted" style="text-align:center; padding:24px;">No blocks on this page yet. Add a layout block below.</div>';
@@ -5353,7 +5587,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           const [moved] = blocks.splice(sfDragIdx, 1);
           blocks.splice(idx, 0, moved);
           sfDragIdx = null;
-          renderSfBlocks();
+          onReRender();
           sfPushLivePreview();
         });
 
@@ -6827,11 +7061,11 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         });
         sum.querySelector('.sfb-up').addEventListener('click', (e) => {
           e.preventDefault(); e.stopPropagation();
-          if (idx > 0) { [blocks[idx - 1], blocks[idx]] = [blocks[idx], blocks[idx - 1]]; renderSfBlocks(); sfPushLivePreview(); }
+          if (idx > 0) { [blocks[idx - 1], blocks[idx]] = [blocks[idx], blocks[idx - 1]]; onReRender(); sfPushLivePreview(); }
         });
         sum.querySelector('.sfb-dn').addEventListener('click', (e) => {
           e.preventDefault(); e.stopPropagation();
-          if (idx < blocks.length - 1) { [blocks[idx + 1], blocks[idx]] = [blocks[idx], blocks[idx + 1]]; renderSfBlocks(); sfPushLivePreview(); }
+          if (idx < blocks.length - 1) { [blocks[idx + 1], blocks[idx]] = [blocks[idx], blocks[idx + 1]]; onReRender(); sfPushLivePreview(); }
         });
         sum.querySelector('.sfb-dup').addEventListener('click', (e) => {
           e.preventDefault(); e.stopPropagation();
@@ -6839,7 +7073,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           clone.id = `${b.type}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
           clone._open = true;
           blocks.splice(idx + 1, 0, clone);
-          renderSfBlocks();
+          onReRender();
           sfPushLivePreview();
           showToast(`Duplicated ${SF_TYPE_LABELS[b.type] || 'block'}`);
         });
@@ -6847,7 +7081,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           e.preventDefault(); e.stopPropagation();
           if (!confirm(`Remove "${sfBlockSummary(b)}" from this page?`)) return;
           blocks.splice(idx, 1);
-          renderSfBlocks();
+          onReRender();
           sfPushLivePreview();
         });
 
@@ -8142,6 +8376,520 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const targetStatus = statusSel === 'trash' ? 'trash' : 'published';
       document.getElementById('post-status').value = targetStatus;
       savePostForm(targetStatus).catch((err) => showToast(err.message));
+    });
+
+    // ---- Dynamic All Pages & Add New Page CMS ----
+    let pgFilterGroup = 'all';
+    let pgEditingPage = null;
+    let pgSlugTouched = false;
+    let pgEditorMode = 'visual';
+    let pgShowPreview = true;
+    let pgPreviewDevice = 'desktop';
+    let pgBlocks = [];
+
+    // Populate Page Block Type Selector from Storefront Studio's 30 block types
+    const pgBlkSel = document.getElementById('pg-add-block-type');
+    if (pgBlkSel && typeof SF_TYPE_LABELS === 'object') {
+      pgBlkSel.innerHTML = Object.entries(SF_TYPE_LABELS)
+        .map(([val, lbl]) => `<option value="${esc(val)}">${esc(lbl)}</option>`)
+        .join('');
+    }
+
+    function pgSlugify(val) {
+      return String(val || '')
+        .toLowerCase()
+        .trim()
+        .replace(/^\/+/, '')
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 80);
+    }
+
+    function pgSyncFromVisual() {
+      const vis = document.getElementById('pg-visual-editor');
+      const code = document.getElementById('pg-content-html');
+      if (vis && code && pgEditorMode === 'visual') {
+        code.value = vis.innerHTML;
+      }
+      pgPushLivePreview();
+    }
+    function pgSyncFromCode() {
+      const vis = document.getElementById('pg-visual-editor');
+      const code = document.getElementById('pg-content-html');
+      if (vis && code && pgEditorMode === 'code') {
+        vis.innerHTML = code.value;
+      }
+      pgPushLivePreview();
+    }
+
+    function pgCollectDraftPayload(overrideStatus = null) {
+      const htmlVal = pgEditorMode === 'visual'
+        ? (document.getElementById('pg-visual-editor')?.innerHTML || '')
+        : (document.getElementById('pg-content-html')?.value || '');
+      const slugRaw = pgEditingPage?.is_builtin
+        ? pgEditingPage.slug
+        : pgSlugify(document.getElementById('pg-slug')?.value || document.getElementById('pg-title')?.value || '');
+      const pathVal = pgEditingPage?.is_builtin
+        ? pgEditingPage.path
+        : (slugRaw ? '/' + slugRaw : '/');
+      return {
+        slug: slugRaw,
+        path: pathVal,
+        title: document.getElementById('pg-title')?.value.trim() || 'Untitled Page',
+        page_type: pgEditingPage?.page_type || 'custom',
+        page_group: pgEditingPage?.page_group || 'Custom Pages',
+        is_builtin: !!pgEditingPage?.is_builtin,
+        is_preview_custom: !pgEditingPage?.is_builtin,
+        status: overrideStatus || document.getElementById('pg-status')?.value || 'published',
+        kicker: document.getElementById('pg-kicker')?.value.trim() || '',
+        subtitle: document.getElementById('pg-subtitle')?.value.trim() || '',
+        hero_img: document.getElementById('pg-hero-img')?.value.trim() || '',
+        content_html: htmlVal,
+        blocks: JSON.parse(JSON.stringify(pgBlocks || [])).map((b) => {
+          const clean = { ...b };
+          delete clean._open;
+          return clean;
+        }),
+        seo_title: document.getElementById('pg-seo-title')?.value.trim() || '',
+        seo_description: document.getElementById('pg-seo-desc')?.value.trim() || '',
+        seo_keywords: document.getElementById('pg-seo-keywords')?.value.trim() || '',
+        og_image: document.getElementById('pg-og-img')?.value.trim() || '',
+        noindex: !!document.getElementById('pg-noindex')?.checked,
+        show_in_sitemap: document.getElementById('pg-sitemap')?.checked !== false,
+      };
+    }
+
+    function pgUpdatePreviewLayout() {
+      const grid = document.getElementById('pg-studio-grid');
+      const pane = document.getElementById('pg-preview-pane');
+      const toggleBtn = document.getElementById('pg-toggle-preview-btn');
+      const stage = document.getElementById('pg-preview-stage');
+      const deskBtn = document.getElementById('pg-prev-desk');
+      const mobBtn = document.getElementById('pg-prev-mob');
+      if (pane) pane.hidden = !pgShowPreview;
+      if (grid) grid.classList.toggle('is-no-preview', !pgShowPreview);
+      if (toggleBtn) toggleBtn.textContent = pgShowPreview ? 'Hide Preview' : 'Show Preview';
+      if (stage) stage.classList.toggle('is-mobile', pgPreviewDevice === 'mobile');
+      if (deskBtn) deskBtn.className = pgPreviewDevice === 'desktop' ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
+      if (mobBtn) mobBtn.className = pgPreviewDevice === 'mobile' ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
+    }
+
+    function pgPushLivePreview(navigate = false) {
+      if (!pgShowPreview) return;
+      const iframe = document.getElementById('pg-preview-iframe');
+      if (!iframe) return;
+      const draft = pgCollectDraftPayload();
+      const targetUrl = pgEditingPage?.is_builtin
+        ? (pgEditingPage.path + '?preview=draft')
+        : '/campaign/?preview=draft';
+      const pathEl = document.getElementById('pg-preview-path');
+      if (pathEl) pathEl.textContent = draft.path || '/';
+
+      if (navigate || iframe.dataset.loadedUrl !== targetUrl) {
+        iframe.dataset.loadedUrl = targetUrl;
+        iframe.onload = () => {
+          try {
+            iframe.contentWindow?.postMessage({ type: 'aasra:preview-page', page: draft }, window.location.origin);
+          } catch {}
+        };
+        iframe.src = targetUrl;
+        return;
+      }
+      try {
+        iframe.contentWindow?.postMessage({ type: 'aasra:preview-page', page: draft }, window.location.origin);
+      } catch {}
+    }
+
+    function renderPagesBlocks() {
+      const listEl = document.getElementById('pg-blocks-list');
+      if (!listEl) return;
+      renderSfBlockCards(listEl, pgBlocks, renderPagesBlocks);
+    }
+
+    function renderPagesList() {
+      const tbody = document.getElementById('pages-tbody');
+      if (!tbody) return;
+      const q = (document.getElementById('pages-search')?.value || '').trim().toLowerCase();
+      const list = pagesAdminCache || [];
+
+      const setCnt = (id, fn) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(list.filter(fn).length);
+      };
+      setCnt('pages-cnt-all', () => true);
+      setCnt('pages-cnt-core', (p) => p.page_group === 'Core Landings');
+      setCnt('pages-cnt-shop', (p) => p.page_group === 'Shopping & Catalog');
+      setCnt('pages-cnt-brand', (p) => p.page_group === 'Brand & Editorial');
+      setCnt('pages-cnt-help', (p) => p.page_group === 'Help & Customer Care');
+      setCnt('pages-cnt-legal', (p) => p.page_group === 'Policies & Legal');
+      setCnt('pages-cnt-custom', (p) => !p.is_builtin);
+      setCnt('pages-cnt-edited', (p) => p.is_customized);
+
+      const filtered = list.filter((p) => {
+        if (pgFilterGroup === 'customized' && !p.is_customized) return false;
+        else if (pgFilterGroup === 'Custom Pages' && p.is_builtin) return false;
+        else if (pgFilterGroup !== 'all' && pgFilterGroup !== 'customized' && pgFilterGroup !== 'Custom Pages' && p.page_group !== pgFilterGroup) return false;
+        if (q) {
+          const hay = `${p.title || ''} ${p.path || ''} ${p.slug || ''} ${p.page_group || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="muted">No matching pages found. Click "+ Add New Page" to create one.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((p) => {
+        const statusBadge = p.status === 'draft'
+          ? '<span class="badge b-warn">Draft</span>'
+          : '<span class="badge b-paid">Published</span>';
+        const customTag = !p.is_builtin
+          ? '<span class="badge b-packed" style="margin-left:6px;">Custom</span>'
+          : (p.is_customized ? '<span class="badge" style="margin-left:6px; background:#eff6ff; color:#1d4ed8;">Edited</span>' : '');
+        const builderTag = p.page_type === 'builder'
+          ? '<span class="badge" style="margin-left:6px; background:#f5f3ff; color:#6d28d9;">Studio</span>'
+          : '';
+        const updatedStr = p.updated_at ? String(p.updated_at).slice(0, 10) : (p.is_builtin ? 'Built-in' : '—');
+        return `
+          <tr>
+            <td>
+              <button type="button" class="btn-link" data-page-edit="${esc(p.slug)}" style="background:none; border:none; padding:0; font:inherit; font-weight:700; color:var(--ink); cursor:pointer; text-align:left;">${esc(p.title)}</button>
+              ${customTag}${builderTag}
+            </td>
+            <td class="mono"><a href="${esc(p.path)}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${esc(p.path)} ↗</a></td>
+            <td class="muted">${esc(p.page_group || 'Custom Pages')}</td>
+            <td>${statusBadge}</td>
+            <td class="muted">${esc(updatedStr)}</td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" data-page-edit="${esc(p.slug)}">Edit</button>
+                ${p.page_type === 'builder' ? `<button type="button" class="btn btn-ghost btn-sm" data-page-studio="${esc(p.studio_key || p.slug)}">Visual Builder</button>` : ''}
+                ${p.is_builtin && p.is_customized ? `<button type="button" class="btn btn-ghost btn-sm" data-page-reset="${esc(p.slug)}">Reset</button>` : ''}
+                ${!p.is_builtin ? `<button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad-fg);" data-page-delete="${esc(p.slug)}">Delete</button>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openPageEditor(page = null) {
+      document.getElementById('pages-list-view').hidden = true;
+      document.getElementById('pages-editor-view').hidden = false;
+
+      pgEditingPage = page ? JSON.parse(JSON.stringify(page)) : null;
+      const isNew = !pgEditingPage;
+      const isBuiltin = !!pgEditingPage?.is_builtin;
+      const isBuilder = pgEditingPage?.page_type === 'builder';
+
+      pgSlugTouched = !isNew;
+      document.getElementById('pg-editor-mode-lbl').textContent = isNew
+        ? 'Add New Page'
+        : `Edit Page: ${pgEditingPage.title || pgEditingPage.slug}`;
+
+      const badge = document.getElementById('pg-type-badge');
+      if (badge) {
+        if (isNew) { badge.textContent = 'New Custom Page'; badge.className = 'badge b-packed'; }
+        else if (isBuilder) { badge.textContent = 'Core Builder Landing'; badge.className = 'badge b-packed'; }
+        else if (isBuiltin) { badge.textContent = pgEditingPage.page_group || 'Built-in Page'; badge.className = 'badge b-paid'; }
+        else { badge.textContent = 'Custom Page'; badge.className = 'badge b-packed'; }
+      }
+
+      document.getElementById('pg-title').value = pgEditingPage?.title || '';
+      const slugEl = document.getElementById('pg-slug');
+      slugEl.value = pgEditingPage?.slug || '';
+      slugEl.readOnly = isBuiltin;
+      slugEl.style.opacity = isBuiltin ? '0.65' : '1';
+      document.getElementById('pg-slug-lock-note').hidden = !isBuiltin;
+
+      const builderHint = document.getElementById('pg-builder-hint');
+      if (builderHint) builderHint.hidden = !isBuilder;
+      const contentBox = document.getElementById('pg-content-box');
+      if (contentBox) contentBox.hidden = isBuilder;
+      const blocksBox = document.getElementById('pg-blocks-box');
+      if (blocksBox) blocksBox.hidden = isBuilder;
+      const headerBox = document.getElementById('pg-header-box');
+      if (headerBox) headerBox.hidden = isBuilder;
+
+      document.getElementById('pg-status').value = pgEditingPage?.status || 'published';
+      document.getElementById('pg-kicker').value = pgEditingPage?.kicker || '';
+      document.getElementById('pg-subtitle').value = pgEditingPage?.subtitle || '';
+      document.getElementById('pg-hero-img').value = pgEditingPage?.hero_img || '';
+
+      const htmlContent = pgEditingPage?.content_html || (isNew ? '<p>Write your page story, guide, or campaign details here…</p>' : '');
+      document.getElementById('pg-visual-editor').innerHTML = htmlContent;
+      document.getElementById('pg-content-html').value = htmlContent;
+
+      pgEditorMode = 'visual';
+      document.getElementById('pg-visual-editor').hidden = false;
+      document.getElementById('pg-content-html').hidden = true;
+      document.querySelectorAll('[data-pg-mode]').forEach((b) => b.classList.toggle('is-active', b.dataset.pgMode === 'visual'));
+
+      pgBlocks = Array.isArray(pgEditingPage?.blocks) ? JSON.parse(JSON.stringify(pgEditingPage.blocks)) : [];
+      renderPagesBlocks();
+
+      document.getElementById('pg-seo-title').value = pgEditingPage?.seo_title || '';
+      document.getElementById('pg-seo-desc').value = pgEditingPage?.seo_description || '';
+      document.getElementById('pg-seo-keywords').value = pgEditingPage?.seo_keywords || '';
+      document.getElementById('pg-og-img').value = pgEditingPage?.og_image || '';
+      document.getElementById('pg-sitemap').checked = pgEditingPage ? pgEditingPage.show_in_sitemap !== false : true;
+      document.getElementById('pg-noindex').checked = !!pgEditingPage?.noindex;
+
+      const viewLive = document.getElementById('pg-view-live-link');
+      if (viewLive) {
+        if (!isNew && pgEditingPage?.path) {
+          viewLive.href = pgEditingPage.path;
+          viewLive.hidden = false;
+        } else {
+          viewLive.hidden = true;
+        }
+      }
+
+      document.getElementById('pg-reset-btn').hidden = !(isBuiltin && pgEditingPage?.is_customized);
+      document.getElementById('pg-delete-btn').hidden = isNew || isBuiltin;
+
+      const wsTitle = document.getElementById('ws-title');
+      if (wsTitle) wsTitle.textContent = isNew ? 'Add New Page' : `Edit Page · ${pgEditingPage.title || pgEditingPage.slug}`;
+
+      pgUpdatePreviewLayout();
+      pgPushLivePreview(true);
+    }
+
+    async function loadPagesAdmin(view = 'list') {
+      try {
+        const [d, catsRes, prodsRes] = await Promise.all([
+          api('/api/admin/pages'),
+          catalogCategories?.women?.length ? Promise.resolve(null) : api('/api/admin/categories').catch(() => null),
+          productsList?.length ? Promise.resolve(null) : api('/api/admin/products').catch(() => null),
+        ]);
+        if (catsRes?.categories) catalogCategories = catsRes.categories;
+        if (prodsRes?.products) productsList = prodsRes.products;
+        pagesAdminCache = d.pages || [];
+        renderPagesList();
+
+        if (view === 'new') {
+          openPageEditor(null);
+        } else if (view === 'list') {
+          document.getElementById('pages-list-view').hidden = false;
+          document.getElementById('pages-editor-view').hidden = true;
+          const wsTitle = document.getElementById('ws-title');
+          if (wsTitle) wsTitle.textContent = 'All Pages';
+        }
+      } catch (e) {
+        if (e.message !== 'unauthorized') showToast(e.message);
+      }
+    }
+
+    async function savePageForm(targetStatus = null) {
+      const payload = pgCollectDraftPayload(targetStatus);
+      if (!payload.title) return showToast('Please enter a Page Title');
+      if (!payload.slug) return showToast('Please enter a valid URL Slug (letters, numbers, hyphens)');
+      const res = await api('/api/admin/pages', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'save', page: payload }),
+      });
+      showToast(payload.status === 'draft' ? 'Page saved as Draft' : `Published live at ${res.page?.path || payload.path}!`);
+      await loadPagesAdmin('keep');
+      if (res.page) openPageEditor(res.page);
+    }
+
+    document.getElementById('pages-refresh-btn')?.addEventListener('click', () => loadPagesAdmin('list'));
+    document.getElementById('pages-new-btn')?.addEventListener('click', () => openPageEditor(null));
+    document.getElementById('pg-back-list')?.addEventListener('click', () => loadPagesAdmin('list'));
+    document.getElementById('pages-search')?.addEventListener('input', renderPagesList);
+    document.getElementById('pages-filter-tabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pages-filter]');
+      if (!btn) return;
+      pgFilterGroup = btn.dataset.pagesFilter;
+      document.querySelectorAll('#pages-filter-tabs [data-pages-filter]').forEach((b) => {
+        b.className = b === btn ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
+      });
+      renderPagesList();
+    });
+
+    document.getElementById('pages-tbody')?.addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-page-edit]');
+      if (editBtn) {
+        const pg = pagesAdminCache.find((x) => x.slug === editBtn.dataset.pageEdit);
+        if (pg) openPageEditor(pg);
+        return;
+      }
+      const studioBtn = e.target.closest('[data-page-studio]');
+      if (studioBtn) {
+        const slug = studioBtn.dataset.pageStudio;
+        document.querySelector(`#nav-tabs .tab-btn[data-tab="storefront"][data-sf-view="${slug}"]`)?.click();
+        return;
+      }
+      const resetBtn = e.target.closest('[data-page-reset]');
+      if (resetBtn) {
+        const slug = resetBtn.dataset.pageReset;
+        if (!confirm('Reset this built-in page back to its default content?')) return;
+        await api('/api/admin/pages', { method: 'POST', body: JSON.stringify({ action: 'reset', slug }) });
+        showToast('Reverted page to default');
+        loadPagesAdmin('list');
+        return;
+      }
+      const delBtn = e.target.closest('[data-page-delete]');
+      if (delBtn) {
+        const slug = delBtn.dataset.pageDelete;
+        if (!confirm(`Permanently delete custom page "/${slug}"?`)) return;
+        await api('/api/admin/pages', { method: 'POST', body: JSON.stringify({ action: 'delete', slug }) });
+        showToast('Custom page deleted');
+        loadPagesAdmin('list');
+      }
+    });
+
+    document.getElementById('pg-open-studio-btn')?.addEventListener('click', () => {
+      if (!pgEditingPage?.slug) return;
+      const viewKey = pgEditingPage.studio_key || pgEditingPage.slug;
+      document.querySelector(`#nav-tabs .tab-btn[data-tab="storefront"][data-sf-view="${viewKey}"]`)?.click();
+    });
+
+    document.getElementById('pg-title')?.addEventListener('input', (e) => {
+      const slugEl = document.getElementById('pg-slug');
+      if (slugEl && !pgEditingPage?.is_builtin && !pgSlugTouched) {
+        slugEl.value = pgSlugify(e.target.value);
+      }
+      pgPushLivePreview();
+    });
+    document.getElementById('pg-slug')?.addEventListener('input', () => {
+      pgSlugTouched = Boolean(document.getElementById('pg-slug')?.value.trim());
+      pgPushLivePreview();
+    });
+    ['pg-status', 'pg-kicker', 'pg-subtitle', 'pg-hero-img', 'pg-seo-title', 'pg-seo-desc', 'pg-seo-keywords', 'pg-og-img', 'pg-sitemap', 'pg-noindex'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', () => pgPushLivePreview());
+      document.getElementById(id)?.addEventListener('change', () => pgPushLivePreview());
+    });
+
+    document.getElementById('pg-visual-editor')?.addEventListener('input', pgSyncFromVisual);
+    document.getElementById('pg-content-html')?.addEventListener('input', pgSyncFromCode);
+
+    document.querySelectorAll('[data-pg-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.pgMode;
+        if (mode === pgEditorMode) return;
+        const vis = document.getElementById('pg-visual-editor');
+        const code = document.getElementById('pg-content-html');
+        const tb = document.getElementById('pg-toolbar');
+        if (mode === 'code') {
+          if (vis && code) code.value = vis.innerHTML;
+          if (vis) vis.hidden = true;
+          if (code) code.hidden = false;
+          if (tb) tb.style.opacity = '0.45';
+        } else {
+          if (vis && code) vis.innerHTML = code.value;
+          if (vis) vis.hidden = false;
+          if (code) code.hidden = true;
+          if (tb) tb.style.opacity = '1';
+        }
+        pgEditorMode = mode;
+        document.querySelectorAll('[data-pg-mode]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        pgPushLivePreview();
+      });
+    });
+
+    document.getElementById('pg-toolbar')?.addEventListener('click', (e) => {
+      if (pgEditorMode !== 'visual') return;
+      const cmdBtn = e.target.closest('[data-pg-cmd]');
+      const blkBtn = e.target.closest('[data-pg-block]');
+      const vis = document.getElementById('pg-visual-editor');
+      if (!vis) return;
+      if (cmdBtn) {
+        vis.focus();
+        document.execCommand(cmdBtn.dataset.pgCmd, false, null);
+        pgSyncFromVisual();
+      } else if (blkBtn) {
+        vis.focus();
+        document.execCommand('formatBlock', false, blkBtn.dataset.pgBlock);
+        pgSyncFromVisual();
+      }
+    });
+    document.getElementById('pg-btn-link')?.addEventListener('click', () => {
+      if (pgEditorMode !== 'visual') return;
+      const href = prompt('Enter URL (e.g. /women/kurtas or https://...):');
+      if (!href) return;
+      document.getElementById('pg-visual-editor')?.focus();
+      document.execCommand('createLink', false, href);
+      pgSyncFromVisual();
+    });
+    document.getElementById('pg-btn-unlink')?.addEventListener('click', () => {
+      if (pgEditorMode !== 'visual') return;
+      document.getElementById('pg-visual-editor')?.focus();
+      document.execCommand('unlink', false, null);
+      pgSyncFromVisual();
+    });
+
+    document.getElementById('pg-add-media-btn')?.addEventListener('click', () => {
+      openSfMediaPicker((url, meta) => {
+        const alt = prompt('Image Alt Text (for SEO & Accessibility):', meta?.alt_text || meta?.title || '') ?? '';
+        const fig = `<figure><img src="${esc(url)}" alt="${esc(alt)}" /></figure><p></p>`;
+        if (pgEditorMode === 'visual') {
+          const vis = document.getElementById('pg-visual-editor');
+          if (vis) {
+            vis.focus();
+            document.execCommand('insertHTML', false, fig);
+            pgSyncFromVisual();
+          }
+        } else {
+          const code = document.getElementById('pg-content-html');
+          if (code) { code.value += '\n' + fig; pgSyncFromCode(); }
+        }
+      }, { type: 'image' });
+    });
+
+    document.getElementById('pg-hero-pick')?.addEventListener('click', () => {
+      openSfMediaPicker((url) => {
+        document.getElementById('pg-hero-img').value = url;
+        pgPushLivePreview();
+      }, { type: 'image' });
+    });
+    document.getElementById('pg-og-pick')?.addEventListener('click', () => {
+      openSfMediaPicker((url) => {
+        document.getElementById('pg-og-img').value = url;
+      }, { type: 'image' });
+    });
+
+    document.getElementById('pg-add-block-btn')?.addEventListener('click', () => {
+      const t = document.getElementById('pg-add-block-type')?.value || 'hero_slider';
+      const nb = createDefaultBlock(t);
+      nb._open = true;
+      pgBlocks.push(nb);
+      renderPagesBlocks();
+      pgPushLivePreview();
+      showToast(`Added ${SF_TYPE_LABELS[t] || t} block`);
+    });
+
+    document.getElementById('pg-toggle-preview-btn')?.addEventListener('click', () => {
+      pgShowPreview = !pgShowPreview;
+      pgUpdatePreviewLayout();
+      if (pgShowPreview) pgPushLivePreview(true);
+    });
+    document.getElementById('pg-prev-desk')?.addEventListener('click', () => {
+      pgPreviewDevice = 'desktop';
+      pgUpdatePreviewLayout();
+    });
+    document.getElementById('pg-prev-mob')?.addEventListener('click', () => {
+      pgPreviewDevice = 'mobile';
+      pgUpdatePreviewLayout();
+    });
+    document.getElementById('pg-prev-reload')?.addEventListener('click', () => pgPushLivePreview(true));
+
+    document.getElementById('pg-save-draft-btn')?.addEventListener('click', () => savePageForm('draft').catch((e) => showToast(e.message)));
+    document.getElementById('pg-publish-btn')?.addEventListener('click', () => savePageForm('published').catch((e) => showToast(e.message)));
+    document.getElementById('pg-reset-btn')?.addEventListener('click', async () => {
+      if (!pgEditingPage?.slug || !confirm('Revert this built-in page back to its default content?')) return;
+      await api('/api/admin/pages', { method: 'POST', body: JSON.stringify({ action: 'reset', slug: pgEditingPage.slug }) });
+      showToast('Reverted page to default');
+      await loadPagesAdmin('list');
+    });
+    document.getElementById('pg-delete-btn')?.addEventListener('click', async () => {
+      if (!pgEditingPage?.slug || !confirm(`Permanently delete custom page "${pgEditingPage.path}"?`)) return;
+      await api('/api/admin/pages', { method: 'POST', body: JSON.stringify({ action: 'delete', slug: pgEditingPage.slug }) });
+      showToast('Deleted custom page');
+      await loadPagesAdmin('list');
     });
 
     // ---- Boot ----
