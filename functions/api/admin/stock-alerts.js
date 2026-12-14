@@ -8,6 +8,7 @@ import { requireAdminAuth, jsonResponse, errorResponse } from '../../lib/admin-a
 import { ensureReviewsAndAlertsTables } from '../../lib/reviews.js';
 import { sendEmail, wrapEmail, escapeHtml } from '../../lib/email.js';
 import { getEmailSettings } from '../../lib/email-settings.js';
+import { getWhatsAppSettings, sendWhatsAppNotification } from '../../lib/whatsapp.js';
 import { recordAuditEvent } from '../../lib/security.js';
 
 export async function onRequestGet({ request, env }) {
@@ -92,8 +93,12 @@ export async function onRequestPost({ request, env }) {
     }
 
     const baseUrl = (env.PUBLIC_BASE_URL || 'https://aasra.shop').replace(/\/+$/, '');
-    const emailSettings = await getEmailSettings(env.DB);
+    const [emailSettings, waSettings] = await Promise.all([
+      getEmailSettings(env.DB),
+      getWhatsAppSettings(env.DB),
+    ]);
     let sent = 0;
+    let waSent = 0;
     let failed = 0;
     for (const row of waitingRows) {
       const pName = row.product_name || row.product_slug || 'AASRA piece';
@@ -119,8 +124,23 @@ export async function onRequestPost({ request, env }) {
         settings: emailSettings,
         idempotencyKey: `stock_alert:${row.sku}:${row.id}`,
       });
-      if (mailRes && mailRes.ok) {
-        sent += 1;
+      let waOk = false;
+      if (row.contact_phone) {
+        const waRes = await sendWhatsAppNotification(env, {
+          to: row.contact_phone,
+          eventKey: 'customer_stock_alert',
+          data: {
+            product_name: variantLabel ? `${pName} (${variantLabel})` : pName,
+            product_url: `/product/${encodeURIComponent(row.product_slug)}`,
+          },
+          settings: waSettings,
+          idempotencyKey: `stock_alert:${row.sku}:${row.id}`,
+        }).catch(() => ({ ok: false }));
+        waOk = Boolean(waRes && waRes.ok && !waRes.skipped);
+        if (waOk) waSent += 1;
+      }
+      if ((mailRes && mailRes.ok) || waOk) {
+        if (mailRes && mailRes.ok) sent += 1;
         await env.DB.prepare(
           "UPDATE stock_alerts SET status = 'notified', notified_at = datetime('now') WHERE id = ?"
         ).bind(row.id).run();
@@ -129,16 +149,17 @@ export async function onRequestPost({ request, env }) {
       }
     }
 
-    await recordAuditEvent(env.DB, request, 'stock_alert_notify', `${sku}: sent=${sent}, failed=${failed}`);
+    await recordAuditEvent(env.DB, request, 'stock_alert_notify', `${sku}: email=${sent}, wa=${waSent}, failed=${failed}`);
     return jsonResponse({
       ok: true,
       sku,
       sent,
+      whatsapp_sent: waSent,
       failed,
       total: waitingRows.length,
-      message: sent > 0
-        ? `Sent ${sent} restock email(s)${failed ? ` (${failed} failed — check email provider config)` : ''}.`
-        : 'Email provider not configured or send failed. Check EMAIL_PROVIDER_API_KEY.',
+      message: (sent > 0 || waSent > 0)
+        ? `Sent ${sent} email(s) and ${waSent} WhatsApp alert(s)${failed ? ` (${failed} failed)` : ''}.`
+        : 'Email/WhatsApp provider not configured or send failed.',
     });
   }
 

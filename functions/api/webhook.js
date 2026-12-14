@@ -29,6 +29,8 @@ import {
   getAdminAlertRecipients,
 } from '../lib/email.js';
 import { getEmailSettings } from '../lib/email-settings.js';
+import { getWhatsAppSettings, sendWhatsAppNotification, parseAdminPhones } from '../lib/whatsapp.js';
+import { markAbandonedCartRecovered } from '../lib/recovery.js';
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -251,8 +253,18 @@ export async function processPayment(env, db, { eventId, trackerToken, orderId, 
         const amail = wrapEmail(env, { subject: atpl.subject, title: atpl.title, body: atpl.html, intro: atpl.intro, outro: atpl.outro, btnText: atpl.btnText, btnUrl: atpl.btnUrl, settings: emailSettings });
         await sendEmail(env, { to: adminTo, subject: amail.subject, html: amail.html, text: amail.text, eventKey: 'admin_cancelled_order', settings: emailSettings, idempotencyKey: `order:${order.id}:stock_short:admin:${adminTo.toLowerCase()}` });
       }
+      if (order.phone) {
+        const waSettings = await getWhatsAppSettings(db);
+        await sendWhatsAppNotification(env, {
+          to: order.phone,
+          eventKey: 'customer_cancelled',
+          data: { order, reason: 'We received your payment, but the items were no longer available. A full refund will be issued.' },
+          settings: waSettings,
+          idempotencyKey: `order:${order.id}:stock_short:customer`,
+        });
+      }
     } catch (e) {
-      console.warn('[WEBHOOK] stock-short email failed', payment.order_id, e.message);
+      console.warn('[WEBHOOK] stock-short email/whatsapp failed', payment.order_id, e.message);
     }
     return { status: 200, body: { ok: true, stock_short: true, order_id: payment.order_id } };
   }
@@ -304,9 +316,30 @@ export async function processPayment(env, db, { eventId, trackerToken, orderId, 
       });
       await sendEmail(env, { to: adminTo, subject: amail.subject, html: amail.html, text: amail.text, eventKey: 'admin_new_order', settings: emailSettings, idempotencyKey: `order:${order.id}:admin_new_order:${adminTo.toLowerCase()}` });
     }
+
+    const waSettings = await getWhatsAppSettings(db);
+    if (order.phone) {
+      await sendWhatsAppNotification(env, {
+        to: order.phone,
+        eventKey: 'customer_order_paid',
+        data: { order, amount: payment.amount },
+        settings: waSettings,
+        idempotencyKey: `order:${order.id}:paid:${payment.kind}:${payment.id || trackerToken}`,
+      });
+    }
+    for (const adminPhone of parseAdminPhones(waSettings?.admin_phones || '')) {
+      await sendWhatsAppNotification(env, {
+        to: adminPhone,
+        eventKey: 'admin_new_order',
+        data: { order, amount: payment.amount },
+        settings: waSettings,
+        idempotencyKey: `order:${order.id}:admin_new_order:${adminPhone}`,
+      });
+    }
+    await markAbandonedCartRecovered(db, { email: order.email, phone: order.phone, orderId: order.id, targetStatus: 'recovered' });
   } catch (e) {
-    // Email failure must not fail settlement; log and continue.
-    console.warn('[WEBHOOK] email failed', payment.order_id, e.message);
+    // Email/WhatsApp failure must not fail settlement; log and continue.
+    console.warn('[WEBHOOK] notification failed', payment.order_id, e.message);
     await createOrderEvent(db, payment.order_id, 'email_failed', { kind: payment.kind, error: e.message });
   }
 

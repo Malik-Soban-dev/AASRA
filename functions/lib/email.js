@@ -761,6 +761,59 @@ export function wrapEmail(env, { subject, title, body, intro, outro, btnText, bt
 }
 
 /**
+ * Incomplete checkout ("Complete your order") reminder.
+ */
+export function incompleteOrderEmail({ order, env }) {
+  const b = (env && env.PUBLIC_BASE_URL) || 'https://aasra.shop';
+  const items = parseItems(order.items || order.items_json);
+  const itemRows = items
+    .map((it) => `<li>${escapeHtml(it.name || it.sku || 'Item')} &times; ${Number(it.qty) || 1} — ${money(it.line_total_pkr != null ? it.line_total_pkr : (Number(it.unit_price_pkr || it.price || 0) * (Number(it.qty) || 1)))}</li>`)
+    .join('');
+  return {
+    subject: `Complete your order — ${order.id}`,
+    title: 'Your pieces are waiting',
+    html: `
+      <p>Hello ${escapeHtml(order.customer_name || 'there')},</p>
+      <p>It looks like payment for your AASRA order <span class="hl">${escapeHtml(order.id)}</span> wasn’t completed yet.</p>
+      ${itemRows ? `<ul>${itemRows}</ul>` : ''}
+      <p>Total: <span class="hl">${money(order.total)}</span></p>
+      <p>Our handloom runs are small-batch and quantities are limited. You can resume payment anytime using your order ID (<span class="hl">${escapeHtml(order.id)}</span>) and phone number.</p>
+    `,
+    intro: 'Online prepaid only (no COD) — your money is our amanah.',
+    outro: 'If you already completed your payment, please ignore this reminder.',
+    btnText: 'Complete order',
+    btnUrl: `${b}/order-lookup`,
+  };
+}
+
+/**
+ * Abandoned bag ("You left items in your bag") recovery email.
+ */
+export function abandonedCartEmail({ cart, env }) {
+  const b = (env && env.PUBLIC_BASE_URL) || 'https://aasra.shop';
+  const items = parseItems(cart.items_json || cart.items);
+  const itemRows = items
+    .map((it) => `<li>${escapeHtml(it.name || it.sku || 'Item')} &times; ${Math.max(1, Number(it.qty) || 1)} — ${money((Number(it.price) || 0) * Math.max(1, Number(it.qty) || 1))}</li>`)
+    .join('');
+  const recoverUrl = `${b}/cart?recover=${encodeURIComponent(cart.token || '')}`;
+  return {
+    subject: 'You left pieces in your AASRA bag',
+    title: 'Saved in your bag',
+    html: `
+      <p>Hello ${escapeHtml(cart.customer_name || 'there')},</p>
+      <p>You left ${items.length === 1 ? 'a handloom piece' : `${items.length} handloom pieces`} waiting in your AASRA bag:</p>
+      ${itemRows ? `<ul>${itemRows}</ul>` : ''}
+      ${Number(cart.subtotal) > 0 ? `<p>Bag subtotal: <span class="hl">${money(cart.subtotal)}</span></p>` : ''}
+      <p>Because our pieces are woven in small batches in Pakistan, stock moves quickly. Restore your bag in one tap whenever you’re ready.</p>
+    `,
+    intro: 'Free delivery across Pakistan on orders over PKR 20,000.',
+    outro: 'Need help with sizing or styling? Reply to this email or message us on WhatsApp.',
+    btnText: 'Restore my bag',
+    btnUrl: recoverUrl,
+  };
+}
+
+/**
  * Render any email template with realistic sample order data for Admin Preview & Test Sends.
  */
 export function buildEmailPreview(env, { templateKey = 'customer_order_paid', settings = null } = {}) {
@@ -804,6 +857,22 @@ export function buildEmailPreview(env, { templateKey = 'customer_order_paid', se
       break;
     case 'customer_refunded':
       tpl = refundedEmail({ order: sampleOrder, amount: 18500, reason: 'Customer return approved', env: safeEnv });
+      break;
+    case 'customer_incomplete_order':
+      tpl = incompleteOrderEmail({ order: sampleOrder, env: safeEnv });
+      break;
+    case 'customer_abandoned_cart':
+      tpl = abandonedCartEmail({
+        cart: {
+          token: 'demo-recover-token',
+          customer_name: 'Ayesha Khan',
+          subtotal: 18500,
+          items_json: JSON.stringify([
+            { name: 'Handloom Silk Kaftan — Ivory (M)', qty: 1, price: 18500 },
+          ]),
+        },
+        env: safeEnv,
+      });
       break;
     case 'customer_stock_alert':
       tpl = {

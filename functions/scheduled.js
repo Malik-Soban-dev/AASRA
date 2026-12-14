@@ -12,6 +12,7 @@
  */
 
 import { reconcilePendingPayments } from './lib/reconcile.js';
+import { runRecoveryReminders } from './lib/recovery.js';
 
 // The daily job (reminders, auto-cancel, stock release) must only run once a day.
 const DAILY_CRON = '0 9 * * *';
@@ -74,7 +75,7 @@ export async function onRequestScheduled(context) {
   const nowIso = now.toISOString();
   const results = [];
 
-  // Frequent run (every 15 minutes): only reconcile recent pending payments.
+  // Frequent run (every 15 minutes): release holds, reconcile recent payments, and send recovery nudges.
   if (context.cron && context.cron !== DAILY_CRON) {
     const released = [];
     await releaseExpiredReservations(env, nowIso, released);
@@ -84,8 +85,14 @@ export async function onRequestScheduled(context) {
     } catch (e) {
       reconciliation = { error: e.message };
     }
+    let recovery;
+    try {
+      recovery = await runRecoveryReminders(env, now);
+    } catch (e) {
+      recovery = { error: e.message };
+    }
     return new Response(
-      JSON.stringify({ ok: true, ran_at: nowIso, results: [...released, { reconciliation }] }),
+      JSON.stringify({ ok: true, ran_at: nowIso, results: [...released, { reconciliation }, { recovery }] }),
       { headers: { 'Content-Type': 'application/json' } }
     );
   }
@@ -168,6 +175,13 @@ export async function onRequestScheduled(context) {
     results.push({ reconciliation_error: e.message });
   }
 
+  // ---- 4b. Incomplete checkout & abandoned bag recovery reminders ----
+  try {
+    results.push({ recovery: await runRecoveryReminders(env, now) });
+  } catch (e) {
+    results.push({ recovery_error: e.message });
+  }
+
   // ---- 5. Prune stale rate-limit windows older than 1 hour ----
   try {
     const cutoffSec = Math.floor(now.getTime() / 1000) - 3600;
@@ -188,6 +202,7 @@ export async function onRequestScheduled(context) {
 async function sendBalanceReminder(env, order) {
   const { sendEmail, balanceReminderEmail, wrapEmail: wrapBranded } = await import('./lib/email.js');
   const { getEmailSettings } = await import('./lib/email-settings.js');
+  const { getWhatsAppSettings, sendWhatsAppNotification } = await import('./lib/whatsapp.js');
   const emailSettings = await getEmailSettings(env.DB);
   const email = balanceReminderEmail({ order, env });
   const wrapped = wrapBranded(env, {
@@ -198,13 +213,26 @@ async function sendBalanceReminder(env, order) {
     outro: email.outro,
     settings: emailSettings,
   });
-  return sendEmail(env, {
+  const res = await sendEmail(env, {
     to: order.email,
     subject: wrapped.subject,
     html: wrapped.html,
     eventKey: 'customer_balance_reminder',
     settings: emailSettings,
   });
+  if (order.phone) {
+    try {
+      const waSettings = await getWhatsAppSettings(env.DB);
+      await sendWhatsAppNotification(env, {
+        to: order.phone,
+        eventKey: 'customer_balance_reminder',
+        data: { order },
+        settings: waSettings,
+        idempotencyKey: `order:${order.id}:balance_reminder:${new Date().toISOString().slice(0, 10)}`,
+      });
+    } catch {}
+  }
+  return res;
 }
 
 function wrapEmail(env, subject, bodyHtml, intro, outro) {
