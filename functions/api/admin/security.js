@@ -124,17 +124,18 @@ export async function onRequestPost({ request, env }) {
 
   if (action === 'apply_waf') {
     const zoneId = env?.CLOUDFLARE_ZONE_ID || env?.CF_ZONE_ID || '';
+    const domain = env?.PUBLIC_BASE_URL || 'aasra.shop';
     const cfToken = env?.CLOUDFLARE_API_TOKEN || env?.CF_WAF_API_TOKEN || '';
-    if (!zoneId || !cfToken) {
+    if (!cfToken) {
       return errorResponse(
-        'Cloudflare WAF API credentials not configured on Worker (set CLOUDFLARE_ZONE_ID + CLOUDFLARE_API_TOKEN secrets, or run scripts/setup-cloudflare-waf.mjs locally).',
+        'Cloudflare WAF API token not configured on Worker (set CLOUDFLARE_API_TOKEN secret with Zone -> Firewall Services:Edit, or run scripts/setup-cloudflare-waf.mjs locally).',
         400,
         'cf_waf_not_configured'
       );
     }
     const plan = body.plan === 'pro' ? 'pro' : 'free';
     try {
-      const summary = await syncCloudflareWaf({ zoneId, token: cfToken, plan, includeCustomWaf: true });
+      const summary = await syncCloudflareWaf({ zoneId, domain, token: cfToken, plan, includeCustomWaf: true });
       await recordAuditEvent(env?.DB, request, 'security_apply_waf', `${plan}:rl=${summary.rate_limit_rules_count}`);
       return jsonResponse({ ok: true, summary });
     } catch (err) {

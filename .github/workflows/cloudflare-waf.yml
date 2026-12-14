@@ -1,0 +1,46 @@
+name: Sync Cloudflare WAF (Free Plan)
+
+# Syncs the Cloudflare Free Plan WAF Rate Limiting rule (10s window, 1 rule quota)
+# and 3 Custom WAF rules (scanner blocker, /api/admin/* unauth probe guard, bot challenge)
+# onto the aasra.shop zone using scripts/setup-cloudflare-waf.mjs.
+#
+# Requires GitHub repository secret CLOUDFLARE_API_TOKEN with:
+#   Zone -> Zone: Read
+#   Zone -> Firewall Services: Edit
+
+on:
+  workflow_dispatch:
+    inputs:
+      plan:
+        description: 'Cloudflare plan tier'
+        required: true
+        default: 'free'
+        type: choice
+        options:
+          - free
+          - pro
+
+jobs:
+  sync-waf:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Sync Cloudflare Zone WAF & Rate Limiting Rules
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          CLOUDFLARE_ZONE_DOMAIN: aasra.shop
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN secret is not configured in GitHub repository settings."
+            exit 1
+          fi
+          PLAN="${{ github.event.inputs.plan || 'free' }}"
+          node scripts/setup-cloudflare-waf.mjs --apply --plan "$PLAN"
