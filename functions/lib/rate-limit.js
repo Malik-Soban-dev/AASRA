@@ -42,7 +42,7 @@ export const RATE_LIMIT_RULES = {
   'GET:/api/pages': { limit: 120, windowSec: 60 },
   'GET:/api/posts': { limit: 120, windowSec: 60 },
   'GET:/api/cart-session': { limit: 60, windowSec: 60 },
-  'POST:/api/cart-session': { limit: 30, windowSec: 60 },
+  'POST:/api/cart-session': { limit: 10, windowSec: 60 },
   'GET:/api/admin/whatsapp': { limit: 60, windowSec: 60 },
   'POST:/api/admin/whatsapp': { limit: 30, windowSec: 60 },
   'GET:/api/admin/media': { limit: 60, windowSec: 60 },
