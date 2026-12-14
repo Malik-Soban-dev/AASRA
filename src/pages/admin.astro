@@ -197,10 +197,11 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 16px; }
     .section-h { font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); margin: 20px 0 8px; font-weight: 700; }
     .card, .action-box, #sf-editor-col, .form-row > * { min-width: 0; }
-    .action-box { background: #faf8f4; border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-top: 12px; }
+    .action-box { background: #faf8f4; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 14px; }
     .timeline-list { display: grid; gap: 8px; }
     .timeline-item { padding: 8px 10px; background: #faf8f4; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; }
-    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .form-row label.muted, .card label.muted, .action-box label.muted { display: block; margin-bottom: 5px; font-weight: 600; }
     .sf-studio-grid { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 16px; align-items: start; }
     .sf-studio-grid.no-preview { grid-template-columns: 1fr; }
     .sf-preview-pane { position: sticky; top: 72px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: 0 2px 10px rgba(24,22,21,0.06); }
@@ -311,25 +312,58 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     .storage-fill.is-crit { background: #b42318; }
     .storage-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .storage-pill { font-size: 11px; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; }
+    .sf-block-card { padding: 14px 16px; }
     .sf-block-card.is-dragging { opacity: 0.55; }
     .sf-block-card.is-drag-over { outline: 2px dashed var(--ink); outline-offset: 2px; }
+    .sf-block-card label.muted { display: block; margin-bottom: 5px; font-weight: 600; }
+    .sf-block-card textarea { min-height: 76px; resize: vertical; line-height: 1.5; }
     .sf-drag-handle { cursor: grab; color: var(--muted); font-size: 14px; padding: 2px 4px; user-select: none; }
     .sf-picker-box { border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: #faf8f4; display: grid; gap: 8px; }
     .sf-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
     .sf-chip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; }
 
     /* WordPress-style Posts / Blog Editor & SEO Meta Box */
-    .wp-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 18px; align-items: start; }
+    .wp-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }
     @media (max-width: 980px) { .wp-layout { grid-template-columns: 1fr; } }
-    .wp-main { display: grid; gap: 14px; }
-    .wp-side { display: grid; gap: 14px; }
-    .wp-box { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .wp-main { display: grid; gap: 18px; }
+    .wp-side { display: grid; gap: 18px; }
+    .wp-box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
     .wp-box-head {
-      padding: 10px 14px; border-bottom: 1px solid var(--line); background: #faf8f4;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      font-weight: 700; font-size: 13px;
+      padding: 12px 18px; border-bottom: 1px solid var(--line); background: #faf8f4;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 13.5px;
     }
-    .wp-box-body { padding: 14px; display: grid; gap: 10px; }
+    .wp-box-body { padding: 18px; display: grid; gap: 14px; }
+    .wp-box-body label:not(.btn),
+    #med-attach-form label:not(.btn) {
+      display: grid;
+      gap: 6px;
+      width: 100%;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .wp-box-body label:not(.btn) > input,
+    .wp-box-body label:not(.btn) > select,
+    .wp-box-body label:not(.btn) > textarea,
+    .wp-box-body > textarea,
+    #med-attach-form label:not(.btn) > input,
+    #med-attach-form label:not(.btn) > select,
+    #med-attach-form label:not(.btn) > textarea {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      font-weight: 400;
+      line-height: 1.5;
+    }
+    .wp-label-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
     .wp-title-input { font-size: 21px !important; font-weight: 600 !important; padding: 10px 14px !important; width: 100%; }
     .wp-permalink { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--muted); }
     .wp-editor-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -942,23 +976,23 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <select id="np-status" style="width:100%;"><option value="published">Published (Live)</option><option value="draft">Draft (Hidden)</option></select>
               </div>
             </div>
-            <div class="form-row" style="margin-bottom:12px;">
+            <div style="display:grid; gap:14px; margin-bottom:14px;">
               <div>
-                <label class="muted">Description</label>
-                <textarea id="np-desc" rows="3" placeholder="Handloom natural fibre piece" style="width:100%;"></textarea>
+                <label class="muted" style="display:block; margin-bottom:5px; font-weight:600;">Description</label>
+                <textarea id="np-desc" rows="4" style="width:100%; min-height:96px; resize:vertical; line-height:1.5;" placeholder="Handloom natural fibre piece"></textarea>
               </div>
               <div>
-                <label class="muted">Details (bullet points — one per line)</label>
-                <textarea id="np-details" rows="3" placeholder="True wrap construction&#10;Self-fabric waist tie&#10;Side seam pockets" style="width:100%;"></textarea>
+                <label class="muted" style="display:block; margin-bottom:5px; font-weight:600;">Details (bullet points — one per line)</label>
+                <textarea id="np-details" rows="3" style="width:100%; min-height:80px; resize:vertical; line-height:1.5;" placeholder="True wrap construction&#10;Self-fabric waist tie&#10;Side seam pockets"></textarea>
               </div>
             </div>
-            <details style="margin-bottom:12px; border:1px solid var(--line); border-radius:7px; padding:8px 12px; background:#faf8f5;">
+            <details style="margin-bottom:14px; border:1px solid var(--line); border-radius:7px; padding:12px 14px; background:#faf8f5;">
               <summary style="cursor:pointer; font-weight:600; font-size:13px;">SEO Metadata (optional — Title, Meta Description, Keywords)</summary>
-              <div class="form-row" style="margin-top:10px;">
+              <div class="form-row" style="margin-top:12px;">
                 <div><label class="muted">SEO Title</label><input id="np-seo-title" type="text" placeholder="Raw Silk Kurta — AASRA" style="width:100%;" /></div>
                 <div><label class="muted">SEO Keywords</label><input id="np-seo-kw" type="text" placeholder="handloom kurta, raw silk, pakistan" style="width:100%;" /></div>
               </div>
-              <div><label class="muted">Meta Description</label><input id="np-seo-desc" type="text" placeholder="Handwoven raw silk kurta made slowly in Pakistan..." style="width:100%;" /></div>
+              <div><label class="muted" style="display:block; margin-bottom:5px; font-weight:600;">Meta Description</label><textarea id="np-seo-desc" rows="3" style="width:100%; min-height:80px; resize:vertical; line-height:1.5;" placeholder="Handwoven raw silk kurta made slowly in Pakistan..."></textarea></div>
             </details>
 
             <div class="action-box" style="margin-bottom:12px;">
@@ -1226,7 +1260,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                     </div>
                   </div>
                 </div>
-                <div><label class="muted">Default Meta Description</label><input id="sf-seo-desc" type="text" style="width:100%;" /></div>
+                <div><label class="muted" style="display:block; margin-bottom:5px; font-weight:600;">Default Meta Description</label><textarea id="sf-seo-desc" rows="3" style="width:100%; min-height:76px; resize:vertical; line-height:1.5;"></textarea></div>
                 <div class="form-row" style="margin-top:10px;">
                   <div><label class="muted">Site Name (og:site_name)</label><input id="sf-seo-og-site" type="text" placeholder="AASRA" style="width:100%;" /></div>
                   <div><label class="muted">X / Twitter Handle</label><input id="sf-seo-twitter" type="text" placeholder="@aasrastore" style="width:100%;" /></div>
@@ -1509,7 +1543,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <div class="wp-box">
                 <div class="wp-box-head"><span>Excerpt</span><span class="muted" style="font-weight:400;">Shown on /journal listing cards</span></div>
                 <div class="wp-box-body">
-                  <textarea id="post-excerpt" rows="2" placeholder="Optional short summary (auto-generated from content if left blank)…"></textarea>
+                  <textarea id="post-excerpt" rows="3" placeholder="Optional short summary (auto-generated from content if left blank)…"></textarea>
                 </div>
               </div>
 
@@ -1520,12 +1554,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                   <span id="post-seo-pill" class="wp-score-pill warn">SEO Score: 0/100</span>
                 </div>
                 <div class="wp-box-body">
-                  <label style="font-weight:600;">Focus Keyphrase
+                  <label>
+                    <span class="wp-label-head"><span>Focus Keyphrase</span><span class="muted" style="font-weight:400;">Primary keyword you want to rank for</span></span>
                     <input id="post-focus-kw" type="text" placeholder="e.g. handloom cotton kurta pakistan" />
                   </label>
 
                   <div>
-                    <div class="muted" style="margin-bottom:5px; font-weight:600;">Google Search Preview</div>
+                    <div class="muted" style="margin-bottom:6px; font-weight:600;">Google Search Preview</div>
                     <div class="wp-serp-box">
                       <div class="wp-serp-url" id="wp-serp-url">https://aasra.shop › journal › your-post-slug</div>
                       <div class="wp-serp-title" id="wp-serp-title">Your Post Title — AASRA</div>
@@ -1533,13 +1568,15 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                     </div>
                   </div>
 
-                  <label style="font-weight:600;">SEO Title <span id="wp-seo-title-cnt" class="muted" style="font-weight:400;">0 / 60</span>
+                  <label>
+                    <span class="wp-label-head"><span>SEO Title</span><span id="wp-seo-title-cnt" class="muted" style="font-weight:400;">0 / 60</span></span>
                     <input id="post-seo-title" type="text" placeholder="Leave blank to use Post Title — AASRA" />
                     <div class="wp-seo-meter"><div id="wp-seo-title-bar"></div></div>
                   </label>
 
-                  <label style="font-weight:600;">Meta Description <span id="wp-seo-desc-cnt" class="muted" style="font-weight:400;">0 / 160</span>
-                    <textarea id="post-seo-desc" rows="2" placeholder="Summarize what readers learn (aim for 120–160 characters with your focus keyphrase)…"></textarea>
+                  <label>
+                    <span class="wp-label-head"><span>Meta Description</span><span id="wp-seo-desc-cnt" class="muted" style="font-weight:400;">0 / 160</span></span>
+                    <textarea id="post-seo-desc" rows="4" style="min-height:96px; resize:vertical;" placeholder="Summarize what readers learn (aim for 120–160 characters with your focus keyphrase)…"></textarea>
                     <div class="wp-seo-meter"><div id="wp-seo-desc-bar"></div></div>
                   </label>
 
@@ -1548,7 +1585,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                       <input id="post-canonical" type="text" placeholder="https://aasra.shop/journal/..." />
                     </label>
                     <label>Social / OG Image (defaults to Featured Image)
-                      <div style="display:flex; gap:6px;">
+                      <div style="display:flex; gap:8px; width:100%;">
                         <input id="post-og-image" type="text" placeholder="/api/media/..." style="flex:1;" />
                         <button type="button" id="post-og-pick" class="btn btn-ghost btn-sm">Pick</button>
                       </div>
@@ -4328,11 +4365,23 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       video_reel_grid: 'Vertical Reel Grid',
       newsletter_banner: 'Newsletter Waitlist',
       dual_banner: '50/50 Dual Doors',
+      tabbed_showcase: 'Tabbed Collection Switcher',
+      editorial_spread: 'Editorial Lookbook Spread',
+      bundle_builder: 'Complete the Look Bundle',
+      asymmetric_masonry: 'Pinterest Editorial Masonry',
+      trust_guarantees: 'Trust & Guarantees Bar',
+      scroll_chapters: 'Interactive Craft Chapters',
     };
 
     const SF_SHOWCASE_NEW_TYPES = [
       'category_rail',
       'dual_banner',
+      'tabbed_showcase',
+      'bundle_builder',
+      'editorial_spread',
+      'asymmetric_masonry',
+      'trust_guarantees',
+      'scroll_chapters',
       'bento_mosaic',
       'atelier_manifesto',
       'lookbook_hotspot',
@@ -4346,7 +4395,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     ];
 
     const SF_BLOCK_LIBRARY = [
-      { type: 'category_rail', cat: 'discovery', tag: 'Outfitters', title: 'Dynamic Category Rail', desc: 'Edge-to-edge 4–6 portrait category cards with overlay or clean labels.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="22" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="42" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="62" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="82" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="102" y="2" width="16" height="28" rx="2" fill="#d8d1c5"/></svg>' },
+      { type: 'category_rail', cat: 'discovery', tag: 'Outfitters', title: 'Dynamic Category Rail', desc: 'Single-row horizontally scrollable 4–6 portrait category cards.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="22" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="42" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="62" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="82" y="2" width="17" height="28" rx="2" fill="#d8d1c5"/><rect x="102" y="2" width="16" height="28" rx="2" fill="#d8d1c5"/></svg>' },
+      { type: 'tabbed_showcase', cat: 'shopping', tag: 'Webflow', title: 'Tabbed Collection Switcher', desc: 'Instant tab pills (New In, Linen, Footwear) switching 4-column product cards.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="4" y="2" width="24" height="5" rx="2" fill="#181615"/><rect x="32" y="2" width="24" height="5" rx="2" fill="#e6e0d4"/><rect x="60" y="2" width="24" height="5" rx="2" fill="#e6e0d4"/><rect x="4" y="10" width="25" height="20" rx="2" fill="#d8d1c5"/><rect x="33" y="10" width="25" height="20" rx="2" fill="#d8d1c5"/><rect x="62" y="10" width="25" height="20" rx="2" fill="#d8d1c5"/><rect x="91" y="10" width="25" height="20" rx="2" fill="#d8d1c5"/></svg>' },
+      { type: 'bundle_builder', cat: 'shopping', tag: 'Behance', title: 'Complete the Look Bundle', desc: 'Styled outfit photo alongside 3–4 clickable matching pieces to lift AOV.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="52" height="28" rx="2" fill="#c7bfb1"/><rect x="60" y="2" width="56" height="7" rx="2" fill="#ebe5d9"/><rect x="60" y="12" width="56" height="7" rx="2" fill="#ebe5d9"/><rect x="60" y="22" width="56" height="8" rx="2" fill="#181615"/></svg>' },
+      { type: 'editorial_spread', cat: 'editorial', tag: 'Awwwards', title: 'Magazine Lookbook Spread', desc: 'Tall editorial photo paired with styling notes & itemized piece prices.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="54" height="28" rx="2" fill="#c7bfb1"/><rect x="62" y="4" width="44" height="4" rx="1" fill="#181615"/><rect x="62" y="12" width="52" height="3" rx="1" fill="#b8b0a4"/><rect x="62" y="19" width="52" height="1" fill="#d8d1c5"/><rect x="62" y="24" width="52" height="1" fill="#d8d1c5"/></svg>' },
+      { type: 'asymmetric_masonry', cat: 'discovery', tag: 'Pinterest', title: 'Pinterest Editorial Masonry', desc: 'Staggered portrait, square & wide lookbook cards with floating shop pills.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="4" y="2" width="34" height="18" rx="2" fill="#c7bfb1"/><rect x="4" y="22" width="34" height="8" rx="2" fill="#d8d1c5"/><rect x="43" y="2" width="34" height="10" rx="2" fill="#d8d1c5"/><rect x="43" y="14" width="34" height="16" rx="2" fill="#b4aa9a"/><rect x="82" y="2" width="34" height="20" rx="2" fill="#c7bfb1"/><rect x="82" y="24" width="34" height="6" rx="2" fill="#d8d1c5"/></svg>' },
+      { type: 'trust_guarantees', cat: 'shopping', tag: 'DTC Convert', title: 'Trust & Guarantees Strip', desc: '4 high-converting trust pillars (48h Dispatch, 7-Day Exchanges, Natural Fibres).', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="4" y="5" width="24" height="22" rx="2" fill="#ebe5d9"/><rect x="33" y="5" width="24" height="22" rx="2" fill="#ebe5d9"/><rect x="62" y="5" width="24" height="22" rx="2" fill="#ebe5d9"/><rect x="91" y="5" width="24" height="22" rx="2" fill="#ebe5d9"/></svg>' },
+      { type: 'scroll_chapters', cat: 'editorial', tag: 'Awwwards', title: 'Interactive Craft Chapters', desc: 'Clickable numbered story chapters (01 Loom, 02 Dye, 03 Tailoring) with stage photo.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="4" y="3" width="48" height="8" rx="2" fill="#181615"/><rect x="4" y="13" width="48" height="7" rx="2" fill="#ebe5d9"/><rect x="4" y="22" width="48" height="7" rx="2" fill="#ebe5d9"/><rect x="58" y="2" width="58" height="28" rx="2" fill="#c7bfb1"/></svg>' },
       { type: 'dual_banner', cat: 'heroes', tag: 'Awwwards', title: '50/50 Dual Split Doors', desc: 'Two side-by-side full-height campaign panels that expand smoothly on hover.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="56" height="28" rx="2" fill="#c7bfb1"/><rect x="62" y="2" width="56" height="28" rx="2" fill="#b4aa9a"/></svg>' },
       { type: 'bento_mosaic', cat: 'discovery', tag: 'Pinterest', title: 'Bento Mosaic Collage', desc: 'Asymmetric 5-tile bento collage with floating capsule tags.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="46" height="28" rx="2" fill="#c7bfb1"/><rect x="52" y="2" width="32" height="13" rx="2" fill="#ddd6ca"/><rect x="88" y="2" width="30" height="13" rx="2" fill="#ddd6ca"/><rect x="52" y="17" width="66" height="13" rx="2" fill="#d0c8ba"/></svg>' },
       { type: 'lookbook_hotspot', cat: 'shopping', tag: 'SSENSE', title: 'Shop-the-Look Hotspots', desc: 'Interactive outfit image with clickable garment pins and side product card.', wire: '<svg viewBox="0 0 120 32" width="100%" height="32"><rect x="2" y="2" width="76" height="28" rx="2" fill="#d8d1c5"/><circle cx="28" cy="14" r="3.5" fill="#181615"/><circle cx="54" cy="20" r="3.5" fill="#181615"/><rect x="82" y="2" width="36" height="28" rx="2" fill="#ebe5d9"/></svg>' },
@@ -4916,6 +4971,12 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (type === 'video_reel_grid') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'In Motion', heading: 'Atelier Reels & Movement', reels: [{ id: 'vr1', title: 'Runway Walk', tag: 'Women', href: '/women/dresses', poster: '/images/look/hero-women.jpg', video_url: '' }, { id: 'vr2', title: 'Indigo Vat Dye', tag: 'Denim', href: '/women/denim', poster: '/images/look/denim-drop-banner.jpg', video_url: '' }, { id: 'vr3', title: 'Menswear Drape', tag: 'Men', href: '/men/shirts', poster: '/images/look/hero-men.jpg', video_url: '' }, { id: 'vr4', title: 'Leather Craft', tag: 'Footwear', href: '/women/footwear', poster: '/images/look/footwear-women.jpg', video_url: '' }] };
       if (type === 'newsletter_banner') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Private Dispatch', title: 'Early access to numbered seasonal drops.', subtitle: 'Join our journal list for private previews, restock alerts and atelier essays — sent sparingly.', cta_label: 'Join the List', img: '/images/look/banner-runway.jpg', tone: 'ink' };
       if (type === 'dual_banner') return { id, type, enabled: true, start_at: '', end_at: '', left_kicker: 'Womenswear', left_title: 'Women’s Collection', left_cta: 'Shop Women', left_href: '/women', left_img: '/images/look/hero-women.jpg', right_kicker: 'Menswear', right_title: 'Men’s Collection', right_cta: 'Shop Men', right_href: '/men', right_img: '/images/look/hero-men.jpg' };
+      if (type === 'tabbed_showcase') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Curated Capsules', heading: 'Shop by Mood', tabs: [{ id: 'ts1', label: 'New Arrivals', cta_label: 'Explore New In', cta_href: '/women/new-in', cards: [{ title: 'Clay Handloom Dress', price: 'PKR 12,800', href: '/women/dresses', img: '/images/garments/w-dress-clay.jpg' }, { title: 'Ivory Everyday Kurta', price: 'PKR 9,400', href: '/women/kurtas', img: '/images/garments/w-kurta-ivory.jpg' }, { title: 'Indigo Relaxed Shirt', price: 'PKR 8,200', href: '/men/shirts', img: '/images/garments/m-kurta-indigo.jpg' }, { title: 'Sand Trench Coat', price: 'PKR 18,500', href: '/women/outerwear', img: '/images/garments/w-coat-sand.jpg' }] }, { id: 'ts2', label: 'Linen & Cotton', cta_label: 'Shop Linen', cta_href: '/shop', cards: [{ title: 'Slate Linen Shirt', price: 'PKR 7,900', href: '/men/shirts', img: '/images/garments/m-shirt-slate.jpg' }, { title: 'Olive Handloom Cardigan', price: 'PKR 11,200', href: '/women/knitwear', img: '/images/garments/w-cardigan-olive.jpg' }, { title: 'Wide Indigo Denim', price: 'PKR 10,500', href: '/women/denim', img: '/images/garments/w-denim-wide-indigo.jpg' }, { title: 'Oat Canvas Sneaker', price: 'PKR 11,900', href: '/women/footwear', img: '/images/garments/w-footwear-sneaker-oat.jpg' }] }] };
+      if (type === 'editorial_spread') return { id, type, enabled: true, start_at: '', end_at: '', spread_num: '01 / THE SPREAD', align: 'left', kicker: 'Styling Notes', title: 'Why unbleached cotton softens with every season', notes: 'Cut slightly generous through the shoulder so air circulates in warm weather. Pair raw-edge textures with structured leather footwear.', img: '/images/look/hero-women.jpg', pieces: [{ label: 'Ivory Handloom Kurta', detail: '100% Unbleached Cotton', price: 'PKR 9,400', href: '/women/kurtas' }, { label: 'Wide Leg Indigo Denim', detail: '12oz Selvedge Weave', price: 'PKR 10,500', href: '/women/denim' }, { label: 'Tan Hand-Lasted Mule', detail: 'Vegetable-Tanned Leather', price: 'PKR 13,500', href: '/women/footwear' }] };
+      if (type === 'bundle_builder') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Complete the Look', heading: 'The Weekend Linen Uniform', subtitle: 'Pair three slow-made staples worn together across every season.', savings_badge: 'Curated 3-Piece Edit', hero_img: '/images/look/hero-men.jpg', cta_label: 'Shop This Edit', cta_href: '/men/shirts', pieces: [{ label: 'Slate Handloom Shirt', meta: 'Breathable 2-ply cotton', price: 'PKR 7,900', href: '/men/shirts', img: '/images/garments/m-shirt-slate.jpg' }, { label: 'Relaxed Mid-Wash Denim', meta: 'Straight tapered cut', price: 'PKR 10,800', href: '/men/denim', img: '/images/garments/m-denim-relaxed-mid.jpg' }, { label: 'Stone Suede Sneaker', meta: 'Hand-stitched sole', price: 'PKR 13,400', href: '/men/footwear', img: '/images/garments/m-footwear-sneaker-stone.jpg' }] };
+      if (type === 'asymmetric_masonry') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Visual Archive', heading: 'From the Studio Pinboard', tiles: [{ id: 'am1', kicker: 'Look 01', title: 'Clay Linen Silhouette', tag: 'Shop Dresses', href: '/women/dresses', img: '/images/garments/w-dress-clay.jpg', ratio: 'tall' }, { id: 'am2', kicker: 'Look 02', title: 'Indigo Overshirt', tag: 'Menswear', href: '/men/denim', img: '/images/garments/m-denim-overshirt-indigo.jpg', ratio: 'square' }, { id: 'am3', kicker: 'Look 03', title: 'Sand Layering Coat', tag: 'Outerwear', href: '/women/outerwear', img: '/images/garments/w-coat-sand.jpg', ratio: 'tall' }, { id: 'am4', kicker: 'Look 04', title: 'Barrel Stone Denim', tag: 'New Cut', href: '/women/denim', img: '/images/garments/w-denim-barrel-stone.jpg', ratio: 'square' }, { id: 'am5', kicker: 'Look 05', title: 'Tan Leather Mules', tag: 'Footwear', href: '/women/footwear', img: '/images/garments/w-footwear-mule-tan.jpg', ratio: 'wide' }, { id: 'am6', kicker: 'Look 06', title: 'Charcoal Crew Knit', tag: 'Knitwear', href: '/men/knitwear', img: '/images/garments/m-crew-charcoal.jpg', ratio: 'tall' }] };
+      if (type === 'trust_guarantees') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'The AASRA Standard', heading: 'Made slowly. Delivered with care.', tone: 'paper', items: [{ icon: 'truck', title: '48-Hour Dispatch', detail: 'Tracked delivery across Pakistan with free shipping over PKR 10,000.', href: '/shipping' }, { icon: 'refresh', title: '7-Day Easy Exchanges', detail: 'Simple size swaps or returns within 7 days of delivery.', href: '/return-policy' }, { icon: 'leaf', title: '100% Natural Fibres', detail: 'Small-batch handloom cotton, pure linen, silk and vegetable-dyed cloth.', href: '/responsibility' }, { icon: 'shield', title: 'Secure Checkout', detail: 'Cash on Delivery & Safepay card/wallet payments protected end-to-end.', href: '/faq' }] };
+      if (type === 'scroll_chapters') return { id, type, enabled: true, start_at: '', end_at: '', kicker: 'Collection Chapters', heading: 'Three Stages of Craft', chapters: [{ num: '01', title: 'The Loom', subtitle: 'Hand-spun threads in rural workshops', body: 'Every yard begins on wooden shuttle looms where natural slubs remain intact.', cta_label: 'Read Our Journal', cta_href: '/journal/the-dhurrie', img: '/images/look/banner-runway.jpg' }, { num: '02', title: 'Natural Dye Vats', subtitle: 'Earth pigments & indigo', body: 'Small dye batches create muted tones that age gracefully.', cta_label: 'Explore Dresses', cta_href: '/women/dresses', img: '/images/look/hero-women.jpg' }, { num: '03', title: 'Slow Tailoring', subtitle: 'French seams & horn buttons', body: 'Finished in single-tailor rooms built to outlast seasonal trends.', cta_label: 'Explore Menswear', cta_href: '/men/shirts', img: '/images/look/hero-men.jpg' }] };
       return { id, type: 'promo_strip', enabled: true, start_at: '', end_at: '', countdown_end: '', eyebrow: 'Limited Season', title: 'Complimentary Express Delivery on Orders Over PKR 10,000', text: 'Small-batch handloom pieces, dispatched across Pakistan in 2 days.', cta_label: 'Shop the edit', cta_href: '/shop', tone: 'sand' };
     }
 
@@ -5009,6 +5070,12 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (b.type === 'video_reel_grid') return `${b.heading || 'Reel Grid'} (${(b.reels || []).length} reels)`;
       if (b.type === 'newsletter_banner') return b.title || 'Newsletter Waitlist';
       if (b.type === 'dual_banner') return `${b.left_title || 'Left'} | ${b.right_title || 'Right'}`;
+      if (b.type === 'tabbed_showcase') return `${b.heading || 'Tabbed Showcase'} (${(b.tabs || []).length} tabs)`;
+      if (b.type === 'editorial_spread') return `${b.spread_num || 'Spread'} · ${b.title || 'Editorial Spread'}`;
+      if (b.type === 'bundle_builder') return `${b.heading || 'Complete the Look'} (${(b.pieces || []).length} pieces)`;
+      if (b.type === 'asymmetric_masonry') return `${b.heading || 'Pinterest Masonry'} (${(b.tiles || []).length} tiles)`;
+      if (b.type === 'trust_guarantees') return `${b.heading || 'Trust Strip'} (${(b.items || []).length} pillars)`;
+      if (b.type === 'scroll_chapters') return `${b.heading || 'Craft Chapters'} (${(b.chapters || []).length} chapters)`;
       return '';
     }
 
@@ -6526,6 +6593,217 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           body.querySelectorAll('input[type="text"]').forEach((x) => x.addEventListener('input', syncDb));
           body.querySelector('.sfb-dblb').addEventListener('click', () => openSfMediaPicker((u) => { body.querySelector('.sfb-dbli').value = u; syncDb(); }, { type: 'image' }));
           body.querySelector('.sfb-dbrb').addEventListener('click', () => openSfMediaPicker((u) => { body.querySelector('.sfb-dbri').value = u; syncDb(); }, { type: 'image' }));
+        } else if (b.type === 'tabbed_showcase') {
+          if (!Array.isArray(b.tabs)) b.tabs = [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-tsk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Heading</label><input type="text" class="sfb-tsh" value="${esc(b.heading || '')}" style="width:100%;" /></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="muted">Collection Tabs</span><button type="button" class="btn btn-ghost btn-sm sfb-tsadd">+ Add Tab</button></div>
+            <div class="sfb-tslist" style="display:grid;gap:10px;"></div>`;
+          const tsHost = body.querySelector('.sfb-tslist');
+          const renderTs = () => {
+            tsHost.innerHTML = '';
+            (b.tabs || []).forEach((t, ti) => {
+              if (!Array.isArray(t.cards)) t.cards = [];
+              const box = document.createElement('div');
+              box.className = 'action-box';
+              box.style.marginTop = '0';
+              box.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                  <strong>Tab #${ti + 1}</strong>
+                  <div style="display:flex;gap:6px;"><button type="button" class="btn btn-ghost btn-sm sfts-addc">+ Add Card</button><button type="button" class="btn btn-ghost btn-sm sfts-del" style="color:var(--bad-fg);">Remove Tab</button></div>
+                </div>
+                <div class="form-row">
+                  <div><label class="muted">Tab Label</label><input type="text" class="sfts-l" value="${esc(t.label || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">CTA Label</label><input type="text" class="sfts-cl" value="${esc(t.cta_label || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">CTA Link</label><input type="text" class="sfts-ch" data-link-input="1" value="${esc(t.cta_href || '')}" style="width:100%;" /></div>
+                </div>
+                <div class="sfts-cards" style="display:grid;gap:8px;"></div>`;
+              const cardsHost = box.querySelector('.sfts-cards');
+              const renderCards = () => {
+                cardsHost.innerHTML = '';
+                t.cards.forEach((c, ci) => {
+                  const cr = document.createElement('div');
+                  cr.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff;';
+                  cr.innerHTML = `<img class="sftc-p" src="${esc(c.img)}" style="width:36px;height:46px;object-fit:cover;border-radius:4px;" /><input type="text" class="sftc-t" value="${esc(c.title || '')}" placeholder="Title" style="flex:1;min-width:120px;" /><input type="text" class="sftc-pr" value="${esc(c.price || '')}" placeholder="PKR 9,400" style="width:105px;" /><input type="text" class="sftc-h" data-link-input="1" value="${esc(c.href || '')}" placeholder="/women/dresses" style="flex:1;min-width:120px;" /><input type="text" class="sftc-i" value="${esc(c.img || '')}" placeholder="Image URL" style="flex:1;min-width:140px;" /><button type="button" class="btn btn-ghost btn-sm sftc-b">Browse</button><button type="button" class="btn btn-ghost btn-sm sftc-d" style="color:var(--bad-fg);">×</button>`;
+                  const syncC = () => { c.title = cr.querySelector('.sftc-t').value; c.price = cr.querySelector('.sftc-pr').value; c.href = cr.querySelector('.sftc-h').value; c.img = cr.querySelector('.sftc-i').value; cr.querySelector('.sftc-p').src = c.img; sfPushLivePreview(); };
+                  cr.querySelectorAll('input').forEach((x) => x.addEventListener('input', syncC));
+                  cr.querySelector('.sftc-b').addEventListener('click', () => openSfMediaPicker((u) => { cr.querySelector('.sftc-i').value = u; syncC(); }, { type: 'image' }));
+                  cr.querySelector('.sftc-d').addEventListener('click', () => { t.cards.splice(ci, 1); renderCards(); sfPushLivePreview(); });
+                  cardsHost.appendChild(cr);
+                });
+              };
+              renderCards();
+              const syncT = () => { t.label = box.querySelector('.sfts-l').value; t.cta_label = box.querySelector('.sfts-cl').value; t.cta_href = box.querySelector('.sfts-ch').value; sfPushLivePreview(); };
+              box.querySelectorAll('.sfts-l,.sfts-cl,.sfts-ch').forEach((x) => x.addEventListener('input', syncT));
+              box.querySelector('.sfts-addc').addEventListener('click', () => { t.cards.push({ title: 'New Piece', price: 'PKR 9,800', href: '/shop', img: '/images/garments/w-dress-clay.jpg' }); renderCards(); sfPushLivePreview(); });
+              box.querySelector('.sfts-del').addEventListener('click', () => { b.tabs.splice(ti, 1); renderTs(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+              tsHost.appendChild(box);
+            });
+          };
+          renderTs();
+          body.querySelector('.sfb-tsk').addEventListener('input', (e) => { b.kicker = e.target.value; sfPushLivePreview(); });
+          body.querySelector('.sfb-tsh').addEventListener('input', (e) => { b.heading = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+          body.querySelector('.sfb-tsadd').addEventListener('click', () => { b.tabs.push({ id: 'ts_' + Date.now(), label: 'New Tab', cta_label: 'View All', cta_href: '/shop', cards: [] }); renderTs(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+        } else if (b.type === 'editorial_spread') {
+          if (!Array.isArray(b.pieces)) b.pieces = [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Spread Number</label><input type="text" class="sfb-esn" value="${esc(b.spread_num || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Photo Side</label><select class="sfb-esa" style="width:100%;"><option value="left" ${b.align !== 'right' ? 'selected' : ''}>Left</option><option value="right" ${b.align === 'right' ? 'selected' : ''}>Right</option></select></div>
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-esk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Headline</label><input type="text" class="sfb-est" value="${esc(b.title || '')}" style="width:100%;" /></div>
+            </div>
+            <div style="margin-bottom:10px;"><label class="muted">Styling Notes</label><textarea class="sfb-esno" rows="2" style="width:100%;">${esc(b.notes || '')}</textarea></div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;"><input type="text" class="sfb-esi" value="${esc(b.img || '')}" placeholder="Lookbook photo" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfb-esb">Browse Photo</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="muted">Itemized Pieces in This Spread</span><button type="button" class="btn btn-ghost btn-sm sfb-esadd">+ Add Piece</button></div>
+            <div class="sfb-eslist" style="display:grid;gap:6px;margin-top:6px;"></div>`;
+          const esHost = body.querySelector('.sfb-eslist');
+          const renderEs = () => {
+            esHost.innerHTML = '';
+            b.pieces.forEach((p, pi) => {
+              const r = document.createElement('div');
+              r.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:6px;background:#faf8f5;';
+              r.innerHTML = `<input type="text" class="sfes-l" value="${esc(p.label || '')}" placeholder="Piece name" style="flex:1;min-width:140px;" /><input type="text" class="sfes-d" value="${esc(p.detail || '')}" placeholder="Fabric / fit note" style="flex:1;min-width:140px;" /><input type="text" class="sfes-p" value="${esc(p.price || '')}" placeholder="PKR 9,400" style="width:100px;" /><input type="text" class="sfes-h" data-link-input="1" value="${esc(p.href || '')}" placeholder="/women/kurtas" style="flex:1;min-width:120px;" /><button type="button" class="btn btn-ghost btn-sm sfes-x" style="color:var(--bad-fg);">×</button>`;
+              const syncP = () => { p.label = r.querySelector('.sfes-l').value; p.detail = r.querySelector('.sfes-d').value; p.price = r.querySelector('.sfes-p').value; p.href = r.querySelector('.sfes-h').value; sfPushLivePreview(); };
+              r.querySelectorAll('input').forEach((x) => x.addEventListener('input', syncP));
+              r.querySelector('.sfes-x').addEventListener('click', () => { b.pieces.splice(pi, 1); renderEs(); sfPushLivePreview(); });
+              esHost.appendChild(r);
+            });
+          };
+          renderEs();
+          const syncEs = () => { b.spread_num = body.querySelector('.sfb-esn').value; b.align = body.querySelector('.sfb-esa').value; b.kicker = body.querySelector('.sfb-esk').value; b.title = body.querySelector('.sfb-est').value; b.notes = body.querySelector('.sfb-esno').value; b.img = body.querySelector('.sfb-esi').value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); };
+          body.querySelectorAll('.sfb-esn,.sfb-esk,.sfb-est,.sfb-esno,.sfb-esi').forEach((x) => x.addEventListener('input', syncEs));
+          body.querySelector('.sfb-esa').addEventListener('change', syncEs);
+          body.querySelector('.sfb-esb').addEventListener('click', () => openSfMediaPicker((u) => { body.querySelector('.sfb-esi').value = u; syncEs(); }, { type: 'image' }));
+          body.querySelector('.sfb-esadd').addEventListener('click', () => { b.pieces.push({ label: 'New Piece', detail: 'Handloom Cotton', price: 'PKR 9,000', href: '/shop' }); renderEs(); sfPushLivePreview(); });
+        } else if (b.type === 'bundle_builder') {
+          if (!Array.isArray(b.pieces)) b.pieces = [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-bbk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Heading</label><input type="text" class="sfb-bbh" value="${esc(b.heading || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Badge</label><input type="text" class="sfb-bbb" value="${esc(b.savings_badge || '')}" style="width:100%;" /></div>
+            </div>
+            <div class="form-row">
+              <div><label class="muted">Subtitle</label><input type="text" class="sfb-bbs" value="${esc(b.subtitle || '')}" style="width:100%;" /></div>
+              <div><label class="muted">CTA Label</label><input type="text" class="sfb-bbcl" value="${esc(b.cta_label || '')}" style="width:100%;" /></div>
+              <div><label class="muted">CTA Link</label><input type="text" class="sfb-bbch" data-link-input="1" value="${esc(b.cta_href || '')}" style="width:100%;" /></div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;"><input type="text" class="sfb-bbi" value="${esc(b.hero_img || '')}" placeholder="Main styled outfit photo" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfb-bbbr">Browse Photo</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="muted">Included Outfit Pieces</span><button type="button" class="btn btn-ghost btn-sm sfb-bbadd">+ Add Piece</button></div>
+            <div class="sfb-bblist" style="display:grid;gap:6px;margin-top:6px;"></div>`;
+          const bbHost = body.querySelector('.sfb-bblist');
+          const renderBb = () => {
+            bbHost.innerHTML = '';
+            b.pieces.forEach((p, pi) => {
+              const r = document.createElement('div');
+              r.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:6px;background:#faf8f5;';
+              r.innerHTML = `<img class="sfbb-p" src="${esc(p.img)}" style="width:36px;height:44px;object-fit:cover;border-radius:4px;" /><input type="text" class="sfbb-l" value="${esc(p.label || '')}" placeholder="Piece title" style="flex:1;min-width:130px;" /><input type="text" class="sfbb-m" value="${esc(p.meta || '')}" placeholder="Short note" style="flex:1;min-width:120px;" /><input type="text" class="sfbb-pr" value="${esc(p.price || '')}" placeholder="PKR 7,900" style="width:100px;" /><input type="text" class="sfbb-h" data-link-input="1" value="${esc(p.href || '')}" placeholder="/men/shirts" style="flex:1;min-width:120px;" /><input type="text" class="sfbb-i" value="${esc(p.img || '')}" style="flex:1;min-width:130px;" /><button type="button" class="btn btn-ghost btn-sm sfbb-b">Browse</button><button type="button" class="btn btn-ghost btn-sm sfbb-x" style="color:var(--bad-fg);">×</button>`;
+              const syncP = () => { p.label = r.querySelector('.sfbb-l').value; p.meta = r.querySelector('.sfbb-m').value; p.price = r.querySelector('.sfbb-pr').value; p.href = r.querySelector('.sfbb-h').value; p.img = r.querySelector('.sfbb-i').value; r.querySelector('.sfbb-p').src = p.img; sfPushLivePreview(); };
+              r.querySelectorAll('input').forEach((x) => x.addEventListener('input', syncP));
+              r.querySelector('.sfbb-b').addEventListener('click', () => openSfMediaPicker((u) => { r.querySelector('.sfbb-i').value = u; syncP(); }, { type: 'image' }));
+              r.querySelector('.sfbb-x').addEventListener('click', () => { b.pieces.splice(pi, 1); renderBb(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+              bbHost.appendChild(r);
+            });
+          };
+          renderBb();
+          const syncBb = () => { b.kicker = body.querySelector('.sfb-bbk').value; b.heading = body.querySelector('.sfb-bbh').value; b.savings_badge = body.querySelector('.sfb-bbb').value; b.subtitle = body.querySelector('.sfb-bbs').value; b.cta_label = body.querySelector('.sfb-bbcl').value; b.cta_href = body.querySelector('.sfb-bbch').value; b.hero_img = body.querySelector('.sfb-bbi').value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); };
+          body.querySelectorAll('.sfb-bbk,.sfb-bbh,.sfb-bbb,.sfb-bbs,.sfb-bbcl,.sfb-bbch,.sfb-bbi').forEach((x) => x.addEventListener('input', syncBb));
+          body.querySelector('.sfb-bbbr').addEventListener('click', () => openSfMediaPicker((u) => { body.querySelector('.sfb-bbi').value = u; syncBb(); }, { type: 'image' }));
+          body.querySelector('.sfb-bbadd').addEventListener('click', () => { b.pieces.push({ label: 'Matching Piece', meta: '100% Cotton', price: 'PKR 8,500', href: '/shop', img: '/images/garments/m-shirt-slate.jpg' }); renderBb(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+        } else if (b.type === 'asymmetric_masonry') {
+          if (!Array.isArray(b.tiles)) b.tiles = [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-amk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Heading</label><input type="text" class="sfb-amh" value="${esc(b.heading || '')}" style="width:100%;" /></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="muted">Masonry Pinboard Tiles</span><button type="button" class="btn btn-ghost btn-sm sfb-amadd">+ Add Tile</button></div>
+            <div class="sfb-amlist" style="display:grid;gap:8px;margin-top:6px;"></div>`;
+          const amHost = body.querySelector('.sfb-amlist');
+          const renderAm = () => {
+            amHost.innerHTML = '';
+            b.tiles.forEach((t, ti) => {
+              const r = document.createElement('div');
+              r.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:6px;background:#faf8f5;';
+              r.innerHTML = `<img class="sfam-p" src="${esc(t.img)}" style="width:36px;height:44px;object-fit:cover;border-radius:4px;" /><input type="text" class="sfam-t" value="${esc(t.title || '')}" placeholder="Title" style="flex:1;min-width:120px;" /><input type="text" class="sfam-tag" value="${esc(t.tag || '')}" placeholder="Pill tag" style="width:105px;" /><select class="sfam-rat"><option value="tall" ${t.ratio === 'tall' ? 'selected' : ''}>Tall 3:4</option><option value="square" ${t.ratio === 'square' ? 'selected' : ''}>Square 1:1</option><option value="wide" ${t.ratio === 'wide' ? 'selected' : ''}>Wide 4:3</option></select><input type="text" class="sfam-h" data-link-input="1" value="${esc(t.href || '')}" placeholder="/women/dresses" style="flex:1;min-width:120px;" /><input type="text" class="sfam-i" value="${esc(t.img || '')}" style="flex:1;min-width:130px;" /><button type="button" class="btn btn-ghost btn-sm sfam-b">Browse</button><button type="button" class="btn btn-ghost btn-sm sfam-x" style="color:var(--bad-fg);">×</button>`;
+              const syncT = () => { t.title = r.querySelector('.sfam-t').value; t.tag = r.querySelector('.sfam-tag').value; t.ratio = r.querySelector('.sfam-rat').value; t.href = r.querySelector('.sfam-h').value; t.img = r.querySelector('.sfam-i').value; r.querySelector('.sfam-p').src = t.img; sfPushLivePreview(); };
+              r.querySelectorAll('input').forEach((x) => x.addEventListener('input', syncT));
+              r.querySelector('.sfam-rat').addEventListener('change', syncT);
+              r.querySelector('.sfam-b').addEventListener('click', () => openSfMediaPicker((u) => { r.querySelector('.sfam-i').value = u; syncT(); }, { type: 'image' }));
+              r.querySelector('.sfam-x').addEventListener('click', () => { b.tiles.splice(ti, 1); renderAm(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+              amHost.appendChild(r);
+            });
+          };
+          renderAm();
+          body.querySelector('.sfb-amk').addEventListener('input', (e) => { b.kicker = e.target.value; sfPushLivePreview(); });
+          body.querySelector('.sfb-amh').addEventListener('input', (e) => { b.heading = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+          body.querySelector('.sfb-amadd').addEventListener('click', () => { b.tiles.push({ id: 'am_' + Date.now(), kicker: 'Look', title: 'New Silhouette', tag: 'Shop', href: '/shop', img: '/images/garments/w-dress-clay.jpg', ratio: 'tall' }); renderAm(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+        } else if (b.type === 'trust_guarantees') {
+          if (!Array.isArray(b.items)) b.items = [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-tgk" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Heading</label><input type="text" class="sfb-tgh" value="${esc(b.heading || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Tone</label><select class="sfb-tgtone" style="width:100%;"><option value="paper" ${b.tone === 'paper' ? 'selected' : ''}>Minimal Paper</option><option value="sand" ${b.tone === 'sand' ? 'selected' : ''}>Warm Sand</option><option value="ink" ${b.tone === 'ink' ? 'selected' : ''}>Dark Ink</option></select></div>
+            </div>
+            <div class="sfb-tglist" style="display:grid;gap:8px;"></div>`;
+          const tgHost = body.querySelector('.sfb-tglist');
+          (b.items || []).forEach((it, ii) => {
+            const r = document.createElement('div');
+            r.className = 'form-row';
+            r.innerHTML = `<div><label class="muted">Icon #${ii + 1}</label><select class="sftg-ic" style="width:100%;"><option value="truck" ${it.icon === 'truck' ? 'selected' : ''}>Truck (Delivery)</option><option value="refresh" ${it.icon === 'refresh' ? 'selected' : ''}>Exchange</option><option value="leaf" ${it.icon === 'leaf' ? 'selected' : ''}>Natural Craft</option><option value="shield" ${it.icon === 'shield' ? 'selected' : ''}>Shield (Trust)</option></select></div><div><label class="muted">Title</label><input type="text" class="sftg-t" value="${esc(it.title || '')}" style="width:100%;" /></div><div><label class="muted">Detail</label><input type="text" class="sftg-d" value="${esc(it.detail || '')}" style="width:100%;" /></div><div><label class="muted">Link URL</label><input type="text" class="sftg-h" data-link-input="1" value="${esc(it.href || '')}" style="width:100%;" /></div>`;
+            const syncTg = () => { it.icon = r.querySelector('.sftg-ic').value; it.title = r.querySelector('.sftg-t').value; it.detail = r.querySelector('.sftg-d').value; it.href = r.querySelector('.sftg-h').value; sfPushLivePreview(); };
+            r.querySelectorAll('input').forEach((x) => x.addEventListener('input', syncTg));
+            r.querySelector('.sftg-ic').addEventListener('change', syncTg);
+            tgHost.appendChild(r);
+          });
+          body.querySelector('.sfb-tgk').addEventListener('input', (e) => { b.kicker = e.target.value; sfPushLivePreview(); });
+          body.querySelector('.sfb-tgh').addEventListener('input', (e) => { b.heading = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+          body.querySelector('.sfb-tgtone').addEventListener('change', (e) => { b.tone = e.target.value; sfPushLivePreview(); });
+        } else if (b.type === 'scroll_chapters') {
+          if (!Array.isArray(b.chapters)) b.chapters = [];
+          body.innerHTML = `
+            <div class="form-row">
+              <div><label class="muted">Kicker</label><input type="text" class="sfb-sck" value="${esc(b.kicker || '')}" style="width:100%;" /></div>
+              <div><label class="muted">Heading</label><input type="text" class="sfb-sch" value="${esc(b.heading || '')}" style="width:100%;" /></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="muted">Interactive Story Chapters</span><button type="button" class="btn btn-ghost btn-sm sfb-scadd">+ Add Chapter</button></div>
+            <div class="sfb-sclist" style="display:grid;gap:8px;margin-top:6px;"></div>`;
+          const scHost = body.querySelector('.sfb-sclist');
+          const renderSc = () => {
+            scHost.innerHTML = '';
+            b.chapters.forEach((c, ci) => {
+              const r = document.createElement('div');
+              r.className = 'action-box';
+              r.style.marginTop = '0';
+              r.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><strong>Chapter #${ci + 1}</strong><button type="button" class="btn btn-ghost btn-sm sfsc-x" style="color:var(--bad-fg);">Remove</button></div>
+                <div class="form-row">
+                  <div><label class="muted">Number</label><input type="text" class="sfsc-n" value="${esc(c.num || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">Title</label><input type="text" class="sfsc-t" value="${esc(c.title || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">Subtitle</label><input type="text" class="sfsc-s" value="${esc(c.subtitle || '')}" style="width:100%;" /></div>
+                </div>
+                <div style="margin-bottom:8px;"><label class="muted">Story Paragraph</label><textarea class="sfsc-b" rows="2" style="width:100%;">${esc(c.body || '')}</textarea></div>
+                <div class="form-row">
+                  <div><label class="muted">CTA Label</label><input type="text" class="sfsc-cl" value="${esc(c.cta_label || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">CTA Link</label><input type="text" class="sfsc-ch" data-link-input="1" value="${esc(c.cta_href || '')}" style="width:100%;" /></div>
+                  <div><label class="muted">Chapter Photo</label><div style="display:flex;gap:6px;"><input type="text" class="sfsc-i" value="${esc(c.img || '')}" style="flex:1;" /><button type="button" class="btn btn-ghost btn-sm sfsc-br">Browse</button></div></div>
+                </div>`;
+              const syncC = () => { c.num = r.querySelector('.sfsc-n').value; c.title = r.querySelector('.sfsc-t').value; c.subtitle = r.querySelector('.sfsc-s').value; c.body = r.querySelector('.sfsc-b').value; c.cta_label = r.querySelector('.sfsc-cl').value; c.cta_href = r.querySelector('.sfsc-ch').value; c.img = r.querySelector('.sfsc-i').value; sfPushLivePreview(); };
+              r.querySelectorAll('input,textarea').forEach((x) => x.addEventListener('input', syncC));
+              r.querySelector('.sfsc-br').addEventListener('click', () => openSfMediaPicker((u) => { r.querySelector('.sfsc-i').value = u; syncC(); }, { type: 'image' }));
+              r.querySelector('.sfsc-x').addEventListener('click', () => { b.chapters.splice(ci, 1); renderSc(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+              scHost.appendChild(r);
+            });
+          };
+          renderSc();
+          body.querySelector('.sfb-sck').addEventListener('input', (e) => { b.kicker = e.target.value; sfPushLivePreview(); });
+          body.querySelector('.sfb-sch').addEventListener('input', (e) => { b.heading = e.target.value; sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
+          body.querySelector('.sfb-scadd').addEventListener('click', () => { b.chapters.push({ num: `0${b.chapters.length + 1}`, title: 'New Chapter', subtitle: 'Craft story', body: 'Details on this chapter.', cta_label: 'Explore', cta_href: '/shop', img: '/images/look/banner-runway.jpg' }); renderSc(); sum.querySelector('.sf-blk-summary').textContent = sfBlockSummary(b); sfPushLivePreview(); });
         }
 
         const schedBox = document.createElement('details');
