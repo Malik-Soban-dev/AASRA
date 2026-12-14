@@ -1902,7 +1902,12 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
             const tk = titleBlk.querySelector('.kicker'); if (tk && pg.kicker) tk.textContent = pg.kicker;
             const th = titleBlk.querySelector('h1'); if (th && pg.title) th.textContent = pg.title;
             const ts = titleBlk.querySelector('.page-sub'); if (ts && pg.subtitle) ts.textContent = pg.subtitle;
+          } else {
+            const hk = pageShell.querySelector('.as-plp-head .as-kicker'); if (hk && pg.kicker) hk.textContent = pg.kicker;
+            const hh = pageShell.querySelector('.as-plp-head h1, .as-display-l'); if (hh && pg.title) hh.textContent = pg.title;
           }
+          const subSync = pageShell.querySelector('.as-plp-head .as-muted, .section-head .section-sub');
+          if (subSync && pg.subtitle) subSync.textContent = pg.subtitle;
           if (pg.content_html) {
             let intro = pageShell.querySelector('[data-dyn-page-intro]');
             if (!intro) {

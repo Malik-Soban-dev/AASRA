@@ -4066,7 +4066,8 @@ t('Dynamic Pages CMS: all built-in pages + Add New Page workflow + Edge SEO/site
 
   const adminHtml = src('src/pages/admin.astro');
   assert.ok(adminHtml.includes('data-tab="pages" data-pages-view="list"') && adminHtml.includes('data-tab="pages" data-pages-view="new"'));
-  assert.ok(adminHtml.includes('id="tab-pages"') && adminHtml.includes('id="pg-visual-editor"') && adminHtml.includes('id="pg-blocks-list"') && adminHtml.includes('id="pg-preview-iframe"'));
+  assert.ok(adminHtml.includes('id="tab-pages"') && adminHtml.includes('id="pg-visual-editor"') && adminHtml.includes('id="pg-blocks-list"') && adminHtml.includes('id="pg-preview-iframe" class="sf-preview-frame"'));
+  assert.ok(adminHtml.includes("sfSyncPreviewScale('pg-preview-stage', 'pg-preview-iframe')"));
   assert.ok(adminHtml.includes('pagesAdminCache') && adminHtml.includes('renderSfBlockCards'));
 });
 
