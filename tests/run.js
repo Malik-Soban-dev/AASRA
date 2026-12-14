@@ -2505,8 +2505,8 @@ t('Media Library: chunked image/video upload, Range 206 streaming, middleware ca
         bind(...args) { this._args = args; return this; },
         async run() {
           if (/INSERT INTO media_files/i.test(sql)) {
-            const [id, filename, title, kind, mime_type, ext, size_bytes, chunk_size, chunk_count, folder] = this._args;
-            filesMap.set(id, { id, filename, title, kind, mime_type, ext, size_bytes, chunk_size, chunk_count, folder, status: 'uploading', created_at: '2026-12-08T00:00:00Z' });
+            const [id, filename, title, kind, mime_type, ext, size_bytes, chunk_size, chunk_count, folder, alt_text] = this._args;
+            filesMap.set(id, { id, filename, title, kind, mime_type, ext, size_bytes, chunk_size, chunk_count, folder, alt_text: alt_text || '', status: 'uploading', created_at: '2026-12-08T00:00:00Z' });
           } else if (/INSERT OR REPLACE INTO media_chunks/i.test(sql)) {
             const [media_id, chunk_index, data] = this._args;
             chunksMap.set(`${media_id}:${chunk_index}`, new Uint8Array(data));
@@ -3853,6 +3853,61 @@ t('WhatsApp icon-only hover tooltip, multi-shipper courier dropdown, and categor
   const discovered = merged.women.find((c) => c.category === 'resort-edits');
   assert.ok(discovered && discovered.from_products === true && discovered.label === 'Resort Edits');
   assert.ok(discovered.subcategories.some((s) => s.key === 'linen-sets'));
+});
+
+t('Desktop inline filters + categories facet, equal-height mobile cards, WhatsApp non-overlap, WordPress blog SEO & Alt Text, and 508 skip link', async () => {
+  const { sanitizePostHtml, slugifyPost, normalizeInlineImages, normalizeTags } = await import('../functions/lib/posts.js');
+  const { cleanMediaAltText } = await import('../functions/lib/media.js');
+  const { resolveEdgePageSeo } = await import('../functions/lib/seo.js');
+
+  // 1. Storefront CSS: inline desktop filter panel + uniform 1-col mobile product cards
+  const css = src('src/styles/store.css');
+  assert.ok(css.includes('.as-skip-link:focus'), 'missing Section 508 skip link focus style');
+  assert.ok(css.includes('flex-wrap: wrap;') && css.includes('position: static; flex-basis: 100%;'), 'desktop filter panel must sit inline cleanly');
+  assert.ok(css.includes('min-height: calc(1.35em * 2);') && css.includes('grid-template-columns: 1fr; gap: var(--as-s7);'), 'mobile product cards must be equal-height 1-col');
+
+  // 2. Category & Shop filters include Categories
+  const catPage = src('src/components/store/CategoryPage.astro');
+  const dynCatPage = src('src/pages/category.astro');
+  const shopPage = src('src/pages/shop.astro');
+  assert.ok(catPage.includes('id="as-facet-categories"') && catPage.includes('data-filter-sub'));
+  assert.ok(dynCatPage.includes('id="as-facet-categories"') && dynCatPage.includes('data-filter-sub'));
+  assert.ok(shopPage.includes('id="filter-gender"') && shopPage.includes('id="filter-category"'));
+
+  // 3. Skip link + WhatsApp non-overlap
+  const storeLayout = src('src/components/layout/StoreLayout.astro');
+  assert.ok(storeLayout.includes('class="as-skip-link" href="#main"') && storeLayout.includes('body:has(.as-filter-panel:not([hidden])) #as-whatsapp-btn'));
+
+  // 4. WordPress blog helpers + Edge SEO Article JSON-LD
+  assert.strictEqual(slugifyPost("Summer Handloom: Why Linen Breathes!"), 'summer-handloom-why-linen-breathes');
+  const safeHtml = sanitizePostHtml('<h2>Craft</h2><script>alert(1)</script><p onclick="evil()">Text</p><figure><img src="/api/media/1.jpg" alt="Loom"><figcaption>Handloom</figcaption></figure>');
+  assert.ok(safeHtml.includes('<h2>Craft</h2>') && !safeHtml.includes('<script>') && !safeHtml.includes('onclick='));
+  assert.strictEqual(normalizeInlineImages([{ url: '/api/media/1.jpg', alt: 'Loom', caption: 'Cap' }, { url: 'javascript:evil()' }]).length, 1);
+  assert.deepStrictEqual(normalizeTags('Linen, Handloom, linen, Pakistan'), ['Linen', 'Handloom', 'Pakistan']);
+  assert.strictEqual(cleanMediaAltText('  Women Kurta Front View  '), 'Women Kurta Front View');
+
+  const edge = await resolveEdgePageSeo({
+    url: new URL('https://aasra.shop/journal/summer-handloom'),
+    cfg: { seo: { og_site_name: 'AASRA' } },
+    env: {},
+    dynamicPost: {
+      slug: 'summer-handloom',
+      title: 'Summer Handloom',
+      seo_title: 'Summer Handloom Guide — AASRA',
+      seo_description: 'Why handloom linen stays cool in Pakistani summers.',
+      featured_image: '/api/media/hero.jpg',
+      author: 'AASRA Editorial',
+      published_at: '2026-12-01T10:00:00Z',
+    },
+  });
+  assert.strictEqual(edge.ogType, 'article');
+  assert.strictEqual(edge.title, 'Summer Handloom Guide — AASRA');
+  assert.ok(edge.jsonLd.some((ld) => ld['@type'] === 'Article'));
+
+  // 5. Admin WordPress Posts UI + Media Alt Text attachment editor
+  const adminHtml = src('src/pages/admin.astro');
+  assert.ok(adminHtml.includes('id="tab-posts"') && adminHtml.includes('id="post-visual-editor"') && adminHtml.includes('id="post-inline-list"') && adminHtml.includes('id="post-feat-img"') && adminHtml.includes('id="wp-serp-title"'));
+  assert.ok(adminHtml.includes('id="med-attach-modal"') && adminHtml.includes('id="med-attach-alt"') && adminHtml.includes('id="sf-modal-upload-alt"'));
 });
 
 // ============================================================

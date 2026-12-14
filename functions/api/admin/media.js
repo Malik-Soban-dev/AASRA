@@ -17,6 +17,7 @@ import {
   SITE_LOOKBOOK_MEDIA,
   cleanMediaFolder,
   cleanMediaTitle,
+  cleanMediaAltText,
   ensureMediaTables,
   mediaPublicUrl,
   normalizeMediaMeta,
@@ -39,12 +40,13 @@ export async function onRequestGet({ request, env }) {
   let uploaded = [];
   try {
     const res = await env.DB.prepare(
-      "SELECT id, filename, title, kind, mime_type, ext, size_bytes, folder, created_at FROM media_files WHERE status = 'ready' ORDER BY created_at DESC LIMIT 500"
+      "SELECT id, filename, title, COALESCE(alt_text, '') AS alt_text, kind, mime_type, ext, size_bytes, folder, created_at FROM media_files WHERE status = 'ready' ORDER BY created_at DESC LIMIT 500"
     ).all();
     uploaded = (res && res.results ? res.results : []).map((row) => ({
       id: row.id,
       filename: row.filename,
       title: row.title,
+      alt_text: row.alt_text || '',
       kind: row.kind,
       mime_type: row.mime_type,
       ext: row.ext,
@@ -241,11 +243,12 @@ export async function onRequestPost({ request, env }) {
     const id = newMediaId();
     const title = cleanMediaTitle(body.title || filename, 'Media Asset');
     const folder = cleanMediaFolder(body.folder);
+    const altText = cleanMediaAltText(body.alt_text || '');
 
     await env.DB.prepare(
-      `INSERT INTO media_files (id, filename, title, kind, mime_type, ext, size_bytes, chunk_size, chunk_count, folder, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'uploading', datetime('now'))`
-    ).bind(id, filename, title, meta.kind, meta.mimeType, meta.ext, Math.round(sizeBytes), chunkSize, chunkCount, folder).run();
+      `INSERT INTO media_files (id, filename, title, kind, mime_type, ext, size_bytes, chunk_size, chunk_count, folder, alt_text, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'uploading', datetime('now'))`
+    ).bind(id, filename, title, meta.kind, meta.mimeType, meta.ext, Math.round(sizeBytes), chunkSize, chunkCount, folder, altText).run();
 
     return jsonResponse({
       ok: true,
@@ -254,6 +257,7 @@ export async function onRequestPost({ request, env }) {
       chunk_size: chunkSize,
       chunk_count: chunkCount,
       kind: meta.kind,
+      alt_text: altText,
     });
   }
 
@@ -277,6 +281,7 @@ export async function onRequestPost({ request, env }) {
         id: row.id,
         filename: row.filename,
         title: row.title,
+        alt_text: row.alt_text || '',
         kind: row.kind,
         mime_type: row.mime_type,
         ext: row.ext,
@@ -289,17 +294,23 @@ export async function onRequestPost({ request, env }) {
     });
   }
 
-  if (action === 'rename') {
+  if (action === 'rename' || action === 'update') {
     const id = String(body.id || '').trim();
+    if (!id) return errorResponse('media id required', 400);
     const title = cleanMediaTitle(body.title, '');
-    if (!id || !title) return errorResponse('id and title required', 400);
+    const hasAlt = Object.prototype.hasOwnProperty.call(body, 'alt_text');
+    const altText = hasAlt ? cleanMediaAltText(body.alt_text) : null;
     const folder = body.folder ? cleanMediaFolder(body.folder) : null;
-    if (folder) {
-      await env.DB.prepare('UPDATE media_files SET title = ?, folder = ? WHERE id = ?').bind(title, folder, id).run();
-    } else {
-      await env.DB.prepare('UPDATE media_files SET title = ? WHERE id = ?').bind(title, id).run();
-    }
-    return jsonResponse({ ok: true });
+
+    const sets = [];
+    const vals = [];
+    if (title) { sets.push('title = ?'); vals.push(title); }
+    if (hasAlt) { sets.push('alt_text = ?'); vals.push(altText); }
+    if (folder) { sets.push('folder = ?'); vals.push(folder); }
+    if (!sets.length) return errorResponse('nothing to update (title, alt_text, or folder required)', 400);
+    vals.push(id);
+    await env.DB.prepare(`UPDATE media_files SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+    return jsonResponse({ ok: true, id, title: title || undefined, alt_text: hasAlt ? altText : undefined });
   }
 
   if (action === 'delete') {

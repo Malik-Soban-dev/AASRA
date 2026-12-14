@@ -130,6 +130,17 @@ export async function buildDynamicSitemapXml(env, baseProductsData) {
         addEntry(`/campaign/${cp.slug}`);
       }
     } catch {}
+
+    // Published Blog / Journal posts
+    try {
+      const pres = await env.DB.prepare(
+        "SELECT slug, updated_at, published_at FROM blog_posts WHERE status = 'published' ORDER BY COALESCE(NULLIF(published_at, ''), created_at) DESC LIMIT 500"
+      ).all();
+      for (const row of (pres?.results || [])) {
+        if (!row?.slug) continue;
+        addEntry(`/journal/${row.slug}`, row.updated_at || row.published_at || '');
+      }
+    } catch {}
   }
 
   const body = entries
@@ -147,10 +158,52 @@ export async function resolveEdgePageSeo({
   env,
   campaignSlug = null,
   dynamicCategoryCtx = null,
+  dynamicPost = null,
 }) {
   const path = url.pathname;
   const seoCfg = cfg?.seo || {};
   const siteName = seoCfg.og_site_name || 'AASRA';
+
+  // 0. Dynamic Blog / Journal post (/journal/<slug> or /blog/<slug>)
+  if (dynamicPost) {
+    const title = dynamicPost.seo_title || `${dynamicPost.title} — ${siteName}`;
+    const description = dynamicPost.seo_description || dynamicPost.excerpt || `${dynamicPost.title} — AASRA Journal.`;
+    const canonical = dynamicPost.canonical_url || `${BASE_URL}/journal/${dynamicPost.slug}`;
+    const ogImg = toAbsoluteSiteUrl(dynamicPost.og_image || dynamicPost.featured_image || seoCfg.og_image || '/images/look/banner-runway.jpg');
+    const articleLd = {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: dynamicPost.title,
+      description,
+      image: [ogImg],
+      datePublished: dynamicPost.published_at || dynamicPost.created_at || undefined,
+      dateModified: dynamicPost.updated_at || dynamicPost.published_at || undefined,
+      author: { '@type': 'Organization', name: dynamicPost.author || siteName },
+      publisher: { '@type': 'Organization', name: siteName, url: BASE_URL },
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+    };
+    const breadcrumbLd = {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: BASE_URL },
+        { '@type': 'ListItem', position: 2, name: 'Journal', item: `${BASE_URL}/journal` },
+        { '@type': 'ListItem', position: 3, name: dynamicPost.title, item: canonical },
+      ],
+    };
+    return {
+      overrideMeta: true,
+      removeNoindex: true,
+      title,
+      description,
+      canonical,
+      ogTitle: title,
+      ogDescription: description,
+      ogImage: ogImg,
+      ogType: 'article',
+      jsonLd: [articleLd, breadcrumbLd],
+    };
+  }
 
   // 1. Dynamic product shell (/item?slug=...)
   if (path === '/item' || path === '/item/') {

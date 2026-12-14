@@ -35,7 +35,7 @@ const stories = [
 
   <section class="section-tight">
     <div class="container">
-      <div class="journal-grid" data-stagger>
+      <div class="journal-grid" id="as-journal-grid" data-stagger>
         {stories.map((s) => (
           <a href={`/journal/${s.slug}`} class="journal-card">
             <span class="tile-frame">
@@ -50,6 +50,62 @@ const stories = [
       </div>
     </div>
   </section>
+
+  <script>
+    const loadDynJournalPosts = async () => {
+      const grid = document.getElementById('as-journal-grid');
+      if (!grid || grid.dataset.dynLoaded === '1') return;
+      grid.dataset.dynLoaded = '1';
+      try {
+        const res = await fetch('/api/posts');
+        if (!res.ok) return;
+        const data = await res.json();
+        const dyn = Array.isArray(data?.posts) ? data.posts : [];
+        if (!dyn.length) return;
+        const existingHrefs = new Set([...grid.querySelectorAll('a')].map((a) => a.getAttribute('href')));
+        dyn.slice().reverse().forEach((p) => {
+          const href = `/journal/${encodeURIComponent(p.slug)}`;
+          if (existingHrefs.has(href)) return;
+          const a = document.createElement('a');
+          a.href = href;
+          a.className = 'journal-card';
+
+          const frame = document.createElement('span');
+          frame.className = 'tile-frame';
+          const img = document.createElement('img');
+          img.src = p.featured_image || '/images/look/banner-runway.jpg';
+          img.alt = p.featured_alt || p.title || '';
+          img.loading = 'lazy';
+          img.width = 600;
+          img.height = 750;
+          frame.appendChild(img);
+
+          const kick = document.createElement('span');
+          kick.className = 'kicker';
+          kick.style.cssText = 'display:block; margin-top:1.1rem;';
+          kick.textContent = p.category || 'Journal';
+
+          const title = document.createElement('span');
+          title.className = 'journal-title';
+          title.textContent = p.title || '';
+
+          const exc = document.createElement('span');
+          exc.className = 'journal-excerpt';
+          exc.textContent = p.excerpt || '';
+
+          const read = document.createElement('span');
+          read.className = 'text-link';
+          read.style.marginTop = '0.9rem';
+          read.textContent = 'Read';
+
+          a.append(frame, kick, title, exc, read);
+          grid.prepend(a);
+        });
+      } catch {}
+    };
+    document.addEventListener('astro:page-load', loadDynJournalPosts);
+    loadDynJournalPosts();
+  </script>
 </Layout>
 
 <style>

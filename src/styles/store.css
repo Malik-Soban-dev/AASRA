@@ -25,6 +25,13 @@ ul, ol { list-style: none; }
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
+.as-skip-link {
+  position: fixed; left: -9999px; top: 12px; z-index: 9999;
+  background: var(--as-ink); color: var(--as-paper); padding: 10px 16px;
+  font-size: 13px; font-weight: 600; border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+}
+.as-skip-link:focus { left: 12px; outline: 2px solid var(--as-clay); outline-offset: 2px; }
 :focus-visible { outline: 2px solid var(--as-clay); outline-offset: 2px; }
 
 /* ---------- type ---------- */
@@ -303,13 +310,14 @@ ul, ol { list-style: none; }
 .as-tile-full { grid-column: 1 / -1; aspect-ratio: 16 / 7; }
 
 /* ---------- product card & rail ---------- */
-.as-card { position: relative; }
+.as-card { position: relative; display: flex; flex-direction: column; height: 100%; }
 .as-card-media {
-  display: block; position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: var(--as-sand);
+  display: block; position: relative; aspect-ratio: 3 / 4; width: 100%; flex: none;
+  overflow: hidden; background: var(--as-sand);
 }
-.as-card-link { display: block; width: 100%; height: 100%; }
+.as-card-link { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .as-card-media img {
-  width: 100%; height: 100%; object-fit: cover;
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
   transition: transform 0.9s var(--as-ease);
 }
 .as-card:hover .as-card-media img { transform: scale(1.045); }
@@ -358,8 +366,12 @@ ul, ol { list-style: none; }
 }
 .as-card-quick .as-btn { background: var(--as-paper); border-color: var(--as-paper); min-height: 42px; padding: 0.7rem 1rem; }
 .as-card-quick .as-btn:hover { background: var(--as-ink); border-color: var(--as-ink); color: var(--as-paper); }
-.as-card-body { padding: var(--as-s4) 0 0; }
-.as-card-name { font-family: var(--as-display); font-size: 1.05rem; font-weight: 450; line-height: 1.35; }
+.as-card-body { padding: var(--as-s4) 0 0; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.as-card-name {
+  font-family: var(--as-display); font-size: 1.05rem; font-weight: 450; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  min-height: calc(1.35em * 2);
+}
 .as-card-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 0.35rem; }
 .as-card-colors { display: flex; gap: 5px; align-items: center; }
 .as-card-colors i {
@@ -605,8 +617,8 @@ html.hdr-hidden .as-filterbar { top: 0; }
   .as-mega { display: none; }
 }
 @media (max-width: 640px) {
-  .as-grid { grid-template-columns: repeat(2, 1fr); gap: var(--as-s5) var(--as-s3); }
-  .as-rail-track > * { flex-basis: 74%; }
+  .as-grid { grid-template-columns: 1fr; gap: var(--as-s7); }
+  .as-rail-track > * { flex: 0 0 84%; }
   .as-footer-cols { grid-template-columns: 1fr 1fr; gap: var(--as-s6); }
   .as-stickybar.is-on { display: flex; align-items: center; justify-content: space-between; gap: var(--as-s4); }
   .as-hero-actions { flex-direction: column; gap: var(--as-s4); }
@@ -1076,7 +1088,7 @@ main:has(> .as-home-hero) { overflow-x: clip; }
 .as-plp-bar { margin-bottom: var(--as-s5); }
 .as-plp-toolbar {
   position: sticky; top: var(--as-header-h, 104px); z-index: 45;
-  display: flex; align-items: center; gap: var(--as-s4);
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--as-s3) var(--as-s4);
   padding: var(--as-s3) 0; background: var(--as-paper);
   border-bottom: 1px solid var(--as-line);
   transition: top 0.35s ease;
@@ -1114,31 +1126,36 @@ html.hdr-hidden .as-plp-toolbar { top: 0; }
 .as-sort-wrap .as-sort:hover { border-color: var(--as-ink); }
 
 .as-filter-panel {
-  display: grid; gap: var(--as-s5); padding: var(--as-s5) 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); align-items: start;
+  gap: var(--as-s5) var(--as-s6); padding: var(--as-s5) 0 var(--as-s4);
   border-bottom: 1px solid var(--as-line);
 }
 .as-filter-panel[hidden] { display: none; }
-.as-facet { display: grid; gap: var(--as-s3); }
+.as-facet { display: grid; gap: var(--as-s3); align-content: start; }
 .as-facet-legend {
   margin: 0; font-size: var(--as-t-micro); font-weight: 600;
   letter-spacing: var(--as-track-micro); text-transform: uppercase; color: var(--as-graphite);
 }
-.as-facet-opts { display: flex; flex-wrap: wrap; gap: var(--as-s2); }
+.as-facet-opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .as-opt {
-  display: inline-flex; align-items: center; gap: 0.55rem; min-height: 44px; padding: 0 1.1rem;
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 36px; padding: 0 0.9rem;
   border: 1px solid var(--as-line); border-radius: var(--as-radius-pill); background: var(--as-paper); color: var(--as-ink);
-  font-size: var(--as-t-micro); font-weight: 500; letter-spacing: var(--as-track-micro); text-transform: uppercase;
+  font-size: 11px; font-weight: 500; letter-spacing: var(--as-track-micro); text-transform: uppercase;
   cursor: pointer; transition: all var(--as-fast) var(--as-ease);
 }
 .as-opt:hover { border-color: var(--as-ink); }
-.as-opt[aria-pressed="true"] { background: var(--as-ink); color: var(--as-paper); border-color: var(--as-ink); }
+.as-opt[aria-pressed="true"],
+.as-opt[aria-current="page"] { background: var(--as-ink); color: var(--as-paper); border-color: var(--as-ink); }
 .as-opt i {
-  flex: none; width: 14px; height: 14px; border-radius: 50%;
+  flex: none; width: 12px; height: 12px; border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.18);
 }
 .as-opt[aria-pressed="true"] i { box-shadow: 0 0 0 2px var(--as-paper), 0 0 0 3px var(--as-paper); }
-.as-opt--size { min-width: 44px; justify-content: center; padding: 0 0.9rem; }
-.as-facet-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--as-s4); }
+.as-opt--size { min-width: 38px; justify-content: center; padding: 0 0.75rem; }
+.as-facet-foot {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between;
+  gap: var(--as-s4); padding-top: var(--as-s4); border-top: 1px solid var(--as-line);
+}
 .as-filter-clear {
   min-height: 44px; padding: 0; border: 0; background: none; color: var(--as-ink); cursor: pointer;
   font: inherit; font-size: var(--as-t-micro); font-weight: 600; letter-spacing: var(--as-track-micro); text-transform: uppercase;
@@ -1163,21 +1180,25 @@ html.hdr-hidden .as-plp-toolbar { top: 0; }
   .as-plp-toolbar .as-sort-wrap .as-sort { width: auto; min-width: 8.6rem; max-width: 11.5rem; padding-left: 0.75em; }
 }
 
-/* Filter panel opens as a popup from the sticky toolbar, so it appears wherever the shopper is on the list. */
+/* Filter panel opens inline inside the toolbar on desktop so it pushes content down cleanly instead of overlapping products. */
 .as-plp-toolbar .as-filter-panel {
-  position: absolute; top: 100%; left: 0; right: 0; z-index: 45;
-  background: var(--as-paper); padding: var(--as-s5) 0 var(--as-s6);
-  box-shadow: 0 18px 36px rgba(17, 17, 17, 0.1);
+  position: static; flex-basis: 100%; width: 100%; z-index: 45;
+  background: var(--as-paper); margin-top: var(--as-s2);
+  padding: var(--as-s5) 0 var(--as-s4);
+  border-top: 1px solid var(--as-line); border-bottom: 0;
+  box-shadow: none;
 }
 .as-filter-backdrop { display: none; }
 @media (max-width: 720px) {
   .as-plp-toolbar:has(.as-filter-panel:not([hidden])) { z-index: 70; }
   .as-plp-toolbar .as-filter-panel {
     position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 60;
+    grid-template-columns: 1fr; margin-top: 0; border-top: 0;
     max-height: 80svh; overflow-y: auto; overscroll-behavior: contain;
     padding: var(--as-s5) var(--as-gutter) calc(var(--as-s6) + env(safe-area-inset-bottom));
     border-radius: 18px 18px 0 0; box-shadow: 0 -16px 40px rgba(17, 17, 17, 0.18);
   }
+  .as-opt { min-height: 44px; }
   .as-filter-backdrop:not([hidden]) {
     display: block; position: fixed; inset: 0; z-index: 55; background: rgba(17, 17, 17, 0.35);
   }

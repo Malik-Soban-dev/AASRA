@@ -71,10 +71,14 @@ export async function ensureMediaTables(db) {
         chunk_size INTEGER NOT NULL DEFAULT 262144,
         chunk_count INTEGER NOT NULL DEFAULT 1,
         folder TEXT NOT NULL DEFAULT 'uploads',
+        alt_text TEXT NOT NULL DEFAULT '',
         status TEXT NOT NULL DEFAULT 'ready',
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
       )`
     ).run();
+    try {
+      await db.prepare("ALTER TABLE media_files ADD COLUMN alt_text TEXT NOT NULL DEFAULT ''").run();
+    } catch {}
     await db.prepare(
       `CREATE TABLE IF NOT EXISTS media_chunks (
         media_id TEXT NOT NULL,
@@ -220,3 +224,8 @@ export function parseByteRange(rangeHeader, totalSize) {
   }
   return { start, end, length: end - start + 1 };
 }
+
+export function cleanMediaAltText(raw) {
+  return sanitizeString(String(raw ?? ''), 300).trim();
+}
+

@@ -58,9 +58,10 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
     {spa && <ClientRouter fallback="swap" />}
   </head>
   <body>
+    <a class="as-skip-link" href="#main">Skip to main content</a>
     <div class="as-progress" id="as-progress" aria-hidden="true"></div>
     <SiteHeader />
-    <main id="main">
+    <main id="main" tabindex="-1">
       <slot />
     </main>
     <script is:inline>
@@ -139,7 +140,7 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
         position: fixed;
         right: 18px;
         bottom: 24px;
-        z-index: 90;
+        z-index: 40;
         width: 50px;
         height: 50px;
         padding: 0;
@@ -152,7 +153,23 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
         text-decoration: none;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
         border: 1px solid rgba(255, 255, 255, 0.14);
-        transition: transform 0.18s ease, box-shadow 0.18s ease;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, bottom 0.2s ease, opacity 0.18s ease;
+      }
+      /* Keep floating WhatsApp button clear of sticky PDP bars, cart confirmation drawers, and mobile filter sheets */
+      body:has(.as-stickybar.is-on) #as-whatsapp-btn,
+      body:has(.pdp-sticky-bar.visible) #as-whatsapp-btn {
+        bottom: 88px;
+      }
+      body:has(.as-added[aria-hidden="false"]) #as-whatsapp-btn,
+      body:has(.as-drawer[aria-hidden="false"]) #as-whatsapp-btn {
+        opacity: 0;
+        pointer-events: none;
+      }
+      @media (max-width: 720px) {
+        body:has(.as-filter-panel:not([hidden])) #as-whatsapp-btn {
+          opacity: 0;
+          pointer-events: none;
+        }
       }
       #as-whatsapp-btn:hover,
       #as-whatsapp-btn:focus-visible {
