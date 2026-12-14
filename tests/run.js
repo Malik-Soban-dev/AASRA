@@ -4899,6 +4899,28 @@ t('Cloudflare WAF blueprint, Worker fallback rate limits, 413 payload guard, D1 
   assert.ok(src('src/pages/admin.astro').includes('id="tab-security"') && src('functions/scheduled.js').includes('pruneExpiredRateLimits'));
 });
 
+t('Step 1 Hardening: ADMIN_TURNSTILE_REQUIRED is enabled in production and fails closed without Turnstile token', async () => {
+  const toml = src('wrangler.toml');
+  assert.ok(/\[vars\][\s\S]*ADMIN_TURNSTILE_REQUIRED\s*=\s*"true"/.test(toml));
+  assert.ok(/\[previews\.vars\][\s\S]*ADMIN_TURNSTILE_REQUIRED\s*=\s*"false"/.test(toml));
+
+  const res = await adminLoginPost({
+    request: new Request('https://aasra.shop/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.77' },
+      body: JSON.stringify({ api_key: 'super-secret' }),
+    }),
+    env: {
+      ADMIN_API_KEY: 'super-secret',
+      ADMIN_TURNSTILE_REQUIRED: 'true',
+      TURNSTILE_SECRET_KEY: 'ts-secret',
+    },
+  });
+  assert.strictEqual(res.status, 400);
+  const data = await res.json();
+  assert.strictEqual(data.ok, false);
+});
+
 // ============================================================
 // Run all tests
 // ============================================================
