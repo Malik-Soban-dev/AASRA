@@ -347,18 +347,41 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     .sb-nav {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 10px;
       flex: 1;
     }
     .sb-group { display: grid; gap: 3px; }
+    .sb-group-items { display: grid; gap: 2px; }
+    .sb-group.is-collapsed .sb-group-items { display: none; }
+    .sb-group-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 6px 10px 4px;
+      border-radius: 6px;
+      color: var(--muted);
+      font-family: inherit;
+    }
+    .sb-group-toggle:hover { background: #f3efe6; color: var(--ink); }
     .sb-group-label {
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.1em;
-      color: var(--muted);
-      padding: 0 10px 4px;
+      color: inherit;
+      padding: 0;
     }
+    .sb-caret {
+      font-size: 10px;
+      line-height: 1;
+      transition: transform 0.16s ease;
+      opacity: 0.7;
+    }
+    .sb-group.is-collapsed .sb-caret { transform: rotate(-90deg); }
     .admin-sidebar .tab-btn {
       width: 100%;
       display: flex;
@@ -510,52 +533,105 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
         <nav class="sb-nav" id="nav-tabs">
           <div class="sb-group">
-            <div class="sb-group-label">Store &amp; Sales</div>
-            <button class="tab-btn active" data-tab="overview">
-              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Overview</span>
-            </button>
-            <button class="tab-btn" data-tab="orders">
-              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>Orders</span>
-              <span id="nav-orders-badge" class="sb-pill" hidden>0</span>
-            </button>
-            <button class="tab-btn" data-tab="customers">
-              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>Customers</span>
-            </button>
-            <button class="tab-btn" data-tab="stock">
-              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>Inventory</span>
-            </button>
+            <div class="sb-group-items">
+              <button class="tab-btn active" data-tab="overview">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</span>
+              </button>
+            </div>
           </div>
 
           <div class="sb-group">
-            <div class="sb-group-label">Catalog &amp; Experience</div>
-            <button class="tab-btn" data-tab="products">
-              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>Products</span>
+            <button type="button" class="sb-group-toggle" aria-expanded="true">
+              <span class="sb-group-label">WooCommerce</span>
+              <span class="sb-caret">▾</span>
             </button>
-            <button class="tab-btn" data-tab="categories">
-              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Categories</span>
-            </button>
-            <button class="tab-btn" data-tab="media">
-              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Media Library</span>
-            </button>
-            <button class="tab-btn" data-tab="storefront">
-              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>Storefront Studio</span>
-            </button>
-            <button class="tab-btn" data-tab="community">
-              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Reviews &amp; Alerts</span>
-            </button>
+            <div class="sb-group-items">
+              <button class="tab-btn" data-tab="orders">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>Orders</span>
+                <span id="nav-orders-badge" class="sb-pill" hidden>0</span>
+              </button>
+              <button class="tab-btn" data-tab="customers">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>Customers</span>
+              </button>
+              <button class="tab-btn" data-tab="stock">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>Inventory</span>
+              </button>
+              <button class="tab-btn" data-tab="products">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>Products</span>
+              </button>
+              <button class="tab-btn" data-tab="categories">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Categories</span>
+              </button>
+              <button class="tab-btn" data-tab="coupons">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M9 14l6-6"/><circle cx="9.5" cy="8.5" r="1"/><circle cx="14.5" cy="13.5" r="1"/><path d="M2 9a3 3 0 010 6v3a2 2 0 002 2h16a2 2 0 002-2v-3a3 3 0 010-6V6a2 2 0 00-2-2H4a2 2 0 00-2 2v3z"/></svg>Coupons</span>
+              </button>
+              <button class="tab-btn" data-tab="community">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Reviews &amp; Alerts</span>
+              </button>
+            </div>
           </div>
 
           <div class="sb-group">
-            <div class="sb-group-label">Comms &amp; Growth</div>
-            <button class="tab-btn" data-tab="emails">
-              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>Emails &amp; Failover</span>
+            <button type="button" class="sb-group-toggle" aria-expanded="true">
+              <span class="sb-group-label">Pages &amp; Builder</span>
+              <span class="sb-caret">▾</span>
             </button>
-            <button class="tab-btn" data-tab="coupons">
-              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M9 14l6-6"/><circle cx="9.5" cy="8.5" r="1"/><circle cx="14.5" cy="13.5" r="1"/><path d="M2 9a3 3 0 010 6v3a2 2 0 002 2h16a2 2 0 002-2v-3a3 3 0 010-6V6a2 2 0 00-2-2H4a2 2 0 00-2 2v3z"/></svg>Coupons</span>
+            <div class="sb-group-items">
+              <button class="tab-btn" data-tab="storefront" data-sf-view="home">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Homepage (/)</span>
+              </button>
+              <button class="tab-btn" data-tab="storefront" data-sf-view="women">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>Women Page</span>
+              </button>
+              <button class="tab-btn" data-tab="storefront" data-sf-view="men">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>Men Page</span>
+              </button>
+              <button class="tab-btn" data-tab="storefront" data-sf-view="campaigns">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Campaign Pages</span>
+              </button>
+              <button class="tab-btn" data-tab="storefront" data-sf-view="presets">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Presets &amp; History</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-group-toggle" aria-expanded="true">
+              <span class="sb-group-label">Appearance &amp; Options</span>
+              <span class="sb-caret">▾</span>
             </button>
-            <button class="tab-btn" data-tab="newsletter">
-              <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>Newsletter</span>
+            <div class="sb-group-items">
+              <button class="tab-btn" data-tab="storefront" data-sf-view="header">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>Header &amp; Menus</span>
+              </button>
+              <button class="tab-btn" data-tab="storefront" data-sf-view="footer">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="15" x2="21" y2="15"/></svg>Footer &amp; Facts</span>
+              </button>
+              <button class="tab-btn" data-tab="storefront" data-sf-view="whatsapp">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>WhatsApp Concierge</span>
+              </button>
+              <button class="tab-btn" data-tab="storefront" data-sf-view="seo">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>SEO &amp; Pixels</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <button type="button" class="sb-group-toggle" aria-expanded="true">
+              <span class="sb-group-label">Media &amp; Comms</span>
+              <span class="sb-caret">▾</span>
             </button>
+            <div class="sb-group-items">
+              <button class="tab-btn" data-tab="media">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Media Library</span>
+              </button>
+              <button class="tab-btn" data-tab="emails">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>Emails &amp; Failover</span>
+              </button>
+              <button class="tab-btn" data-tab="newsletter">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M4 11a9 9 0 019 9"/><path d="M4 4a16 16 0 0116 16"/><circle cx="5" cy="19" r="1"/></svg>Newsletter</span>
+              </button>
+            </div>
           </div>
         </nav>
 
@@ -897,10 +973,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       <!-- STOREFRONT STUDIO (Tier 1/2/3: Live Split Preview, Drafts/History, 11 Blocks, Campaign Pages & Site Settings) -->
       <section id="tab-storefront" hidden>
         <div class="card" style="margin-bottom:16px;">
-          <div class="toolbar" style="margin-bottom:12px;">
+          <div class="toolbar" style="margin-bottom:0;">
             <div>
-              <strong style="font-size:15px;">Storefront Studio &amp; Page Builder</strong>
-              <div class="muted">Build pages with live split-screen preview, drag-and-drop blocks, seasonal scheduling, drafts, version history &amp; custom campaign URLs.</div>
+              <strong id="sf-view-title" style="font-size:15px;">Homepage Builder</strong>
+              <div id="sf-view-sub" class="muted">Build pages with live split-screen preview, drag-and-drop blocks, seasonal scheduling, and drafts.</div>
             </div>
             <div class="toolbar-group">
               <span id="sf-active-badge" class="badge b-packed">Active: default</span>
@@ -914,34 +990,40 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             </div>
           </div>
 
-          <div class="action-box" style="margin-top:0; margin-bottom:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
-              <strong>Seasonal Presets &amp; Auto-Schedule</strong>
-              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                <input id="sf-preset-name" type="text" placeholder="Preset name (e.g. Eid Edit)" style="min-width:160px;" />
-                <input id="sf-preset-start" type="datetime-local" title="Auto-activate at (optional)" />
-                <input id="sf-preset-end" type="datetime-local" title="Auto-end at (optional)" />
-                <button type="button" id="sf-save-preset-btn" class="btn btn-ghost btn-sm">Save Preset</button>
-              </div>
-            </div>
-            <div id="sf-presets-bar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"></div>
-          </div>
-
-          <details style="margin-bottom:12px; border:1px solid var(--line); border-radius:8px; padding:8px 12px; background:#faf8f5;">
-            <summary style="cursor:pointer; font-weight:600; font-size:13px;">Publish Version History (Last 10 Snapshots · 1-Click Rollback)</summary>
-            <div id="sf-history-bar" style="display:grid; gap:6px; margin-top:8px;"></div>
-          </details>
-
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div id="sf-page-tabs-row" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line);">
             <div class="toolbar-group" id="sf-page-tabs">
               <span class="muted" style="font-weight:600; margin-right:4px;">Editing:</span>
               <button type="button" class="btn btn-sm" data-sf-page="home">Homepage (/)</button>
               <button type="button" class="btn btn-ghost btn-sm" data-sf-page="women">Women (/women)</button>
               <button type="button" class="btn btn-ghost btn-sm" data-sf-page="men">Men (/men)</button>
               <button type="button" class="btn btn-ghost btn-sm" data-sf-page="campaigns">Campaign Pages</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-sf-page="settings">Header, Footer &amp; SEO</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-sf-page="settings">Options</button>
             </div>
             <span class="muted" id="sf-block-count">0 blocks</span>
+          </div>
+        </div>
+
+        <div id="sf-presets-panel" style="display:grid; gap:14px; margin-bottom:16px;" hidden>
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+              <div>
+                <strong>Seasonal Presets &amp; Auto-Schedule</strong>
+                <div class="muted">Save your current layout as a named seasonal preset or schedule automatic start/end dates.</div>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <input id="sf-preset-name" type="text" placeholder="Preset name (e.g. Eid Edit)" style="min-width:160px;" />
+                <input id="sf-preset-start" type="datetime-local" title="Auto-activate at (optional)" />
+                <input id="sf-preset-end" type="datetime-local" title="Auto-end at (optional)" />
+                <button type="button" id="sf-save-preset-btn" class="btn btn-sm">Save Preset</button>
+              </div>
+            </div>
+            <div id="sf-presets-bar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"></div>
+          </div>
+
+          <div class="card">
+            <strong style="display:block; margin-bottom:4px;">Publish Version History (Last 10 Snapshots · 1-Click Rollback)</strong>
+            <div class="muted" style="margin-bottom:10px;">Restore any previous published storefront configuration in one click.</div>
+            <div id="sf-history-bar" style="display:grid; gap:6px;"></div>
           </div>
         </div>
 
@@ -964,7 +1046,15 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             </div>
 
             <div id="sf-settings-panel" style="display:grid; gap:14px;" hidden>
-              <div class="card">
+              <div id="sf-options-subtabs" class="toolbar-group" style="background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:8px 12px;">
+                <span class="muted" style="font-weight:600; margin-right:4px;">Options:</span>
+                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="header">Header &amp; Menus</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="footer">Footer &amp; Facts</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="whatsapp">WhatsApp Concierge</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="seo">SEO &amp; Pixels</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="settings">View All</button>
+              </div>
+              <div class="card" data-sf-opt="header">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                   <strong>Top Announcement Bar &amp; Live Countdown</strong>
                   <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer;"><input type="checkbox" id="sf-ann-enabled" checked /> Show bar</label>
@@ -998,7 +1088,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 </div>
               </div>
 
-              <div class="card">
+              <div class="card" data-sf-opt="header">
                 <strong style="display:block; margin-bottom:8px;">Header Navigation Links (Women &amp; Men Mega Menus)</strong>
                 <div class="form-row" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
                   <div class="action-box" style="margin-top:0; overflow:hidden;">
@@ -1024,12 +1114,12 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 </div>
               </div>
 
-              <div class="card">
+              <div class="card" data-sf-opt="footer">
                 <strong style="display:block; margin-bottom:8px;">Delivery &amp; Returns Facts Strip (3 Items)</strong>
                 <div id="sf-facts-editor" style="display:grid; gap:8px;"></div>
               </div>
 
-              <div class="card">
+              <div class="card" data-sf-opt="footer">
                 <strong style="display:block; margin-bottom:8px;">Global Footer Columns, Newsletter &amp; Legal</strong>
                 <div class="form-row">
                   <div><label class="muted">Newsletter Heading</label><input id="sf-ft-nl-title" type="text" style="width:100%;" /></div>
@@ -1039,7 +1129,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <div id="sf-footer-cols-editor" style="display:grid; gap:10px; margin-top:8px;"></div>
               </div>
 
-              <div class="card">
+              <div class="card" data-sf-opt="seo">
                 <strong style="display:block; margin-bottom:8px;">Default Storefront SEO, Verification &amp; Analytics Pixels</strong>
                 <div class="form-row">
                   <div><label class="muted">Default Home Title</label><input id="sf-seo-title" type="text" style="width:100%;" /></div>
@@ -1066,7 +1156,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                   <div><label class="muted">TikTok Pixel ID</label><input id="sf-seo-tt-px" type="text" placeholder="CXXXXXXXXXXXX" style="width:100%;" /></div>
                 </div>
               </div>
-              <div class="card" style="margin-top:12px;">
+              <div class="card" data-sf-opt="whatsapp">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
                   <div>
                     <strong>WhatsApp Concierge Button</strong>
@@ -1857,14 +1947,27 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     });
 
     // ---- Tabs & Sidebar Dashboard Shell ----
+    const SF_VIEW_META = {
+      home: ['Homepage Builder', 'Edit homepage sections, hero slides, product rails, and editorial blocks with live preview.'],
+      women: ['Women Page Builder', 'Customize /women layout blocks, hero banners, and featured collections.'],
+      men: ['Men Page Builder', 'Customize /men layout blocks, hero banners, and featured collections.'],
+      campaigns: ['Campaign Pages', 'Create standalone /campaign/<slug> landing pages with schedules and custom blocks.'],
+      presets: ['Presets & Version History', 'Save seasonal presets, schedule automatic dates, or roll back published snapshots.'],
+      header: ['Header & Menus', 'Edit the announcement bar, dropdown featured card, and Women/Men navigation menus.'],
+      footer: ['Footer & Facts', 'Edit the 3-item delivery facts strip, footer link columns, newsletter box, and legal copy.'],
+      whatsapp: ['WhatsApp Concierge', 'Configure the floating WhatsApp Help button number, label, and pre-filled message.'],
+      seo: ['SEO & Pixels', 'Set default storefront meta tags, search verification codes, GA4, Meta, and TikTok pixels.'],
+      settings: ['Appearance & Options', 'Configure header menus, footer, WhatsApp concierge, SEO, and analytics pixels.'],
+    };
+
     const TAB_META = {
-      overview: ['Overview', 'Store revenue, order pipeline, and inventory health at a glance.'],
+      overview: ['Dashboard', 'Store revenue, order pipeline, and inventory health at a glance.'],
       orders: ['Orders', 'Inspect order timelines, pack items, add TCS tracking, and process refunds.'],
       customers: ['Customers', 'Searchable buyer directory with order history, repeat buyers, and lifetime spend.'],
       stock: ['Inventory', 'Manage available variant stock across all 256+ catalog SKUs.'],
       products: ['Products', 'Create, edit, price, and organize catalog products, videos, and swatches.'],
       categories: ['Categories', 'Manage storefront collections, subcategories, and route visibility.'],
-      storefront: ['Storefront Studio', 'Customize homepage, Women/Men pages, campaigns, SEO, WhatsApp, and pixels.'],
+      storefront: ['Pages & Appearance', 'Customize storefront pages, menus, presets, WhatsApp concierge, and SEO.'],
       media: ['Media Library', 'Upload images and product videos to Cloudflare D1 with quota tracking.'],
       community: ['Reviews & Alerts', 'Approve verified buyer reviews and dispatch back-in-stock alerts.'],
       emails: ['Emails & Failover', 'Resend primary + Brevo backup routing, notification toggles, branding, and live preview.'],
@@ -1881,10 +1984,23 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('sb-backdrop')?.addEventListener('click', () => setSidebarOpen(false));
 
     let currentTab = 'overview';
+    let sfSectionView = 'home';
+
     document.getElementById('nav-tabs').addEventListener('click', (e) => {
+      const grpToggle = e.target.closest('.sb-group-toggle');
+      if (grpToggle) {
+        const grp = grpToggle.closest('.sb-group');
+        if (grp) {
+          const collapsed = grp.classList.toggle('is-collapsed');
+          grpToggle.setAttribute('aria-expanded', String(!collapsed));
+        }
+        return;
+      }
       const btn = e.target.closest('.tab-btn');
       if (!btn) return;
       const tab = btn.dataset.tab;
+      const sfView = btn.dataset.sfView || '';
+      const wasStorefront = currentTab === 'storefront';
       currentTab = tab;
       setSidebarOpen(false);
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
@@ -1892,7 +2008,11 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         const sec = document.getElementById('tab-' + t);
         if (sec) sec.hidden = t !== tab;
       });
-      const meta = TAB_META[tab] || [tab, ''];
+      if (tab === 'storefront' && sfView) {
+        sfUserPreviewPref = null;
+        sfSectionView = sfView;
+      }
+      const meta = (tab === 'storefront' && SF_VIEW_META[sfSectionView]) || TAB_META[tab] || [tab, ''];
       const wsTitle = document.getElementById('ws-title');
       const wsSub = document.getElementById('ws-sub');
       if (wsTitle) wsTitle.textContent = meta[0];
@@ -1903,7 +2023,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (tab === 'stock') loadStock();
       if (tab === 'products') loadProducts();
       if (tab === 'categories') loadCategories();
-      if (tab === 'storefront') loadStorefront();
+      if (tab === 'storefront') {
+        if (wasStorefront && sfConfig) {
+          applySfSectionView(sfSectionView, true);
+        } else {
+          loadStorefront();
+        }
+      }
       if (tab === 'media') loadMediaLibrary();
       if (tab === 'community') loadCommunity();
       if (tab === 'emails') loadEmails();
@@ -3802,7 +3928,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         const cp = (sfConfig.custom_pages || []).find((p) => p.slug === sfActiveCampSlug);
         return cp ? cp.blocks : [];
       }
-      if (sfPageKey === 'settings') return [];
+      if (sfPageKey === 'settings' || sfPageKey === 'presets') return [];
       return sfConfig.pages?.[sfPageKey] || [];
     }
 
@@ -4539,20 +4665,81 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       });
     }
 
+    let sfUserPreviewPref = null;
+
+    function syncSfPreviewVisibility(isBuilderView) {
+      const wantPreview = sfUserPreviewPref !== null ? sfUserPreviewPref : isBuilderView;
+      sfPreviewVisible = wantPreview;
+      const pane = document.getElementById('sf-preview-pane');
+      const grid = document.getElementById('sf-studio-grid');
+      const btn = document.getElementById('sf-toggle-preview-btn');
+      if (pane) pane.hidden = !wantPreview;
+      if (grid) grid.classList.toggle('no-preview', !wantPreview);
+      if (btn) btn.textContent = wantPreview ? 'Hide Preview' : 'Show Preview';
+    }
+
+    function applySfSectionView(view, shouldPushPreview = false) {
+      sfSectionView = view || 'home';
+      const isPresets = sfSectionView === 'presets';
+      const isOption = ['header', 'footer', 'whatsapp', 'seo', 'settings'].includes(sfSectionView);
+      const isBuilder = ['home', 'women', 'men', 'campaigns'].includes(sfSectionView);
+      sfPageKey = isOption ? 'settings' : (isPresets ? 'presets' : sfSectionView);
+      if (sfUserPreviewPref === null) {
+        syncSfPreviewVisibility(isBuilder);
+      }
+
+      const meta = SF_VIEW_META[sfSectionView] || SF_VIEW_META.home;
+      const vt = document.getElementById('sf-view-title');
+      const vs = document.getElementById('sf-view-sub');
+      if (vt) vt.textContent = meta[0];
+      if (vs) vs.textContent = meta[1];
+      if (currentTab === 'storefront') {
+        const wsTitle = document.getElementById('ws-title');
+        const wsSub = document.getElementById('ws-sub');
+        if (wsTitle) wsTitle.textContent = meta[0];
+        if (wsSub) wsSub.textContent = meta[1];
+        document.querySelectorAll('#nav-tabs .tab-btn[data-tab="storefront"]').forEach((b) => {
+          const match = (b.dataset.sfView || 'home') === (sfSectionView === 'settings' ? 'header' : sfSectionView);
+          b.classList.toggle('active', match);
+        });
+      }
+
+      const presetsPanel = document.getElementById('sf-presets-panel');
+      const pageTabsRow = document.getElementById('sf-page-tabs-row');
+      const studioGrid = document.getElementById('sf-studio-grid');
+      const togglePrevBtn = document.getElementById('sf-toggle-preview-btn');
+      if (presetsPanel) presetsPanel.hidden = !isPresets;
+      if (pageTabsRow) pageTabsRow.hidden = !isBuilder;
+      if (studioGrid) studioGrid.hidden = isPresets;
+      if (togglePrevBtn) togglePrevBtn.hidden = isPresets;
+
+      document.querySelectorAll('#sf-settings-panel [data-sf-opt]').forEach((card) => {
+        card.hidden = sfSectionView !== 'settings' && card.dataset.sfOpt !== sfSectionView;
+      });
+      document.querySelectorAll('#sf-options-subtabs [data-sf-opt-tab]').forEach((btn) => {
+        btn.className = btn.dataset.sfOptTab === sfSectionView ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
+      });
+
+      renderSfBlocks();
+      if (shouldPushPreview && sfPreviewVisible && !isPresets) sfPushLivePreview(true);
+    }
+
     function renderSfBlocks() {
       document.querySelectorAll('#sf-page-tabs [data-sf-page]').forEach((btn) => {
         btn.className = btn.dataset.sfPage === sfPageKey ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
       });
+      const isPresets = sfPageKey === 'presets';
       const isSettings = sfPageKey === 'settings';
       const isCampaigns = sfPageKey === 'campaigns';
       document.getElementById('sf-settings-panel').hidden = !isSettings;
       document.getElementById('sf-campaigns-panel').hidden = !isCampaigns;
-      const showBlocks = !isSettings && (!isCampaigns || !!(sfConfig?.custom_pages || []).find((p) => p.slug === sfActiveCampSlug));
+      const showBlocks = !isPresets && !isSettings && (!isCampaigns || !!(sfConfig?.custom_pages || []).find((p) => p.slug === sfActiveCampSlug));
       document.getElementById('sf-blocks-wrap').hidden = !showBlocks;
 
+      if (isPresets) return;
       if (isSettings) {
         renderSfSettingsPanel();
-        document.getElementById('sf-block-count').textContent = 'Site Settings';
+        document.getElementById('sf-block-count').textContent = 'Site Options';
         return;
       }
       if (isCampaigns) renderSfCampaignsPanel();
@@ -5898,8 +6085,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (!sfConfig) return;
       renderSfPresetsAndHistory();
       renderSfSettingsPanel();
-      renderSfBlocks();
-      sfPushLivePreview();
+      applySfSectionView(sfSectionView, true);
     }
 
     function collectStorefrontConfig() {
@@ -5982,9 +6168,15 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('sf-page-tabs')?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-sf-page]');
       if (!btn || !sfConfig) return;
-      sfPageKey = btn.dataset.sfPage;
-      renderSfBlocks();
-      sfPushLivePreview(true);
+      sfUserPreviewPref = null;
+      applySfSectionView(btn.dataset.sfPage, true);
+    });
+
+    document.getElementById('sf-options-subtabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sf-opt-tab]');
+      if (!btn || !sfConfig) return;
+      sfUserPreviewPref = null;
+      applySfSectionView(btn.dataset.sfOptTab, true);
     });
 
     document.getElementById('sf-add-nav-women')?.addEventListener('click', () => {
@@ -6104,15 +6296,14 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       } else {
         camp.blocks = freshBlocks;
       }
-      sfPageKey = 'campaigns';
       sfActiveCampSlug = 'layout-showcase';
-      renderSfBlocks();
-      sfPushLivePreview(true);
+      applySfSectionView('campaigns', true);
       showToast('Loaded all 12 new dynamic sections in /campaign/layout-showcase preview!');
     });
 
     document.getElementById('sf-toggle-preview-btn')?.addEventListener('click', (e) => {
       sfPreviewVisible = !sfPreviewVisible;
+      sfUserPreviewPref = sfPreviewVisible;
       document.getElementById('sf-preview-pane').hidden = !sfPreviewVisible;
       document.getElementById('sf-studio-grid').classList.toggle('no-preview', !sfPreviewVisible);
       e.target.textContent = sfPreviewVisible ? 'Hide Preview' : 'Show Preview';
