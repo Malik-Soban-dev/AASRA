@@ -32,10 +32,11 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     </div>
     <div class="as-footer-legal">
       <span data-footer-legal>{legal}</span>
-      <span>Pakistan · PKR</span>
-      <span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/shipping">Shipping</a></span>
+      <span data-footer-region>Pakistan · PKR</span>
+      <span data-footer-bottom-links><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/shipping">Shipping</a></span>
     </div>
-    <div class="as-footer-mark as-reveal">AASRA</div>
+    <div class="as-footer-social" data-footer-social hidden style="display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; font-size:0.8rem; opacity:.85;"></div>
+    <div class="as-footer-mark as-reveal" data-brand-mark>AASRA</div>
   </div>
 </footer>
 

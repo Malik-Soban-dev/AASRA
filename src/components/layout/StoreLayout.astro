@@ -1615,6 +1615,17 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
 
       const applySiteChromeLayout = (layout) => {
         if (!layout) return;
+        if (layout.header_brand) {
+          document.querySelectorAll('[data-brand-mark]').forEach((el) => { el.textContent = layout.header_brand; });
+        }
+        if (layout.header_top_link) {
+          document.querySelectorAll('[data-header-top-link]').forEach((el) => {
+            const lbl = layout.header_top_link.label || '';
+            el.textContent = lbl;
+            if (layout.header_top_link.href) el.setAttribute('href', layout.header_top_link.href);
+            el.hidden = !lbl;
+          });
+        }
         if (layout.header_nav) {
           ['women', 'men'].forEach((g) => {
             const links = layout.header_nav[g];
@@ -1645,7 +1656,39 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           if (nlCopy && layout.footer.newsletter_copy) nlCopy.textContent = layout.footer.newsletter_copy;
           const leg = document.querySelector('[data-footer-legal]');
           if (leg && layout.footer.legal) leg.textContent = layout.footer.legal;
+          const reg = document.querySelector('[data-footer-region]');
+          if (reg && layout.footer.region_label) reg.textContent = layout.footer.region_label;
+          const bl = document.querySelector('[data-footer-bottom-links]');
+          if (bl && Array.isArray(layout.footer.bottom_links) && layout.footer.bottom_links.length) {
+            bl.innerHTML = layout.footer.bottom_links
+              .map((l) => `<a href="${escapeHtml(l.href || '/')}">${escapeHtml(l.label || '')}</a>`)
+              .join(' · ');
+          }
         }
+        if (layout.contact && typeof layout.contact === 'object') {
+          if (layout.contact.email) {
+            document.querySelectorAll('[data-contact-email-link]').forEach((el) => el.setAttribute('href', `mailto:${layout.contact.email}`));
+            document.querySelectorAll('[data-contact-email-text]').forEach((el) => { el.textContent = layout.contact.email; });
+          }
+          if (layout.contact.hours) {
+            document.querySelectorAll('[data-contact-hours]').forEach((el) => { el.textContent = layout.contact.hours; });
+          }
+          if (layout.contact.location_note) {
+            document.querySelectorAll('[data-contact-location]').forEach((el) => { el.textContent = layout.contact.location_note; });
+          }
+          const socWrap = document.querySelector('[data-footer-social]');
+          if (socWrap) {
+            const socials = [
+              layout.contact.instagram_url && { label: 'Instagram', url: layout.contact.instagram_url },
+              layout.contact.facebook_url && { label: 'Facebook', url: layout.contact.facebook_url },
+              layout.contact.tiktok_url && { label: 'TikTok', url: layout.contact.tiktok_url },
+              layout.contact.youtube_url && { label: 'YouTube', url: layout.contact.youtube_url },
+            ].filter(Boolean);
+            socWrap.hidden = !socials.length;
+            socWrap.innerHTML = socials.map((s) => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline; text-underline-offset:3px;">${escapeHtml(s.label)}</a>`).join('');
+          }
+        }
+        window.dispatchEvent(new CustomEvent('aasra:layout', { detail: layout }));
         if (layout.seo && (window.location.pathname === '/' || window.location.pathname === '/index.html')) {
           if (layout.seo.default_title) document.title = layout.seo.default_title;
           const md = document.querySelector('meta[name="description"]');

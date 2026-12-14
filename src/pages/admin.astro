@@ -328,6 +328,15 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     .wp-main { display: grid; gap: 18px; }
     .wp-side { display: grid; gap: 18px; }
     .wp-box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .wp-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .wp-row-actions button, .wp-row-actions a { background: none; border: none; padding: 0 3px; font: inherit; font-size: 12px; font-weight: 500; color: #2271b1; cursor: pointer; text-decoration: none; }
+    .wp-row-actions button:hover, .wp-row-actions a:hover { text-decoration: underline; }
+    .wp-row-actions .wp-act-danger { color: var(--bad-fg); }
+    .wp-row-actions .wp-sep { color: var(--line); user-select: none; }
+    .wp-quick-edit td { background: #fbf9f5 !important; border-top: 2px solid var(--ink) !important; border-bottom: 2px solid var(--ink) !important; padding: 14px 16px !important; }
+    .wp-quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .wp-status-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; font-size: 13px; }
+    .wp-bulk-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .wp-box-head {
       padding: 12px 18px; border-bottom: 1px solid var(--line); background: #faf8f4;
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -730,6 +739,12 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               </button>
               <button class="tab-btn" data-tab="storefront" data-sf-view="footer">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="15" x2="21" y2="15"/></svg>Footer &amp; Facts</span>
+              </button>
+              <button class="tab-btn" data-tab="storefront" data-sf-view="shipping">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Shipping &amp; Delivery</span>
+              </button>
+              <button class="tab-btn" data-tab="storefront" data-sf-view="contact">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>Contact &amp; Social</span>
               </button>
               <button class="tab-btn" data-tab="storefront" data-sf-view="whatsapp">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>WhatsApp Concierge</span>
@@ -1178,9 +1193,19 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <span class="muted" style="font-weight:600; margin-right:4px;">Options:</span>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="header">Header &amp; Menus</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="footer">Footer &amp; Facts</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="shipping">Shipping &amp; Delivery</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="contact">Contact &amp; Social</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="whatsapp">WhatsApp Concierge</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="seo">SEO &amp; Pixels</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="settings">View All</button>
+              </div>
+              <div class="card" data-sf-opt="header">
+                <strong style="display:block; margin-bottom:8px;">Store Brand &amp; Top Navigation</strong>
+                <div class="form-row">
+                  <div><label class="muted">Brand Wordmark (Header &amp; Footer)</label><input id="sf-header-brand" type="text" placeholder="AASRA" style="width:100%;" /></div>
+                  <div><label class="muted">Top-Bar 3rd Link Label (blank hides)</label><input id="sf-top-link-label" type="text" placeholder="New In" style="width:100%;" /></div>
+                  <div><label class="muted">Top-Bar 3rd Link URL</label><input id="sf-top-link-href" data-link-input="1" type="text" placeholder="/women/new-in" style="width:100%;" /></div>
+                </div>
               </div>
               <div class="card" data-sf-opt="header">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -1253,8 +1278,52 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                   <div><label class="muted">Newsletter Heading</label><input id="sf-ft-nl-title" type="text" style="width:100%;" /></div>
                   <div><label class="muted">Newsletter Copy</label><input id="sf-ft-nl-copy" type="text" style="width:100%;" /></div>
                   <div><label class="muted">Copyright / Legal Line</label><input id="sf-ft-legal" type="text" style="width:100%;" /></div>
+                  <div><label class="muted">Region / Currency Label</label><input id="sf-ft-region" type="text" placeholder="Pakistan · PKR" style="width:100%;" /></div>
+                </div>
+                <div class="action-box" style="margin-bottom:10px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                    <strong>Bottom Legal Links</strong>
+                    <button type="button" class="btn btn-ghost btn-sm" id="sf-add-bottom-link">+ Link</button>
+                  </div>
+                  <div id="sf-ft-bottom-links-editor" style="display:grid; gap:6px;"></div>
                 </div>
                 <div id="sf-footer-cols-editor" style="display:grid; gap:10px; margin-top:8px;"></div>
+              </div>
+
+              <div class="card" data-sf-opt="shipping">
+                <strong style="display:block; margin-bottom:4px;">Shipping Rates, Free-Delivery Threshold &amp; City Fees</strong>
+                <div class="muted" style="margin-bottom:10px;">Live across Cart, Checkout, and server-side Safepay order totals (remember to click <strong>Save &amp; Publish</strong> above).</div>
+                <div class="form-row">
+                  <div><label class="muted">Free Shipping Threshold (PKR, 0 = always free)</label><input id="sf-ship-threshold" type="number" min="0" step="100" style="width:100%;" /></div>
+                  <div><label class="muted">Dispatch Lead Time (business days)</label><input id="sf-ship-days" type="number" min="1" max="30" style="width:100%;" /></div>
+                  <div><label class="muted">Checkout Shipping Note</label><input id="sf-ship-notes" type="text" style="width:100%;" /></div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin:8px 0 6px;">
+                  <strong>City-by-City Flat Rates</strong>
+                  <button type="button" class="btn btn-ghost btn-sm" id="sf-ship-add-city">+ Add City</button>
+                </div>
+                <div class="table-wrap" style="max-height:340px; overflow:auto;">
+                  <table>
+                    <thead><tr><th>City</th><th>Fee (PKR)</th><th>Est. Days</th><th>Courier</th><th></th></tr></thead>
+                    <tbody id="sf-ship-rates-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="card" data-sf-opt="contact">
+                <strong style="display:block; margin-bottom:4px;">Store Contact Info, Hours &amp; Social Profiles</strong>
+                <div class="muted" style="margin-bottom:10px;">Controls /contact details and social links in the footer without touching code.</div>
+                <div class="form-row">
+                  <div><label class="muted">Support / Concierge Email</label><input id="sf-ct-email" type="email" placeholder="orders@aasra.shop" style="width:100%;" /></div>
+                  <div><label class="muted">Support Hours</label><input id="sf-ct-hours" type="text" placeholder="Mon–Sat, 11:00–19:00 PKT" style="width:100%;" /></div>
+                  <div><label class="muted">Atelier / Location Line</label><input id="sf-ct-location" type="text" placeholder="AASRA Online Atelier · Nationwide Delivery across Pakistan" style="width:100%;" /></div>
+                </div>
+                <div class="form-row">
+                  <div><label class="muted">Instagram URL</label><input id="sf-ct-ig" type="url" placeholder="https://instagram.com/..." style="width:100%;" /></div>
+                  <div><label class="muted">Facebook URL</label><input id="sf-ct-fb" type="url" placeholder="https://facebook.com/..." style="width:100%;" /></div>
+                  <div><label class="muted">TikTok URL</label><input id="sf-ct-tt" type="url" placeholder="https://tiktok.com/@..." style="width:100%;" /></div>
+                  <div><label class="muted">YouTube URL</label><input id="sf-ct-yt" type="url" placeholder="https://youtube.com/@..." style="width:100%;" /></div>
+                </div>
               </div>
 
               <div class="card" data-sf-opt="seo">
@@ -1449,6 +1518,17 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <input id="posts-search" type="text" placeholder="Search title, keyword, slug…" style="min-width:220px;" />
             </div>
             <div class="toolbar-group">
+              <div class="wp-bulk-bar">
+                <select id="posts-bulk-action" style="width:auto; min-width:150px;">
+                  <option value="">Bulk Actions</option>
+                  <option value="publish">Publish</option>
+                  <option value="draft">Move to Draft</option>
+                  <option value="trash">Move to Trash</option>
+                  <option value="restore">Restore</option>
+                  <option value="delete">Delete Permanently</option>
+                </select>
+                <button type="button" id="posts-bulk-apply" class="btn btn-ghost btn-sm">Apply</button>
+              </div>
               <a href="/journal" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">View Journal ↗</a>
               <button type="button" id="posts-new-btn" class="btn btn-sm">+ Add New Post</button>
             </div>
@@ -1458,13 +1538,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <table>
               <thead>
                 <tr>
+                  <th style="width:30px;"><input type="checkbox" id="posts-check-all" aria-label="Select all posts" style="width:auto;" /></th>
                   <th>Title</th>
                   <th>Featured</th>
                   <th>Category</th>
                   <th>SEO Score</th>
                   <th>Status</th>
                   <th>Updated</th>
-                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="posts-tbody">
@@ -1682,9 +1762,15 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       <!-- DYNAMIC ALL PAGES & PAGE BUILDER -->
       <section id="tab-pages" hidden>
         <div id="pages-list-view">
+          <div class="wp-status-bar" id="pages-status-tabs">
+            <button type="button" class="btn btn-sm" data-pages-status="all">All (<span id="pages-scnt-all">0</span>)</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-pages-status="published">Published (<span id="pages-scnt-pub">0</span>)</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-pages-status="draft">Draft (<span id="pages-scnt-draft">0</span>)</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-pages-status="trash">Trash (<span id="pages-scnt-trash">0</span>)</button>
+          </div>
           <div class="toolbar">
             <div class="toolbar-group" id="pages-filter-tabs">
-              <button type="button" class="btn btn-sm" data-pages-filter="all">All (<span id="pages-cnt-all">0</span>)</button>
+              <button type="button" class="btn btn-sm" data-pages-filter="all">All Groups (<span id="pages-cnt-all">0</span>)</button>
               <button type="button" class="btn btn-ghost btn-sm" data-pages-filter="Core Landings">Core (<span id="pages-cnt-core">0</span>)</button>
               <button type="button" class="btn btn-ghost btn-sm" data-pages-filter="Shopping & Catalog">Shopping (<span id="pages-cnt-shop">0</span>)</button>
               <button type="button" class="btn btn-ghost btn-sm" data-pages-filter="Brand & Editorial">Brand (<span id="pages-cnt-brand">0</span>)</button>
@@ -1692,9 +1778,21 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <button type="button" class="btn btn-ghost btn-sm" data-pages-filter="Policies & Legal">Legal (<span id="pages-cnt-legal">0</span>)</button>
               <button type="button" class="btn btn-ghost btn-sm" data-pages-filter="Custom Pages">Custom (<span id="pages-cnt-custom">0</span>)</button>
               <button type="button" class="btn btn-ghost btn-sm" data-pages-filter="customized">Edited (<span id="pages-cnt-edited">0</span>)</button>
-              <input id="pages-search" type="text" placeholder="Search page title, URL path…" style="min-width:210px;" />
+              <input id="pages-search" type="text" placeholder="Search page title, URL path…" style="min-width:200px;" />
             </div>
             <div class="toolbar-group">
+              <div class="wp-bulk-bar">
+                <select id="pages-bulk-action" style="width:auto; min-width:160px;">
+                  <option value="">Bulk Actions</option>
+                  <option value="publish">Publish</option>
+                  <option value="draft">Move to Draft</option>
+                  <option value="trash">Move to Trash</option>
+                  <option value="restore">Restore</option>
+                  <option value="reset">Reset Built-in to Default</option>
+                  <option value="delete">Delete Permanently (Custom)</option>
+                </select>
+                <button type="button" id="pages-bulk-apply" class="btn btn-ghost btn-sm">Apply</button>
+              </div>
               <button type="button" id="pages-refresh-btn" class="btn btn-ghost btn-sm">Refresh</button>
               <button type="button" id="pages-new-btn" class="btn btn-sm">+ Add New Page</button>
             </div>
@@ -1704,12 +1802,12 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <table>
               <thead>
                 <tr>
+                  <th style="width:30px;"><input type="checkbox" id="pages-check-all" aria-label="Select all pages" style="width:auto;" /></th>
                   <th>Page Title</th>
                   <th>URL Path</th>
                   <th>Group</th>
                   <th>Status</th>
                   <th>Updated</th>
-                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="pages-tbody">
@@ -1728,7 +1826,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             </div>
             <div class="toolbar-group">
               <button type="button" id="pg-toggle-preview-btn" class="btn btn-ghost btn-sm">Hide Preview</button>
-              <a id="pg-view-live-link" href="/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;" hidden>View Page ↗</a>
+              <a id="pg-preview-draft-link" href="/?preview=draft" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;" hidden>Preview ↗</a>
+              <a id="pg-view-live-link" href="/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;" hidden>View Live ↗</a>
+              <button type="button" id="pg-dup-btn" class="btn btn-ghost btn-sm" hidden>Duplicate</button>
+              <button type="button" id="pg-trash-btn" class="btn btn-ghost btn-sm" style="color:var(--bad-fg);" hidden>Move to Trash</button>
               <button type="button" id="pg-save-draft-btn" class="btn btn-ghost btn-sm">Save Draft</button>
               <button type="button" id="pg-publish-btn" class="btn btn-sm">Save &amp; Publish</button>
             </div>
@@ -1758,6 +1859,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                   <select id="pg-status" style="width:auto; min-width:140px; padding:4px 8px; font-size:12px;">
                     <option value="published">Published (Live)</option>
                     <option value="draft">Draft (Hidden)</option>
+                    <option value="trash">Trash</option>
                   </select>
                 </div>
                 <div class="wp-box-body">
@@ -2758,8 +2860,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       men: ['Men Page Builder', 'Customize /men layout blocks, hero banners, and featured collections.'],
       campaigns: ['Campaign Pages', 'Create standalone /campaign/<slug> landing pages with schedules and custom blocks.'],
       presets: ['Presets & Version History', 'Save seasonal presets, schedule automatic dates, or roll back published snapshots.'],
-      header: ['Header & Menus', 'Edit the announcement bar, dropdown featured card, and Women/Men navigation menus.'],
-      footer: ['Footer & Facts', 'Edit the 3-item delivery facts strip, footer link columns, newsletter box, and legal copy.'],
+      header: ['Header & Menus', 'Edit brand wordmark, top links, announcement bar, dropdown card, and Women/Men navigation.'],
+      footer: ['Footer & Facts', 'Edit the 3-item delivery facts strip, footer link columns, bottom legal links, and copyright.'],
+      shipping: ['Shipping & Delivery', 'Control free-shipping threshold, dispatch days, and city-by-city flat rates across Pakistan.'],
+      contact: ['Contact & Social', 'Edit support email, business hours, atelier note, and Instagram / Facebook / TikTok / YouTube links.'],
       whatsapp: ['WhatsApp Concierge', 'Configure the floating WhatsApp Help button number, label, and pre-filled message.'],
       seo: ['SEO & Pixels', 'Set default storefront meta tags, search verification codes, GA4, Meta, and TikTok pixels.'],
       settings: ['Appearance & Options', 'Configure header menus, footer, WhatsApp concierge, SEO, and analytics pixels.'],
@@ -5513,6 +5617,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
     function renderSfSettingsPanel() {
       if (!sfConfig) return;
+      document.getElementById('sf-header-brand').value = sfConfig.header_brand || 'AASRA';
+      document.getElementById('sf-top-link-label').value = sfConfig.header_top_link?.label ?? 'New In';
+      document.getElementById('sf-top-link-href').value = sfConfig.header_top_link?.href || '/women/new-in';
       document.getElementById('sf-ann-enabled').checked = sfConfig.announcement?.enabled !== false;
       document.getElementById('sf-ann-text').value = sfConfig.announcement?.text || '';
       document.getElementById('sf-ann-href').value = sfConfig.announcement?.href || '';
@@ -5557,6 +5664,42 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       document.getElementById('sf-ft-nl-title').value = sfConfig.footer?.newsletter_title || '';
       document.getElementById('sf-ft-nl-copy').value = sfConfig.footer?.newsletter_copy || '';
       document.getElementById('sf-ft-legal').value = sfConfig.footer?.legal || '';
+      document.getElementById('sf-ft-region').value = sfConfig.footer?.region_label || 'Pakistan · PKR';
+
+      const blHost = document.getElementById('sf-ft-bottom-links-editor');
+      if (blHost) {
+        if (!sfConfig.footer) sfConfig.footer = {};
+        if (!Array.isArray(sfConfig.footer.bottom_links)) {
+          sfConfig.footer.bottom_links = [
+            { label: 'Privacy', href: '/privacy' },
+            { label: 'Terms', href: '/terms' },
+            { label: 'Shipping', href: '/shipping' },
+          ];
+        }
+        const renderBottomLinks = () => {
+          blHost.innerHTML = '';
+          sfConfig.footer.bottom_links.forEach((lk, bi) => {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:6px; align-items:center;';
+            row.innerHTML = `<input type="text" class="sfbl-l" value="${esc(lk.label)}" placeholder="Label" style="width:100%; min-width:0;" /><input type="text" class="sfbl-h" data-link-input="1" value="${esc(lk.href)}" placeholder="/privacy" style="width:100%; min-width:0;" /><button type="button" class="btn btn-ghost btn-sm sfbl-d" style="color:var(--bad-fg);">×</button>`;
+            row.querySelector('.sfbl-l').addEventListener('input', (e) => { lk.label = e.target.value; sfPushLivePreview(); });
+            row.querySelector('.sfbl-h').addEventListener('input', (e) => { lk.href = e.target.value; sfPushLivePreview(); });
+            row.querySelector('.sfbl-d').addEventListener('click', () => { sfConfig.footer.bottom_links.splice(bi, 1); renderBottomLinks(); sfPushLivePreview(); });
+            blHost.appendChild(row);
+          });
+          enhanceLinkInputs(blHost);
+        };
+        renderBottomLinks();
+        const addBlBtn = document.getElementById('sf-add-bottom-link');
+        if (addBlBtn && !addBlBtn.dataset.bound) {
+          addBlBtn.dataset.bound = '1';
+          addBlBtn.addEventListener('click', () => {
+            sfConfig.footer.bottom_links.push({ label: 'Policy', href: '/privacy' });
+            renderSfSettingsPanel();
+            sfPushLivePreview();
+          });
+        }
+      }
       const fColsHost = document.getElementById('sf-footer-cols-editor');
       if (fColsHost) {
         fColsHost.innerHTML = '';
@@ -5604,6 +5747,58 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (waLbl) waLbl.value = sfConfig.concierge?.whatsapp_label || 'WhatsApp Help';
       const waPre = document.getElementById('sf-wa-prefill');
       if (waPre) waPre.value = sfConfig.concierge?.whatsapp_prefill || 'Hi AASRA, I need help with sizing or an order.';
+
+      // Shipping & Delivery Rates
+      if (!sfConfig.shipping) sfConfig.shipping = { free_shipping_threshold_pkr: 20000, dispatch_time_days: 2, notes: '', rates: [] };
+      const shThresh = document.getElementById('sf-ship-threshold');
+      if (shThresh) shThresh.value = sfConfig.shipping.free_shipping_threshold_pkr ?? 20000;
+      const shDays = document.getElementById('sf-ship-days');
+      if (shDays) shDays.value = sfConfig.shipping.dispatch_time_days ?? 2;
+      const shNotes = document.getElementById('sf-ship-notes');
+      if (shNotes) shNotes.value = sfConfig.shipping.notes || '';
+      const shTbody = document.getElementById('sf-ship-rates-tbody');
+      if (shTbody) {
+        const renderShipRows = () => {
+          shTbody.innerHTML = '';
+          (sfConfig.shipping.rates || []).forEach((r, ri) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td><input type="text" class="sfsr-city" value="${esc(r.city || '')}" style="width:100%; min-width:110px;" /></td>
+              <td><input type="number" class="sfsr-fee" min="0" value="${Number(r.fee_pkr) || 0}" style="width:95px;" /></td>
+              <td><input type="text" class="sfsr-days" value="${esc(r.estimated_days || '2-3')}" style="width:80px;" /></td>
+              <td><input type="text" class="sfsr-cour" value="${esc(r.courier || 'TCS')}" style="width:110px;" /></td>
+              <td><button type="button" class="btn btn-ghost btn-sm sfsr-del" style="color:var(--bad-fg);">×</button></td>`;
+            tr.querySelector('.sfsr-city').addEventListener('input', (e) => { r.city = e.target.value; });
+            tr.querySelector('.sfsr-fee').addEventListener('input', (e) => { r.fee_pkr = Math.max(0, Number(e.target.value) || 0); });
+            tr.querySelector('.sfsr-days').addEventListener('input', (e) => { r.estimated_days = e.target.value; });
+            tr.querySelector('.sfsr-cour').addEventListener('input', (e) => { r.courier = e.target.value; });
+            tr.querySelector('.sfsr-del').addEventListener('click', () => { sfConfig.shipping.rates.splice(ri, 1); renderShipRows(); });
+            shTbody.appendChild(tr);
+          });
+        };
+        renderShipRows();
+        const addCityBtn = document.getElementById('sf-ship-add-city');
+        if (addCityBtn && !addCityBtn.dataset.bound) {
+          addCityBtn.dataset.bound = '1';
+          addCityBtn.addEventListener('click', () => {
+            if (!Array.isArray(sfConfig.shipping.rates)) sfConfig.shipping.rates = [];
+            sfConfig.shipping.rates.push({ city: 'New City', fee_pkr: 350, estimated_days: '3-4', courier: 'TCS' });
+            renderShipRows();
+          });
+        }
+      }
+
+      // Contact & Social
+      const ct = sfConfig.contact || {};
+      const setCt = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+      setCt('sf-ct-email', ct.email || 'orders@aasra.shop');
+      setCt('sf-ct-hours', ct.hours || 'Mon–Sat, 11:00–19:00 PKT');
+      setCt('sf-ct-location', ct.location_note || 'AASRA Online Atelier · Nationwide Delivery across Pakistan');
+      setCt('sf-ct-ig', ct.instagram_url);
+      setCt('sf-ct-fb', ct.facebook_url);
+      setCt('sf-ct-tt', ct.tiktok_url);
+      setCt('sf-ct-yt', ct.youtube_url);
+
       enhanceLinkInputs(document.getElementById('sf-settings-panel'));
     }
 
@@ -5679,7 +5874,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     function applySfSectionView(view, shouldPushPreview = false) {
       sfSectionView = view || 'home';
       const isPresets = sfSectionView === 'presets';
-      const isOption = ['header', 'footer', 'whatsapp', 'seo', 'settings'].includes(sfSectionView);
+      const isOption = ['header', 'footer', 'shipping', 'contact', 'whatsapp', 'seo', 'settings'].includes(sfSectionView);
       const isBuilder = ['home', 'women', 'men', 'campaigns'].includes(sfSectionView);
       sfPageKey = isOption ? 'settings' : (isPresets ? 'presets' : sfSectionView);
       if (sfUserPreviewPref === null) {
@@ -7327,6 +7522,11 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           href: document.getElementById('sf-mega-href').value.trim(),
           img: document.getElementById('sf-mega-img').value.trim(),
         },
+        header_brand: document.getElementById('sf-header-brand')?.value.trim() || 'AASRA',
+        header_top_link: {
+          label: document.getElementById('sf-top-link-label')?.value.trim() || '',
+          href: document.getElementById('sf-top-link-href')?.value.trim() || '/women/new-in',
+        },
         header_nav: cur.header_nav,
         facts: cur.facts,
         footer: {
@@ -7334,6 +7534,22 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           newsletter_title: document.getElementById('sf-ft-nl-title').value.trim(),
           newsletter_copy: document.getElementById('sf-ft-nl-copy').value.trim(),
           legal: document.getElementById('sf-ft-legal').value.trim(),
+          region_label: document.getElementById('sf-ft-region')?.value.trim() || 'Pakistan · PKR',
+        },
+        contact: {
+          email: document.getElementById('sf-ct-email')?.value.trim() || 'orders@aasra.shop',
+          hours: document.getElementById('sf-ct-hours')?.value.trim() || 'Mon–Sat, 11:00–19:00 PKT',
+          location_note: document.getElementById('sf-ct-location')?.value.trim() || '',
+          instagram_url: document.getElementById('sf-ct-ig')?.value.trim() || '',
+          facebook_url: document.getElementById('sf-ct-fb')?.value.trim() || '',
+          tiktok_url: document.getElementById('sf-ct-tt')?.value.trim() || '',
+          youtube_url: document.getElementById('sf-ct-yt')?.value.trim() || '',
+        },
+        shipping: {
+          free_shipping_threshold_pkr: Math.max(0, Number(document.getElementById('sf-ship-threshold')?.value) || 0),
+          dispatch_time_days: Math.max(1, Number(document.getElementById('sf-ship-days')?.value) || 2),
+          notes: document.getElementById('sf-ship-notes')?.value.trim() || '',
+          rates: cur.shipping?.rates || [],
         },
         seo: {
           default_title: document.getElementById('sf-seo-title').value.trim(),
@@ -8516,6 +8732,8 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       renderPostInlineImages();
     }
 
+    let postsQuickEditId = null;
+
     function renderPostsTable() {
       const tbody = document.getElementById('posts-tbody');
       if (!tbody) return;
@@ -8525,6 +8743,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       setTxt('posts-cnt-pub', cnt('published'));
       setTxt('posts-cnt-draft', cnt('draft'));
       setTxt('posts-cnt-trash', cnt('trash'));
+
+      const checkAll = document.getElementById('posts-check-all');
+      if (checkAll) checkAll.checked = false;
 
       const q = (document.getElementById('posts-search')?.value || '').trim().toLowerCase();
       const filtered = postsCache.filter((p) => {
@@ -8543,26 +8764,52 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       }
 
       tbody.innerHTML = filtered.map((p) => {
+        if (postsQuickEditId === p.id) {
+          return `
+            <tr class="wp-quick-edit" data-post-qe-row="${esc(p.id)}">
+              <td colspan="7">
+                <h4>Quick Edit — ${esc(p.title)}</h4>
+                <div class="wp-qe-grid">
+                  <div class="field"><label>Title</label><input type="text" class="pqe-title" value="${esc(p.title)}" /></div>
+                  <div class="field"><label>Slug</label><input type="text" class="pqe-slug mono" value="${esc(p.slug)}" /></div>
+                  <div class="field"><label>Category</label><input type="text" class="pqe-cat" value="${esc(p.category || 'Journal')}" /></div>
+                  <div class="field"><label>Author</label><input type="text" class="pqe-author" value="${esc(p.author || 'AASRA Editorial')}" /></div>
+                  <div class="field"><label>Status</label>
+                    <select class="pqe-status">
+                      <option value="published" ${p.status === 'published' ? 'selected' : ''}>Published</option>
+                      <option value="draft" ${p.status === 'draft' ? 'selected' : ''}>Draft</option>
+                      <option value="trash" ${p.status === 'trash' ? 'selected' : ''}>Trash</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="display:flex; gap:8px; margin-top:10px;">
+                  <button type="button" class="btn btn-sm" data-post-qe-save="${esc(p.id)}">Update</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-post-qe-cancel="1">Cancel</button>
+                </div>
+              </td>
+            </tr>`;
+        }
         const seo = computePostSeoScore(p);
         const stCls = p.status === 'published' ? 'b-paid' : (p.status === 'trash' ? 'b-cancelled' : 'b-pending');
         const thumb = p.featured_image
           ? `<img src="${esc(p.featured_image)}" alt="" style="width:46px; height:36px; object-fit:cover; border-radius:4px; border:1px solid var(--line);" />`
           : '<span class="muted">—</span>';
-        const actions = p.status === 'trash'
-          ? `<button type="button" class="btn btn-ghost btn-sm" data-post-restore="${esc(p.id)}">Restore</button><button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad-fg);" data-post-delete="${esc(p.id)}">Delete Permanently</button>`
-          : `<button type="button" class="btn btn-ghost btn-sm" data-post-edit="${esc(p.id)}">Edit</button>${p.status === 'published' ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none;" href="/journal/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">View ↗</a>` : `<a class="btn btn-ghost btn-sm" style="text-decoration:none;" href="/journal/${encodeURIComponent(p.slug)}?preview=draft" target="_blank" rel="noopener">Preview ↗</a>`}<button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad-fg);" data-post-trash="${esc(p.id)}">Trash</button>`;
+        const rowLinks = p.status === 'trash'
+          ? `<button type="button" data-post-restore="${esc(p.id)}">Restore</button><span class="sep">|</span><button type="button" class="danger" data-post-delete="${esc(p.id)}">Delete Permanently</button>`
+          : `<button type="button" data-post-edit="${esc(p.id)}">Edit</button><span class="sep">|</span><button type="button" data-post-qe="${esc(p.id)}">Quick Edit</button><span class="sep">|</span><button type="button" data-post-dup="${esc(p.id)}">Duplicate</button><span class="sep">|</span>${p.status === 'published' ? `<a href="/journal/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">View ↗</a>` : `<a href="/journal/${encodeURIComponent(p.slug)}?preview=draft" target="_blank" rel="noopener">Preview ↗</a>`}<span class="sep">|</span><button type="button" class="danger" data-post-trash="${esc(p.id)}">Trash</button>`;
         return `
           <tr>
+            <td><input type="checkbox" class="post-row-check" value="${esc(p.id)}" aria-label="Select ${esc(p.title)}" style="width:auto;" /></td>
             <td>
               <button type="button" class="btn btn-ghost btn-sm" style="padding:0; font-weight:700; text-align:left;" data-post-edit="${esc(p.id)}">${esc(p.title)}</button>
               <div class="mono muted" style="font-size:11px;">/journal/${esc(p.slug)}</div>
+              <div class="wp-row-actions">${rowLinks}</div>
             </td>
             <td>${thumb}</td>
             <td>${esc(p.category || 'Journal')}</td>
             <td><span class="wp-score-pill ${seo.grade}">${seo.score}/100</span></td>
             <td><span class="badge ${stCls}">${esc(p.status)}</span></td>
             <td class="muted">${fmtDate(p.updated_at || p.created_at)}</td>
-            <td><div style="display:flex; gap:6px; flex-wrap:wrap;">${actions}</div></td>
           </tr>`;
       }).join('');
     }
@@ -8636,6 +8883,43 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         if (post) openPostEditor(post);
         return;
       }
+      const qeBtn = e.target.closest('[data-post-qe]');
+      if (qeBtn) {
+        postsQuickEditId = qeBtn.dataset.postQe;
+        renderPostsTable();
+        return;
+      }
+      if (e.target.closest('[data-post-qe-cancel]')) {
+        postsQuickEditId = null;
+        renderPostsTable();
+        return;
+      }
+      const qeSave = e.target.closest('[data-post-qe-save]');
+      if (qeSave) {
+        const id = qeSave.dataset.postQeSave;
+        const row = qeSave.closest('tr');
+        const payload = {
+          action: 'quick_edit',
+          id,
+          title: row.querySelector('.pqe-title')?.value.trim() || '',
+          slug: row.querySelector('.pqe-slug')?.value.trim() || '',
+          category: row.querySelector('.pqe-cat')?.value.trim() || 'Journal',
+          author: row.querySelector('.pqe-author')?.value.trim() || 'AASRA Editorial',
+          status: row.querySelector('.pqe-status')?.value || 'draft',
+        };
+        await api('/api/admin/posts', { method: 'POST', body: JSON.stringify(payload) });
+        postsQuickEditId = null;
+        showToast('Post quick-updated');
+        loadPostsAdmin('list');
+        return;
+      }
+      const dupBtn = e.target.closest('[data-post-dup]');
+      if (dupBtn) {
+        await api('/api/admin/posts', { method: 'POST', body: JSON.stringify({ action: 'duplicate', id: dupBtn.dataset.postDup }) });
+        showToast('Duplicated post as Draft');
+        loadPostsAdmin('list');
+        return;
+      }
       const trashBtn = e.target.closest('[data-post-trash]');
       if (trashBtn) {
         await api('/api/admin/posts', { method: 'POST', body: JSON.stringify({ action: 'set_status', id: trashBtn.dataset.postTrash, status: 'trash' }) });
@@ -8657,6 +8941,24 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         showToast('Deleted permanently');
         loadPostsAdmin('list');
       }
+    });
+
+    document.getElementById('posts-check-all')?.addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      document.querySelectorAll('.post-row-check').forEach((cb) => { cb.checked = checked; });
+    });
+    document.getElementById('posts-bulk-apply')?.addEventListener('click', async () => {
+      const bulkAction = document.getElementById('posts-bulk-action')?.value || '';
+      const ids = [...document.querySelectorAll('.post-row-check:checked')].map((cb) => cb.value);
+      if (!bulkAction) { showToast('Choose a bulk action first'); return; }
+      if (!ids.length) { showToast('Select at least one post'); return; }
+      if (bulkAction === 'delete' && !confirm(`Permanently delete ${ids.length} selected post(s)?`)) return;
+      try {
+        await api('/api/admin/posts', { method: 'POST', body: JSON.stringify({ action: 'bulk', bulk_action: bulkAction, ids }) });
+        document.getElementById('posts-bulk-action').value = '';
+        showToast(`Applied "${bulkAction}" to ${ids.length} post(s)`);
+        loadPostsAdmin('list');
+      } catch (err) { showToast(err.message); }
     });
 
     document.getElementById('post-title')?.addEventListener('input', (e) => {
@@ -8970,26 +9272,45 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       renderSfBlockCards(listEl, pgBlocks, renderPagesBlocks);
     }
 
+    let pgFilterStatus = 'all';
+    let pgQuickEditSlug = null;
+
     function renderPagesList() {
       const tbody = document.getElementById('pages-tbody');
       if (!tbody) return;
       const q = (document.getElementById('pages-search')?.value || '').trim().toLowerCase();
       const list = pagesAdminCache || [];
 
+      const checkAll = document.getElementById('pages-check-all');
+      if (checkAll) checkAll.checked = false;
+
       const setCnt = (id, fn) => {
         const el = document.getElementById(id);
         if (el) el.textContent = String(list.filter(fn).length);
       };
-      setCnt('pages-cnt-all', () => true);
-      setCnt('pages-cnt-core', (p) => p.page_group === 'Core Landings');
-      setCnt('pages-cnt-shop', (p) => p.page_group === 'Shopping & Catalog');
-      setCnt('pages-cnt-brand', (p) => p.page_group === 'Brand & Editorial');
-      setCnt('pages-cnt-help', (p) => p.page_group === 'Help & Customer Care');
-      setCnt('pages-cnt-legal', (p) => p.page_group === 'Policies & Legal');
-      setCnt('pages-cnt-custom', (p) => !p.is_builtin);
-      setCnt('pages-cnt-edited', (p) => p.is_customized);
+      setCnt('pages-scnt-all', (p) => p.status !== 'trash');
+      setCnt('pages-scnt-pub', (p) => (p.status || 'published') === 'published');
+      setCnt('pages-scnt-draft', (p) => p.status === 'draft');
+      setCnt('pages-scnt-trash', (p) => p.status === 'trash');
+
+      const nonTrash = list.filter((p) => p.status !== 'trash');
+      const setGrpCnt = (id, fn) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(nonTrash.filter(fn).length);
+      };
+      setGrpCnt('pages-cnt-all', () => true);
+      setGrpCnt('pages-cnt-core', (p) => p.page_group === 'Core Landings');
+      setGrpCnt('pages-cnt-shop', (p) => p.page_group === 'Shopping & Catalog');
+      setGrpCnt('pages-cnt-brand', (p) => p.page_group === 'Brand & Editorial');
+      setGrpCnt('pages-cnt-help', (p) => p.page_group === 'Help & Customer Care');
+      setGrpCnt('pages-cnt-legal', (p) => p.page_group === 'Policies & Legal');
+      setGrpCnt('pages-cnt-custom', (p) => !p.is_builtin);
+      setGrpCnt('pages-cnt-edited', (p) => p.is_customized);
 
       const filtered = list.filter((p) => {
+        const st = p.status || 'published';
+        if (pgFilterStatus === 'all' && st === 'trash') return false;
+        if (pgFilterStatus !== 'all' && st !== pgFilterStatus) return false;
         if (pgFilterGroup === 'customized' && !p.is_customized) return false;
         else if (pgFilterGroup === 'Custom Pages' && p.is_builtin) return false;
         else if (pgFilterGroup !== 'all' && pgFilterGroup !== 'customized' && pgFilterGroup !== 'Custom Pages' && p.page_group !== pgFilterGroup) return false;
@@ -9006,9 +9327,38 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       }
 
       tbody.innerHTML = filtered.map((p) => {
-        const statusBadge = p.status === 'draft'
-          ? '<span class="badge b-warn">Draft</span>'
-          : '<span class="badge b-paid">Published</span>';
+        const st = p.status || 'published';
+        if (pgQuickEditSlug === p.slug) {
+          return `
+            <tr class="wp-quick-edit" data-page-qe-row="${esc(p.slug)}">
+              <td colspan="6">
+                <h4>Quick Edit — ${esc(p.title)} <span class="mono muted" style="font-weight:400;">(${esc(p.path)})</span></h4>
+                <div class="wp-qe-grid">
+                  <div class="field"><label>Title</label><input type="text" class="pgqe-title" value="${esc(p.title)}" /></div>
+                  <div class="field"><label>Status</label>
+                    <select class="pgqe-status">
+                      <option value="published" ${st === 'published' ? 'selected' : ''}>Published (Live)</option>
+                      <option value="draft" ${st === 'draft' ? 'selected' : ''}>Draft (Hidden)</option>
+                      ${p.slug !== 'home' ? `<option value="trash" ${st === 'trash' ? 'selected' : ''}>Trash</option>` : ''}
+                    </select>
+                  </div>
+                  <div class="field"><label>SEO Title</label><input type="text" class="pgqe-seo-title" value="${esc(p.seo_title || '')}" placeholder="Override meta title" /></div>
+                  <div class="field" style="flex-direction:row; align-items:center; gap:14px; padding-top:18px;">
+                    <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="pgqe-sitemap" style="width:auto;" ${p.show_in_sitemap !== false ? 'checked' : ''} /> In Sitemap</label>
+                    <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="pgqe-noindex" style="width:auto;" ${p.noindex ? 'checked' : ''} /> Noindex</label>
+                  </div>
+                </div>
+                <div style="display:flex; gap:8px; margin-top:10px;">
+                  <button type="button" class="btn btn-sm" data-page-qe-save="${esc(p.slug)}">Update</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-page-qe-cancel="1">Cancel</button>
+                </div>
+              </td>
+            </tr>`;
+        }
+
+        const statusBadge = st === 'trash'
+          ? '<span class="badge b-cancelled">Trash</span>'
+          : (st === 'draft' ? '<span class="badge b-warn">Draft</span>' : '<span class="badge b-paid">Published</span>');
         const customTag = !p.is_builtin
           ? '<span class="badge b-packed" style="margin-left:6px;">Custom</span>'
           : (p.is_customized ? '<span class="badge" style="margin-left:6px; background:#eff6ff; color:#1d4ed8;">Edited</span>' : '');
@@ -9016,24 +9366,49 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           ? '<span class="badge" style="margin-left:6px; background:#f5f3ff; color:#6d28d9;">Studio</span>'
           : '';
         const updatedStr = p.updated_at ? String(p.updated_at).slice(0, 10) : (p.is_builtin ? 'Built-in' : '—');
+        const previewHref = p.path.includes('?') ? `${p.path}&preview=draft` : `${p.path}?preview=draft`;
+
+        let rowLinks = '';
+        if (st === 'trash') {
+          rowLinks = `<button type="button" data-page-restore="${esc(p.slug)}">Restore</button>`
+            + (p.is_builtin ? `<span class="sep">|</span><button type="button" data-page-reset="${esc(p.slug)}">Reset to Default</button>` : `<span class="sep">|</span><button type="button" class="danger" data-page-delete="${esc(p.slug)}">Delete Permanently</button>`);
+        } else {
+          const parts = [
+            `<button type="button" data-page-edit="${esc(p.slug)}">Edit</button>`,
+            `<button type="button" data-page-qe="${esc(p.slug)}">Quick Edit</button>`,
+          ];
+          if (p.page_type === 'builder') {
+            parts.push(`<button type="button" data-page-studio="${esc(p.studio_key || p.slug)}">Visual Builder</button>`);
+          }
+          if (p.slug !== 'home') {
+            parts.push(`<button type="button" data-page-dup="${esc(p.slug)}">Duplicate</button>`);
+          }
+          if (st === 'published') {
+            parts.push(`<a href="${esc(p.path)}" target="_blank" rel="noopener">View ↗</a>`);
+          } else {
+            parts.push(`<a href="${esc(previewHref)}" target="_blank" rel="noopener">Preview ↗</a>`);
+          }
+          if (p.is_builtin && p.is_customized) {
+            parts.push(`<button type="button" data-page-reset="${esc(p.slug)}">Reset</button>`);
+          }
+          if (p.slug !== 'home') {
+            parts.push(`<button type="button" class="danger" data-page-trash="${esc(p.slug)}">Trash</button>`);
+          }
+          rowLinks = parts.join('<span class="sep">|</span>');
+        }
+
         return `
           <tr>
+            <td><input type="checkbox" class="page-row-check" value="${esc(p.slug)}" aria-label="Select ${esc(p.title)}" style="width:auto;" /></td>
             <td>
               <button type="button" class="btn-link" data-page-edit="${esc(p.slug)}" style="background:none; border:none; padding:0; font:inherit; font-weight:700; color:var(--ink); cursor:pointer; text-align:left;">${esc(p.title)}</button>
               ${customTag}${builderTag}
+              <div class="wp-row-actions">${rowLinks}</div>
             </td>
-            <td class="mono"><a href="${esc(p.path)}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${esc(p.path)} ↗</a></td>
+            <td class="mono"><a href="${esc(st === 'published' ? p.path : previewHref)}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${esc(p.path)} ↗</a></td>
             <td class="muted">${esc(p.page_group || 'Custom Pages')}</td>
             <td>${statusBadge}</td>
             <td class="muted">${esc(updatedStr)}</td>
-            <td>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm" data-page-edit="${esc(p.slug)}">Edit</button>
-                ${p.page_type === 'builder' ? `<button type="button" class="btn btn-ghost btn-sm" data-page-studio="${esc(p.studio_key || p.slug)}">Visual Builder</button>` : ''}
-                ${p.is_builtin && p.is_customized ? `<button type="button" class="btn btn-ghost btn-sm" data-page-reset="${esc(p.slug)}">Reset</button>` : ''}
-                ${!p.is_builtin ? `<button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad-fg);" data-page-delete="${esc(p.slug)}">Delete</button>` : ''}
-              </div>
-            </td>
           </tr>
         `;
       }).join('');
@@ -9102,14 +9477,28 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       document.getElementById('pg-noindex').checked = !!pgEditingPage?.noindex;
 
       const viewLive = document.getElementById('pg-view-live-link');
+      const prevDraft = document.getElementById('pg-preview-draft-link');
       if (viewLive) {
-        if (!isNew && pgEditingPage?.path) {
+        if (!isNew && pgEditingPage?.path && pgEditingPage?.status === 'published') {
           viewLive.href = pgEditingPage.path;
           viewLive.hidden = false;
         } else {
           viewLive.hidden = true;
         }
       }
+      if (prevDraft) {
+        if (!isNew && pgEditingPage?.path) {
+          prevDraft.href = pgEditingPage.path.includes('?') ? `${pgEditingPage.path}&preview=draft` : `${pgEditingPage.path}?preview=draft`;
+          prevDraft.hidden = false;
+        } else {
+          prevDraft.hidden = true;
+        }
+      }
+
+      const dupBtn = document.getElementById('pg-dup-btn');
+      if (dupBtn) dupBtn.hidden = isNew || pgEditingPage?.slug === 'home';
+      const trashBtn = document.getElementById('pg-trash-btn');
+      if (trashBtn) trashBtn.hidden = isNew || pgEditingPage?.slug === 'home' || pgEditingPage?.status === 'trash';
 
       document.getElementById('pg-reset-btn').hidden = !(isBuiltin && pgEditingPage?.is_customized);
       document.getElementById('pg-delete-btn').hidden = isNew || isBuiltin;
@@ -9163,6 +9552,15 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('pages-new-btn')?.addEventListener('click', () => openPageEditor(null));
     document.getElementById('pg-back-list')?.addEventListener('click', () => loadPagesAdmin('list'));
     document.getElementById('pages-search')?.addEventListener('input', renderPagesList);
+    document.getElementById('pages-status-tabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pages-status]');
+      if (!btn) return;
+      pgFilterStatus = btn.dataset.pagesStatus;
+      document.querySelectorAll('#pages-status-tabs [data-pages-status]').forEach((b) => {
+        b.className = b === btn ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
+      });
+      renderPagesList();
+    });
     document.getElementById('pages-filter-tabs')?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-pages-filter]');
       if (!btn) return;
@@ -9173,11 +9571,81 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       renderPagesList();
     });
 
+    document.getElementById('pages-check-all')?.addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      document.querySelectorAll('.page-row-check').forEach((cb) => { cb.checked = checked; });
+    });
+    document.getElementById('pages-bulk-apply')?.addEventListener('click', async () => {
+      const bulkAction = document.getElementById('pages-bulk-action')?.value || '';
+      const slugs = [...document.querySelectorAll('.page-row-check:checked')].map((cb) => cb.value);
+      if (!bulkAction) { showToast('Choose a bulk action first'); return; }
+      if (!slugs.length) { showToast('Select at least one page'); return; }
+      if (bulkAction === 'delete' && !confirm(`Permanently delete ${slugs.length} selected custom page(s)?`)) return;
+      if (bulkAction === 'reset' && !confirm(`Reset ${slugs.length} selected built-in page(s) to default?`)) return;
+      try {
+        await api('/api/admin/pages', { method: 'POST', body: JSON.stringify({ action: 'bulk', bulk_action: bulkAction, slugs }) });
+        document.getElementById('pages-bulk-action').value = '';
+        showToast(`Applied "${bulkAction}" to ${slugs.length} page(s)`);
+        loadPagesAdmin('list');
+      } catch (err) { showToast(err.message); }
+    });
+
     document.getElementById('pages-tbody')?.addEventListener('click', async (e) => {
       const editBtn = e.target.closest('[data-page-edit]');
       if (editBtn) {
         const pg = pagesAdminCache.find((x) => x.slug === editBtn.dataset.pageEdit);
         if (pg) openPageEditor(pg);
+        return;
+      }
+      const qeBtn = e.target.closest('[data-page-qe]');
+      if (qeBtn) {
+        pgQuickEditSlug = qeBtn.dataset.pageQe;
+        renderPagesList();
+        return;
+      }
+      if (e.target.closest('[data-page-qe-cancel]')) {
+        pgQuickEditSlug = null;
+        renderPagesList();
+        return;
+      }
+      const qeSave = e.target.closest('[data-page-qe-save]');
+      if (qeSave) {
+        const slug = qeSave.dataset.pageQeSave;
+        const row = qeSave.closest('tr');
+        const payload = {
+          action: 'quick_edit',
+          slug,
+          title: row.querySelector('.pgqe-title')?.value.trim() || '',
+          status: row.querySelector('.pgqe-status')?.value || 'published',
+          seo_title: row.querySelector('.pgqe-seo-title')?.value.trim() || '',
+          show_in_sitemap: !!row.querySelector('.pgqe-sitemap')?.checked,
+          noindex: !!row.querySelector('.pgqe-noindex')?.checked,
+        };
+        await api('/api/admin/pages', { method: 'POST', body: JSON.stringify(payload) });
+        pgQuickEditSlug = null;
+        showToast('Page quick-updated');
+        loadPagesAdmin('list');
+        return;
+      }
+      const dupBtn = e.target.closest('[data-page-dup]');
+      if (dupBtn) {
+        const d = await api('/api/admin/pages', { method: 'POST', body: JSON.stringify({ action: 'duplicate', slug: dupBtn.dataset.pageDup }) });
+        showToast(`Duplicated as Draft (${d.page?.path || ''})`);
+        loadPagesAdmin('list');
+        return;
+      }
+      const trashBtn = e.target.closest('[data-page-trash]');
+      if (trashBtn) {
+        await api('/api/admin/pages', { method: 'POST', body: JSON.stringify({ action: 'set_status', slug: trashBtn.dataset.pageTrash, status: 'trash' }) });
+        showToast('Moved page to Trash');
+        loadPagesAdmin('list');
+        return;
+      }
+      const resBtn = e.target.closest('[data-page-restore]');
+      if (resBtn) {
+        await api('/api/admin/pages', { method: 'POST', body: JSON.stringify({ action: 'set_status', slug: resBtn.dataset.pageRestore, status: 'draft' }) });
+        showToast('Restored page as Draft');
+        loadPagesAdmin('list');
         return;
       }
       const studioBtn = e.target.closest('[data-page-studio]');
@@ -9203,6 +9671,20 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         showToast('Custom page deleted');
         loadPagesAdmin('list');
       }
+    });
+
+    document.getElementById('pg-dup-btn')?.addEventListener('click', async () => {
+      if (!pgEditingPage?.slug) return;
+      const d = await api('/api/admin/pages', { method: 'POST', body: JSON.stringify({ action: 'duplicate', slug: pgEditingPage.slug }) });
+      showToast(`Duplicated as Draft (${d.page?.path || ''})`);
+      await loadPagesAdmin('keep');
+      if (d.page) openPageEditor(d.page);
+    });
+    document.getElementById('pg-trash-btn')?.addEventListener('click', async () => {
+      if (!pgEditingPage?.slug) return;
+      await api('/api/admin/pages', { method: 'POST', body: JSON.stringify({ action: 'set_status', slug: pgEditingPage.slug, status: 'trash' }) });
+      showToast('Moved page to Trash');
+      loadPagesAdmin('list');
     });
 
     document.getElementById('pg-open-studio-btn')?.addEventListener('click', () => {

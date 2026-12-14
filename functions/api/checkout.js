@@ -32,6 +32,7 @@ import { createCheckoutSession } from '../lib/gateway.js';
 import { reserveStock, releaseReservations, linkReservationsToOrder, createOrderEvent } from '../lib/stock.js';
 import productsData from '../../data/products.json' with { type: 'json' };
 import shippingConfigData from '../../data/shipping-rates.json' with { type: 'json' };
+import { resolveEffectiveStorefrontConfig } from '../lib/storefront.js';
 
 // Load product catalog once per isolate.
 setProducts(productsData.default || productsData);
@@ -189,8 +190,21 @@ async function handleCheckoutPost(context) {
   // 7. Attach city to items for shipping computation (server-side)
   const itemsWithCity = items.map((it) => ({ ...it, _city: city }));
 
-  // 7.5 Sync any live /admin price or visibility overrides from D1
+  // 7.5 Sync any live /admin price, visibility, or shipping overrides from D1
   await syncCatalogFromDb(context.env.DB);
+  let effectiveShipping = SHIPPING_CONFIG;
+  try {
+    const lres = await context.env.DB.prepare(
+      "SELECT id, name, config_json, active_preset, updated_at FROM storefront_layout WHERE id IN ('active') OR id LIKE 'preset:%'"
+    ).all().catch(() => null);
+    const rows = (lres && lres.results) || [];
+    if (rows.length) {
+      const resolved = resolveEffectiveStorefrontConfig(rows);
+      if (resolved?.config?.shipping?.rates?.length) {
+        effectiveShipping = resolved.config.shipping;
+      }
+    }
+  } catch {}
 
   // 8. Compute order money server-side (prices from catalog, never client)
   let computed;
@@ -198,7 +212,7 @@ async function handleCheckoutPost(context) {
     computed = computeOrder({
       items: itemsWithCity,
       products: getProducts(),
-      shippingConfig: SHIPPING_CONFIG,
+      shippingConfig: effectiveShipping,
       paymentType: payment_type,
       depositPercent,
       couponResult: null, // coupon validated below
@@ -238,7 +252,7 @@ async function handleCheckoutPost(context) {
       computed = computeOrder({
         items: itemsWithCity,
         products: getProducts(),
-        shippingConfig: SHIPPING_CONFIG,
+        shippingConfig: effectiveShipping,
         paymentType: payment_type,
         depositPercent,
         couponResult,

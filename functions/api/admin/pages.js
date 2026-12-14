@@ -125,15 +125,127 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ ok: true, page: saved, pages });
   }
 
+  if (action === 'set_status' || action === 'quick_edit' || action === 'bulk') {
+    const ALLOWED_STATUSES = new Set(['published', 'draft', 'trash']);
+
+    async function applyPageStatus(slug, nextStatus) {
+      if (!slug || !ALLOWED_STATUSES.has(nextStatus)) return;
+      if (slug === 'home' && nextStatus === 'trash') {
+        throw new Error('Homepage (/) cannot be moved to Trash.');
+      }
+      const existingRow = await env.DB.prepare('SELECT * FROM site_pages WHERE slug = ?').bind(slug).first();
+      if (existingRow) {
+        await env.DB.prepare("UPDATE site_pages SET status = ?, updated_at = datetime('now') WHERE slug = ?").bind(nextStatus, slug).run();
+        return;
+      }
+      const bp = BUILTIN_BY_SLUG.get(slug);
+      if (!bp) return;
+      await env.DB.prepare(
+        `INSERT INTO site_pages (slug, path, title, page_type, status, kicker, subtitle, hero_img, content_html, blocks_json, seo_title, seo_description, seo_keywords, og_image, noindex, show_in_sitemap, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, '', ?, 0, 1, datetime('now'))`
+      ).bind(
+        bp.slug, normalizePagePath(bp.path), bp.title, bp.page_type, nextStatus,
+        bp.kicker || '', bp.subtitle || '', bp.hero_img || '', bp.default_html || '',
+        bp.seo_title || '', bp.seo_description || '', bp.hero_img || ''
+      ).run();
+    }
+
+    if (action === 'set_status') {
+      const slug = String(body.slug || '').trim();
+      const status = String(body.status || '').trim();
+      if (!slug || !ALLOWED_STATUSES.has(status)) return errorResponse('valid slug and status required', 400);
+      try {
+        await applyPageStatus(slug, status);
+      } catch (e) {
+        return errorResponse(e.message, 400);
+      }
+      await recordAuditEvent(env.DB, request, 'page_status', `${slug}:${status}`);
+      const pages = await loadAllMergedPages(env.DB);
+      return jsonResponse({ ok: true, pages });
+    }
+
+    if (action === 'quick_edit') {
+      const origSlug = String(body.slug || '').trim();
+      if (!origSlug) return errorResponse('slug required', 400);
+      const all = await loadAllMergedPages(env.DB);
+      const current = all.find((p) => p.slug === origSlug);
+      if (!current) return errorResponse('Page not found', 404);
+      const nextStatus = ALLOWED_STATUSES.has(body.status) ? body.status : current.status;
+      if (origSlug === 'home' && nextStatus === 'trash') {
+        return errorResponse('Homepage (/) cannot be moved to Trash.', 400);
+      }
+      const existingBuiltin = BUILTIN_BY_SLUG.get(origSlug) || null;
+      const mergedInput = {
+        ...current,
+        title: body.title !== undefined ? body.title : current.title,
+        slug: !existingBuiltin && body.new_slug ? body.new_slug : origSlug,
+        status: nextStatus,
+        kicker: body.kicker !== undefined ? body.kicker : current.kicker,
+        seo_title: body.seo_title !== undefined ? body.seo_title : current.seo_title,
+        noindex: body.noindex !== undefined ? Boolean(body.noindex) : current.noindex,
+        show_in_sitemap: body.show_in_sitemap !== undefined ? Boolean(body.show_in_sitemap) : current.show_in_sitemap,
+      };
+      const { page, error } = sanitizePagePayload(mergedInput, existingBuiltin);
+      if (error) return errorResponse(error, 400);
+
+      const clash = await env.DB.prepare('SELECT slug FROM site_pages WHERE path = ?').bind(page.path).first();
+      if (clash && clash.slug !== page.slug && clash.slug !== origSlug) {
+        return errorResponse(`Another page already uses ${page.path}`, 409);
+      }
+      if (!existingBuiltin && page.slug !== origSlug) {
+        await env.DB.prepare('DELETE FROM site_pages WHERE slug = ?').bind(origSlug).run();
+      }
+      await env.DB.prepare(
+        `INSERT INTO site_pages (slug, path, title, page_type, status, kicker, subtitle, hero_img, content_html, blocks_json, seo_title, seo_description, seo_keywords, og_image, noindex, show_in_sitemap, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+         ON CONFLICT(slug) DO UPDATE SET
+           path = excluded.path, title = excluded.title, status = excluded.status,
+           kicker = excluded.kicker, seo_title = excluded.seo_title,
+           noindex = excluded.noindex, show_in_sitemap = excluded.show_in_sitemap,
+           updated_at = datetime('now')`
+      ).bind(
+        page.slug, page.path, page.title, page.page_type, page.status,
+        page.kicker, page.subtitle, page.hero_img, page.content_html, page.blocks_json,
+        page.seo_title, page.seo_description, page.seo_keywords, page.og_image,
+        page.noindex, page.show_in_sitemap
+      ).run();
+      await recordAuditEvent(env.DB, request, 'page_quick_edit', `${page.slug}:${page.status}`);
+      const saved = formatSitePageRow(await env.DB.prepare('SELECT * FROM site_pages WHERE slug = ?').bind(page.slug).first());
+      const pages = await loadAllMergedPages(env.DB);
+      return jsonResponse({ ok: true, page: saved, pages });
+    }
+
+    if (action === 'bulk') {
+      const op = String(body.bulk_action || body.op || '').trim();
+      const slugs = Array.isArray(body.slugs) ? body.slugs.map((s) => String(s || '').trim()).filter(Boolean).slice(0, 100) : [];
+      if (!slugs.length) return errorResponse('Select at least one page', 400);
+      for (const s of slugs) {
+        if (op === 'publish' || op === 'restore') await applyPageStatus(s, 'published');
+        else if (op === 'draft') await applyPageStatus(s, 'draft');
+        else if (op === 'trash') {
+          if (s !== 'home') await applyPageStatus(s, 'trash');
+        } else if (op === 'delete') {
+          if (!BUILTIN_BY_SLUG.has(s)) await env.DB.prepare('DELETE FROM site_pages WHERE slug = ?').bind(s).run();
+        } else if (op === 'reset') {
+          if (BUILTIN_BY_SLUG.has(s)) await env.DB.prepare('DELETE FROM site_pages WHERE slug = ?').bind(s).run();
+        }
+      }
+      await recordAuditEvent(env.DB, request, 'page_bulk', `${op}:${slugs.length}`);
+      const pages = await loadAllMergedPages(env.DB);
+      return jsonResponse({ ok: true, pages });
+    }
+  }
+
   // Save / Create
-  const rawSlug = String(body.slug || '').trim();
-  const rawPath = body.path ? normalizePagePath(body.path) : '';
+  const payload = (body.page && typeof body.page === 'object') ? body.page : body;
+  const rawSlug = String(payload.slug || '').trim();
+  const rawPath = payload.path ? normalizePagePath(payload.path) : '';
   const existingBuiltin = BUILTIN_BY_SLUG.get(rawSlug) || (rawPath ? BUILTIN_BY_PATH.get(rawPath) : null);
 
   // If renaming an existing custom page slug, remove old row cleanly if slug changed
-  const prevSlug = String(body.original_slug || '').trim();
+  const prevSlug = String(payload.original_slug || '').trim();
 
-  const { page, error } = sanitizePagePayload(body, existingBuiltin);
+  const { page, error } = sanitizePagePayload(payload, existingBuiltin);
   if (error) return errorResponse(error, 400);
 
   // Guard against colliding with a different existing page path

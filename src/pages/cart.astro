@@ -68,25 +68,39 @@ const maxFee = Math.max(...fees);
     const summary = document.getElementById('cart-summary');
     const checkoutLink = document.getElementById('checkout-link');
     const blockNote = document.getElementById('cart-block-note');
-    const threshold = Number(summary.dataset.threshold);
-    const minFee = Number(summary.dataset.minFee);
-    const maxFee = Number(summary.dataset.maxFee);
+    const getLiveShipping = () => {
+      const ls = window.__AASRA_LAYOUT__?.shipping;
+      if (ls && Array.isArray(ls.rates) && ls.rates.length) {
+        const fees = ls.rates.map((r) => Number(r.fee_pkr) || 0);
+        return {
+          threshold: Number(ls.free_shipping_threshold_pkr ?? summary.dataset.threshold),
+          minFee: Math.min(...fees),
+          maxFee: Math.max(...fees),
+        };
+      }
+      return {
+        threshold: Number(summary.dataset.threshold),
+        minFee: Number(summary.dataset.minFee),
+        maxFee: Number(summary.dataset.maxFee),
+      };
+    };
 
     let stockState = { stock: {}, availability: {} };
     let checking = false;
 
     function renderMeter(subtotal) {
+      const { threshold } = getLiveShipping();
       const text = document.getElementById('ship-text');
       const bar = document.getElementById('ship-bar');
       const remaining = threshold - subtotal;
-      if (remaining > 0) {
-        text.textContent = `Add ${fmt(remaining)} more for free shipping.`;
-        bar.style.width = Math.min(100, (subtotal / threshold) * 100) + '%';
-        bar.classList.remove('is-done');
-      } else {
+      if (threshold <= 0 || remaining <= 0) {
         text.textContent = 'You have unlocked free shipping.';
         bar.style.width = '100%';
         bar.classList.add('is-done');
+      } else {
+        text.textContent = `Add ${fmt(remaining)} more for free shipping.`;
+        bar.style.width = Math.min(100, (subtotal / threshold) * 100) + '%';
+        bar.classList.remove('is-done');
       }
     }
 
@@ -176,10 +190,12 @@ const maxFee = Math.max(...fees);
             </div>
           </article>`;
       }).join('');
+      const { threshold, minFee, maxFee } = getLiveShipping();
+      const freeShip = threshold <= 0 || subtotal >= threshold;
       document.getElementById('summary-subtotal').textContent = fmt(subtotal);
-      document.getElementById('summary-total').textContent = fmt(subtotal) + (subtotal >= threshold ? '' : ' + shipping');
+      document.getElementById('summary-total').textContent = fmt(subtotal) + (freeShip ? '' : ' + shipping');
       document.getElementById('summary-shipping').textContent =
-        subtotal >= threshold ? 'Free' : `PKR ${minFee.toLocaleString('en-PK')}–${maxFee.toLocaleString('en-PK')} by city`;
+        freeShip ? 'Free' : `PKR ${minFee.toLocaleString('en-PK')}–${maxFee.toLocaleString('en-PK')} by city`;
       renderMeter(subtotal);
       if (checkoutLink) {
         checkoutLink.classList.toggle('is-disabled', anyBlocked);

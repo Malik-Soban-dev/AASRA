@@ -23,10 +23,10 @@ const megaFeature = {
     <nav class="as-nav-main" aria-label="Primary">
       <button type="button" class="as-nav-btn" data-mega="women" aria-expanded="false">Women</button>
       <button type="button" class="as-nav-btn" data-mega="men" aria-expanded="false">Men</button>
-      <a class="as-nav-btn" href="/women/new-in">New In</a>
+      <a class="as-nav-btn" href="/women/new-in" data-header-top-link>New In</a>
     </nav>
 
-    <a class="as-logo" href="/">AASRA</a>
+    <a class="as-logo" href="/" data-brand-mark>AASRA</a>
 
     <div class="as-nav-utils">
       <button type="button" class="as-icon-btn" id="as-search-open" aria-label="Search">
@@ -77,7 +77,7 @@ const megaFeature = {
 <!-- mobile drawer -->
 <div class="as-drawer" id="as-drawer" transition:persist aria-hidden="true" inert>
   <div class="as-drawer-head">
-    <span class="as-logo" style="color:var(--as-ink)">AASRA</span>
+    <span class="as-logo" style="color:var(--as-ink)" data-brand-mark>AASRA</span>
     <button type="button" class="as-icon-btn" id="as-drawer-close" aria-label="Close menu">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
     </button>

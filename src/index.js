@@ -233,12 +233,13 @@ export default {
               try {
                 await ensureSitePagesTable(env.DB);
                 const normPath = normalizePagePath(url.pathname);
-                const pRow = await env.DB.prepare(
-                  previewDraft
-                    ? "SELECT * FROM site_pages WHERE path = ? AND status != 'trash' LIMIT 1"
-                    : "SELECT * FROM site_pages WHERE path = ? AND status = 'published' LIMIT 1"
-                ).bind(normPath).first();
-                if (pRow) dynamicSitePage = formatSitePageRow(pRow);
+                const pRow = await env.DB.prepare('SELECT * FROM site_pages WHERE path = ? LIMIT 1').bind(normPath).first();
+                if (pRow) {
+                  if ((pRow.status === 'draft' || pRow.status === 'trash') && !previewDraft) {
+                    return new Response('Page not found', { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+                  }
+                  dynamicSitePage = formatSitePageRow(pRow);
+                }
               } catch {}
             }
 
