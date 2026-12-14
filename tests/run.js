@@ -4788,12 +4788,15 @@ t('Cloudflare WAF blueprint, Worker fallback rate limits, 413 payload guard, D1 
   assert.strictEqual(okRlRes.status, 200);
   assert.ok(Number(okRlRes.headers.get('X-RateLimit-Limit')) > 0);
 
-  // 3. syncCloudflareWaf merges aasra_* rules while preserving existing non-AASRA zone rules
+  // 3. syncCloudflareWaf merges aasra_* rules while preserving existing non-AASRA zone rules (and auto-resolves zoneId)
   const putPayloads = [];
   const origFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
     const method = init.method || 'GET';
+    if (method === 'GET' && u.includes('/zones?name=aasra.shop')) {
+      return new Response(JSON.stringify({ success: true, result: [{ id: 'z_auto_1' }] }), { status: 200 });
+    }
     if (method === 'GET' && u.includes('/phases/http_ratelimit/entrypoint')) {
       return new Response(JSON.stringify({
         success: true,
@@ -4818,7 +4821,8 @@ t('Cloudflare WAF blueprint, Worker fallback rate limits, 413 payload guard, D1 
     return new Response('{}', { status: 404 });
   };
   try {
-    const resFree = await wafMod.syncCloudflareWaf({ zoneId: 'z1', token: 'tok1', plan: 'free' });
+    const resFree = await wafMod.syncCloudflareWaf({ domain: 'https://aasra.shop', token: 'tok1', plan: 'free' });
+    assert.strictEqual(resFree.zone_id, 'z_auto_1');
     assert.strictEqual(resFree.rate_limit_rules_count, 2); // 1 preserved + 1 free rule
     assert.strictEqual(resFree.custom_waf_rules_count, 3);
     assert.ok(putPayloads[0].body.rules.some((r) => r.ref === 'custom_user_rule'));

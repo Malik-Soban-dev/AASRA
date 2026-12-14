@@ -75,16 +75,15 @@ database_id = "29fd9574-2636-4f49-aab9-b1aa72de49e7"
 [triggers]
 crons = ["0 9 * * *", "*/15 * * * *"]
 
-# WAF rate limiting rules for /api/* endpoints
-# Applied via Cloudflare dashboard > Security > WAF > Rate limiting rules
-# (These are documented here; create them in the dashboard or via the Cloudflare API)
-# - POST /api/checkout: 10 requests per minute per IP
-# - POST /api/pay-balance: 5 requests per minute per IP
-# - POST /api/contact: 5 requests per minute per IP
-# - POST /api/newsletter: 5 requests per minute per IP
-# - GET /api/order-lookup: 10 requests per minute per IP
-# - GET /api/invoice: 10 requests per minute per IP
-# - POST /api/webhook: 60 requests per minute per IP (gateway webhooks)
+# Edge WAF + Rate Limiting (Cloudflare Free Plan compatible)
+# Provision automatically via:
+#   CLOUDFLARE_API_TOKEN=<token> node scripts/setup-cloudflare-waf.mjs --apply --plan free
+#   (or GitHub Actions workflow: "Sync Cloudflare WAF (Free Plan)" / /admin -> Security & WAF)
+# Free Plan Edge Layer:
+# - 1 Zone WAF Rate Limiting rule (10 req / 10s per IP across sensitive POST routes + /api/invoice)
+# - 3 Custom WAF rules (scanner probe block, unauth /api/admin/* block, bot challenge on writes)
+# Worker + D1 Layer (functions/lib/rate-limit.js):
+# - Exact 60s per-endpoint limits (checkout 10/min, forms/login 5/min, webhook 60/min, writes 30/min)
 
 # --- Branch previews (Workers Builds runs `wrangler preview` on non-production branches) ---
 # Wrangler requires this block; without it the branch build fails after the
