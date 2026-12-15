@@ -19,6 +19,7 @@ import {
   VALID_PAYMENT_METHODS,
   VALID_TAX_STATUSES,
   buildKarigarVoucherHtml,
+  calculatePricingBreakdown,
   computeDeductibleInfo,
   ensureFinanceTables,
   estimateOrderGatewayAndTax,
@@ -121,7 +122,7 @@ export async function onRequestGet({ request, env }) {
   const fromIso = `${fromDate}T00:00:00.000Z`;
   const toIso = `${toDate}T23:59:59.999Z`;
 
-  const [ordersRes, expensesRes] = await Promise.all([
+  const [ordersRes, expensesRes, costingsRes] = await Promise.all([
     env.DB.prepare(
       `SELECT id, status, subtotal, shipping_fee, discount, total, payment_type, coupon_code, customer_name, city, created_at
        FROM orders
@@ -134,16 +135,42 @@ export async function onRequestGet({ request, env }) {
        WHERE expense_date >= ? AND expense_date <= ?
        ORDER BY expense_date DESC, created_at DESC LIMIT 1000`
     ).bind(fromDate, toDate).all(),
+    env.DB.prepare('SELECT * FROM product_costings ORDER BY updated_at DESC LIMIT 500').all().catch(() => ({ results: [] })),
   ]);
 
   const paidOrders = (ordersRes && ordersRes.results) || [];
   const expenses = (expensesRes && expensesRes.results) || [];
+  const costings = (costingsRes && costingsRes.results) || [];
 
   const format = (url.searchParams.get('format') || '').trim().toLowerCase();
   if (format === 'csv') {
     const report = (url.searchParams.get('report') || 'expenses').trim();
     const lines = [];
-    if (report === 'sales_tax') {
+    if (report === 'costings') {
+      lines.push('SKU,Product Name,Sourcing,Material/Wholesale (PKR),Karigar (PKR),Finishing (PKR),Packaging (PKR),Ads CPA (PKR),Delivery Charged (PKR),Actual Courier Bill (PKR),Courier Variance (PKR),Return Buffer %,Vendor Tax,Selling Price (PKR),Net Profit (PKR),Margin %,Updated At');
+      for (const c of costings) {
+        const shipDiff = (Number(c.courier_charged_pkr) || 0) - (Number(c.courier_actual_pkr) || 0);
+        lines.push([
+          csvCell(c.sku, true),
+          csvCell(c.product_name, true),
+          csvCell(c.sourcing_type),
+          csvCell(c.cost_pkr),
+          csvCell(c.karigar_pkr),
+          csvCell(c.finishing_pkr),
+          csvCell(c.packaging_pkr),
+          csvCell(c.ads_pkr),
+          csvCell(c.courier_charged_pkr),
+          csvCell(c.courier_actual_pkr),
+          csvCell(shipDiff),
+          csvCell(c.return_buffer_pct),
+          csvCell(c.vendor_tax_status),
+          csvCell(c.selling_price_pkr),
+          csvCell(c.net_profit_pkr),
+          csvCell(`${c.margin_pct}%`),
+          csvCell(c.updated_at),
+        ].join(','));
+      }
+    } else if (report === 'sales_tax') {
       lines.push('Order ID,Date,Status,Customer,City,Subtotal (PKR),Shipping (PKR),Discount (PKR),Gross Paid (PKR),Est Safepay Fee+FED (PKR),FBR Sales Tax WHT 2% (PKR),FBR Income Tax Credit (PKR),Est Net Bank Settlement (PKR)');
       for (const o of paidOrders) {
         const est = estimateOrderGatewayAndTax(o, settings);
@@ -256,6 +283,7 @@ export async function onRequestGet({ request, env }) {
       by_category: byCategory,
     },
     expenses,
+    costings,
     settings,
     categories: EXPENSE_CATEGORIES,
   });
@@ -287,6 +315,89 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare('DELETE FROM business_expenses WHERE id = ?').bind(id).run();
     await recordAuditEvent(env.DB, request, 'finance_expense_deleted', id);
     return jsonResponse({ ok: true, deleted: id });
+  }
+
+  if (action === 'save_costing') {
+    const sku = sanitizeString(String(body.sku || ''), 80);
+    const productName = sanitizeString(String(body.product_name || ''), 140);
+    if (!sku || !productName) return errorResponse('sku and product_name are required', 400, 'missing_fields');
+    const settings = await getFinanceSettings(env.DB);
+    const sourcingType = body.sourcing_type === 'wholesale' ? 'wholesale' : 'inhouse';
+    const vendorTaxStatus = VALID_TAX_STATUSES.includes(body.vendor_tax_status) ? body.vendor_tax_status : 'cnic';
+    const paymentMode = ['card', 'wallet', 'blended'].includes(body.payment_mode) ? body.payment_mode : 'card';
+    const num = (v) => Math.max(0, Math.round(Number(v) || 0));
+    const costPkr = num(body.cost_pkr);
+    const karigarPkr = num(body.karigar_pkr);
+    const finishingPkr = num(body.finishing_pkr);
+    const packagingPkr = num(body.packaging_pkr);
+    const adsPkr = num(body.ads_pkr);
+    const courierChargedPkr = num(body.courier_charged_pkr);
+    const courierActualPkr = num(body.courier_actual_pkr);
+    const returnBufferPct = Math.max(0, Math.min(50, Number(body.return_buffer_pct) || 0));
+    const sellingPricePkr = num(body.selling_price_pkr);
+    const notes = sanitizeString(String(body.notes || ''), 240);
+
+    const calc = calculatePricingBreakdown({
+      cost_pkr: costPkr,
+      karigar_pkr: karigarPkr,
+      finishing_pkr: finishingPkr,
+      packaging_pkr: packagingPkr,
+      ads_pkr: adsPkr,
+      courier_charged_pkr: courierChargedPkr,
+      courier_actual_pkr: courierActualPkr,
+      return_buffer_pct: returnBufferPct,
+      selling_price_pkr: sellingPricePkr,
+      payment_mode: paymentMode,
+      card_share_pct: settings.card_share_pct,
+      card_fee_pct: settings.card_fee_pct,
+      card_fixed_pkr: settings.card_fixed_pkr,
+      wallet_fee_pct: settings.wallet_fee_pct,
+      is_atl: settings.is_atl,
+      fee_fed_pct: settings.fee_fed_pct,
+      sales_tax_wht_pct: settings.sales_tax_wht_pct,
+    });
+
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO product_costings
+        (sku, product_name, sourcing_type, cost_pkr, karigar_pkr, finishing_pkr, packaging_pkr,
+         ads_pkr, courier_charged_pkr, courier_actual_pkr, return_buffer_pct, vendor_tax_status,
+         selling_price_pkr, net_profit_pkr, margin_pct, notes, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(sku) DO UPDATE SET
+         product_name = excluded.product_name,
+         sourcing_type = excluded.sourcing_type,
+         cost_pkr = excluded.cost_pkr,
+         karigar_pkr = excluded.karigar_pkr,
+         finishing_pkr = excluded.finishing_pkr,
+         packaging_pkr = excluded.packaging_pkr,
+         ads_pkr = excluded.ads_pkr,
+         courier_charged_pkr = excluded.courier_charged_pkr,
+         courier_actual_pkr = excluded.courier_actual_pkr,
+         return_buffer_pct = excluded.return_buffer_pct,
+         vendor_tax_status = excluded.vendor_tax_status,
+         selling_price_pkr = excluded.selling_price_pkr,
+         net_profit_pkr = excluded.net_profit_pkr,
+         margin_pct = excluded.margin_pct,
+         notes = excluded.notes,
+         updated_at = excluded.updated_at`
+    ).bind(
+      sku, productName, sourcingType, costPkr, karigarPkr, finishingPkr, packagingPkr,
+      adsPkr, courierChargedPkr, courierActualPkr, returnBufferPct, vendorTaxStatus,
+      sellingPricePkr, calc.net_profit_pkr, calc.margin_pct, notes, now
+    ).run();
+
+    await recordAuditEvent(env.DB, request, 'finance_costing_saved', `${sku} Rs ${sellingPricePkr}`);
+    const saved = await env.DB.prepare('SELECT * FROM product_costings WHERE sku = ?').bind(sku).first();
+    return jsonResponse({ ok: true, costing: saved, breakdown: calc });
+  }
+
+  if (action === 'delete_costing') {
+    const sku = sanitizeString(String(body.sku || ''), 80);
+    if (!sku) return errorResponse('sku is required', 400, 'missing_sku');
+    await env.DB.prepare('DELETE FROM product_costings WHERE sku = ?').bind(sku).run();
+    await recordAuditEvent(env.DB, request, 'finance_costing_deleted', sku);
+    return jsonResponse({ ok: true, deleted: sku });
   }
 
   if (action === 'add_expense') {

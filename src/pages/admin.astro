@@ -2711,47 +2711,136 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             </form>
           </div>
 
-          <!-- Pricing & Profit Margin Calculator -->
+          <!-- Full Product Value, Courier & Profit Calculator -->
           <div class="card" style="margin:0;">
-            <strong style="display:block; font-size:15px; margin-bottom:4px;">Product &amp; Wholesale / Dropship Profit Calculator</strong>
-            <p class="muted" style="margin:0 0 12px;">Check your real net profit after Safepay fees, 2% FBR Sales Tax, and 1% Income Tax before setting a retail price.</p>
+            <strong style="display:block; font-size:15px; margin-bottom:4px;">All-in-One Product Value &amp; Courier Overcharge Calculator</strong>
+            <p class="muted" style="margin:0 0 12px;">Includes every garment, karigar, packaging, ad, courier-bill, return-buffer, Safepay &amp; FBR deduction. Save any item to your <strong>Product Rate Sheet</strong> below.</p>
             <div class="form-row">
+              <div>
+                <label class="muted">Quick-Load Catalog Product</label>
+                <select id="calc-prod-pick" style="width:100%;">
+                  <option value="">Custom / New Product…</option>
+                </select>
+              </div>
+              <div>
+                <label class="muted">Sourcing Model</label>
+                <select id="calc-sourcing" style="width:100%;">
+                  <option value="inhouse">In-House (Fabric + Karigar)</option>
+                  <option value="wholesale">Wholesale / Dropship Reseller</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row" style="margin-top:10px;">
+              <div>
+                <label class="muted">Product Name (for Rate Sheet)</label>
+                <input id="calc-name" type="text" placeholder="e.g. Raw Silk Kurta" style="width:100%;" />
+              </div>
+              <div>
+                <label class="muted">SKU / Code</label>
+                <input id="calc-sku" type="text" placeholder="e.g. AS-W101" style="width:100%;" />
+              </div>
+            </div>
+            <div class="form-row" style="margin-top:10px;">
               <div>
                 <label class="muted">Fabric / Wholesale Cost (PKR)</label>
                 <input id="calc-cost" type="number" min="0" value="4000" style="width:100%;" />
               </div>
               <div>
-                <label class="muted">Karigar + Packaging Cost (PKR)</label>
-                <input id="calc-extra" type="number" min="0" value="800" style="width:100%;" />
+                <label class="muted">Stitching / Karigar / Embroidery (PKR)</label>
+                <input id="calc-karigar" type="number" min="0" value="800" style="width:100%;" />
               </div>
             </div>
             <div class="form-row" style="margin-top:10px;">
               <div>
-                <label class="muted">Your Selling Price (PKR)</label>
-                <input id="calc-price" type="number" min="0" value="7500" style="width:100%;" />
+                <label class="muted">Dyeing / Laces / Buttons / Tags (PKR)</label>
+                <input id="calc-finish" type="number" min="0" value="250" style="width:100%;" />
               </div>
               <div>
-                <label class="muted">Free-Shipping Subsidy (PKR, if any)</label>
-                <input id="calc-ship" type="number" min="0" value="0" style="width:100%;" />
+                <label class="muted">Packaging (Box / Flyer / Card) (PKR)</label>
+                <input id="calc-pack" type="number" min="0" value="150" style="width:100%;" />
               </div>
             </div>
             <div class="form-row" style="margin-top:10px;">
+              <div>
+                <label class="muted">Ad / Marketing Cost per Order (PKR)</label>
+                <input id="calc-ads" type="number" min="0" value="400" style="width:100%;" />
+              </div>
+              <div>
+                <label class="muted">Return / Exchange Reserve (%)</label>
+                <input id="calc-ret" type="number" min="0" max="50" step="0.5" value="3" style="width:100%;" />
+              </div>
+            </div>
+            <div class="form-row" style="margin-top:10px;">
+              <div>
+                <label class="muted">Delivery Charged to Customer (PKR)</label>
+                <input id="calc-ship-charged" type="number" min="0" value="250" style="width:100%;" />
+              </div>
+              <div>
+                <label class="muted">Actual Courier Bill (incl. Fuel + Tax)</label>
+                <input id="calc-ship-actual" type="number" min="0" value="250" style="width:100%;" />
+              </div>
+            </div>
+            <div class="form-row" style="margin-top:10px;">
+              <div>
+                <label class="muted">Vendor Tax Status (Sec 21(q))</label>
+                <select id="calc-taxstatus" style="width:100%;">
+                  <option value="cnic">CNIC / Non-NTN Supplier (90% deductible)</option>
+                  <option value="ntn">NTN Registered Supplier (100% deductible)</option>
+                </select>
+              </div>
               <div>
                 <label class="muted">Customer Payment Type</label>
                 <select id="calc-pay" style="width:100%;">
                   <option value="card">Card (2.9% + Rs 30 + FED)</option>
                   <option value="wallet">JazzCash / Easypaisa / Raast (1.5% + FED)</option>
+                  <option value="blended">Blended Store Mix (Settings %)</option>
                 </select>
+              </div>
+            </div>
+            <div class="form-row" style="margin-top:10px;">
+              <div>
+                <label class="muted">Your Selling Price (PKR)</label>
+                <input id="calc-price" type="number" min="0" value="8500" style="width:100%;" />
               </div>
               <div>
                 <label class="muted">Suggest Price for Target Margin %</label>
                 <div style="display:flex; gap:6px;">
-                  <input id="calc-target" type="number" min="5" max="80" value="30" style="width:80px;" />
+                  <input id="calc-target" type="number" min="5" max="80" value="25" style="width:76px;" />
                   <button id="calc-suggest-btn" type="button" class="btn btn-ghost btn-sm" style="flex:1;">Suggest Price</button>
                 </div>
               </div>
             </div>
             <div id="calc-output" style="margin-top:14px; background:#f8f6f2; border:1px solid var(--line); border-radius:8px; padding:12px;"></div>
+            <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="calc-save-btn" type="button" class="btn btn-sm">Save to Product Rate Sheet</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saved Product Value & Margin Rate Sheet -->
+        <div class="card" style="margin-top:18px;">
+          <div class="toolbar" style="margin-bottom:8px;">
+            <div>
+              <strong style="font-size:15px;">Saved Product Rate Sheet (Cost vs Real Profit)</strong>
+              <div class="muted">Compare every product's true making + courier + tax cost against its selling price so nothing is underpriced.</div>
+            </div>
+            <button id="fin-export-costings-btn" type="button" class="btn btn-ghost btn-sm">Export Rate Sheet CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>SKU / Product</th>
+                  <th>Sourcing</th>
+                  <th>Material + Making + Ops</th>
+                  <th>Courier (Charged / Actual)</th>
+                  <th>Selling Price</th>
+                  <th>Real Net Profit</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="fin-costings-tbody"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+            </table>
           </div>
         </div>
 
@@ -10265,7 +10354,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     });
 
     // ---- Finance, Vouchers & FBR Ledger ----
-    let finSettingsCache = { is_atl: true, fee_fed_pct: 16, sales_tax_wht_pct: 2 };
+    let finSettingsCache = { is_atl: true, card_share_pct: 70, card_fee_pct: 2.9, card_fixed_pkr: 30, wallet_fee_pct: 1.5, fee_fed_pct: 16, sales_tax_wht_pct: 2 };
+    let finCatalogProducts = [];
+    let finCostingsList = [];
 
     function finBuildQuery() {
       const period = document.getElementById('fin-period')?.value || 'this_month';
@@ -10301,44 +10392,102 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       hint.textContent = msgs.join(' ');
     }
 
+    function readCalcInputs() {
+      const val = (id, def = 0) => Math.max(0, Number(document.getElementById(id)?.value ?? def) || 0);
+      return {
+        sku: (document.getElementById('calc-sku')?.value || '').trim(),
+        product_name: (document.getElementById('calc-name')?.value || '').trim(),
+        sourcing_type: document.getElementById('calc-sourcing')?.value === 'wholesale' ? 'wholesale' : 'inhouse',
+        cost_pkr: val('calc-cost', 0),
+        karigar_pkr: val('calc-karigar', 0),
+        finishing_pkr: val('calc-finish', 0),
+        packaging_pkr: val('calc-pack', 0),
+        ads_pkr: val('calc-ads', 0),
+        courier_charged_pkr: val('calc-ship-charged', 0),
+        courier_actual_pkr: val('calc-ship-actual', 0),
+        return_buffer_pct: Math.min(50, val('calc-ret', 0)),
+        vendor_tax_status: document.getElementById('calc-taxstatus')?.value || 'cnic',
+        payment_mode: document.getElementById('calc-pay')?.value || 'card',
+        selling_price_pkr: val('calc-price', 0),
+      };
+    }
+
     function updatePricingCalculator() {
       const out = document.getElementById('calc-output');
       if (!out) return;
-      const cost = Math.max(0, Number(document.getElementById('calc-cost')?.value || 0));
-      const extra = Math.max(0, Number(document.getElementById('calc-extra')?.value || 0));
-      const ship = Math.max(0, Number(document.getElementById('calc-ship')?.value || 0));
-      const price = Math.max(0, Number(document.getElementById('calc-price')?.value || 0));
-      const payMode = document.getElementById('calc-pay')?.value || 'card';
+      const inp = readCalcInputs();
       const isAtl = finSettingsCache?.is_atl !== false;
+      const cardSharePct = Number(finSettingsCache?.card_share_pct ?? 70);
+      const cardFeePct = Number(finSettingsCache?.card_fee_pct ?? 2.9);
+      const cardFixedPkr = Number(finSettingsCache?.card_fixed_pkr ?? 30);
+      const walletFeePct = Number(finSettingsCache?.wallet_fee_pct ?? 1.5);
       const fedPct = Number(finSettingsCache?.fee_fed_pct ?? 16);
       const stPct = Number(finSettingsCache?.sales_tax_wht_pct ?? 2);
 
-      const rawFee = payMode === 'wallet' ? price * 0.015 : (price * 0.029 + (price > 0 ? 30 : 0));
+      const customerPays = Math.round(inp.selling_price_pkr + inp.courier_charged_pkr);
+      const cardShare = inp.payment_mode === 'wallet' ? 0 : (inp.payment_mode === 'blended' ? cardSharePct / 100 : 1);
+      const walletShare = 1 - cardShare;
+      const rawFee = (customerPays * (cardFeePct / 100) + (customerPays > 0 ? cardFixedPkr : 0)) * cardShare + (customerPays * (walletFeePct / 100)) * walletShare;
       const safepayFee = Math.round(rawFee * (1 + fedPct / 100));
-      const salesTaxWht = Math.round(price * (stPct / 100));
-      const incomeTaxWht = Math.round(price * ((isAtl ? 1 : 2) / 100));
-      const netBank = Math.round(price - safepayFee - salesTaxWht - incomeTaxWht);
-      const totalCost = Math.round(cost + extra + ship);
+      const salesTaxWht = Math.round(customerPays * (stPct / 100));
+      const incomeTaxWht = Math.round(customerPays * ((isAtl ? 1 : 2) / 100));
+      const netBank = Math.round(customerPays - safepayFee - salesTaxWht - incomeTaxWht);
+
+      const makingCost = Math.round(inp.cost_pkr + inp.karigar_pkr + inp.finishing_pkr + inp.packaging_pkr);
+      const returnBuffer = Math.round(inp.selling_price_pkr * (inp.return_buffer_pct / 100));
+      const totalCost = Math.round(makingCost + inp.ads_pkr + inp.courier_actual_pkr + returnBuffer);
+      const courierDiff = Math.round(inp.courier_charged_pkr - inp.courier_actual_pkr);
       const netProfit = Math.round(netBank - totalCost);
       const profitWithCredit = Math.round(netProfit + incomeTaxWht);
-      const marginPct = price > 0 ? ((netProfit / price) * 100).toFixed(1) : '0.0';
+      const marginPct = inp.selling_price_pkr > 0 ? ((netProfit / inp.selling_price_pkr) * 100).toFixed(1) : '0.0';
       const tone = netProfit <= 0 ? 'var(--bad-fg)' : Number(marginPct) < 12 ? 'var(--warn-fg)' : 'var(--ok-fg)';
 
       out.innerHTML = `
         <div style="display:grid; grid-template-columns:1fr auto; gap:4px 12px; font-size:13px;">
-          <span>Customer Pays Online</span><strong class="mono">${esc(fmtPKR(price))}</strong>
+          <span>Customer Pays Safepay (Item + Delivery)</span><strong class="mono">${esc(fmtPKR(customerPays))}</strong>
           <span>− Est. Safepay Fee (+${fedPct}% FED)</span><span class="mono">−${esc(fmtPKR(safepayFee))}</span>
-          <span>− FBR Sales Tax (${stPct}% final)</span><span class="mono">−${esc(fmtPKR(salesTaxWht))}</span>
+          <span>− FBR Sales Tax (${stPct}% final on gross)</span><span class="mono">−${esc(fmtPKR(salesTaxWht))}</span>
           <span>− FBR Advance Income Tax (${isAtl ? '1%' : '2%'} credit)</span><span class="mono">−${esc(fmtPKR(incomeTaxWht))}</span>
           <span style="border-top:1px solid var(--line); padding-top:6px;"><strong>Cash Landing in Your Bank</strong></span><strong class="mono" style="border-top:1px solid var(--line); padding-top:6px;">${esc(fmtPKR(netBank))}</strong>
-          <span>− Your Total Product + Making + Shipping Cost</span><span class="mono">−${esc(fmtPKR(totalCost))}</span>
+          <span>− Making Cost (Material + Karigar + Finishing + Pack)</span><span class="mono">−${esc(fmtPKR(makingCost))}</span>
+          <span>− Ad CPA + Return Reserve (${inp.return_buffer_pct}%)</span><span class="mono">−${esc(fmtPKR(inp.ads_pkr + returnBuffer))}</span>
+          <span>− Actual Courier Bill (incl. Fuel + Courier Tax)</span><span class="mono">−${esc(fmtPKR(inp.courier_actual_pkr))}</span>
           <span style="border-top:1.5px solid var(--ink); padding-top:6px;"><strong>Real Net Profit (Cash in Hand)</strong></span>
           <strong class="mono" style="border-top:1.5px solid var(--ink); padding-top:6px; color:${tone};">${esc(fmtPKR(netProfit))} (${marginPct}%)</strong>
         </div>
-        <div class="muted" style="margin-top:8px; font-size:11.5px;">
+        <div class="muted" style="margin-top:8px; font-size:11.5px; line-height:1.45;">
+          ${courierDiff < 0 ? `<strong style="color:var(--bad-fg);">Courier Alert:</strong> Courier bill is <strong>${esc(fmtPKR(Math.abs(courierDiff)))}</strong> higher than delivery charged to customer — check weight/fuel surcharge or adjust city rates.<br>` : ''}
+          ${inp.vendor_tax_status !== 'ntn' ? `<strong>FBR Sec 21(q):</strong> Non-NTN supplier cost is 90% deductible (save CNIC + Payment Voucher).<br>` : ''}
           If you opt out at year-end with low profit/loss, that <strong>${esc(fmtPKR(incomeTaxWht))}</strong> Income Tax becomes recoverable credit (effective profit: <strong>${esc(fmtPKR(profitWithCredit))}</strong>).
         </div>
       `;
+    }
+
+    function renderCostingsTable() {
+      const tbody = document.getElementById('fin-costings-tbody');
+      if (!tbody) return;
+      if (!finCostingsList.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="muted">No product costings saved yet. Load a product above and click "Save to Product Rate Sheet".</td></tr>';
+        return;
+      }
+      tbody.innerHTML = finCostingsList.map((c) => {
+        const opsCost = (Number(c.cost_pkr) || 0) + (Number(c.karigar_pkr) || 0) + (Number(c.finishing_pkr) || 0) + (Number(c.packaging_pkr) || 0) + (Number(c.ads_pkr) || 0);
+        const shipDiff = (Number(c.courier_charged_pkr) || 0) - (Number(c.courier_actual_pkr) || 0);
+        const tone = Number(c.net_profit_pkr) <= 0 ? 'var(--bad-fg)' : Number(c.margin_pct) < 12 ? 'var(--warn-fg)' : 'var(--ok-fg)';
+        return `
+          <tr>
+            <td><strong>${esc(c.product_name)}</strong><br><span class="mono muted" style="font-size:11px;">${esc(c.sku)}</span></td>
+            <td><span class="badge b-info">${esc(c.sourcing_type === 'wholesale' ? 'Wholesale' : 'In-House')}</span></td>
+            <td class="mono">${esc(fmtPKR(opsCost))}</td>
+            <td class="mono">${esc(fmtPKR(c.courier_charged_pkr))} / ${esc(fmtPKR(c.courier_actual_pkr))}${shipDiff < 0 ? `<br><span style="color:var(--bad-fg); font-size:11px;">${esc(fmtPKR(shipDiff))}</span>` : ''}</td>
+            <td class="mono"><strong>${esc(fmtPKR(c.selling_price_pkr))}</strong></td>
+            <td class="mono" style="color:${tone};"><strong>${esc(fmtPKR(c.net_profit_pkr))}</strong> (${esc(c.margin_pct)}%)</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn btn-ghost btn-sm" data-cost-load="${esc(c.sku)}">Load</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-cost-del="${esc(c.sku)}" style="color:var(--bad-fg);">Delete</button>
+            </td>
+          </tr>`;
+      }).join('');
     }
 
     async function loadFinance() {
@@ -10347,9 +10496,22 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       updateExpenseHint();
       try {
         const qs = finBuildQuery();
-        const data = await api('/api/admin/finance?' + qs.toString());
+        const [data, prodData] = await Promise.all([
+          api('/api/admin/finance?' + qs.toString()),
+          finCatalogProducts.length ? Promise.resolve(null) : api('/api/admin/products').catch(() => null),
+        ]);
+        if (prodData && Array.isArray(prodData.products)) {
+          finCatalogProducts = prodData.products.filter((p) => !p.deleted_at);
+          const sel = document.getElementById('calc-prod-pick');
+          if (sel) {
+            sel.innerHTML = '<option value="">Custom / New Product…</option>' + finCatalogProducts.map((p) =>
+              `<option value="${esc(p.id)}">${esc(p.name)} (${esc(fmtPKR(p.price_pkr))})</option>`
+            ).join('');
+          }
+        }
         const s = data.summary || {};
         finSettingsCache = data.settings || finSettingsCache;
+        finCostingsList = data.costings || [];
 
         const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
         setVal('fin-s-atl', String(finSettingsCache.is_atl !== false));
@@ -10359,6 +10521,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         setVal('fin-s-cardshare', String(finSettingsCache.card_share_pct ?? 70));
         setVal('fin-s-stwht', String(finSettingsCache.sales_tax_wht_pct ?? 2));
         updatePricingCalculator();
+        renderCostingsTable();
 
         const kpis = document.getElementById('fin-kpis');
         if (kpis) {
@@ -10433,28 +10596,120 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       document.getElementById(id)?.addEventListener('input', updateExpenseHint);
       document.getElementById(id)?.addEventListener('change', updateExpenseHint);
     });
-    ['calc-cost', 'calc-extra', 'calc-price', 'calc-ship', 'calc-pay'].forEach((id) => {
+    ['calc-cost', 'calc-karigar', 'calc-finish', 'calc-pack', 'calc-ads', 'calc-ret', 'calc-ship-charged', 'calc-ship-actual', 'calc-taxstatus', 'calc-pay', 'calc-price', 'calc-sourcing'].forEach((id) => {
       document.getElementById(id)?.addEventListener('input', updatePricingCalculator);
       document.getElementById(id)?.addEventListener('change', updatePricingCalculator);
     });
+    document.getElementById('calc-prod-pick')?.addEventListener('change', (e) => {
+      const pid = e.target.value;
+      const p = finCatalogProducts.find((x) => x.id === pid);
+      if (!p) return;
+      const firstSku = (p.variants && p.variants[0] && p.variants[0].sku) || p.id;
+      const existing = finCostingsList.find((c) => c.sku === firstSku || c.sku === p.id);
+      if (existing) {
+        document.getElementById('calc-sku').value = existing.sku;
+        document.getElementById('calc-name').value = existing.product_name;
+        document.getElementById('calc-sourcing').value = existing.sourcing_type || 'inhouse';
+        document.getElementById('calc-cost').value = existing.cost_pkr;
+        document.getElementById('calc-karigar').value = existing.karigar_pkr;
+        document.getElementById('calc-finish').value = existing.finishing_pkr;
+        document.getElementById('calc-pack').value = existing.packaging_pkr;
+        document.getElementById('calc-ads').value = existing.ads_pkr;
+        document.getElementById('calc-ship-charged').value = existing.courier_charged_pkr;
+        document.getElementById('calc-ship-actual').value = existing.courier_actual_pkr;
+        document.getElementById('calc-ret').value = existing.return_buffer_pct;
+        document.getElementById('calc-taxstatus').value = existing.vendor_tax_status || 'cnic';
+        document.getElementById('calc-price').value = existing.selling_price_pkr;
+      } else {
+        document.getElementById('calc-sku').value = firstSku;
+        document.getElementById('calc-name').value = p.name || '';
+        document.getElementById('calc-price').value = String(p.price_pkr || 0);
+      }
+      updatePricingCalculator();
+    });
     document.getElementById('calc-suggest-btn')?.addEventListener('click', () => {
-      const cost = Math.max(0, Number(document.getElementById('calc-cost')?.value || 0));
-      const extra = Math.max(0, Number(document.getElementById('calc-extra')?.value || 0));
-      const ship = Math.max(0, Number(document.getElementById('calc-ship')?.value || 0));
-      const target = Math.min(80, Math.max(5, Number(document.getElementById('calc-target')?.value || 30))) / 100;
-      const isWallet = (document.getElementById('calc-pay')?.value || 'card') === 'wallet';
+      const inp = readCalcInputs();
+      const target = Math.min(80, Math.max(5, Number(document.getElementById('calc-target')?.value || 25))) / 100;
+      const retRate = inp.return_buffer_pct / 100;
+      const cardSharePct = Number(finSettingsCache?.card_share_pct ?? 70);
+      const cardFeePct = Number(finSettingsCache?.card_fee_pct ?? 2.9);
+      const cardFixedPkr = Number(finSettingsCache?.card_fixed_pkr ?? 30);
+      const walletFeePct = Number(finSettingsCache?.wallet_fee_pct ?? 1.5);
       const fedPct = Number(finSettingsCache?.fee_fed_pct ?? 16);
       const stPct = Number(finSettingsCache?.sales_tax_wht_pct ?? 2);
       const isAtl = finSettingsCache?.is_atl !== false;
-      const feeRate = (isWallet ? 0.015 : 0.029) * (1 + fedPct / 100);
-      const fixedFee = isWallet ? 0 : 30 * (1 + fedPct / 100);
+
+      const cardShare = inp.payment_mode === 'wallet' ? 0 : (inp.payment_mode === 'blended' ? cardSharePct / 100 : 1);
+      const walletShare = 1 - cardShare;
+      const feeRate = ((cardFeePct / 100) * cardShare + (walletFeePct / 100) * walletShare) * (1 + fedPct / 100);
+      const fixedFee = (cardFixedPkr * cardShare) * (1 + fedPct / 100);
       const whtRate = (stPct / 100) + ((isAtl ? 1 : 2) / 100);
-      const denom = 1 - feeRate - whtRate - target;
-      const suggested = Math.ceil(((cost + extra + ship + fixedFee) / Math.max(0.1, denom)) / 50) * 50;
+      const fixedCosts = inp.cost_pkr + inp.karigar_pkr + inp.finishing_pkr + inp.packaging_pkr + inp.ads_pkr + inp.courier_actual_pkr;
+      const shipDed = inp.courier_charged_pkr * (feeRate + whtRate);
+      const denom = 1 - feeRate - whtRate - retRate - target;
+      const numerator = Math.max(0, fixedCosts + fixedFee + shipDed - inp.courier_charged_pkr);
+      const suggested = Math.ceil((numerator / Math.max(0.08, denom)) / 50) * 50;
       const pInp = document.getElementById('calc-price');
       if (pInp) {
         pInp.value = String(suggested);
         updatePricingCalculator();
+      }
+    });
+    document.getElementById('calc-save-btn')?.addEventListener('click', async () => {
+      const inp = readCalcInputs();
+      if (!inp.sku || !inp.product_name) {
+        return showToast('Enter a Product Name and SKU before saving to your Rate Sheet.');
+      }
+      try {
+        await api('/api/admin/finance', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'save_costing', ...inp }),
+        });
+        showToast(`Saved ${inp.sku} to Product Rate Sheet`);
+        loadFinance();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+    document.getElementById('fin-export-costings-btn')?.addEventListener('click', () => {
+      const qs = finBuildQuery();
+      qs.set('format', 'csv');
+      qs.set('report', 'costings');
+      downloadAdminCsv('/api/admin/finance?' + qs.toString(), 'aasra-product-rate-sheet.csv').catch((e) => showToast(e.message));
+    });
+    document.getElementById('fin-costings-tbody')?.addEventListener('click', async (e) => {
+      const loadBtn = e.target.closest('[data-cost-load]');
+      if (loadBtn) {
+        const c = finCostingsList.find((x) => x.sku === loadBtn.dataset.costLoad);
+        if (c) {
+          document.getElementById('calc-sku').value = c.sku;
+          document.getElementById('calc-name').value = c.product_name;
+          document.getElementById('calc-sourcing').value = c.sourcing_type || 'inhouse';
+          document.getElementById('calc-cost').value = c.cost_pkr;
+          document.getElementById('calc-karigar').value = c.karigar_pkr;
+          document.getElementById('calc-finish').value = c.finishing_pkr;
+          document.getElementById('calc-pack').value = c.packaging_pkr;
+          document.getElementById('calc-ads').value = c.ads_pkr;
+          document.getElementById('calc-ship-charged').value = c.courier_charged_pkr;
+          document.getElementById('calc-ship-actual').value = c.courier_actual_pkr;
+          document.getElementById('calc-ret').value = c.return_buffer_pct;
+          document.getElementById('calc-taxstatus').value = c.vendor_tax_status || 'cnic';
+          document.getElementById('calc-price').value = c.selling_price_pkr;
+          updatePricingCalculator();
+          showToast(`Loaded ${c.sku} into calculator`);
+        }
+        return;
+      }
+      const delBtn = e.target.closest('[data-cost-del]');
+      if (delBtn) {
+        if (!confirm(`Remove ${delBtn.dataset.costDel} from Rate Sheet?`)) return;
+        try {
+          await api('/api/admin/finance', { method: 'POST', body: JSON.stringify({ action: 'delete_costing', sku: delBtn.dataset.costDel }) });
+          showToast(`Removed ${delBtn.dataset.costDel}`);
+          loadFinance();
+        } catch (err) {
+          showToast(err.message);
+        }
       }
     });
 

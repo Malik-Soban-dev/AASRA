@@ -4977,6 +4977,7 @@ t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work c
 
   // Mock D1 for slip + finance endpoints
   const expensesStore = new Map();
+  const costingsStore = new Map();
   let settingsJson = null;
   const paidOrder = {
     id: 'AAS-SLIP-1',
@@ -5012,6 +5013,11 @@ t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work c
             expensesStore.delete(this._args[0]);
           } else if (sql.includes('INSERT INTO finance_settings')) {
             settingsJson = this._args[0];
+          } else if (sql.includes('INSERT INTO product_costings')) {
+            const [sku, product_name, sourcing_type, cost_pkr, karigar_pkr, finishing_pkr, packaging_pkr, ads_pkr, courier_charged_pkr, courier_actual_pkr, return_buffer_pct, vendor_tax_status, selling_price_pkr, net_profit_pkr, margin_pct, notes, updated_at] = this._args;
+            costingsStore.set(sku, { sku, product_name, sourcing_type, cost_pkr, karigar_pkr, finishing_pkr, packaging_pkr, ads_pkr, courier_charged_pkr, courier_actual_pkr, return_buffer_pct, vendor_tax_status, selling_price_pkr, net_profit_pkr, margin_pct, notes, updated_at });
+          } else if (sql.includes('DELETE FROM product_costings')) {
+            costingsStore.delete(this._args[0]);
           }
           return { success: true };
         },
@@ -5019,11 +5025,13 @@ t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work c
           if (sql.includes('FROM orders WHERE id = ?')) return this._args[0] === paidOrder.id ? paidOrder : null;
           if (sql.includes('FROM finance_settings')) return settingsJson ? { settings_json: settingsJson } : null;
           if (sql.includes('FROM business_expenses WHERE id = ?')) return expensesStore.get(this._args[0]) || null;
+          if (sql.includes('FROM product_costings WHERE sku = ?')) return costingsStore.get(this._args[0]) || null;
           return null;
         },
         async all() {
           if (sql.includes('FROM orders')) return { results: [paidOrder] };
           if (sql.includes('FROM business_expenses')) return { results: Array.from(expensesStore.values()) };
+          if (sql.includes('FROM product_costings')) return { results: Array.from(costingsStore.values()) };
           return { results: [] };
         },
       };
@@ -5094,6 +5102,81 @@ t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work c
   });
   const csvTxt = await csvRes.text();
   assert.ok(csvTxt.includes("'=Haji Rashid") && csvTxt.includes('90%'));
+
+  // Full Product Value Calculator + Courier Overcharge + Rate Sheet CRUD
+  const calcTest = finLib.calculatePricingBreakdown({
+    cost_pkr: 4000,
+    karigar_pkr: 800,
+    finishing_pkr: 250,
+    packaging_pkr: 150,
+    ads_pkr: 400,
+    courier_charged_pkr: 250,
+    courier_actual_pkr: 380,
+    return_buffer_pct: 3,
+    selling_price_pkr: 8500,
+    payment_mode: 'blended',
+  });
+  assert.strictEqual(calcTest.courier_diff_pkr, -130);
+  assert.strictEqual(calcTest.return_buffer_pkr, 255);
+  assert.ok(calcTest.net_profit_pkr > 0 && calcTest.margin_pct > 0);
+  const sugPrice = finLib.suggestSellingPrice({
+    cost_pkr: 4000,
+    karigar_pkr: 800,
+    finishing_pkr: 250,
+    packaging_pkr: 150,
+    ads_pkr: 400,
+    courier_charged_pkr: 250,
+    courier_actual_pkr: 380,
+    return_buffer_pct: 3,
+    target_margin_pct: 25,
+    payment_mode: 'card',
+  });
+  assert.ok(sugPrice >= 8500);
+
+  const saveCost = await finApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/finance', {
+      method: 'POST',
+      headers: authHdr,
+      body: JSON.stringify({
+        action: 'save_costing',
+        sku: 'AS-W101',
+        product_name: 'Raw Silk Kurta',
+        sourcing_type: 'inhouse',
+        cost_pkr: 4000,
+        karigar_pkr: 800,
+        finishing_pkr: 250,
+        packaging_pkr: 150,
+        ads_pkr: 400,
+        courier_charged_pkr: 250,
+        courier_actual_pkr: 380,
+        return_buffer_pct: 3,
+        vendor_tax_status: 'cnic',
+        selling_price_pkr: 8500,
+      }),
+    }),
+    env: finEnv,
+  });
+  const saveCostJson = await saveCost.json();
+  assert.strictEqual(saveCostJson.ok, true);
+  assert.strictEqual(saveCostJson.costing.sku, 'AS-W101');
+  assert.strictEqual(saveCostJson.breakdown.courier_diff_pkr, -130);
+
+  const costCsvRes = await finApi.onRequestGet({
+    request: new Request('https://aasra.shop/api/admin/finance?format=csv&report=costings', { headers: { Authorization: 'Bearer k1' } }),
+    env: finEnv,
+  });
+  const costCsvTxt = await costCsvRes.text();
+  assert.ok(costCsvTxt.includes('AS-W101') && costCsvTxt.includes('Raw Silk Kurta') && costCsvTxt.includes(',-130,'));
+
+  const delCost = await finApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/finance', {
+      method: 'POST',
+      headers: authHdr,
+      body: JSON.stringify({ action: 'delete_costing', sku: 'AS-W101' }),
+    }),
+    env: finEnv,
+  });
+  assert.strictEqual((await delCost.json()).ok, true);
 });
 
 // ============================================================
