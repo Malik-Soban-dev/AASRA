@@ -70,6 +70,27 @@ export async function ensureFinanceTables(db) {
         updated_at TEXT NOT NULL
       )`
     ).run();
+    await db.prepare(
+      `CREATE TABLE IF NOT EXISTS product_costings (
+        sku TEXT PRIMARY KEY,
+        product_name TEXT NOT NULL,
+        sourcing_type TEXT NOT NULL DEFAULT 'inhouse',
+        cost_pkr INTEGER NOT NULL DEFAULT 0,
+        karigar_pkr INTEGER NOT NULL DEFAULT 0,
+        finishing_pkr INTEGER NOT NULL DEFAULT 0,
+        packaging_pkr INTEGER NOT NULL DEFAULT 0,
+        ads_pkr INTEGER NOT NULL DEFAULT 0,
+        courier_charged_pkr INTEGER NOT NULL DEFAULT 0,
+        courier_actual_pkr INTEGER NOT NULL DEFAULT 0,
+        return_buffer_pct REAL NOT NULL DEFAULT 0,
+        vendor_tax_status TEXT NOT NULL DEFAULT 'cnic',
+        selling_price_pkr INTEGER NOT NULL DEFAULT 0,
+        net_profit_pkr INTEGER NOT NULL DEFAULT 0,
+        margin_pct REAL NOT NULL DEFAULT 0,
+        notes TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL
+      )`
+    ).run();
   } catch {}
 }
 
@@ -179,39 +200,80 @@ export function estimateOrderGatewayAndTax(order, settings = DEFAULT_FINANCE_SET
 }
 
 /**
- * Single-item or wholesale/dropship pricing & profit calculator.
+ * Full-detail product / wholesale / dropship value, courier-variance & profit calculator.
+ * Computes Safepay MDR + FED, 2% Sales Tax WHT, and 1%/2% Income Tax WHT on
+ * the full checkout total (selling_price_pkr + courier_charged_pkr), matching
+ * Safepay's real settlement calculation.
  */
 export function calculatePricingBreakdown({
   cost_pkr = 0,
+  karigar_pkr = 0,
+  finishing_pkr = 0,
+  packaging_pkr = 0,
+  ads_pkr = 0,
   extra_cost_pkr = 0,
+  courier_charged_pkr = 0,
+  courier_actual_pkr = 0,
   shipping_subsidy_pkr = 0,
+  return_buffer_pct = 0,
   selling_price_pkr = 0,
   payment_mode = 'card',
+  card_share_pct = 70,
+  card_fee_pct = 2.9,
+  card_fixed_pkr = 30,
+  wallet_fee_pct = 1.5,
   is_atl = true,
   fee_fed_pct = 16,
   sales_tax_wht_pct = 2,
 } = {}) {
   const productCost = Math.max(0, Number(cost_pkr) || 0);
-  const extraCost = Math.max(0, Number(extra_cost_pkr) || 0);
-  const shipSubsidy = Math.max(0, Number(shipping_subsidy_pkr) || 0);
-  const price = Math.max(0, Number(selling_price_pkr) || 0);
-  const totalCost = productCost + extraCost + shipSubsidy;
+  const karigarCost = Math.max(0, Number(karigar_pkr) || 0);
+  const finishingCost = Math.max(0, Number(finishing_pkr) || 0);
+  const packagingCost = Math.max(0, Number(packaging_pkr) || 0);
+  const adsCost = Math.max(0, Number(ads_pkr) || 0);
+  const legacyExtra = Math.max(0, Number(extra_cost_pkr) || 0);
 
-  const isWallet = payment_mode === 'wallet';
-  const rawFee = isWallet
-    ? price * 0.015
-    : price * 0.029 + (price > 0 ? 30 : 0);
+  const price = Math.max(0, Number(selling_price_pkr) || 0);
+  const shipCharged = Math.max(0, Number(courier_charged_pkr) || 0);
+  const shipActual = Math.max(0, Number(courier_actual_pkr) || 0);
+  const shipSubsidy = Math.max(0, Number(shipping_subsidy_pkr) || 0);
+  const retPct = Math.max(0, Math.min(50, Number(return_buffer_pct) || 0));
+  const returnBuffer = Math.round(price * (retPct / 100));
+
+  const customerPaysTotal = Math.round(price + shipCharged);
+  const makingCost = Math.round(productCost + karigarCost + finishingCost + packagingCost + legacyExtra);
+  const totalCost = Math.round(makingCost + adsCost + shipActual + shipSubsidy + returnBuffer);
+
+  const cardShare = payment_mode === 'wallet'
+    ? 0
+    : payment_mode === 'blended'
+      ? Math.max(0, Math.min(100, Number(card_share_pct) || 70)) / 100
+      : 1;
+  const walletShare = 1 - cardShare;
+
+  const baseCardFee = customerPaysTotal * (card_fee_pct / 100) + (customerPaysTotal > 0 ? card_fixed_pkr : 0);
+  const baseWalletFee = customerPaysTotal * (wallet_fee_pct / 100);
+  const rawFee = baseCardFee * cardShare + baseWalletFee * walletShare;
+
   const safepayFee = Math.round(rawFee * (1 + fee_fed_pct / 100));
-  const salesTaxWht = Math.round(price * (sales_tax_wht_pct / 100));
-  const incomeTaxWht = Math.round(price * ((is_atl ? 1 : 2) / 100));
-  const netBankCash = Math.round(price - safepayFee - salesTaxWht - incomeTaxWht);
+  const salesTaxWht = Math.round(customerPaysTotal * (sales_tax_wht_pct / 100));
+  const incomeTaxWht = Math.round(customerPaysTotal * ((is_atl ? 1 : 2) / 100));
+  const netBankCash = Math.round(customerPaysTotal - safepayFee - salesTaxWht - incomeTaxWht);
+  const courierDiff = Math.round(shipCharged - shipActual);
   const netProfit = Math.round(netBankCash - totalCost);
   const netProfitIfOptOutCredit = Math.round(netProfit + incomeTaxWht);
   const marginPct = price > 0 ? Number(((netProfit / price) * 100).toFixed(1)) : 0;
 
   return {
     selling_price_pkr: Math.round(price),
-    total_cost_pkr: Math.round(totalCost),
+    courier_charged_pkr: Math.round(shipCharged),
+    courier_actual_pkr: Math.round(shipActual),
+    courier_diff_pkr: courierDiff,
+    customer_pays_total_pkr: customerPaysTotal,
+    making_cost_pkr: makingCost,
+    ads_pkr: Math.round(adsCost),
+    return_buffer_pkr: returnBuffer,
+    total_cost_pkr: totalCost,
     safepay_fee_pkr: safepayFee,
     sales_tax_wht_pkr: salesTaxWht,
     income_tax_wht_pkr: incomeTaxWht,
@@ -224,23 +286,55 @@ export function calculatePricingBreakdown({
 
 export function suggestSellingPrice({
   cost_pkr = 0,
+  karigar_pkr = 0,
+  finishing_pkr = 0,
+  packaging_pkr = 0,
+  ads_pkr = 0,
   extra_cost_pkr = 0,
+  courier_charged_pkr = 0,
+  courier_actual_pkr = 0,
   shipping_subsidy_pkr = 0,
+  return_buffer_pct = 0,
   target_margin_pct = 30,
   payment_mode = 'card',
+  card_share_pct = 70,
+  card_fee_pct = 2.9,
+  card_fixed_pkr = 30,
+  wallet_fee_pct = 1.5,
   is_atl = true,
   fee_fed_pct = 16,
   sales_tax_wht_pct = 2,
 } = {}) {
-  const totalCost = Math.max(0, Number(cost_pkr) || 0) + Math.max(0, Number(extra_cost_pkr) || 0) + Math.max(0, Number(shipping_subsidy_pkr) || 0);
+  const shipCharged = Math.max(0, Number(courier_charged_pkr) || 0);
+  const shipActual = Math.max(0, Number(courier_actual_pkr) || 0);
+  const fixedCosts =
+    Math.max(0, Number(cost_pkr) || 0) +
+    Math.max(0, Number(karigar_pkr) || 0) +
+    Math.max(0, Number(finishing_pkr) || 0) +
+    Math.max(0, Number(packaging_pkr) || 0) +
+    Math.max(0, Number(ads_pkr) || 0) +
+    Math.max(0, Number(extra_cost_pkr) || 0) +
+    Math.max(0, Number(shipping_subsidy_pkr) || 0) +
+    shipActual;
+
   const targetMargin = Math.min(85, Math.max(1, Number(target_margin_pct) || 30)) / 100;
-  const isWallet = payment_mode === 'wallet';
-  const feeRate = (isWallet ? 0.015 : 0.029) * (1 + fee_fed_pct / 100);
-  const fixedFee = isWallet ? 0 : 30 * (1 + fee_fed_pct / 100);
+  const retRate = Math.max(0, Math.min(50, Number(return_buffer_pct) || 0)) / 100;
+  const cardShare = payment_mode === 'wallet'
+    ? 0
+    : payment_mode === 'blended'
+      ? Math.max(0, Math.min(100, Number(card_share_pct) || 70)) / 100
+      : 1;
+  const walletShare = 1 - cardShare;
+
+  const feeRate = ((card_fee_pct / 100) * cardShare + (wallet_fee_pct / 100) * walletShare) * (1 + fee_fed_pct / 100);
+  const fixedFee = (card_fixed_pkr * cardShare) * (1 + fee_fed_pct / 100);
   const whtRate = (sales_tax_wht_pct / 100) + ((is_atl ? 1 : 2) / 100);
-  const denom = 1 - feeRate - whtRate - targetMargin;
-  if (denom <= 0.05) return Math.ceil((totalCost + fixedFee) / 0.1);
-  const raw = (totalCost + fixedFee) / denom;
+  const shipDeduction = shipCharged * (feeRate + whtRate);
+
+  const denom = 1 - feeRate - whtRate - retRate - targetMargin;
+  const numerator = fixedCosts + fixedFee + shipDeduction - shipCharged;
+  if (denom <= 0.05) return Math.ceil(Math.max(0, numerator) / 0.1);
+  const raw = Math.max(0, numerator) / denom;
   return Math.ceil(raw / 50) * 50;
 }
 
