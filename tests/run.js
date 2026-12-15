@@ -4937,6 +4937,165 @@ t('Step 3 Hardening: production ALLOWED_ORIGIN excludes workers.dev while previe
   assert.ok(previewsMatch[1].includes('aasra.shanzeeey.workers.dev'));
 });
 
+t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work cleanly', async () => {
+  const slipApi = await import('../functions/api/admin/slip.js');
+  const finApi = await import('../functions/api/admin/finance.js');
+  const finLib = await import('../functions/lib/finance.js');
+
+  const termsSrc = src('src/pages/terms.astro');
+  assert.ok(!/home essentials/i.test(termsSrc) && !/Replace with full legal text/i.test(termsSrc));
+  assert.ok(src('src/pages/admin.astro').includes('id="tab-finance"') && src('src/pages/admin.astro').includes('/api/admin/slip'));
+
+  // Auth enforcement
+  const unauthSlip = await slipApi.onRequestGet({ request: new Request('https://aasra.shop/api/admin/slip'), env: { ADMIN_API_KEY: 'k1', DB: null } });
+  assert.strictEqual(unauthSlip.status, 401);
+  const unauthFin = await finApi.onRequestGet({ request: new Request('https://aasra.shop/api/admin/finance'), env: { ADMIN_API_KEY: 'k1', DB: null } });
+  assert.strictEqual(unauthFin.status, 401);
+
+  // Finance math & FBR deductibility
+  const dedNtn = finLib.computeDeductibleInfo({ category: 'wholesale', vendor_tax_status: 'ntn', payment_method: 'bank', amount_pkr: 40000 });
+  assert.strictEqual(dedNtn.deductible_pct, 100);
+  assert.strictEqual(dedNtn.warnings.length, 0);
+
+  const dedCash = finLib.computeDeductibleInfo({ category: 'karigar', vendor_tax_status: 'cnic', payment_method: 'cash', amount_pkr: 30000 });
+  assert.strictEqual(dedCash.deductible_pct, 90);
+  assert.strictEqual(dedCash.deductible_pkr, 27000);
+  assert.ok(dedCash.warnings.some((w) => w.includes('25,000')));
+
+  const calc = finLib.calculatePricingBreakdown({
+    cost_pkr: 4000,
+    extra_cost_pkr: 800,
+    selling_price_pkr: 7500,
+    payment_mode: 'card',
+    is_atl: true,
+  });
+  assert.strictEqual(calc.sales_tax_wht_pkr, 150);
+  assert.strictEqual(calc.income_tax_wht_pkr, 75);
+  assert.ok(calc.net_profit_pkr > 0 && calc.net_profit_with_tax_credit_pkr === calc.net_profit_pkr + 75);
+  const suggested = finLib.suggestSellingPrice({ cost_pkr: 4000, extra_cost_pkr: 800, target_margin_pct: 30, payment_mode: 'card', is_atl: true });
+  assert.ok(suggested >= 7000);
+
+  // Mock D1 for slip + finance endpoints
+  const expensesStore = new Map();
+  let settingsJson = null;
+  const paidOrder = {
+    id: 'AAS-SLIP-1',
+    status: 'paid',
+    customer_name: 'Ayesha <Test>',
+    phone: '03001234567',
+    email: 'ayesha@example.com',
+    address: 'House 12, Street 4, Clifton',
+    city: 'Karachi',
+    subtotal: 10000,
+    shipping_fee: 250,
+    discount: 0,
+    total: 10250,
+    payment_type: 'full',
+    coupon_code: '',
+    courier: 'TCS',
+    tracking_number: '',
+    notes: 'Call before delivery',
+    items: JSON.stringify([{ name: 'Raw Silk Kurta', sku: 'AS-W101-M', qty: 1, unit_price_pkr: 10000 }]),
+    created_at: new Date().toISOString(),
+  };
+
+  const mockDb = {
+    prepare(sql) {
+      return {
+        _args: [],
+        bind(...a) { this._args = a; return this; },
+        async run() {
+          if (sql.includes('INSERT INTO business_expenses')) {
+            const [id, expense_date, category, vendor_name, vendor_tax_status, vendor_id_no, payment_method, payment_ref, description, amount_pkr, deductible_pct, order_id, sku, receipt_url, created_at, updated_at] = this._args;
+            expensesStore.set(id, { id, expense_date, category, vendor_name, vendor_tax_status, vendor_id_no, payment_method, payment_ref, description, amount_pkr, deductible_pct, order_id, sku, receipt_url, created_at, updated_at });
+          } else if (sql.includes('DELETE FROM business_expenses')) {
+            expensesStore.delete(this._args[0]);
+          } else if (sql.includes('INSERT INTO finance_settings')) {
+            settingsJson = this._args[0];
+          }
+          return { success: true };
+        },
+        async first() {
+          if (sql.includes('FROM orders WHERE id = ?')) return this._args[0] === paidOrder.id ? paidOrder : null;
+          if (sql.includes('FROM finance_settings')) return settingsJson ? { settings_json: settingsJson } : null;
+          if (sql.includes('FROM business_expenses WHERE id = ?')) return expensesStore.get(this._args[0]) || null;
+          return null;
+        },
+        async all() {
+          if (sql.includes('FROM orders')) return { results: [paidOrder] };
+          if (sql.includes('FROM business_expenses')) return { results: Array.from(expensesStore.values()) };
+          return { results: [] };
+        },
+      };
+    },
+  };
+
+  const finEnv = { ADMIN_API_KEY: 'k1', DB: mockDb };
+  const authHdr = { Authorization: 'Bearer k1', 'Content-Type': 'application/json' };
+
+  // Parcel slip HTML (A4 & thermal)
+  const slipRes = await slipApi.onRequestGet({
+    request: new Request('https://aasra.shop/api/admin/slip?status=paid,packed&layout=thermal', { headers: { Authorization: 'Bearer k1' } }),
+    env: finEnv,
+  });
+  assert.strictEqual(slipRes.status, 200);
+  const slipHtml = await slipRes.text();
+  assert.ok(slipHtml.includes('PREPAID ONLINE — DO NOT COLLECT CASH'));
+  assert.ok(slipHtml.includes('03001234567') && slipHtml.includes('House 12, Street 4, Clifton'));
+  assert.ok(slipHtml.includes('Ayesha &lt;Test&gt;') && slipHtml.includes('100mm 150mm'));
+
+  // Add Karigar expense & print voucher
+  const addExp = await finApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/finance', {
+      method: 'POST',
+      headers: authHdr,
+      body: JSON.stringify({
+        action: 'add_expense',
+        expense_date: new Date().toISOString().slice(0, 10),
+        category: 'karigar',
+        vendor_name: '=Haji Rashid',
+        vendor_tax_status: 'cnic',
+        vendor_id_no: '42101-1234567-1',
+        payment_method: 'cash',
+        description: 'Hand embroidery 4 suits',
+        amount_pkr: 4000,
+      }),
+    }),
+    env: finEnv,
+  });
+  const addData = await addExp.json();
+  assert.strictEqual(addData.ok, true);
+  assert.strictEqual(addData.deductibility.deductible_pct, 90);
+  const vchId = addData.expense.id;
+
+  const vchRes = await finApi.onRequestGet({
+    request: new Request(`https://aasra.shop/api/admin/finance?voucher_id=${encodeURIComponent(vchId)}`, { headers: { Authorization: 'Bearer k1' } }),
+    env: finEnv,
+  });
+  assert.strictEqual(vchRes.status, 200);
+  const vchHtml = await vchRes.text();
+  assert.ok(vchHtml.includes('Vendor / Karigar Expense') && vchHtml.includes('42101-1234567-1') && vchHtml.includes('Rs 4,000'));
+
+  // Finance summary + CSV formula neutralization
+  const finGet = await finApi.onRequestGet({
+    request: new Request('https://aasra.shop/api/admin/finance?period=all', { headers: { Authorization: 'Bearer k1' } }),
+    env: finEnv,
+  });
+  const finJson = await finGet.json();
+  assert.strictEqual(finJson.summary.gross_sales_pkr, 10250);
+  assert.strictEqual(finJson.summary.total_expenses_pkr, 4000);
+  assert.strictEqual(finJson.summary.deductible_expenses_pkr, 3600);
+  assert.strictEqual(finJson.summary.est_sales_tax_wht_pkr, 205);
+  assert.strictEqual(finJson.summary.est_income_tax_wht_pkr, 103);
+
+  const csvRes = await finApi.onRequestGet({
+    request: new Request('https://aasra.shop/api/admin/finance?period=all&format=csv&report=expenses', { headers: { Authorization: 'Bearer k1' } }),
+    env: finEnv,
+  });
+  const csvTxt = await csvRes.text();
+  assert.ok(csvTxt.includes("'=Haji Rashid") && csvTxt.includes('90%'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================
