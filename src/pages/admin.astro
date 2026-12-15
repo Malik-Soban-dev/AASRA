@@ -680,6 +680,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <button class="tab-btn" data-tab="community">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Reviews &amp; Alerts</span>
               </button>
+              <button class="tab-btn" data-tab="finance">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>Finance &amp; FBR</span>
+              </button>
             </div>
           </div>
 
@@ -843,6 +846,8 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             </select>
             <button id="ord-export-dispatch-btn" type="button" class="btn btn-ghost btn-sm" title="Export only Paid & Packed orders ready for courier pickup">Export Paid/Packed</button>
             <button id="ord-export-btn" type="button" class="btn btn-sm">Export Filtered CSV</button>
+            <a href="/api/admin/slip?status=paid,packed&amp;layout=a4" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;" title="Print A4 packing slips for all Paid &amp; Packed orders">Print Slips (A4)</a>
+            <a href="/api/admin/slip?status=paid,packed&amp;layout=thermal" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;" title="Print 4x6 thermal labels for all Paid &amp; Packed orders">4×6 Thermal</a>
             <button id="ord-refresh" class="btn btn-ghost btn-sm">Refresh</button>
           </div>
         </div>
@@ -2592,6 +2597,234 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           </div>
         </div>
       </section>
+
+      <!-- FINANCE, KARIGAR VOUCHERS & FBR TAX LEDGER -->
+      <section id="tab-finance" hidden>
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <select id="fin-period">
+              <option value="this_month">This Month</option>
+              <option value="last_30d">Last 30 Days</option>
+              <option value="last_month">Last Month</option>
+              <option value="fy_current">Pakistan Tax Year (Jul–Jun)</option>
+              <option value="all">All Time</option>
+              <option value="custom">Custom Dates</option>
+            </select>
+            <input id="fin-from" type="date" hidden />
+            <input id="fin-to" type="date" hidden />
+            <button id="fin-refresh-btn" type="button" class="btn btn-sm">Apply</button>
+          </div>
+          <div class="toolbar-group">
+            <button id="fin-export-exp-btn" type="button" class="btn btn-ghost btn-sm">Export FBR Expenses CSV</button>
+            <button id="fin-export-sales-btn" type="button" class="btn btn-sm">Export Sales &amp; WHT CSV</button>
+          </div>
+        </div>
+
+        <div id="fin-advice-banner" class="banner" style="background:#f5f2ec; border-color:var(--line); color:var(--ink);">
+          <span id="fin-advice-text">Loading your profit &amp; FBR summary…</span>
+        </div>
+
+        <div id="fin-kpis" class="grid-kpi"></div>
+
+        <div class="grid-2" style="margin-top:18px; align-items:start;">
+          <!-- Add Expense / Karigar Voucher -->
+          <div class="card" style="margin:0;">
+            <strong style="display:block; font-size:15px; margin-bottom:4px;">Log Expense or Karigar / Wholesale Bill</strong>
+            <p class="muted" style="margin:0 0 12px;">Record fabric, tailor/embroidery, wholesale stock, courier bills, or ads. Click <strong>Print Voucher</strong> afterwards if a street vendor has no receipt.</p>
+            <form id="fin-exp-form">
+              <div class="form-row">
+                <div>
+                  <label class="muted">Date</label>
+                  <input id="fin-e-date" type="date" required style="width:100%;" />
+                </div>
+                <div>
+                  <label class="muted">Category</label>
+                  <select id="fin-e-cat" style="width:100%;">
+                    <option value="fabric">Fabric &amp; Materials</option>
+                    <option value="karigar">Karigar / Embroidery / Stitching</option>
+                    <option value="wholesale">Wholesale / Dropship Stock</option>
+                    <option value="courier">Courier Bill (TCS / Leopards / PostEx)</option>
+                    <option value="packaging">Packaging, Bags &amp; Tags</option>
+                    <option value="marketing">Ads &amp; Marketing</option>
+                    <option value="software">Domain, Email &amp; Tools</option>
+                    <option value="other">Other Business Expense</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row" style="margin-top:10px;">
+                <div>
+                  <label class="muted">Vendor / Karigar Name</label>
+                  <input id="fin-e-vendor" type="text" placeholder="e.g. Haji Rashid Embroidery / TCS" required style="width:100%;" />
+                </div>
+                <div>
+                  <label class="muted">Amount Paid (PKR)</label>
+                  <input id="fin-e-amount" type="number" min="1" placeholder="e.g. 4500" required style="width:100%;" />
+                </div>
+              </div>
+              <div class="form-row" style="margin-top:10px;">
+                <div>
+                  <label class="muted">Vendor Tax Status (FBR Sec 21(q))</label>
+                  <select id="fin-e-taxstatus" style="width:100%;">
+                    <option value="ntn">Has NTN (100% deductible)</option>
+                    <option value="cnic" selected>CNIC / Local Karigar (90% deductible on goods)</option>
+                    <option value="none">No ID / Small Petty Purchase</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="muted">Vendor CNIC or NTN (optional)</label>
+                  <input id="fin-e-id" type="text" placeholder="42101-1234567-1" style="width:100%;" />
+                </div>
+              </div>
+              <div class="form-row" style="margin-top:10px;">
+                <div>
+                  <label class="muted">Payment Method</label>
+                  <select id="fin-e-pay" style="width:100%;">
+                    <option value="bank">Bank Transfer / Raast / IBFT</option>
+                    <option value="wallet">JazzCash / Easypaisa / NayaPay</option>
+                    <option value="card">Business Card</option>
+                    <option value="cash">Cash (Print &amp; Sign Voucher)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="muted">Bank / Transaction Ref # (optional)</label>
+                  <input id="fin-e-ref" type="text" placeholder="Raast / IBFT / Receipt #" style="width:100%;" />
+                </div>
+              </div>
+              <div class="form-row" style="margin-top:10px;">
+                <div>
+                  <label class="muted">Linked Order ID (for Dropship / Resell)</label>
+                  <input id="fin-e-order" type="text" placeholder="e.g. AAS-2026-..." style="width:100%;" />
+                </div>
+                <div>
+                  <label class="muted">Linked SKU (optional)</label>
+                  <input id="fin-e-sku" type="text" placeholder="e.g. AS-W101-M" style="width:100%;" />
+                </div>
+              </div>
+              <div style="margin-top:10px;">
+                <label class="muted">Work / Purchase Description</label>
+                <input id="fin-e-desc" type="text" placeholder="e.g. Hand embroidery on 8 raw silk kurtas" style="width:100%;" />
+              </div>
+              <div id="fin-e-hint" class="muted" style="margin-top:8px; font-size:12px;"></div>
+              <div style="margin-top:12px; display:flex; gap:8px;">
+                <button type="submit" class="btn">Save Expense &amp; Generate Voucher</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Pricing & Profit Margin Calculator -->
+          <div class="card" style="margin:0;">
+            <strong style="display:block; font-size:15px; margin-bottom:4px;">Product &amp; Wholesale / Dropship Profit Calculator</strong>
+            <p class="muted" style="margin:0 0 12px;">Check your real net profit after Safepay fees, 2% FBR Sales Tax, and 1% Income Tax before setting a retail price.</p>
+            <div class="form-row">
+              <div>
+                <label class="muted">Fabric / Wholesale Cost (PKR)</label>
+                <input id="calc-cost" type="number" min="0" value="4000" style="width:100%;" />
+              </div>
+              <div>
+                <label class="muted">Karigar + Packaging Cost (PKR)</label>
+                <input id="calc-extra" type="number" min="0" value="800" style="width:100%;" />
+              </div>
+            </div>
+            <div class="form-row" style="margin-top:10px;">
+              <div>
+                <label class="muted">Your Selling Price (PKR)</label>
+                <input id="calc-price" type="number" min="0" value="7500" style="width:100%;" />
+              </div>
+              <div>
+                <label class="muted">Free-Shipping Subsidy (PKR, if any)</label>
+                <input id="calc-ship" type="number" min="0" value="0" style="width:100%;" />
+              </div>
+            </div>
+            <div class="form-row" style="margin-top:10px;">
+              <div>
+                <label class="muted">Customer Payment Type</label>
+                <select id="calc-pay" style="width:100%;">
+                  <option value="card">Card (2.9% + Rs 30 + FED)</option>
+                  <option value="wallet">JazzCash / Easypaisa / Raast (1.5% + FED)</option>
+                </select>
+              </div>
+              <div>
+                <label class="muted">Suggest Price for Target Margin %</label>
+                <div style="display:flex; gap:6px;">
+                  <input id="calc-target" type="number" min="5" max="80" value="30" style="width:80px;" />
+                  <button id="calc-suggest-btn" type="button" class="btn btn-ghost btn-sm" style="flex:1;">Suggest Price</button>
+                </div>
+              </div>
+            </div>
+            <div id="calc-output" style="margin-top:14px; background:#f8f6f2; border:1px solid var(--line); border-radius:8px; padding:12px;"></div>
+          </div>
+        </div>
+
+        <!-- Expense & Voucher Ledger -->
+        <div class="card" style="margin-top:18px;">
+          <div class="toolbar" style="margin-bottom:8px;">
+            <div>
+              <strong style="font-size:15px;">Expense &amp; Karigar Voucher History</strong>
+              <div class="muted">Print a signed voucher for any street vendor/tailor or attach proof for FBR tax filing.</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Voucher</th>
+                  <th>Vendor / Category</th>
+                  <th>Payment &amp; Proof</th>
+                  <th>Amount</th>
+                  <th>FBR Deductible</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="fin-exp-tbody"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tax & Fee Assumptions -->
+        <div class="card" style="margin-top:18px;">
+          <strong style="display:block; font-size:15px; margin-bottom:4px;">Business Tax Profile &amp; Slip Details</strong>
+          <p class="muted" style="margin:0 0 12px;">Used for live profit/WHT estimates and printed on Parcel Slips &amp; Karigar Vouchers.</p>
+          <form id="fin-settings-form">
+            <div class="form-row">
+              <div>
+                <label class="muted">FBR Active Taxpayer (ATL) Status</label>
+                <select id="fin-s-atl" style="width:100%;">
+                  <option value="true">Active Filer / ATL (1% Income Tax WHT)</option>
+                  <option value="false">Non-Filer / Not on ATL yet (2% Income Tax WHT)</option>
+                </select>
+              </div>
+              <div>
+                <label class="muted">Business NTN (optional)</label>
+                <input id="fin-s-ntn" type="text" placeholder="e.g. 1234567-8" style="width:100%;" />
+              </div>
+            </div>
+            <div class="form-row" style="margin-top:10px;">
+              <div>
+                <label class="muted">Dispatch / Return Address (for Parcel Slips &amp; Vouchers)</label>
+                <input id="fin-s-addr" type="text" placeholder="e.g. Studio 4, Clifton Block 5, Karachi" style="width:100%;" />
+              </div>
+              <div>
+                <label class="muted">Dispatch Contact Phone (for Parcel Slips)</label>
+                <input id="fin-s-phone" type="text" placeholder="e.g. 0300-1234567" style="width:100%;" />
+              </div>
+            </div>
+            <div class="form-row" style="margin-top:10px;">
+              <div>
+                <label class="muted">Estimated Card Share of Sales (%)</label>
+                <input id="fin-s-cardshare" type="number" min="0" max="100" value="70" style="width:100%;" />
+              </div>
+              <div>
+                <label class="muted">Sales Tax WHT Rate (%)</label>
+                <input id="fin-s-stwht" type="number" min="0" max="18" step="0.5" value="2" style="width:100%;" />
+              </div>
+            </div>
+            <div style="margin-top:12px;">
+              <button type="submit" class="btn btn-sm">Save Finance Settings</button>
+            </div>
+          </form>
+        </div>
+      </section>
     </main>
       </div>
     </div>
@@ -2957,6 +3190,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       whatsapp: ['WhatsApp & Recovery', 'Automated WhatsApp order updates, Meta/Brevo routing, and abandoned cart / incomplete checkout recovery.'],
       coupons: ['Coupons', 'Create percentage or fixed PKR promo codes with usage caps.'],
       newsletter: ['Newsletter', 'View, export, and sync storefront subscribers with Brevo Contacts.'],
+      finance: ['Finance, Vouchers & FBR Tax', 'Track real profit, log karigar/wholesale expenses with printable vouchers, calculate margins, and export FBR CSVs.'],
       security: ['Security & WAF Rate Limiting', 'Manage Cloudflare edge WAF rules, Worker D1 rate limits, IP lockouts, and admin audit logs.'],
     };
 
@@ -2989,7 +3223,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       currentTab = tab;
       setSidebarOpen(false);
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      ['overview', 'orders', 'customers', 'stock', 'products', 'categories', 'posts', 'pages', 'storefront', 'media', 'community', 'emails', 'whatsapp', 'coupons', 'newsletter', 'security'].forEach((t) => {
+      ['overview', 'orders', 'customers', 'stock', 'products', 'categories', 'posts', 'pages', 'storefront', 'media', 'community', 'emails', 'whatsapp', 'coupons', 'newsletter', 'finance', 'security'].forEach((t) => {
         const sec = document.getElementById('tab-' + t);
         if (sec) sec.hidden = t !== tab;
       });
@@ -3023,6 +3257,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (tab === 'whatsapp') loadWhatsApp();
       if (tab === 'coupons') loadCoupons();
       if (tab === 'newsletter') loadNewsletter();
+      if (tab === 'finance') loadFinance();
       if (tab === 'security') loadSecurity();
     });
 
@@ -3279,6 +3514,8 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
         body.innerHTML = `
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <a class="btn btn-sm" style="text-decoration:none;" target="_blank" rel="noopener" href="/api/admin/slip?id=${encodeURIComponent(order.id)}&amp;layout=a4">Print Parcel Slip (A4)</a>
+            <a class="btn btn-ghost btn-sm" style="text-decoration:none;" target="_blank" rel="noopener" href="/api/admin/slip?id=${encodeURIComponent(order.id)}&amp;layout=thermal">4×6 Thermal Slip</a>
             ${canInvoice ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none;" target="_blank" rel="noopener" href="/api/invoice?order_id=${encodeURIComponent(order.id)}&token=${encodeURIComponent(order.balance_token)}">Open Printable Invoice</a>` : ''}
             ${waPhone ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none;" target="_blank" rel="noopener" href="https://wa.me/${encodeURIComponent(waPhone)}?text=${encodeURIComponent(waDraft)}">WhatsApp Customer ↗</a>` : ''}
             ${canPack ? `<button class="btn btn-sm" data-ord-act="pack" data-ord-id="${esc(order.id)}">Mark Packed</button>` : ''}
@@ -10025,6 +10262,265 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       await api('/api/admin/security', { method: 'POST', body: JSON.stringify({ action: 'unlock_ip', ip: btn.dataset.secUnlock }) });
       showToast(`Unlocked ${btn.dataset.secUnlock}`);
       loadSecurity();
+    });
+
+    // ---- Finance, Vouchers & FBR Ledger ----
+    let finSettingsCache = { is_atl: true, fee_fed_pct: 16, sales_tax_wht_pct: 2 };
+
+    function finBuildQuery() {
+      const period = document.getElementById('fin-period')?.value || 'this_month';
+      const qs = new URLSearchParams({ period });
+      if (period === 'custom') {
+        const f = document.getElementById('fin-from')?.value || '';
+        const t = document.getElementById('fin-to')?.value || '';
+        if (f) qs.set('from', f);
+        if (t) qs.set('to', t);
+      }
+      return qs;
+    }
+
+    function updateExpenseHint() {
+      const hint = document.getElementById('fin-e-hint');
+      if (!hint) return;
+      const cat = document.getElementById('fin-e-cat')?.value || 'fabric';
+      const ts = document.getElementById('fin-e-taxstatus')?.value || 'cnic';
+      const pay = document.getElementById('fin-e-pay')?.value || 'bank';
+      const amt = Number(document.getElementById('fin-e-amount')?.value || 0);
+      const isPurchase = ['fabric', 'karigar', 'wholesale', 'packaging'].includes(cat);
+      const msgs = [];
+      if (isPurchase && ts !== 'ntn') {
+        msgs.push('FBR Sec 21(q): 90% of this non-NTN purchase is deductible (save vendor CNIC + Voucher).');
+      } else {
+        msgs.push('100% FBR deductible expense.');
+      }
+      if (pay === 'cash' && amt > 25000) {
+        msgs.push('Warning: Cash over Rs 25,000 can be disallowed by FBR — use Bank / Raast / JazzCash when possible.');
+      } else if (pay === 'cash') {
+        msgs.push('Cash payment: print the voucher after saving and get worker signature/thumbprint.');
+      }
+      hint.textContent = msgs.join(' ');
+    }
+
+    function updatePricingCalculator() {
+      const out = document.getElementById('calc-output');
+      if (!out) return;
+      const cost = Math.max(0, Number(document.getElementById('calc-cost')?.value || 0));
+      const extra = Math.max(0, Number(document.getElementById('calc-extra')?.value || 0));
+      const ship = Math.max(0, Number(document.getElementById('calc-ship')?.value || 0));
+      const price = Math.max(0, Number(document.getElementById('calc-price')?.value || 0));
+      const payMode = document.getElementById('calc-pay')?.value || 'card';
+      const isAtl = finSettingsCache?.is_atl !== false;
+      const fedPct = Number(finSettingsCache?.fee_fed_pct ?? 16);
+      const stPct = Number(finSettingsCache?.sales_tax_wht_pct ?? 2);
+
+      const rawFee = payMode === 'wallet' ? price * 0.015 : (price * 0.029 + (price > 0 ? 30 : 0));
+      const safepayFee = Math.round(rawFee * (1 + fedPct / 100));
+      const salesTaxWht = Math.round(price * (stPct / 100));
+      const incomeTaxWht = Math.round(price * ((isAtl ? 1 : 2) / 100));
+      const netBank = Math.round(price - safepayFee - salesTaxWht - incomeTaxWht);
+      const totalCost = Math.round(cost + extra + ship);
+      const netProfit = Math.round(netBank - totalCost);
+      const profitWithCredit = Math.round(netProfit + incomeTaxWht);
+      const marginPct = price > 0 ? ((netProfit / price) * 100).toFixed(1) : '0.0';
+      const tone = netProfit <= 0 ? 'var(--bad-fg)' : Number(marginPct) < 12 ? 'var(--warn-fg)' : 'var(--ok-fg)';
+
+      out.innerHTML = `
+        <div style="display:grid; grid-template-columns:1fr auto; gap:4px 12px; font-size:13px;">
+          <span>Customer Pays Online</span><strong class="mono">${esc(fmtPKR(price))}</strong>
+          <span>− Est. Safepay Fee (+${fedPct}% FED)</span><span class="mono">−${esc(fmtPKR(safepayFee))}</span>
+          <span>− FBR Sales Tax (${stPct}% final)</span><span class="mono">−${esc(fmtPKR(salesTaxWht))}</span>
+          <span>− FBR Advance Income Tax (${isAtl ? '1%' : '2%'} credit)</span><span class="mono">−${esc(fmtPKR(incomeTaxWht))}</span>
+          <span style="border-top:1px solid var(--line); padding-top:6px;"><strong>Cash Landing in Your Bank</strong></span><strong class="mono" style="border-top:1px solid var(--line); padding-top:6px;">${esc(fmtPKR(netBank))}</strong>
+          <span>− Your Total Product + Making + Shipping Cost</span><span class="mono">−${esc(fmtPKR(totalCost))}</span>
+          <span style="border-top:1.5px solid var(--ink); padding-top:6px;"><strong>Real Net Profit (Cash in Hand)</strong></span>
+          <strong class="mono" style="border-top:1.5px solid var(--ink); padding-top:6px; color:${tone};">${esc(fmtPKR(netProfit))} (${marginPct}%)</strong>
+        </div>
+        <div class="muted" style="margin-top:8px; font-size:11.5px;">
+          If you opt out at year-end with low profit/loss, that <strong>${esc(fmtPKR(incomeTaxWht))}</strong> Income Tax becomes recoverable credit (effective profit: <strong>${esc(fmtPKR(profitWithCredit))}</strong>).
+        </div>
+      `;
+    }
+
+    async function loadFinance() {
+      const dateInp = document.getElementById('fin-e-date');
+      if (dateInp && !dateInp.value) dateInp.value = new Date().toISOString().slice(0, 10);
+      updateExpenseHint();
+      try {
+        const qs = finBuildQuery();
+        const data = await api('/api/admin/finance?' + qs.toString());
+        const s = data.summary || {};
+        finSettingsCache = data.settings || finSettingsCache;
+
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+        setVal('fin-s-atl', String(finSettingsCache.is_atl !== false));
+        setVal('fin-s-ntn', finSettingsCache.business_ntn || '');
+        setVal('fin-s-addr', finSettingsCache.business_address || '');
+        setVal('fin-s-phone', finSettingsCache.business_phone || '');
+        setVal('fin-s-cardshare', String(finSettingsCache.card_share_pct ?? 70));
+        setVal('fin-s-stwht', String(finSettingsCache.sales_tax_wht_pct ?? 2));
+        updatePricingCalculator();
+
+        const kpis = document.getElementById('fin-kpis');
+        if (kpis) {
+          kpis.innerHTML = `
+            <div class="kpi"><div class="kpi-label">Paid Sales (${s.paid_orders_count || 0} orders)</div><div class="kpi-val">${esc(fmtPKR(s.gross_sales_pkr || 0))}</div><div class="kpi-sub">Incl. ${esc(fmtPKR(s.shipping_collected_pkr || 0))} delivery collected</div></div>
+            <div class="kpi"><div class="kpi-label">Est. Bank Cash Settled</div><div class="kpi-val">${esc(fmtPKR(s.est_net_bank_settled_pkr || 0))}</div><div class="kpi-sub">After ~${esc(fmtPKR(s.est_safepay_fees_pkr || 0))} Safepay + WHT</div></div>
+            <div class="kpi"><div class="kpi-label">Logged Costs &amp; Bills</div><div class="kpi-val">${esc(fmtPKR(s.total_expenses_pkr || 0))}</div><div class="kpi-sub">${esc(fmtPKR(s.deductible_expenses_pkr || 0))} FBR-deductible</div></div>
+            <div class="kpi"><div class="kpi-label">Real Net Profit / (Loss)</div><div class="kpi-val" style="color:${(s.net_profit_pkr || 0) >= 0 ? 'var(--ok-fg)' : 'var(--bad-fg)'};">${esc(fmtPKR(s.net_profit_pkr || 0))}</div><div class="kpi-sub">${s.profit_margin_pct || 0}% net margin</div></div>
+            <div class="kpi"><div class="kpi-label">FBR 2% Sales Tax WHT</div><div class="kpi-val">${esc(fmtPKR(s.est_sales_tax_wht_pkr || 0))}</div><div class="kpi-sub">Paid at source by Safepay</div></div>
+            <div class="kpi"><div class="kpi-label">FBR ${s.income_tax_rate_pct || 1}% Income Tax Credit</div><div class="kpi-val">${esc(fmtPKR(s.est_income_tax_wht_pkr || 0))}</div><div class="kpi-sub">Adjustable if you opt out</div></div>
+          `;
+        }
+
+        const adviceEl = document.getElementById('fin-advice-text');
+        if (adviceEl) {
+          if ((s.paid_orders_count || 0) === 0 && (s.total_expenses_pkr || 0) === 0) {
+            adviceEl.innerHTML = '<strong>Ready for Launch:</strong> Log your fabric, karigar, wholesale, and packaging bills below. Paid orders automatically pull in from Safepay checkout so your net profit and FBR tax credits stay updated in real time.';
+          } else if ((s.net_profit_pkr || 0) <= 0 || (s.profit_margin_pct || 0) < 10) {
+            adviceEl.innerHTML = `<strong>FBR Opt-Out Tip:</strong> Your net margin in this period is <strong>${s.profit_margin_pct || 0}%</strong>. Under Finance Act 2026, opting out of the Fixed Tax Regime when filing lets you carry/recover the <strong>${esc(fmtPKR(s.est_income_tax_wht_pkr || 0))}</strong> Income Tax WHT instead of paying tax on a loss or thin margin.${s.cash_warning_count ? ` (${s.cash_warning_count} cash expense(s) over Rs 25,000 need bank proof next time.)` : ''}`;
+          } else {
+            adviceEl.innerHTML = `<strong>Healthy Margin (${s.profit_margin_pct}%):</strong> You have <strong>${esc(fmtPKR(s.est_income_tax_wht_pkr || 0))}</strong> in advance Income Tax WHT already deposited with FBR. Export both CSVs below at month-end for your FBR return.`;
+          }
+        }
+
+        const tbody = document.getElementById('fin-exp-tbody');
+        const exps = data.expenses || [];
+        if (tbody) {
+          tbody.innerHTML = exps.length
+            ? exps.map((e) => `
+              <tr>
+                <td class="mono">${esc(e.expense_date)}</td>
+                <td class="mono" style="font-size:11px;">${esc(e.id)}</td>
+                <td><strong>${esc(e.vendor_name)}</strong><br><span class="muted" style="font-size:11px;">${esc((data.categories && data.categories[e.category]?.label) || e.category)}${e.description ? ' — ' + esc(e.description) : ''}</span></td>
+                <td><span class="badge b-info">${esc(e.payment_method)}</span> <span class="mono" style="font-size:11px;">${esc(e.payment_ref || e.vendor_id_no || '')}</span></td>
+                <td class="mono"><strong>${esc(fmtPKR(e.amount_pkr))}</strong></td>
+                <td class="mono">${esc(e.deductible_pct)}% (${esc(fmtPKR(Math.round((Number(e.amount_pkr) * Number(e.deductible_pct)) / 100)))})</td>
+                <td style="white-space:nowrap;">
+                  <a class="btn btn-ghost btn-sm" style="text-decoration:none;" target="_blank" rel="noopener" href="/api/admin/finance?voucher_id=${encodeURIComponent(e.id)}">Print Voucher</a>
+                  <button type="button" class="btn btn-ghost btn-sm" data-fin-del="${esc(e.id)}" style="color:var(--bad-fg);">Delete</button>
+                </td>
+              </tr>`).join('')
+            : '<tr><td colspan="7" class="muted">No expenses logged in this period yet.</td></tr>';
+        }
+      } catch (e) {
+        if (e.message !== 'unauthorized') showToast(e.message);
+      }
+    }
+
+    document.getElementById('fin-period')?.addEventListener('change', (e) => {
+      const custom = e.target.value === 'custom';
+      const f = document.getElementById('fin-from');
+      const t = document.getElementById('fin-to');
+      if (f) f.hidden = !custom;
+      if (t) t.hidden = !custom;
+      if (!custom) loadFinance();
+    });
+    document.getElementById('fin-refresh-btn')?.addEventListener('click', loadFinance);
+    document.getElementById('fin-export-exp-btn')?.addEventListener('click', () => {
+      const qs = finBuildQuery();
+      qs.set('format', 'csv');
+      qs.set('report', 'expenses');
+      downloadAdminCsv('/api/admin/finance?' + qs.toString(), 'aasra-fbr-expenses.csv').catch((e) => showToast(e.message));
+    });
+    document.getElementById('fin-export-sales-btn')?.addEventListener('click', () => {
+      const qs = finBuildQuery();
+      qs.set('format', 'csv');
+      qs.set('report', 'sales_tax');
+      downloadAdminCsv('/api/admin/finance?' + qs.toString(), 'aasra-fbr-sales-wht.csv').catch((e) => showToast(e.message));
+    });
+
+    ['fin-e-cat', 'fin-e-taxstatus', 'fin-e-pay', 'fin-e-amount'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', updateExpenseHint);
+      document.getElementById(id)?.addEventListener('change', updateExpenseHint);
+    });
+    ['calc-cost', 'calc-extra', 'calc-price', 'calc-ship', 'calc-pay'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', updatePricingCalculator);
+      document.getElementById(id)?.addEventListener('change', updatePricingCalculator);
+    });
+    document.getElementById('calc-suggest-btn')?.addEventListener('click', () => {
+      const cost = Math.max(0, Number(document.getElementById('calc-cost')?.value || 0));
+      const extra = Math.max(0, Number(document.getElementById('calc-extra')?.value || 0));
+      const ship = Math.max(0, Number(document.getElementById('calc-ship')?.value || 0));
+      const target = Math.min(80, Math.max(5, Number(document.getElementById('calc-target')?.value || 30))) / 100;
+      const isWallet = (document.getElementById('calc-pay')?.value || 'card') === 'wallet';
+      const fedPct = Number(finSettingsCache?.fee_fed_pct ?? 16);
+      const stPct = Number(finSettingsCache?.sales_tax_wht_pct ?? 2);
+      const isAtl = finSettingsCache?.is_atl !== false;
+      const feeRate = (isWallet ? 0.015 : 0.029) * (1 + fedPct / 100);
+      const fixedFee = isWallet ? 0 : 30 * (1 + fedPct / 100);
+      const whtRate = (stPct / 100) + ((isAtl ? 1 : 2) / 100);
+      const denom = 1 - feeRate - whtRate - target;
+      const suggested = Math.ceil(((cost + extra + ship + fixedFee) / Math.max(0.1, denom)) / 50) * 50;
+      const pInp = document.getElementById('calc-price');
+      if (pInp) {
+        pInp.value = String(suggested);
+        updatePricingCalculator();
+      }
+    });
+
+    document.getElementById('fin-exp-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const payload = {
+          action: 'add_expense',
+          expense_date: document.getElementById('fin-e-date')?.value,
+          category: document.getElementById('fin-e-cat')?.value,
+          vendor_name: document.getElementById('fin-e-vendor')?.value,
+          amount_pkr: Number(document.getElementById('fin-e-amount')?.value || 0),
+          vendor_tax_status: document.getElementById('fin-e-taxstatus')?.value,
+          vendor_id_no: document.getElementById('fin-e-id')?.value,
+          payment_method: document.getElementById('fin-e-pay')?.value,
+          payment_ref: document.getElementById('fin-e-ref')?.value,
+          order_id: document.getElementById('fin-e-order')?.value,
+          sku: document.getElementById('fin-e-sku')?.value,
+          description: document.getElementById('fin-e-desc')?.value,
+        };
+        const d = await api('/api/admin/finance', { method: 'POST', body: JSON.stringify(payload) });
+        showToast(`Saved ${d.expense?.id} (${d.deductibility?.deductible_pct}% FBR deductible)`);
+        e.target.reset();
+        const dateInp = document.getElementById('fin-e-date');
+        if (dateInp) dateInp.value = new Date().toISOString().slice(0, 10);
+        loadFinance();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('fin-exp-tbody')?.addEventListener('click', async (e) => {
+      const del = e.target.closest('[data-fin-del]');
+      if (!del) return;
+      if (!confirm(`Delete expense voucher ${del.dataset.finDel}?`)) return;
+      try {
+        await api('/api/admin/finance', { method: 'POST', body: JSON.stringify({ action: 'delete_expense', id: del.dataset.finDel }) });
+        showToast(`Deleted ${del.dataset.finDel}`);
+        loadFinance();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('fin-settings-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await api('/api/admin/finance', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'save_settings',
+            settings: {
+              is_atl: document.getElementById('fin-s-atl')?.value === 'true',
+              business_ntn: document.getElementById('fin-s-ntn')?.value || '',
+              business_address: document.getElementById('fin-s-addr')?.value || '',
+              business_phone: document.getElementById('fin-s-phone')?.value || '',
+              card_share_pct: Number(document.getElementById('fin-s-cardshare')?.value || 70),
+              sales_tax_wht_pct: Number(document.getElementById('fin-s-stwht')?.value || 2),
+            },
+          }),
+        });
+        showToast('Finance & FBR settings saved');
+        loadFinance();
+      } catch (err) {
+        showToast(err.message);
+      }
     });
 
     // ---- Boot ----
