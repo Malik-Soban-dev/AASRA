@@ -2620,509 +2620,524 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           </div>
         </div>
 
-        <div id="fin-advice-banner" class="banner" style="background:#f5f2ec; border-color:var(--line); color:var(--ink);">
-          <span id="fin-advice-text">Loading your profit &amp; FBR summary…</span>
+        <!-- Focused Workflow Sub-Tabs -->
+        <div id="fin-subtabs" class="tabs" style="margin-bottom:16px; padding:6px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);">
+          <button type="button" class="tab-btn active" data-fin-sub="overview">1. Overview &amp; Order Profit</button>
+          <button type="button" class="tab-btn" data-fin-sub="sourcing">2. Daily Sourcing &amp; Vendors <span id="fin-badge-sourcing" class="badge b-warn" hidden>0</span></button>
+          <button type="button" class="tab-btn" data-fin-sub="pricing">3. Pricing &amp; Rate Sheet <span id="fin-badge-costings" class="badge b-info" hidden>0</span></button>
+          <button type="button" class="tab-btn" data-fin-sub="expenses">4. Expenses &amp; FBR Vouchers</button>
+          <button type="button" class="tab-btn" data-fin-sub="settings">5. Bill Checker &amp; Tax Settings <span id="fin-badge-recon" class="badge b-bad" hidden>0</span></button>
         </div>
 
-        <div id="fin-kpis" class="grid-kpi"></div>
-
-        <div class="grid-2" style="margin-top:18px; align-items:start;">
-          <!-- Add Expense / Karigar Voucher -->
-          <div class="card" style="margin:0;">
-            <strong style="display:block; font-size:15px; margin-bottom:4px;">Log Expense or Karigar / Wholesale Bill</strong>
-            <p class="muted" style="margin:0 0 12px;">Record fabric, tailor/embroidery, wholesale stock, courier bills, or ads. Click <strong>Print Voucher</strong> afterwards if a street vendor has no receipt.</p>
-            <form id="fin-exp-form">
-              <div class="form-row">
-                <div>
-                  <label class="muted">Date</label>
-                  <input id="fin-e-date" type="date" required style="width:100%;" />
-                </div>
-                <div>
-                  <label class="muted">Category</label>
-                  <select id="fin-e-cat" style="width:100%;">
-                    <option value="wholesale">Wholesale / Dropship Stock</option>
-                    <option value="fabric">Fabric &amp; Materials</option>
-                    <option value="karigar">Karigar / Embroidery / Stitching</option>
-                    <option value="courier">Courier Bill (TCS / Leopards / PostEx)</option>
-                    <option value="packaging">Packaging, Bags &amp; Tags</option>
-                    <option value="marketing">Ads &amp; Marketing</option>
-                    <option value="software">Domain, Email &amp; Tools</option>
-                    <option value="other">Other Business Expense</option>
-                  </select>
-                </div>
-              </div>
-              <div class="form-row" style="margin-top:10px;">
-                <div>
-                  <label class="muted">Quick-Fill Saved Vendor (optional)</label>
-                  <select id="fin-e-vendor-pick" style="width:100%;">
-                    <option value="">Type custom vendor below…</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="muted">Attach Bill / Raast Screenshot (optional, max 2 MB)</label>
-                  <input id="fin-e-receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" style="width:100%; font-size:12px;" />
-                </div>
-              </div>
-              <div class="form-row" style="margin-top:10px;">
-                <div>
-                  <label class="muted">Vendor / Karigar Name</label>
-                  <input id="fin-e-vendor" type="text" placeholder="e.g. Haji Cloth / TCS" required style="width:100%;" />
-                </div>
-                <div>
-                  <label class="muted">Amount Paid (PKR)</label>
-                  <input id="fin-e-amount" type="number" min="1" placeholder="e.g. 4500" required style="width:100%;" />
-                </div>
-              </div>
-              <div class="form-row" style="margin-top:10px;">
-                <div>
-                  <label class="muted">Vendor Tax Status (FBR Sec 21(q))</label>
-                  <select id="fin-e-taxstatus" style="width:100%;">
-                    <option value="ntn">Has NTN (100% deductible)</option>
-                    <option value="cnic" selected>CNIC / Local Karigar (90% deductible on goods)</option>
-                    <option value="none">No ID / Small Petty Purchase</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="muted">Vendor CNIC or NTN (optional)</label>
-                  <input id="fin-e-id" type="text" placeholder="42101-1234567-1" style="width:100%;" />
-                </div>
-              </div>
-              <div class="form-row" style="margin-top:10px;">
-                <div>
-                  <label class="muted">Payment Method</label>
-                  <select id="fin-e-pay" style="width:100%;">
-                    <option value="bank">Bank Transfer / Raast / IBFT</option>
-                    <option value="wallet">JazzCash / Easypaisa / NayaPay</option>
-                    <option value="card">Business Card</option>
-                    <option value="cash">Cash (Print &amp; Sign Voucher)</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="muted">Bank / Transaction Ref # (optional)</label>
-                  <input id="fin-e-ref" type="text" placeholder="Raast / IBFT / Receipt #" style="width:100%;" />
-                </div>
-              </div>
-              <div class="form-row" style="margin-top:10px;">
-                <div>
-                  <label class="muted">Linked Order ID (for Dropship / Resell)</label>
-                  <input id="fin-e-order" type="text" placeholder="e.g. AAS-2026-..." style="width:100%;" />
-                </div>
-                <div>
-                  <label class="muted">Linked SKU (optional)</label>
-                  <input id="fin-e-sku" type="text" placeholder="e.g. AS-W101-M" style="width:100%;" />
-                </div>
-              </div>
-              <div style="margin-top:10px;">
-                <label class="muted">Work / Purchase Description</label>
-                <input id="fin-e-desc" type="text" placeholder="e.g. Hand embroidery on 8 raw silk kurtas" style="width:100%;" />
-              </div>
-              <div id="fin-e-hint" class="muted" style="margin-top:8px; font-size:12px;"></div>
-              <div style="margin-top:12px; display:flex; gap:8px;">
-                <button type="submit" class="btn">Save Expense &amp; Generate Voucher</button>
-              </div>
-            </form>
+        <!-- SUB-TAB 1: OVERVIEW & ORDER PROFIT -->
+        <div class="fin-subpanel" data-fin-panel="overview">
+          <div id="fin-advice-banner" class="banner" style="background:#f5f2ec; border-color:var(--line); color:var(--ink);">
+            <span id="fin-advice-text">Loading your profit &amp; FBR summary…</span>
+            <div id="fin-advice-actions" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
           </div>
 
-          <!-- Full Product Value, Courier & Profit Calculator -->
-          <div class="card" style="margin:0;">
-            <strong style="display:block; font-size:15px; margin-bottom:4px;">All-in-One Product Value &amp; Courier Overcharge Calculator</strong>
-            <p class="muted" style="margin:0 0 12px;">Includes every garment, karigar, packaging, ad, courier-bill, return-buffer, Safepay &amp; FBR deduction. Save any item to your <strong>Product Rate Sheet</strong> below.</p>
-            <div class="form-row">
-              <div>
-                <label class="muted">Quick-Load Catalog Product</label>
-                <select id="calc-prod-pick" style="width:100%;">
-                  <option value="">Custom / New Product…</option>
-                </select>
-              </div>
-              <div>
-                <label class="muted">Sourcing Model</label>
-                <select id="calc-sourcing" style="width:100%;">
-                  <option value="wholesale" selected>Dropship / Vendor Resell (Buy-on-Order)</option>
-                  <option value="inhouse">In-House (Fabric + Karigar)</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-row" style="margin-top:10px;">
-              <div>
-                <label class="muted">Product Name (for Rate Sheet)</label>
-                <input id="calc-name" type="text" placeholder="e.g. Raw Silk Kurta" style="width:100%;" />
-              </div>
-              <div>
-                <label class="muted">AASRA SKU / Code</label>
-                <input id="calc-sku" type="text" placeholder="e.g. AS-W101" style="width:100%;" />
-              </div>
-            </div>
-            <div class="form-row" style="margin-top:10px;">
-              <div>
-                <label class="muted">Vendor (from Directory)</label>
-                <select id="calc-vendor" style="width:100%;">
-                  <option value="">None / Custom Vendor…</option>
-                </select>
-              </div>
-              <div>
-                <label class="muted">Vendor Design Code (their code)</label>
-                <input id="calc-vendor-sku" type="text" placeholder="e.g. Design #442" style="width:100%;" />
-              </div>
-            </div>
-            <div class="form-row" style="margin-top:10px;">
-              <div>
-                <label id="calc-cost-lbl" class="muted">Vendor Wholesale Price (PKR)</label>
-                <input id="calc-cost" type="number" min="0" value="4000" style="width:100%;" />
-              </div>
-              <div id="calc-inbound-wrap">
-                <label class="muted">Inbound Pickup (Vendor → You, PKR)</label>
-                <input id="calc-inbound" type="number" min="0" value="150" style="width:100%;" />
-              </div>
-            </div>
-            <div class="form-row" style="margin-top:10px;">
-              <div id="calc-karigar-wrap">
-                <label id="calc-karigar-lbl" class="muted">Extra Stitching / Alteration (PKR)</label>
-                <input id="calc-karigar" type="number" min="0" value="0" style="width:100%;" />
-              </div>
-              <div>
-                <label id="calc-finish-lbl" class="muted">Tagging / Steam / QC Touch-up (PKR)</label>
-                <input id="calc-finish" type="number" min="0" value="100" style="width:100%;" />
-              </div>
-            </div>
-            <div class="form-row" style="margin-top:10px;">
-              <div>
-                <label id="calc-pack-lbl" class="muted">AASRA Repack (Box / Flyer / Card) (PKR)</label>
-                <input id="calc-pack" type="number" min="0" value="150" style="width:100%;" />
-              </div>
-              <div>
-                <label class="muted">Ad / Marketing Cost per Order (PKR)</label>
-                <input id="calc-ads" type="number" min="0" value="400" style="width:100%;" />
-              </div>
-            </div>
-            <div class="form-row" style="margin-top:10px;">
-              <div>
-                <label class="muted">Return / Exchange Reserve (%)</label>
-                <input id="calc-ret" type="number" min="0" max="50" step="0.5" value="3" style="width:100%;" />
-              </div>
-              <div>
-                <label class="muted">Vendor Tax Status (Sec 21(q))</label>
-                <select id="calc-taxstatus" style="width:100%;">
-                  <option value="cnic">CNIC / Non-NTN Supplier (90% deductible)</option>
-                  <option value="ntn">NTN Registered Supplier (100% deductible)</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-row" style="margin-top:10px;">
-              <div>
-                <label class="muted">Delivery Charged to Customer (PKR)</label>
-                <input id="calc-ship-charged" type="number" min="0" value="250" style="width:100%;" />
-              </div>
-              <div>
-                <label class="muted">Actual Courier Bill (incl. Fuel + Tax)</label>
-                <input id="calc-ship-actual" type="number" min="0" value="250" style="width:100%;" />
-              </div>
-            </div>
-            <div class="form-row" style="margin-top:10px;">
-              <div>
-                <label class="muted">Customer Payment Type</label>
-                <select id="calc-pay" style="width:100%;">
-                  <option value="card">Card (2.9% + Rs 30 + FED)</option>
-                  <option value="wallet">JazzCash / Easypaisa / Raast (1.5% + FED)</option>
-                  <option value="blended">Blended Store Mix (Settings %)</option>
-                </select>
-              </div>
-              <div>
-                <label class="muted">Your Selling Price (PKR)</label>
-                <input id="calc-price" type="number" min="0" value="8500" style="width:100%;" />
-              </div>
-            </div>
-            <div class="form-row" style="margin-top:10px;">
-              <div>
-                <label class="muted">Suggest Price for Target Margin %</label>
-                <div style="display:flex; gap:6px;">
-                  <input id="calc-target" type="number" min="5" max="80" value="25" style="width:76px;" />
-                  <button id="calc-suggest-btn" type="button" class="btn btn-ghost btn-sm" style="flex:1;">Suggest Price</button>
-                </div>
-              </div>
-              <div style="display:flex; align-items:flex-end;">
-                <button id="calc-save-btn" type="button" class="btn btn-sm" style="width:100%;">Save to Product Rate Sheet</button>
-              </div>
-            </div>
-            <div id="calc-output" style="margin-top:14px; background:#f8f6f2; border:1px solid var(--line); border-radius:8px; padding:12px;"></div>
-          </div>
-        </div>
+          <div id="fin-kpis" class="grid-kpi"></div>
 
-        <!-- Daily Buy-on-Order Sourcing Queue (Vendor -> You -> Customer) -->
-        <div class="card" style="margin-top:18px;">
-          <div class="toolbar" style="margin-bottom:8px;">
-            <div>
-              <strong style="font-size:15px;">Daily Buy-on-Order Sourcing Queue (Vendor → You → Customer)</strong>
-              <div class="muted">Every paid/unshipped item you need to pick up, QC, and repack — plus working capital needed today.</div>
+          <div class="card" style="margin-top:18px;">
+            <div class="toolbar" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:15px;">Order-Level True Unit Profit</strong>
+                <div class="muted">Real profit per paid order after Safepay, FBR WHT, SKU Rate Sheet costs, and courier bills. Click <strong>+ Set Cost</strong> on any uncosted order to price it in 10 seconds.</div>
+              </div>
+              <button id="fin-export-orderprofit-btn" type="button" class="btn btn-ghost btn-sm">Export Order Profit CSV</button>
             </div>
-            <div class="toolbar-group">
-              <select id="src-vendor-filter" style="min-width:170px;">
-                <option value="">All Vendors</option>
-              </select>
-              <button id="src-wa-po-btn" type="button" class="btn btn-sm">WhatsApp Vendor PO</button>
-            </div>
-          </div>
-          <div id="src-float-banner" class="muted" style="margin-bottom:10px; font-size:13px;"></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Order / Customer</th>
-                  <th>AASRA SKU</th>
-                  <th>Vendor &amp; Design Code</th>
-                  <th>Wholesale + Pickup</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="fin-sourcing-tbody"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Vendor Directory -->
-        <div class="grid-2" style="margin-top:18px; align-items:start;">
-          <div class="card" style="margin:0;">
-            <strong style="display:block; font-size:15px; margin-bottom:4px;">Add / Update Wholesale Vendor</strong>
-            <p class="muted" style="margin:0 0 12px;">Save Raast/IBAN, CNIC/NTN &amp; swap policy once so FBR expenses and sourcing take 1 click.</p>
-            <form id="fin-vendor-form">
-              <input id="vnd-id" type="hidden" />
-              <div class="form-row">
-                <div>
-                  <label class="muted">Shop / Vendor Name</label>
-                  <input id="vnd-name" type="text" placeholder="e.g. Haji Cloth House" required style="width:100%;" />
-                </div>
-                <div>
-                  <label class="muted">WhatsApp Number</label>
-                  <input id="vnd-wa" type="text" placeholder="03001234567" style="width:100%;" />
-                </div>
-              </div>
-              <div class="form-row" style="margin-top:10px;">
-                <div>
-                  <label class="muted">Market / City</label>
-                  <input id="vnd-city" type="text" placeholder="e.g. Azam Market, Lahore" style="width:100%;" />
-                </div>
-                <div>
-                  <label class="muted">Contact Person</label>
-                  <input id="vnd-contact" type="text" placeholder="e.g. Tariq Bhai" style="width:100%;" />
-                </div>
-              </div>
-              <div class="form-row" style="margin-top:10px;">
-                <div>
-                  <label class="muted">Preferred Payment Method</label>
-                  <select id="vnd-pay" style="width:100%;">
-                    <option value="bank">Bank Transfer / Raast / IBFT</option>
-                    <option value="wallet">JazzCash / Easypaisa / NayaPay</option>
-                    <option value="cash">Cash (Voucher + CNIC)</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="muted">Raast ID / IBAN / Wallet #</label>
-                  <input id="vnd-acct" type="text" placeholder="PK00MEZN... or 0300..." style="width:100%;" />
-                </div>
-              </div>
-              <div class="form-row" style="margin-top:10px;">
-                <div>
-                  <label class="muted">Tax ID Type (FBR Sec 21(q))</label>
-                  <select id="vnd-taxstatus" style="width:100%;">
-                    <option value="cnic">CNIC (90% deductible)</option>
-                    <option value="ntn">NTN Registered (100% deductible)</option>
-                    <option value="none">No ID yet</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="muted">CNIC or NTN #</label>
-                  <input id="vnd-taxid" type="text" placeholder="35202-1234567-1" style="width:100%;" />
-                </div>
-              </div>
-              <div class="form-row" style="margin-top:10px;">
-                <div>
-                  <label class="muted">Defect / Size Swap Policy</label>
-                  <input id="vnd-swap" type="text" placeholder="e.g. 7-day defect/size exchange" style="width:100%;" />
-                </div>
-                <div>
-                  <label class="muted">Pickup Lead Time (days)</label>
-                  <input id="vnd-lead" type="number" min="0" max="15" value="1" style="width:100%;" />
-                </div>
-              </div>
-              <div style="margin-top:12px; display:flex; gap:8px;">
-                <button type="submit" class="btn btn-sm">Save Vendor</button>
-                <button id="vnd-reset-btn" type="button" class="btn btn-ghost btn-sm">Clear</button>
-              </div>
-            </form>
-          </div>
-
-          <div class="card" style="margin:0;">
-            <strong style="display:block; font-size:15px; margin-bottom:8px;">Saved Wholesale Vendors</strong>
             <div class="table-wrap">
               <table>
                 <thead>
-                  <tr><th>Vendor / Market</th><th>Pay &amp; Tax Proof</th><th>Swap Policy</th><th>Actions</th></tr>
+                  <tr>
+                    <th>Order / Customer</th>
+                    <th>Gross Paid</th>
+                    <th>Safepay + WHT</th>
+                    <th>Vendor COGS + Pickup + Ads</th>
+                    <th>Courier Bill (Diff)</th>
+                    <th>True Order Profit</th>
+                  </tr>
                 </thead>
-                <tbody id="fin-vendors-tbody"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+                <tbody id="fin-orderprofit-tbody"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <!-- Saved Product Value & Margin Rate Sheet -->
-        <div class="card" style="margin-top:18px;">
-          <div class="toolbar" style="margin-bottom:8px;">
-            <div>
-              <strong style="font-size:15px;">Saved Product Rate Sheet (Cost vs Real Profit)</strong>
-              <div class="muted">Compare every product's true wholesale/making + pickup + courier + tax cost against its selling price.</div>
+        <!-- SUB-TAB 2: DAILY SOURCING & VENDORS -->
+        <div class="fin-subpanel" data-fin-panel="sourcing" hidden>
+          <div class="card">
+            <div class="toolbar" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:15px;">Daily Buy-on-Order Sourcing Queue (Vendor → You → Customer)</strong>
+                <div class="muted">Every paid/unshipped item to buy from vendors, QC, and repack — plus cash needed today.</div>
+              </div>
+              <div class="toolbar-group">
+                <select id="src-vendor-filter" style="min-width:170px;">
+                  <option value="">All Vendors</option>
+                </select>
+                <button id="src-wa-po-btn" type="button" class="btn btn-sm">WhatsApp Vendor PO</button>
+              </div>
             </div>
-            <button id="fin-export-costings-btn" type="button" class="btn btn-ghost btn-sm">Export Rate Sheet CSV</button>
+            <div id="src-float-banner" class="muted" style="margin-bottom:10px; font-size:13px;"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order / Customer</th>
+                    <th>AASRA SKU</th>
+                    <th>Vendor &amp; Design Code</th>
+                    <th>Wholesale + Pickup</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="fin-sourcing-tbody"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+              </table>
+            </div>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>SKU / Product</th>
-                  <th>Vendor &amp; Code</th>
-                  <th>Cost + Pickup + Ops</th>
-                  <th>Courier (Charged / Actual)</th>
-                  <th>Selling Price</th>
-                  <th>Real Net Profit</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="fin-costings-tbody"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
-            </table>
+
+          <div class="grid-2" style="margin-top:18px; align-items:start;">
+            <div class="card" style="margin:0;">
+              <strong style="display:block; font-size:15px; margin-bottom:4px;">Add / Update Wholesale Vendor</strong>
+              <p class="muted" style="margin:0 0 12px;">Save Raast/IBAN, CNIC/NTN &amp; swap policy once so FBR expenses and sourcing take 1 click.</p>
+              <form id="fin-vendor-form">
+                <input id="vnd-id" type="hidden" />
+                <div class="form-row">
+                  <div>
+                    <label class="muted">Shop / Vendor Name</label>
+                    <input id="vnd-name" type="text" placeholder="e.g. Haji Cloth House" required style="width:100%;" />
+                  </div>
+                  <div>
+                    <label class="muted">WhatsApp Number</label>
+                    <input id="vnd-wa" type="text" placeholder="03001234567" style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Market / City</label>
+                    <input id="vnd-city" type="text" placeholder="e.g. Azam Market, Lahore" style="width:100%;" />
+                  </div>
+                  <div>
+                    <label class="muted">Contact Person</label>
+                    <input id="vnd-contact" type="text" placeholder="e.g. Tariq Bhai" style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Preferred Payment Method</label>
+                    <select id="vnd-pay" style="width:100%;">
+                      <option value="bank">Bank Transfer / Raast / IBFT</option>
+                      <option value="wallet">JazzCash / Easypaisa / NayaPay</option>
+                      <option value="cash">Cash (Voucher + CNIC)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="muted">Raast ID / IBAN / Wallet #</label>
+                    <input id="vnd-acct" type="text" placeholder="PK00MEZN... or 0300..." style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Tax ID Type (FBR Sec 21(q))</label>
+                    <select id="vnd-taxstatus" style="width:100%;">
+                      <option value="cnic">CNIC (90% deductible)</option>
+                      <option value="ntn">NTN Registered (100% deductible)</option>
+                      <option value="none">No ID yet</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="muted">CNIC or NTN #</label>
+                    <input id="vnd-taxid" type="text" placeholder="35202-1234567-1" style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Defect / Size Swap Policy</label>
+                    <input id="vnd-swap" type="text" placeholder="e.g. 7-day defect/size exchange" style="width:100%;" />
+                  </div>
+                  <div>
+                    <label class="muted">Pickup Lead Time (days)</label>
+                    <input id="vnd-lead" type="number" min="0" max="15" value="1" style="width:100%;" />
+                  </div>
+                </div>
+                <div style="margin-top:12px; display:flex; gap:8px;">
+                  <button type="submit" class="btn btn-sm">Save Vendor</button>
+                  <button id="vnd-reset-btn" type="button" class="btn btn-ghost btn-sm">Clear</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card" style="margin:0;">
+              <strong style="display:block; font-size:15px; margin-bottom:8px;">Saved Wholesale Vendors</strong>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Vendor / Market</th><th>Pay &amp; Tax Proof</th><th>Swap Policy</th><th>Actions</th></tr>
+                  </thead>
+                  <tbody id="fin-vendors-tbody"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Order-Level True Unit Profit (Rate Sheet + Reconciled Bills) -->
-        <div class="card" style="margin-top:18px;">
-          <div class="toolbar" style="margin-bottom:8px;">
-            <div>
-              <strong style="font-size:15px;">Order-Level True Unit Profit</strong>
-              <div class="muted">Calculates real profit per paid order using your Rate Sheet costs, coupon discounts, and imported Courier/Safepay bills.</div>
+        <!-- SUB-TAB 3: PRICING & RATE SHEET -->
+        <div class="fin-subpanel" data-fin-panel="pricing" hidden>
+          <div class="card">
+            <strong style="display:block; font-size:15px; margin-bottom:4px;">All-in-One Product Value &amp; Courier Overcharge Calculator</strong>
+            <p class="muted" style="margin:0 0 12px;">Pick a product, choose Dropship or In-House, check your true profit (both standard and free-shipping), then click <strong>Save to Product Rate Sheet</strong>.</p>
+            <div class="grid-2" style="align-items:start;">
+              <div>
+                <div class="form-row">
+                  <div>
+                    <label class="muted">Quick-Load Catalog Product</label>
+                    <select id="calc-prod-pick" style="width:100%;">
+                      <option value="">Custom / New Product…</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="muted">Sourcing Model</label>
+                    <select id="calc-sourcing" style="width:100%;">
+                      <option value="wholesale" selected>Dropship / Vendor Resell (Buy-on-Order)</option>
+                      <option value="inhouse">In-House (Fabric + Karigar)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Product Name (for Rate Sheet)</label>
+                    <input id="calc-name" type="text" placeholder="e.g. Raw Silk Kurta" style="width:100%;" />
+                  </div>
+                  <div>
+                    <label class="muted">AASRA SKU / Code</label>
+                    <input id="calc-sku" type="text" placeholder="e.g. AS-W101" style="width:100%;" />
+                  </div>
+                </div>
+                <div id="calc-vendor-row" class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Vendor (from Directory)</label>
+                    <select id="calc-vendor" style="width:100%;">
+                      <option value="">None / Custom Vendor…</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="muted">Vendor Design Code (their code)</label>
+                    <input id="calc-vendor-sku" type="text" placeholder="e.g. Design #442" style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label id="calc-cost-lbl" class="muted">Vendor Wholesale Price (PKR)</label>
+                    <input id="calc-cost" type="number" min="0" value="4000" style="width:100%;" />
+                  </div>
+                  <div id="calc-inbound-wrap">
+                    <label class="muted">Inbound Pickup (Vendor → You, PKR)</label>
+                    <input id="calc-inbound" type="number" min="0" value="150" style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div id="calc-karigar-wrap">
+                    <label id="calc-karigar-lbl" class="muted">Extra Stitching / Alteration (PKR)</label>
+                    <input id="calc-karigar" type="number" min="0" value="0" style="width:100%;" />
+                  </div>
+                  <div>
+                    <label id="calc-finish-lbl" class="muted">Tagging / Steam / QC Touch-up (PKR)</label>
+                    <input id="calc-finish" type="number" min="0" value="100" style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label id="calc-pack-lbl" class="muted">AASRA Repack (Box / Flyer / Card) (PKR)</label>
+                    <input id="calc-pack" type="number" min="0" value="150" style="width:100%;" />
+                  </div>
+                  <div>
+                    <label class="muted">Ad / Marketing Cost per Order (PKR)</label>
+                    <input id="calc-ads" type="number" min="0" value="400" style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Return / Exchange Reserve (%)</label>
+                    <input id="calc-ret" type="number" min="0" max="50" step="0.5" value="3" style="width:100%;" />
+                  </div>
+                  <div>
+                    <label class="muted">Vendor Tax Status (Sec 21(q))</label>
+                    <select id="calc-taxstatus" style="width:100%;">
+                      <option value="cnic">CNIC / Non-NTN Supplier (90% deductible)</option>
+                      <option value="ntn">NTN Registered Supplier (100% deductible)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Delivery Charged to Customer (PKR)</label>
+                    <input id="calc-ship-charged" type="number" min="0" value="250" style="width:100%;" />
+                  </div>
+                  <div>
+                    <label class="muted">Actual Courier Bill (incl. Fuel + Tax)</label>
+                    <input id="calc-ship-actual" type="number" min="0" value="250" style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Customer Payment Type</label>
+                    <select id="calc-pay" style="width:100%;">
+                      <option value="card">Card (2.9% + Rs 30 + FED)</option>
+                      <option value="wallet">JazzCash / Easypaisa / Raast (1.5% + FED)</option>
+                      <option value="blended">Blended Store Mix (Settings %)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="muted">Your Selling Price (PKR)</label>
+                    <input id="calc-price" type="number" min="0" value="8500" style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Suggest Price for Target Margin %</label>
+                    <div style="display:flex; gap:6px;">
+                      <input id="calc-target" type="number" min="5" max="80" value="25" style="width:76px;" />
+                      <button id="calc-suggest-btn" type="button" class="btn btn-ghost btn-sm" style="flex:1;">Suggest Price</button>
+                    </div>
+                  </div>
+                  <div style="display:flex; align-items:flex-end;">
+                    <button id="calc-save-btn" type="button" class="btn btn-sm" style="width:100%;">Save to Product Rate Sheet</button>
+                  </div>
+                </div>
+              </div>
+              <div id="calc-output" style="background:#f8f6f2; border:1px solid var(--line); border-radius:8px; padding:14px;"></div>
             </div>
-            <button id="fin-export-orderprofit-btn" type="button" class="btn btn-ghost btn-sm">Export Order Profit CSV</button>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Order / Customer</th>
-                  <th>Gross Paid</th>
-                  <th>Safepay + WHT</th>
-                  <th>Vendor COGS + Pickup + Ads</th>
-                  <th>Courier Bill (Diff)</th>
-                  <th>True Order Profit</th>
-                </tr>
-              </thead>
-              <tbody id="fin-orderprofit-tbody"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
-            </table>
+
+          <div class="card" style="margin-top:18px;">
+            <div class="toolbar" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:15px;">Saved Product Rate Sheet (Cost vs Real Profit)</strong>
+                <div class="muted">Compare every product's true wholesale/making + pickup + courier + tax cost against its selling price.</div>
+              </div>
+              <button id="fin-export-costings-btn" type="button" class="btn btn-ghost btn-sm">Export Rate Sheet CSV</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>SKU / Product</th>
+                    <th>Vendor &amp; Code</th>
+                    <th>Cost + Pickup + Ops</th>
+                    <th>Courier (Charged / Actual)</th>
+                    <th>Selling Price</th>
+                    <th>Real Net Profit</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="fin-costings-tbody"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+              </table>
+            </div>
           </div>
         </div>
 
-        <!-- Courier Bill & Safepay Settlement CSV Reconciler -->
-        <div class="card" style="margin-top:18px;">
-          <div class="toolbar" style="margin-bottom:8px;">
-            <div>
-              <strong style="font-size:15px;">Courier Bill &amp; Safepay Settlement Checker (Catch Overcharges)</strong>
-              <div class="muted">Upload or paste a weekly CSV from TCS/Leopards/PostEx or Safepay to flag weight overcharges, accidental COD fees, or short payouts.</div>
+        <!-- SUB-TAB 4: EXPENSES & FBR VOUCHERS -->
+        <div class="fin-subpanel" data-fin-panel="expenses" hidden>
+          <div class="grid-2" style="align-items:start;">
+            <div class="card" style="margin:0;">
+              <strong style="display:block; font-size:15px; margin-bottom:4px;">Log Expense or Vendor / Karigar Bill</strong>
+              <p class="muted" style="margin:0 0 12px;">Record wholesale stock, pickup riders, courier bills, or ads. Attach a Raast screenshot or print a signed Voucher for FBR proof.</p>
+              <form id="fin-exp-form">
+                <div class="form-row">
+                  <div>
+                    <label class="muted">Date</label>
+                    <input id="fin-e-date" type="date" required style="width:100%;" />
+                  </div>
+                  <div>
+                    <label class="muted">Category</label>
+                    <select id="fin-e-cat" style="width:100%;">
+                      <option value="wholesale">Wholesale / Dropship Stock</option>
+                      <option value="fabric">Fabric &amp; Materials</option>
+                      <option value="karigar">Karigar / Embroidery / Stitching</option>
+                      <option value="courier">Courier Bill (TCS / Leopards / PostEx)</option>
+                      <option value="packaging">Packaging, Bags &amp; Tags</option>
+                      <option value="marketing">Ads &amp; Marketing</option>
+                      <option value="software">Domain, Email &amp; Tools</option>
+                      <option value="other">Other Business Expense</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Quick-Fill Saved Vendor (optional)</label>
+                    <select id="fin-e-vendor-pick" style="width:100%;">
+                      <option value="">Type custom vendor below…</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="muted">Attach Bill / Raast Screenshot (optional, max 2 MB)</label>
+                    <input id="fin-e-receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" style="width:100%; font-size:12px;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Vendor / Karigar Name</label>
+                    <input id="fin-e-vendor" type="text" placeholder="e.g. Haji Cloth / TCS" required style="width:100%;" />
+                  </div>
+                  <div>
+                    <label class="muted">Amount Paid (PKR)</label>
+                    <input id="fin-e-amount" type="number" min="1" placeholder="e.g. 4500" required style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Vendor Tax Status (FBR Sec 21(q))</label>
+                    <select id="fin-e-taxstatus" style="width:100%;">
+                      <option value="ntn">Has NTN (100% deductible)</option>
+                      <option value="cnic" selected>CNIC / Local Karigar (90% deductible on goods)</option>
+                      <option value="none">No ID / Small Petty Purchase</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="muted">Vendor CNIC or NTN (optional)</label>
+                    <input id="fin-e-id" type="text" placeholder="42101-1234567-1" style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Payment Method</label>
+                    <select id="fin-e-pay" style="width:100%;">
+                      <option value="bank">Bank Transfer / Raast / IBFT</option>
+                      <option value="wallet">JazzCash / Easypaisa / NayaPay</option>
+                      <option value="card">Business Card</option>
+                      <option value="cash">Cash (Print &amp; Sign Voucher)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="muted">Bank / Transaction Ref # (optional)</label>
+                    <input id="fin-e-ref" type="text" placeholder="Raast / IBFT / Receipt #" style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <div>
+                    <label class="muted">Linked Order ID (optional)</label>
+                    <input id="fin-e-order" type="text" placeholder="e.g. AAS-2026-..." style="width:100%;" />
+                  </div>
+                  <div>
+                    <label class="muted">Linked SKU (optional)</label>
+                    <input id="fin-e-sku" type="text" placeholder="e.g. AS-W101-M" style="width:100%;" />
+                  </div>
+                </div>
+                <div style="margin-top:10px;">
+                  <label class="muted">Work / Purchase Description</label>
+                  <input id="fin-e-desc" type="text" placeholder="e.g. Wholesale suit pickup + Raast ref" style="width:100%;" />
+                </div>
+                <div id="fin-e-hint" class="muted" style="margin-top:8px; font-size:12px;"></div>
+                <div style="margin-top:12px; display:flex; gap:8px;">
+                  <button type="submit" class="btn">Save Expense &amp; Generate Voucher</button>
+                </div>
+              </form>
             </div>
-            <button id="fin-recon-clear-btn" type="button" class="btn btn-ghost btn-sm">Clear Imported Rows</button>
-          </div>
-          <div class="form-row">
-            <div>
-              <label class="muted">Statement Type</label>
-              <select id="recon-type" style="width:100%;">
-                <option value="courier">Courier Bill CSV (TCS / Leopards / PostEx)</option>
-                <option value="safepay">Safepay Settlement CSV</option>
-              </select>
+
+            <div class="card" style="margin:0;">
+              <strong style="display:block; font-size:15px; margin-bottom:8px;">Expense &amp; Voucher History</strong>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Voucher</th>
+                      <th>Vendor / Category</th>
+                      <th>Payment &amp; Proof</th>
+                      <th>Amount</th>
+                      <th>FBR Deductible</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="fin-exp-tbody"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+                </table>
+              </div>
             </div>
-            <div>
-              <label class="muted">Upload CSV File (or paste below)</label>
-              <input id="recon-file" type="file" accept=".csv,text/csv" style="width:100%; font-size:12px;" />
-            </div>
-          </div>
-          <div style="margin-top:8px;">
-            <textarea id="recon-csv" rows="3" placeholder="Paste CSV text here (header row + rows)…" style="width:100%; font-family:monospace; font-size:12px;"></textarea>
-          </div>
-          <div style="margin-top:8px; display:flex; gap:8px;">
-            <button id="recon-import-btn" type="button" class="btn btn-sm">Check &amp; Reconcile CSV</button>
-          </div>
-          <div class="table-wrap" style="margin-top:12px;">
-            <table>
-              <thead>
-                <tr><th>Source</th><th>Order / Tracking</th><th>Expected</th><th>Actual Billed/Settled</th><th>Variance</th><th>Status</th></tr>
-              </thead>
-              <tbody id="fin-recon-tbody"><tr><td colspan="6" class="muted">No statements imported yet.</td></tr></tbody>
-            </table>
           </div>
         </div>
 
-        <!-- Expense & Voucher Ledger -->
-        <div class="card" style="margin-top:18px;">
-          <div class="toolbar" style="margin-bottom:8px;">
-            <div>
-              <strong style="font-size:15px;">Expense &amp; Karigar Voucher History</strong>
-              <div class="muted">Print a signed voucher for any street vendor/tailor or attach proof for FBR tax filing.</div>
+        <!-- SUB-TAB 5: BILL CHECKER & TAX SETTINGS -->
+        <div class="fin-subpanel" data-fin-panel="settings" hidden>
+          <div class="card">
+            <div class="toolbar" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:15px;">Courier Bill &amp; Safepay Settlement Checker (Catch Overcharges)</strong>
+                <div class="muted">Upload or paste a weekly CSV from TCS/Leopards/PostEx or Safepay to flag weight overcharges, accidental COD fees, or short payouts.</div>
+              </div>
+              <button id="fin-recon-clear-btn" type="button" class="btn btn-ghost btn-sm">Clear Imported Rows</button>
             </div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Voucher</th>
-                  <th>Vendor / Category</th>
-                  <th>Payment &amp; Proof</th>
-                  <th>Amount</th>
-                  <th>FBR Deductible</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="fin-exp-tbody"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Tax & Fee Assumptions -->
-        <div class="card" style="margin-top:18px;">
-          <strong style="display:block; font-size:15px; margin-bottom:4px;">Business Tax Profile &amp; Slip Details</strong>
-          <p class="muted" style="margin:0 0 12px;">Used for live profit/WHT estimates and printed on Parcel Slips &amp; Karigar Vouchers.</p>
-          <form id="fin-settings-form">
             <div class="form-row">
               <div>
-                <label class="muted">FBR Active Taxpayer (ATL) Status</label>
-                <select id="fin-s-atl" style="width:100%;">
-                  <option value="true">Active Filer / ATL (1% Income Tax WHT)</option>
-                  <option value="false">Non-Filer / Not on ATL yet (2% Income Tax WHT)</option>
+                <label class="muted">Statement Type</label>
+                <select id="recon-type" style="width:100%;">
+                  <option value="courier">Courier Bill CSV (TCS / Leopards / PostEx)</option>
+                  <option value="safepay">Safepay Settlement CSV</option>
                 </select>
               </div>
               <div>
-                <label class="muted">Business NTN (optional)</label>
-                <input id="fin-s-ntn" type="text" placeholder="e.g. 1234567-8" style="width:100%;" />
+                <label class="muted">Upload CSV File (or paste below)</label>
+                <input id="recon-file" type="file" accept=".csv,text/csv" style="width:100%; font-size:12px;" />
               </div>
             </div>
-            <div class="form-row" style="margin-top:10px;">
-              <div>
-                <label class="muted">Dispatch / Return Address (for Parcel Slips &amp; Vouchers)</label>
-                <input id="fin-s-addr" type="text" placeholder="e.g. Studio 4, Clifton Block 5, Karachi" style="width:100%;" />
-              </div>
-              <div>
-                <label class="muted">Dispatch Contact Phone (for Parcel Slips)</label>
-                <input id="fin-s-phone" type="text" placeholder="e.g. 0300-1234567" style="width:100%;" />
-              </div>
+            <div style="margin-top:8px;">
+              <textarea id="recon-csv" rows="3" placeholder="Paste CSV text here (header row + rows)…" style="width:100%; font-family:monospace; font-size:12px;"></textarea>
             </div>
-            <div class="form-row" style="margin-top:10px;">
-              <div>
-                <label class="muted">Estimated Card Share of Sales (%)</label>
-                <input id="fin-s-cardshare" type="number" min="0" max="100" value="70" style="width:100%;" />
-              </div>
-              <div>
-                <label class="muted">Sales Tax WHT Rate (%)</label>
-                <input id="fin-s-stwht" type="number" min="0" max="18" step="0.5" value="2" style="width:100%;" />
-              </div>
+            <div style="margin-top:8px; display:flex; gap:8px;">
+              <button id="recon-import-btn" type="button" class="btn btn-sm">Check &amp; Reconcile CSV</button>
             </div>
-            <div style="margin-top:12px;">
-              <button type="submit" class="btn btn-sm">Save Finance Settings</button>
+            <div class="table-wrap" style="margin-top:12px;">
+              <table>
+                <thead>
+                  <tr><th>Source</th><th>Order / Tracking</th><th>Expected</th><th>Actual Billed/Settled</th><th>Variance</th><th>Status</th></tr>
+                </thead>
+                <tbody id="fin-recon-tbody"><tr><td colspan="6" class="muted">No statements imported yet.</td></tr></tbody>
+              </table>
             </div>
-          </form>
+          </div>
+
+          <div class="card" style="margin-top:18px;">
+            <strong style="display:block; font-size:15px; margin-bottom:4px;">Business Tax Profile &amp; Slip Details</strong>
+            <p class="muted" style="margin:0 0 12px;">Used for live profit/WHT estimates and printed on Parcel Slips &amp; Karigar Vouchers.</p>
+            <form id="fin-settings-form">
+              <div class="form-row">
+                <div>
+                  <label class="muted">FBR Active Taxpayer (ATL) Status</label>
+                  <select id="fin-s-atl" style="width:100%;">
+                    <option value="true">Active Filer / ATL (1% Income Tax WHT)</option>
+                    <option value="false">Non-Filer / Not on ATL yet (2% Income Tax WHT)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="muted">Business NTN (optional)</label>
+                  <input id="fin-s-ntn" type="text" placeholder="e.g. 1234567-8" style="width:100%;" />
+                </div>
+              </div>
+              <div class="form-row" style="margin-top:10px;">
+                <div>
+                  <label class="muted">Dispatch / Return Address (for Parcel Slips &amp; Vouchers)</label>
+                  <input id="fin-s-addr" type="text" placeholder="e.g. Studio 4, Clifton Block 5, Karachi" style="width:100%;" />
+                </div>
+                <div>
+                  <label class="muted">Dispatch Contact Phone (for Parcel Slips)</label>
+                  <input id="fin-s-phone" type="text" placeholder="e.g. 0300-1234567" style="width:100%;" />
+                </div>
+              </div>
+              <div class="form-row" style="margin-top:10px;">
+                <div>
+                  <label class="muted">Estimated Card Share of Sales (%)</label>
+                  <input id="fin-s-cardshare" type="number" min="0" max="100" value="70" style="width:100%;" />
+                </div>
+                <div>
+                  <label class="muted">Sales Tax WHT Rate (%)</label>
+                  <input id="fin-s-stwht" type="number" min="0" max="18" step="0.5" value="2" style="width:100%;" />
+                </div>
+              </div>
+              <div style="margin-top:12px;">
+                <button type="submit" class="btn btn-sm">Save Finance Settings</button>
+              </div>
+            </form>
+          </div>
         </div>
       </section>
     </main>
@@ -10573,6 +10588,36 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     let finOrderProfits = [];
     let finReconciliations = [];
 
+    function switchFinanceSubTab(sub) {
+      document.querySelectorAll('#fin-subtabs [data-fin-sub]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.finSub === sub);
+      });
+      document.querySelectorAll('#tab-finance [data-fin-panel]').forEach((p) => {
+        p.hidden = p.dataset.finPanel !== sub;
+      });
+    }
+
+    function jumpToSetCost(sku, productName = '', fallbackPrice = 0) {
+      switchFinanceSubTab('pricing');
+      const existing = finCostingsList.find((c) => c.sku === sku);
+      const skuEl = document.getElementById('calc-sku');
+      const nameEl = document.getElementById('calc-name');
+      const priceEl = document.getElementById('calc-price');
+      if (existing) {
+        if (skuEl) skuEl.value = existing.sku;
+        if (nameEl) nameEl.value = existing.product_name;
+        if (priceEl) priceEl.value = String(existing.selling_price_pkr || 0);
+      } else {
+        if (skuEl) skuEl.value = sku || '';
+        if (nameEl) nameEl.value = productName || '';
+        const catProd = finCatalogProducts.find((p) => (p.variants || []).some((v) => v.sku === sku) || p.id === sku);
+        if (priceEl) priceEl.value = String(catProd?.price_pkr || fallbackPrice || 0);
+      }
+      updatePricingCalculator();
+      document.getElementById('calc-cost')?.focus();
+      showToast(`Ready to set cost for ${sku}`);
+    }
+
     function finBuildQuery() {
       const period = document.getElementById('fin-period')?.value || 'this_month';
       const qs = new URLSearchParams({ period });
@@ -10614,8 +10659,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       setTxt('calc-karigar-lbl', isWholesale ? 'Extra Stitching / Alteration (PKR)' : 'Stitching / Karigar / Embroidery (PKR)');
       setTxt('calc-finish-lbl', isWholesale ? 'Tagging / Steam / QC Touch-up (PKR)' : 'Dyeing / Laces / Buttons / Tags (PKR)');
       setTxt('calc-pack-lbl', isWholesale ? 'AASRA Repack (Box / Flyer / Card) (PKR)' : 'Packaging (Box / Flyer / Card) (PKR)');
+      // Hide Vendor/Design Code row when In-House is selected (condition-based UI)
+      const vndRow = document.getElementById('calc-vendor-row');
+      if (vndRow) vndRow.style.display = isWholesale ? '' : 'none';
       const inbWrap = document.getElementById('calc-inbound-wrap');
       if (inbWrap) inbWrap.style.display = isWholesale ? '' : 'none';
+      const karWrap = document.getElementById('calc-karigar-wrap');
+      if (karWrap) karWrap.style.display = isWholesale ? 'none' : '';
       if (!isWholesale) {
         const inb = document.getElementById('calc-inbound');
         if (inb) inb.value = '0';
@@ -10776,7 +10826,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           <tr>
             <td><strong class="mono">${esc(r.order_id)}</strong><br><span class="muted" style="font-size:11px;">${esc(r.customer_name)} · ${esc(r.city)}</span></td>
             <td><strong>${esc(r.qty)}× ${esc(r.product_name)}</strong><br><span class="mono muted" style="font-size:11px;">${esc(r.sku)}</span></td>
-            <td>${esc(r.vendor_name || 'Unlinked Vendor')}<br><span class="mono muted" style="font-size:11px;">${esc(r.vendor_sku ? 'Code: ' + r.vendor_sku : 'Set vendor in Rate Sheet')}</span></td>
+            <td>
+              ${r.vendor_name ? esc(r.vendor_name) : '<span class="muted">Unlinked Vendor</span>'}
+              <br><span class="mono muted" style="font-size:11px;">${esc(r.vendor_sku ? 'Code: ' + r.vendor_sku : 'Needs Rate Sheet cost')}</span>
+            </td>
             <td class="mono">${esc(fmtPKR(r.wholesale_cost_pkr))} + ${esc(fmtPKR(r.inbound_pickup_pkr))}<br><strong style="font-size:11px;">Need: ${esc(fmtPKR(r.total_need_pkr))}</strong></td>
             <td>
               <select class="badge ${badgeCls}" data-src-status="${esc(r.id)}" style="border:1px solid var(--line); padding:4px 6px;">
@@ -10787,6 +10840,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               </select>
             </td>
             <td style="white-space:nowrap;">
+              ${r.wholesale_cost_pkr === 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-jump-cost="${esc(r.sku)}" data-jump-name="${esc(r.product_name)}">+ Set Cost</button> ` : ''}
               ${r.expense_id
                 ? `<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="/api/admin/finance?voucher_id=${encodeURIComponent(r.expense_id)}">Paid (${esc(r.expense_id)})</a>`
                 : `<button type="button" class="btn btn-sm" data-src-pay="${esc(r.id)}">Pay &amp; Log FBR</button>`}
@@ -10830,15 +10884,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         return;
       }
       tbody.innerHTML = finOrderProfits.map((op) => {
-        const tone = op.net_profit_pkr <= 0 ? 'var(--bad-fg)' : op.margin_pct < 12 ? 'var(--warn-fg)' : 'var(--ok-fg)';
+        const tone = !op.costing_complete ? 'var(--warn-fg)' : op.net_profit_pkr <= 0 ? 'var(--bad-fg)' : op.margin_pct < 12 ? 'var(--warn-fg)' : 'var(--ok-fg)';
+        const matchingSrc = finSourcingQueue.find((q) => q.order_id === op.order_id);
         return `
           <tr>
             <td><strong class="mono">${esc(op.order_id)}</strong><br><span class="muted" style="font-size:11px;">${esc(op.customer_name)} · ${esc(op.city)}</span></td>
             <td class="mono">${esc(fmtPKR(op.gross_pkr))}${op.discount_pkr > 0 ? `<br><span class="muted" style="font-size:11px;">Disc −${esc(fmtPKR(op.discount_pkr))}</span>` : ''}</td>
             <td class="mono">−${esc(fmtPKR(op.gateway_and_wht_pkr))}${op.reconciled_safepay ? ' <span class="badge b-ok">Exact</span>' : ''}</td>
-            <td class="mono">−${esc(fmtPKR(op.item_cogs_pkr + op.ads_and_reserve_pkr))}${op.costing_complete ? '' : '<br><span class="badge b-warn">Needs SKU Cost</span>'}</td>
+            <td class="mono">${op.costing_complete ? `−${esc(fmtPKR(op.item_cogs_pkr + op.ads_and_reserve_pkr))}` : `<span class="badge b-warn">Missing SKU Cost</span>${matchingSrc ? ` <button type="button" class="btn btn-ghost btn-sm" data-jump-cost="${esc(matchingSrc.sku)}" data-jump-name="${esc(matchingSrc.product_name)}">+ Set Cost</button>` : ''}`}</td>
             <td class="mono">−${esc(fmtPKR(op.courier_actual_pkr))} (${op.courier_diff_pkr >= 0 ? '+' : ''}${esc(op.courier_diff_pkr)})${op.reconciled_courier ? ' <span class="badge b-ok">Billed</span>' : ''}</td>
-            <td class="mono" style="color:${tone};"><strong>${esc(fmtPKR(op.net_profit_pkr))}</strong> (${esc(op.margin_pct)}%)</td>
+            <td class="mono" style="color:${tone};">${op.costing_complete ? `<strong>${esc(fmtPKR(op.net_profit_pkr))}</strong> (${esc(op.margin_pct)}%)` : `<strong>${esc(fmtPKR(op.bank_settled_pkr))}</strong> <span class="muted" style="font-size:11px;">(Est. payout only)</span>`}</td>
           </tr>`;
       }).join('');
     }
@@ -10918,14 +10973,48 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           `;
         }
 
+        // Update sub-tab counter badges
+        const srcBadge = document.getElementById('fin-badge-sourcing');
+        if (srcBadge) {
+          const cnt = Number(s.to_buy_items_count || 0);
+          srcBadge.textContent = String(cnt);
+          srcBadge.hidden = cnt <= 0;
+        }
+        const costBadge = document.getElementById('fin-badge-costings');
+        if (costBadge) {
+          costBadge.textContent = String(finCostingsList.length);
+          costBadge.hidden = finCostingsList.length <= 0;
+        }
+        const reconBadge = document.getElementById('fin-badge-recon');
+        if (reconBadge) {
+          const cnt = Number(s.courier_overcharge_count || 0);
+          reconBadge.textContent = String(cnt);
+          reconBadge.hidden = cnt <= 0;
+        }
+
         const adviceEl = document.getElementById('fin-advice-text');
+        const adviceActs = document.getElementById('fin-advice-actions');
         if (adviceEl) {
+          const actions = [];
+          if (!finVendorsList.length) {
+            actions.push('<button type="button" class="btn btn-sm" data-go-sub="sourcing">1. Add Wholesale Vendor</button>');
+          }
+          if ((s.uncosted_orders_count || 0) > 0) {
+            actions.push(`<button type="button" class="btn btn-sm" data-go-sub="pricing">2. Set Missing SKU Costs (${s.uncosted_orders_count})</button>`);
+          }
+          if ((s.to_buy_items_count || 0) > 0) {
+            actions.push(`<button type="button" class="btn btn-ghost btn-sm" data-go-sub="sourcing">3. Open Sourcing Queue (${s.to_buy_items_count} pcs)</button>`);
+          }
+          if (adviceActs) adviceActs.innerHTML = actions.join('');
+
           if ((s.paid_orders_count || 0) === 0 && (s.total_expenses_pkr || 0) === 0) {
-            adviceEl.innerHTML = '<strong>Ready for Launch:</strong> Log your fabric, karigar, wholesale, and packaging bills below. Paid orders automatically pull in from Safepay checkout so your net profit and FBR tax credits stay updated in real time.';
+            adviceEl.innerHTML = '<strong>Ready for Launch:</strong> Start with <strong>Tab 2 (Vendors)</strong> to save your suppliers, then <strong>Tab 3 (Pricing &amp; Rate Sheet)</strong> once you confirm real vendor + courier rates.';
+          } else if ((s.uncosted_orders_count || 0) > 0 && (s.total_expenses_pkr || 0) === 0) {
+            adviceEl.innerHTML = `<strong>Waiting for Costs:</strong> You have <strong>${s.paid_orders_count}</strong> paid order(s), but <strong>${s.uncosted_orders_count}</strong> order(s) have no SKU cost yet (so real profit isn't known yet). Set SKU costs or log your vendor bills.`;
           } else if ((s.net_profit_pkr || 0) <= 0 || (s.profit_margin_pct || 0) < 10) {
-            adviceEl.innerHTML = `<strong>FBR Opt-Out Tip:</strong> Your net margin in this period is <strong>${s.profit_margin_pct || 0}%</strong>. Under Finance Act 2026, opting out of the Fixed Tax Regime when filing lets you carry/recover the <strong>${esc(fmtPKR(s.est_income_tax_wht_pkr || 0))}</strong> Income Tax WHT instead of paying tax on a loss or thin margin.${s.cash_warning_count ? ` (${s.cash_warning_count} cash expense(s) over Rs 25,000 need bank proof next time.)` : ''}`;
+            adviceEl.innerHTML = `<strong>FBR Opt-Out Tip:</strong> Your net margin in this period is <strong>${s.profit_margin_pct || 0}%</strong>. Under Finance Act 2026, opting out of the Fixed Tax Regime lets you recover the <strong>${esc(fmtPKR(s.est_income_tax_wht_pkr || 0))}</strong> Income Tax WHT.${s.cash_warning_count ? ` (${s.cash_warning_count} cash bill(s) over Rs 25,000 need bank proof next time.)` : ''}`;
           } else {
-            adviceEl.innerHTML = `<strong>Healthy Margin (${s.profit_margin_pct}%):</strong> You have <strong>${esc(fmtPKR(s.est_income_tax_wht_pkr || 0))}</strong> in advance Income Tax WHT already deposited with FBR. Export both CSVs below at month-end for your FBR return.`;
+            adviceEl.innerHTML = `<strong>Healthy Margin (${s.profit_margin_pct}%):</strong> You have <strong>${esc(fmtPKR(s.est_income_tax_wht_pkr || 0))}</strong> in advance Income Tax WHT already deposited with FBR. Export your CSVs at month-end.`;
           }
         }
 
@@ -10953,6 +11042,22 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         if (e.message !== 'unauthorized') showToast(e.message);
       }
     }
+
+    document.getElementById('fin-subtabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-fin-sub]');
+      if (btn) switchFinanceSubTab(btn.dataset.finSub);
+    });
+    document.getElementById('tab-finance')?.addEventListener('click', (e) => {
+      const goBtn = e.target.closest('[data-go-sub]');
+      if (goBtn) {
+        switchFinanceSubTab(goBtn.dataset.goSub);
+        return;
+      }
+      const jumpBtn = e.target.closest('[data-jump-cost]');
+      if (jumpBtn) {
+        jumpToSetCost(jumpBtn.dataset.jumpCost, jumpBtn.dataset.jumpName || '');
+      }
+    });
 
     document.getElementById('fin-period')?.addEventListener('change', (e) => {
       const custom = e.target.value === 'custom';
