@@ -5368,6 +5368,23 @@ t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work c
   });
   const ordProfTxt = await ordProfCsv.text();
   assert.ok(ordProfTxt.includes('AAS-SLIP-1') && ordProfTxt.includes('Yes'));
+
+  // Finance UI sub-tabs & condition-based guidance checks
+  const adminSrc = src('src/pages/admin.astro');
+  for (const needle of [
+    'id="fin-subtabs"',
+    'data-fin-sub="overview"',
+    'data-fin-sub="sourcing"',
+    'data-fin-sub="pricing"',
+    'data-fin-sub="expenses"',
+    'data-fin-sub="settings"',
+    'switchFinanceSubTab',
+    'jumpToSetCost',
+    'Est. payout only',
+    'fin-advice-actions',
+  ]) {
+    assert.ok(adminSrc.includes(needle), `admin.astro missing ${needle}`);
+  }
 });
 
 // ============================================================
