@@ -4978,6 +4978,10 @@ t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work c
   // Mock D1 for slip + finance endpoints
   const expensesStore = new Map();
   const costingsStore = new Map();
+  const vendorsStore = new Map();
+  const sourcingStore = new Map();
+  const receiptsStore = new Map();
+  const reconStore = [];
   let settingsJson = null;
   const paidOrder = {
     id: 'AAS-SLIP-1',
@@ -4994,7 +4998,7 @@ t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work c
     payment_type: 'full',
     coupon_code: '',
     courier: 'TCS',
-    tracking_number: '',
+    tracking_number: 'TCS-998877',
     notes: 'Call before delivery',
     items: JSON.stringify([{ name: 'Raw Silk Kurta', sku: 'AS-W101-M', qty: 1, unit_price_pkr: 10000 }]),
     created_at: new Date().toISOString(),
@@ -5014,10 +5018,27 @@ t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work c
           } else if (sql.includes('INSERT INTO finance_settings')) {
             settingsJson = this._args[0];
           } else if (sql.includes('INSERT INTO product_costings')) {
-            const [sku, product_name, sourcing_type, cost_pkr, karigar_pkr, finishing_pkr, packaging_pkr, ads_pkr, courier_charged_pkr, courier_actual_pkr, return_buffer_pct, vendor_tax_status, selling_price_pkr, net_profit_pkr, margin_pct, notes, updated_at] = this._args;
-            costingsStore.set(sku, { sku, product_name, sourcing_type, cost_pkr, karigar_pkr, finishing_pkr, packaging_pkr, ads_pkr, courier_charged_pkr, courier_actual_pkr, return_buffer_pct, vendor_tax_status, selling_price_pkr, net_profit_pkr, margin_pct, notes, updated_at });
+            const [sku, product_name, sourcing_type, vendor_id, vendor_name, vendor_sku, cost_pkr, karigar_pkr, finishing_pkr, packaging_pkr, inbound_pickup_pkr, ads_pkr, courier_charged_pkr, courier_actual_pkr, return_buffer_pct, vendor_tax_status, selling_price_pkr, net_profit_pkr, margin_pct, notes, updated_at] = this._args;
+            costingsStore.set(sku, { sku, product_name, sourcing_type, vendor_id, vendor_name, vendor_sku, cost_pkr, karigar_pkr, finishing_pkr, packaging_pkr, inbound_pickup_pkr, ads_pkr, courier_charged_pkr, courier_actual_pkr, return_buffer_pct, vendor_tax_status, selling_price_pkr, net_profit_pkr, margin_pct, notes, updated_at });
           } else if (sql.includes('DELETE FROM product_costings')) {
             costingsStore.delete(this._args[0]);
+          } else if (sql.includes('INSERT INTO vendors')) {
+            const [id, name, contact_name, whatsapp, city_market, payment_method, payment_account, tax_status, tax_id_no, swap_policy, lead_days, notes, created_at, updated_at] = this._args;
+            vendorsStore.set(id, { id, name, contact_name, whatsapp, city_market, payment_method, payment_account, tax_status, tax_id_no, swap_policy, lead_days, notes, created_at, updated_at });
+          } else if (sql.includes('DELETE FROM vendors')) {
+            vendorsStore.delete(this._args[0]);
+          } else if (sql.includes('INSERT INTO order_sourcing')) {
+            const [id, order_id, sku, product_name, qty, vendor_id, vendor_name, vendor_sku, wholesale_cost_pkr, inbound_pickup_pkr, status, expense_id, notes, updated_at] = this._args;
+            const prev = sourcingStore.get(id) || {};
+            sourcingStore.set(id, { id, order_id, sku, product_name, qty, vendor_id: vendor_id || prev.vendor_id || '', vendor_name, vendor_sku: vendor_sku || prev.vendor_sku || '', wholesale_cost_pkr, inbound_pickup_pkr, status, expense_id: expense_id || prev.expense_id || '', notes: notes ?? prev.notes ?? '', updated_at });
+          } else if (sql.includes('INSERT INTO expense_receipts')) {
+            const [id, expense_id, filename, mime_type, size_bytes, data_base64, created_at] = this._args;
+            receiptsStore.set(id, { id, expense_id, filename, mime_type, size_bytes, data_base64, created_at });
+          } else if (sql.includes('INSERT INTO reconciliation_entries')) {
+            const [id, source, batch_label, order_id, tracking_number, expected_pkr, actual_pkr, variance_pkr, flag, detail, created_at] = this._args;
+            reconStore.push({ id, source, batch_label, order_id, tracking_number, expected_pkr, actual_pkr, variance_pkr, flag, detail, created_at });
+          } else if (sql.includes('DELETE FROM reconciliation_entries')) {
+            reconStore.length = 0;
           }
           return { success: true };
         },
@@ -5026,12 +5047,17 @@ t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work c
           if (sql.includes('FROM finance_settings')) return settingsJson ? { settings_json: settingsJson } : null;
           if (sql.includes('FROM business_expenses WHERE id = ?')) return expensesStore.get(this._args[0]) || null;
           if (sql.includes('FROM product_costings WHERE sku = ?')) return costingsStore.get(this._args[0]) || null;
+          if (sql.includes('FROM vendors WHERE id = ?')) return vendorsStore.get(this._args[0]) || null;
+          if (sql.includes('FROM expense_receipts WHERE id = ?')) return receiptsStore.get(this._args[0]) || null;
           return null;
         },
         async all() {
           if (sql.includes('FROM orders')) return { results: [paidOrder] };
           if (sql.includes('FROM business_expenses')) return { results: Array.from(expensesStore.values()) };
           if (sql.includes('FROM product_costings')) return { results: Array.from(costingsStore.values()) };
+          if (sql.includes('FROM vendors')) return { results: Array.from(vendorsStore.values()) };
+          if (sql.includes('FROM order_sourcing')) return { results: Array.from(sourcingStore.values()) };
+          if (sql.includes('FROM reconciliation_entries')) return { results: [...reconStore] };
           return { results: [] };
         },
       };
@@ -5177,6 +5203,171 @@ t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work c
     env: finEnv,
   });
   assert.strictEqual((await delCost.json()).ok, true);
+
+  // Additions A, B, C: Dropship Vendor Directory, Sourcing Queue, Private Receipt Upload, Order Profit & CSV Reconciler
+  const saveVnd = await finApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/finance', {
+      method: 'POST',
+      headers: authHdr,
+      body: JSON.stringify({
+        action: 'save_vendor',
+        name: 'Haji Cloth House',
+        whatsapp: '03001112233',
+        city_market: 'Azam Market, Lahore',
+        payment_method: 'bank',
+        payment_account: 'PK00MEZN000112233',
+        tax_status: 'cnic',
+        tax_id_no: '35202-1112233-1',
+        swap_policy: '7-day defect exchange',
+      }),
+    }),
+    env: finEnv,
+  });
+  const vndData = await saveVnd.json();
+  assert.strictEqual(vndData.ok, true);
+  const vndId = vndData.vendor.id;
+
+  // Save dropship costing with inbound_pickup_pkr + vendor link
+  const dropCalc = finLib.calculatePricingBreakdown({
+    cost_pkr: 4500,
+    inbound_pickup_pkr: 150,
+    finishing_pkr: 100,
+    packaging_pkr: 150,
+    ads_pkr: 400,
+    courier_charged_pkr: 250,
+    courier_actual_pkr: 350,
+    return_buffer_pct: 3,
+    selling_price_pkr: 10000,
+    payment_mode: 'blended',
+  });
+  assert.ok(dropCalc.free_shipping_net_profit_pkr < dropCalc.net_profit_pkr);
+
+  await finApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/finance', {
+      method: 'POST',
+      headers: authHdr,
+      body: JSON.stringify({
+        action: 'save_costing',
+        sku: 'AS-W101',
+        product_name: 'Raw Silk Kurta',
+        sourcing_type: 'wholesale',
+        vendor_id: vndId,
+        vendor_name: 'Haji Cloth House',
+        vendor_sku: 'Design-442',
+        cost_pkr: 4500,
+        inbound_pickup_pkr: 150,
+        finishing_pkr: 100,
+        packaging_pkr: 150,
+        ads_pkr: 400,
+        courier_charged_pkr: 250,
+        courier_actual_pkr: 350,
+        return_buffer_pct: 3,
+        vendor_tax_status: 'cnic',
+        selling_price_pkr: 10000,
+      }),
+    }),
+    env: finEnv,
+  });
+
+  // Receipt upload magic-byte rejection + valid PNG upload + admin fetch
+  const badRcp = await finApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/finance', {
+      method: 'POST',
+      headers: authHdr,
+      body: JSON.stringify({ action: 'upload_receipt', filename: 'fake.png', data_base64: btoa('not-a-png') }),
+    }),
+    env: finEnv,
+  });
+  assert.strictEqual(badRcp.status, 400);
+
+  const tinyPngB64 = btoa(String.fromCharCode(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00));
+  const goodRcp = await finApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/finance', {
+      method: 'POST',
+      headers: authHdr,
+      body: JSON.stringify({ action: 'upload_receipt', filename: 'raast-proof.png', data_base64: `data:image/png;base64,${tinyPngB64}` }),
+    }),
+    env: finEnv,
+  });
+  const goodRcpJson = await goodRcp.json();
+  assert.strictEqual(goodRcpJson.ok, true);
+  const rcpDownload = await finApi.onRequestGet({
+    request: new Request(`https://aasra.shop${goodRcpJson.receipt_url}`, { headers: { Authorization: 'Bearer k1' } }),
+    env: finEnv,
+  });
+  assert.strictEqual(rcpDownload.status, 200);
+  assert.strictEqual(rcpDownload.headers.get('Content-Type'), 'image/png');
+
+  // Sourcing Queue + Working Capital + 1-click Pay Vendor & Log FBR Expense
+  const finDropshipGet = await finApi.onRequestGet({
+    request: new Request('https://aasra.shop/api/admin/finance?period=all', { headers: { Authorization: 'Bearer k1' } }),
+    env: finEnv,
+  });
+  const finDropshipJson = await finDropshipGet.json();
+  assert.strictEqual(finDropshipJson.summary.cash_float_needed_pkr, 4650);
+  assert.strictEqual(finDropshipJson.sourcing_queue[0].vendor_sku, 'Design-442');
+  assert.strictEqual(finDropshipJson.order_profits[0].costing_complete, true);
+
+  const payVnd = await finApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/finance', {
+      method: 'POST',
+      headers: authHdr,
+      body: JSON.stringify({
+        action: 'pay_vendor_and_log',
+        order_id: 'AAS-SLIP-1',
+        sku: 'AS-W101-M',
+        qty: 1,
+        product_name: 'Raw Silk Kurta',
+        vendor_id: vndId,
+        vendor_sku: 'Design-442',
+        wholesale_cost_pkr: 4500,
+        inbound_pickup_pkr: 150,
+        receipt_url: goodRcpJson.receipt_url,
+      }),
+    }),
+    env: finEnv,
+  });
+  const payVndJson = await payVnd.json();
+  assert.strictEqual(payVndJson.ok, true);
+  assert.strictEqual(payVndJson.status, 'ordered');
+  assert.strictEqual(payVndJson.deductibility.deductible_pct, 90);
+
+  // Courier & Safepay CSV Reconciler + Order Profit CSV
+  const impCourier = await finApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/finance', {
+      method: 'POST',
+      headers: authHdr,
+      body: JSON.stringify({
+        action: 'import_courier_csv',
+        csv_text: 'Order Reference,Tracking Number,Total Charges,COD Amount\nAAS-SLIP-1,TCS-998877,520,0',
+      }),
+    }),
+    env: finEnv,
+  });
+  const impCourierJson = await impCourier.json();
+  assert.strictEqual(impCourierJson.ok, true);
+  assert.strictEqual(impCourierJson.flagged, 1);
+  assert.strictEqual(impCourierJson.rows[0].flag, 'overcharged');
+
+  const impSafepay = await finApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/finance', {
+      method: 'POST',
+      headers: authHdr,
+      body: JSON.stringify({
+        action: 'import_safepay_csv',
+        csv_text: 'Order ID,Transaction Amount,Net Merchant Payment\nAAS-SLIP-1,10250,9560',
+      }),
+    }),
+    env: finEnv,
+  });
+  assert.strictEqual((await impSafepay.json()).ok, true);
+
+  const ordProfCsv = await finApi.onRequestGet({
+    request: new Request('https://aasra.shop/api/admin/finance?period=all&format=csv&report=orders_profit', { headers: { Authorization: 'Bearer k1' } }),
+    env: finEnv,
+  });
+  const ordProfTxt = await ordProfCsv.text();
+  assert.ok(ordProfTxt.includes('AAS-SLIP-1') && ordProfTxt.includes('Yes'));
 });
 
 // ============================================================
