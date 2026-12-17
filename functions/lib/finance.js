@@ -25,6 +25,8 @@ export const EXPENSE_CATEGORIES = {
 
 export const VALID_TAX_STATUSES = ['ntn', 'cnic', 'none'];
 export const VALID_PAYMENT_METHODS = ['bank', 'wallet', 'card', 'cash'];
+export const VALID_SOURCING_STATUSES = ['to_buy', 'ordered', 'qc_ready', 'defect_swap'];
+export const MAX_RECEIPT_BYTES = 2 * 1024 * 1024; // 2 MB per receipt/Raast screenshot
 
 export const DEFAULT_FINANCE_SETTINGS = {
   is_atl: true,
@@ -75,10 +77,14 @@ export async function ensureFinanceTables(db) {
         sku TEXT PRIMARY KEY,
         product_name TEXT NOT NULL,
         sourcing_type TEXT NOT NULL DEFAULT 'inhouse',
+        vendor_id TEXT NOT NULL DEFAULT '',
+        vendor_name TEXT NOT NULL DEFAULT '',
+        vendor_sku TEXT NOT NULL DEFAULT '',
         cost_pkr INTEGER NOT NULL DEFAULT 0,
         karigar_pkr INTEGER NOT NULL DEFAULT 0,
         finishing_pkr INTEGER NOT NULL DEFAULT 0,
         packaging_pkr INTEGER NOT NULL DEFAULT 0,
+        inbound_pickup_pkr INTEGER NOT NULL DEFAULT 0,
         ads_pkr INTEGER NOT NULL DEFAULT 0,
         courier_charged_pkr INTEGER NOT NULL DEFAULT 0,
         courier_actual_pkr INTEGER NOT NULL DEFAULT 0,
@@ -89,6 +95,76 @@ export async function ensureFinanceTables(db) {
         margin_pct REAL NOT NULL DEFAULT 0,
         notes TEXT NOT NULL DEFAULT '',
         updated_at TEXT NOT NULL
+      )`
+    ).run();
+    for (const colSql of [
+      "ALTER TABLE product_costings ADD COLUMN vendor_id TEXT NOT NULL DEFAULT ''",
+      "ALTER TABLE product_costings ADD COLUMN vendor_name TEXT NOT NULL DEFAULT ''",
+      "ALTER TABLE product_costings ADD COLUMN vendor_sku TEXT NOT NULL DEFAULT ''",
+      'ALTER TABLE product_costings ADD COLUMN inbound_pickup_pkr INTEGER NOT NULL DEFAULT 0',
+    ]) {
+      try { await db.prepare(colSql).run(); } catch {}
+    }
+    await db.prepare(
+      `CREATE TABLE IF NOT EXISTS vendors (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        contact_name TEXT NOT NULL DEFAULT '',
+        whatsapp TEXT NOT NULL DEFAULT '',
+        city_market TEXT NOT NULL DEFAULT '',
+        payment_method TEXT NOT NULL DEFAULT 'bank',
+        payment_account TEXT NOT NULL DEFAULT '',
+        tax_status TEXT NOT NULL DEFAULT 'cnic',
+        tax_id_no TEXT NOT NULL DEFAULT '',
+        swap_policy TEXT NOT NULL DEFAULT '',
+        lead_days INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`
+    ).run();
+    await db.prepare(
+      `CREATE TABLE IF NOT EXISTS order_sourcing (
+        id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        sku TEXT NOT NULL,
+        product_name TEXT NOT NULL DEFAULT '',
+        qty INTEGER NOT NULL DEFAULT 1,
+        vendor_id TEXT NOT NULL DEFAULT '',
+        vendor_name TEXT NOT NULL DEFAULT '',
+        vendor_sku TEXT NOT NULL DEFAULT '',
+        wholesale_cost_pkr INTEGER NOT NULL DEFAULT 0,
+        inbound_pickup_pkr INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'to_buy',
+        expense_id TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL
+      )`
+    ).run();
+    await db.prepare(
+      `CREATE TABLE IF NOT EXISTS expense_receipts (
+        id TEXT PRIMARY KEY,
+        expense_id TEXT NOT NULL DEFAULT '',
+        filename TEXT NOT NULL,
+        mime_type TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL DEFAULT 0,
+        data_base64 TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )`
+    ).run();
+    await db.prepare(
+      `CREATE TABLE IF NOT EXISTS reconciliation_entries (
+        id TEXT PRIMARY KEY,
+        source TEXT NOT NULL,
+        batch_label TEXT NOT NULL DEFAULT '',
+        order_id TEXT NOT NULL DEFAULT '',
+        tracking_number TEXT NOT NULL DEFAULT '',
+        expected_pkr INTEGER NOT NULL DEFAULT 0,
+        actual_pkr INTEGER NOT NULL DEFAULT 0,
+        variance_pkr INTEGER NOT NULL DEFAULT 0,
+        flag TEXT NOT NULL DEFAULT 'ok',
+        detail TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
       )`
     ).run();
   } catch {}
@@ -210,6 +286,7 @@ export function calculatePricingBreakdown({
   karigar_pkr = 0,
   finishing_pkr = 0,
   packaging_pkr = 0,
+  inbound_pickup_pkr = 0,
   ads_pkr = 0,
   extra_cost_pkr = 0,
   courier_charged_pkr = 0,
@@ -230,6 +307,7 @@ export function calculatePricingBreakdown({
   const karigarCost = Math.max(0, Number(karigar_pkr) || 0);
   const finishingCost = Math.max(0, Number(finishing_pkr) || 0);
   const packagingCost = Math.max(0, Number(packaging_pkr) || 0);
+  const inboundPickupCost = Math.max(0, Number(inbound_pickup_pkr) || 0);
   const adsCost = Math.max(0, Number(ads_pkr) || 0);
   const legacyExtra = Math.max(0, Number(extra_cost_pkr) || 0);
 
@@ -241,7 +319,7 @@ export function calculatePricingBreakdown({
   const returnBuffer = Math.round(price * (retPct / 100));
 
   const customerPaysTotal = Math.round(price + shipCharged);
-  const makingCost = Math.round(productCost + karigarCost + finishingCost + packagingCost + legacyExtra);
+  const makingCost = Math.round(productCost + karigarCost + finishingCost + packagingCost + inboundPickupCost + legacyExtra);
   const totalCost = Math.round(makingCost + adsCost + shipActual + shipSubsidy + returnBuffer);
 
   const cardShare = payment_mode === 'wallet'
@@ -251,18 +329,30 @@ export function calculatePricingBreakdown({
       : 1;
   const walletShare = 1 - cardShare;
 
-  const baseCardFee = customerPaysTotal * (card_fee_pct / 100) + (customerPaysTotal > 0 ? card_fixed_pkr : 0);
-  const baseWalletFee = customerPaysTotal * (wallet_fee_pct / 100);
-  const rawFee = baseCardFee * cardShare + baseWalletFee * walletShare;
+  const computeGateway = (grossAmt) => {
+    const baseCard = grossAmt * (card_fee_pct / 100) + (grossAmt > 0 ? card_fixed_pkr : 0);
+    const baseWallet = grossAmt * (wallet_fee_pct / 100);
+    const raw = baseCard * cardShare + baseWallet * walletShare;
+    const fee = Math.round(raw * (1 + fee_fed_pct / 100));
+    const st = Math.round(grossAmt * (sales_tax_wht_pct / 100));
+    const it = Math.round(grossAmt * ((is_atl ? 1 : 2) / 100));
+    return { fee, st, it, net: Math.round(grossAmt - fee - st - it) };
+  };
 
-  const safepayFee = Math.round(rawFee * (1 + fee_fed_pct / 100));
-  const salesTaxWht = Math.round(customerPaysTotal * (sales_tax_wht_pct / 100));
-  const incomeTaxWht = Math.round(customerPaysTotal * ((is_atl ? 1 : 2) / 100));
-  const netBankCash = Math.round(customerPaysTotal - safepayFee - salesTaxWht - incomeTaxWht);
+  const gw = computeGateway(customerPaysTotal);
+  const safepayFee = gw.fee;
+  const salesTaxWht = gw.st;
+  const incomeTaxWht = gw.it;
+  const netBankCash = gw.net;
   const courierDiff = Math.round(shipCharged - shipActual);
   const netProfit = Math.round(netBankCash - totalCost);
   const netProfitIfOptOutCredit = Math.round(netProfit + incomeTaxWht);
   const marginPct = price > 0 ? Number(((netProfit / price) * 100).toFixed(1)) : 0;
+
+  // Free-shipping simulation (customer pays Rs 0 shipping, seller absorbs full courier_actual_pkr)
+  const gwFree = computeGateway(Math.round(price));
+  const freeShippingNetProfit = Math.round(gwFree.net - totalCost);
+  const freeShippingMarginPct = price > 0 ? Number(((freeShippingNetProfit / price) * 100).toFixed(1)) : 0;
 
   return {
     selling_price_pkr: Math.round(price),
@@ -270,6 +360,7 @@ export function calculatePricingBreakdown({
     courier_actual_pkr: Math.round(shipActual),
     courier_diff_pkr: courierDiff,
     customer_pays_total_pkr: customerPaysTotal,
+    inbound_pickup_pkr: Math.round(inboundPickupCost),
     making_cost_pkr: makingCost,
     ads_pkr: Math.round(adsCost),
     return_buffer_pkr: returnBuffer,
@@ -281,6 +372,8 @@ export function calculatePricingBreakdown({
     net_profit_pkr: netProfit,
     net_profit_with_tax_credit_pkr: netProfitIfOptOutCredit,
     margin_pct: marginPct,
+    free_shipping_net_profit_pkr: freeShippingNetProfit,
+    free_shipping_margin_pct: freeShippingMarginPct,
   };
 }
 
@@ -289,6 +382,7 @@ export function suggestSellingPrice({
   karigar_pkr = 0,
   finishing_pkr = 0,
   packaging_pkr = 0,
+  inbound_pickup_pkr = 0,
   ads_pkr = 0,
   extra_cost_pkr = 0,
   courier_charged_pkr = 0,
@@ -312,6 +406,7 @@ export function suggestSellingPrice({
     Math.max(0, Number(karigar_pkr) || 0) +
     Math.max(0, Number(finishing_pkr) || 0) +
     Math.max(0, Number(packaging_pkr) || 0) +
+    Math.max(0, Number(inbound_pickup_pkr) || 0) +
     Math.max(0, Number(ads_pkr) || 0) +
     Math.max(0, Number(extra_cost_pkr) || 0) +
     Math.max(0, Number(shipping_subsidy_pkr) || 0) +
@@ -460,3 +555,324 @@ export function buildKarigarVoucherHtml(expense, settings = DEFAULT_FINANCE_SETT
 </html>`,
   };
 }
+
+export function parseOrderItems(itemsJson) {
+  let arr = [];
+  try {
+    arr = typeof itemsJson === 'string' ? JSON.parse(itemsJson || '[]') : Array.isArray(itemsJson) ? itemsJson : [];
+  } catch {
+    arr = [];
+  }
+  return Array.isArray(arr) ? arr : [];
+}
+
+/**
+ * Matches exact SKU (e.g. AS-W101-M) or falls back to base SKU without trailing size (-XS/-S/-M/-L/-XL/-XXL).
+ */
+export function findCostingForSku(sku, costingsList = []) {
+  const clean = String(sku || '').trim().toUpperCase();
+  if (!clean) return null;
+  const list = Array.isArray(costingsList) ? costingsList : Array.from(costingsList.values ? costingsList.values() : []);
+  const exact = list.find((c) => String(c.sku || '').trim().toUpperCase() === clean);
+  if (exact) return exact;
+  const base = clean.replace(/-(XXS|XS|S|M|L|XL|XXL|2XL|3XL|FREE|STD|\d+)$/i, '');
+  if (base && base !== clean) {
+    const byBase = list.find((c) => String(c.sku || '').trim().toUpperCase() === base);
+    if (byBase) return byBase;
+  }
+  return null;
+}
+
+/**
+ * Computes true unit-economics profit for an individual order using Rate Sheet costings
+ * and any imported Courier / Safepay reconciliation rows.
+ */
+export function computeOrderUnitProfit(order, costingsList = [], settings = DEFAULT_FINANCE_SETTINGS, reconEntries = []) {
+  const items = parseOrderItems(order?.items);
+  const estGw = estimateOrderGatewayAndTax(order, settings);
+
+  const safepayRecon = reconEntries.find((r) => r.source === 'safepay' && r.order_id === order.id);
+  const courierRecon = reconEntries.find((r) => r.source === 'courier' && r.order_id === order.id);
+
+  const grossPaid = estGw.gross_pkr;
+  const bankSettled = safepayRecon ? Number(safepayRecon.actual_pkr) : estGw.net_settled_pkr;
+  const gatewayAndTaxCost = Math.max(0, grossPaid - bankSettled);
+
+  let itemCostTotal = 0;
+  let inboundTotal = 0;
+  let adsTotal = 0;
+  let returnReserveTotal = 0;
+  let estimatedCourierFromRateSheet = 0;
+  let matchedCount = 0;
+  let unmatchedCount = 0;
+
+  for (const it of items) {
+    const qty = Math.max(1, Number(it.qty || it.quantity || 1));
+    const unitPrice = Number(it.unit_price_pkr ?? it.price_pkr ?? it.price ?? 0);
+    const c = findCostingForSku(it.sku || it.product_id, costingsList);
+    if (c) {
+      matchedCount += 1;
+      const unitMaking =
+        (Number(c.cost_pkr) || 0) +
+        (Number(c.karigar_pkr) || 0) +
+        (Number(c.finishing_pkr) || 0) +
+        (Number(c.packaging_pkr) || 0);
+      itemCostTotal += unitMaking * qty;
+      inboundTotal += (Number(c.inbound_pickup_pkr) || 0) * qty;
+      adsTotal += (Number(c.ads_pkr) || 0) * qty;
+      returnReserveTotal += Math.round((unitPrice * ((Number(c.return_buffer_pct) || 0) / 100)) * qty);
+      estimatedCourierFromRateSheet = Math.max(estimatedCourierFromRateSheet, Number(c.courier_actual_pkr) || 0);
+    } else {
+      unmatchedCount += 1;
+    }
+  }
+
+  const shippingCollected = Math.max(0, Math.round(Number(order?.shipping_fee) || 0));
+  const actualCourier = courierRecon
+    ? Math.max(0, Number(courierRecon.actual_pkr) || 0)
+    : (estimatedCourierFromRateSheet > 0 ? estimatedCourierFromRateSheet : shippingCollected);
+
+  const totalOrderCosts = Math.round(itemCostTotal + inboundTotal + adsTotal + returnReserveTotal + actualCourier);
+  const netProfit = Math.round(bankSettled - totalOrderCosts);
+  const marginPct = grossPaid > 0 ? Number(((netProfit / grossPaid) * 100).toFixed(1)) : 0;
+  const courierDiff = Math.round(shippingCollected - actualCourier);
+
+  return {
+    order_id: order.id,
+    created_at: order.created_at,
+    status: order.status,
+    customer_name: order.customer_name || '',
+    city: order.city || '',
+    gross_pkr: grossPaid,
+    shipping_collected_pkr: shippingCollected,
+    discount_pkr: Math.max(0, Math.round(Number(order?.discount) || 0)),
+    bank_settled_pkr: bankSettled,
+    gateway_and_wht_pkr: gatewayAndTaxCost,
+    item_cogs_pkr: Math.round(itemCostTotal + inboundTotal),
+    ads_and_reserve_pkr: Math.round(adsTotal + returnReserveTotal),
+    courier_actual_pkr: actualCourier,
+    courier_diff_pkr: courierDiff,
+    net_profit_pkr: netProfit,
+    margin_pct: marginPct,
+    costing_complete: unmatchedCount === 0 && matchedCount > 0,
+    unmatched_skus: unmatchedCount,
+    reconciled_safepay: Boolean(safepayRecon),
+    reconciled_courier: Boolean(courierRecon),
+  };
+}
+
+export function validateReceiptUpload({ filename = '', mime_type = '', data_base64 = '' }) {
+  const b64 = String(data_base64 || '').replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
+  if (!b64) return { ok: false, error: 'Receipt file data is empty' };
+  let bytes;
+  try {
+    const bin = atob(b64);
+    if (bin.length > MAX_RECEIPT_BYTES) {
+      return { ok: false, error: 'Receipt exceeds 2 MB limit' };
+    }
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  } catch {
+    return { ok: false, error: 'Invalid base64 receipt data' };
+  }
+
+  const isJpg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const isPng = bytes.length >= 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  const isWebp =
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
+  const isPdf = bytes.length >= 4 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
+
+  let detectedMime = '';
+  if (isJpg) detectedMime = 'image/jpeg';
+  else if (isPng) detectedMime = 'image/png';
+  else if (isWebp) detectedMime = 'image/webp';
+  else if (isPdf) detectedMime = 'application/pdf';
+  else return { ok: false, error: 'Only JPG, PNG, WebP, or PDF receipts are allowed' };
+
+  return {
+    ok: true,
+    filename: sanitizeString(String(filename || `receipt.${detectedMime === 'application/pdf' ? 'pdf' : 'jpg'}`), 120) || 'receipt',
+    mime_type: detectedMime || mime_type,
+    size_bytes: bytes.length,
+    data_base64: b64,
+  };
+}
+
+export function parseCsvRows(csvText = '') {
+  const rows = [];
+  const text = String(csvText || '').replace(/^\uFEFF/, '');
+  let cur = [];
+  let val = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"' && text[i + 1] === '"') {
+        val += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        val += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      cur.push(val.trim());
+      val = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      cur.push(val.trim());
+      if (cur.some((c) => c !== '')) rows.push(cur);
+      cur = [];
+      val = '';
+    } else {
+      val += ch;
+    }
+  }
+  if (val.length || cur.length) {
+    cur.push(val.trim());
+    if (cur.some((c) => c !== '')) rows.push(cur);
+  }
+  if (rows.length < 2) return [];
+
+  const headers = rows[0].map((h) => h.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+  return rows.slice(1).map((cols) => {
+    const obj = {};
+    headers.forEach((h, idx) => {
+      if (h) obj[h] = cols[idx] ?? '';
+    });
+    return obj;
+  });
+}
+
+function pickField(row, candidates = []) {
+  for (const key of candidates) {
+    if (row[key] !== undefined && String(row[key]).trim() !== '') return String(row[key]).trim();
+  }
+  for (const [k, v] of Object.entries(row)) {
+    if (candidates.some((c) => k.includes(c)) && String(v).trim() !== '') return String(v).trim();
+  }
+  return '';
+}
+
+function numVal(raw) {
+  const n = Number(String(raw || '').replace(/[^0-9.\-]/g, ''));
+  return Number.isFinite(n) ? Math.round(n) : 0;
+}
+
+export function reconcileCourierCsv(csvText, orders = [], costingsList = []) {
+  const parsed = parseCsvRows(csvText);
+  const byOrderId = new Map();
+  const byTracking = new Map();
+  for (const o of orders) {
+    if (o.id) byOrderId.set(String(o.id).trim().toUpperCase(), o);
+    if (o.tracking_number) byTracking.set(String(o.tracking_number).trim().toUpperCase(), o);
+  }
+
+  return parsed.map((row) => {
+    const ref = pickField(row, ['order_reference', 'order_ref', 'order_id', 'booked_packet_order_id', 'order_reference_number', 'reference']);
+    const tracking = pickField(row, ['tracking_number', 'tracking', 'cn_no', 'consignment_no', 'booked_packet_cn', 'airway_bill']);
+    const actualCharges = numVal(pickField(row, ['total_charges', 'net_charges', 'shipping_charges', 'courier_charges', 'charges', 'freight', 'amount', 'bill']));
+    const codCollected = numVal(pickField(row, ['cod_amount', 'booked_packet_collect_amount', 'cash_collected']));
+
+    const order =
+      (ref && byOrderId.get(ref.toUpperCase())) ||
+      (tracking && byTracking.get(tracking.toUpperCase())) ||
+      null;
+
+    if (!order) {
+      return {
+        source: 'courier',
+        order_id: ref || '',
+        tracking_number: tracking || '',
+        expected_pkr: 0,
+        actual_pkr: actualCharges,
+        variance_pkr: -actualCharges,
+        flag: 'unmatched',
+        detail: 'No matching AASRA order found',
+      };
+    }
+
+    const items = parseOrderItems(order.items);
+    let expectedCourier = Math.max(0, Math.round(Number(order.shipping_fee) || 0));
+    for (const it of items) {
+      const c = findCostingForSku(it.sku || it.product_id, costingsList);
+      if (c && Number(c.courier_actual_pkr) > 0) {
+        expectedCourier = Math.max(expectedCourier, Math.round(Number(c.courier_actual_pkr)));
+      }
+    }
+
+    const variance = expectedCourier - actualCharges;
+    let flag = 'ok';
+    const notes = [];
+    if (codCollected > 0 && order.payment_type !== 'cod') {
+      flag = 'cod_mismatch';
+      notes.push(`Prepaid order shows COD Rs ${codCollected} on courier sheet`);
+    } else if (variance < -20) {
+      flag = 'overcharged';
+      notes.push(`Courier billed Rs ${Math.abs(variance)} more than expected (Rs ${expectedCourier})`);
+    }
+    return {
+      source: 'courier',
+      order_id: order.id,
+      tracking_number: tracking || order.tracking_number || '',
+      expected_pkr: expectedCourier,
+      actual_pkr: actualCharges,
+      variance_pkr: variance,
+      flag,
+      detail: notes.join('; ') || 'Matches expected courier slab',
+    };
+  });
+}
+
+export function reconcileSafepayCsv(csvText, orders = [], settings = DEFAULT_FINANCE_SETTINGS) {
+  const parsed = parseCsvRows(csvText);
+  const byOrderId = new Map();
+  for (const o of orders) {
+    if (o.id) byOrderId.set(String(o.id).trim().toUpperCase(), o);
+  }
+
+  return parsed.map((row) => {
+    const ref = pickField(row, ['order_id', 'order_reference', 'merchant_reference', 'reference', 'order']);
+    const tracker = pickField(row, ['tracker', 'transaction_id', 'safepay_id']);
+    const grossCsv = numVal(pickField(row, ['transaction_amount', 'gross_amount', 'amount', 'gross']));
+    const netCsv = numVal(pickField(row, ['net_merchant_payment', 'net_settlement', 'net_amount', 'settled_amount', 'net_payout', 'net']));
+
+    const order = ref ? byOrderId.get(ref.toUpperCase()) : null;
+    if (!order) {
+      return {
+        source: 'safepay',
+        order_id: ref || '',
+        tracking_number: tracker || '',
+        expected_pkr: 0,
+        actual_pkr: netCsv,
+        variance_pkr: 0,
+        flag: 'unmatched',
+        detail: 'No matching AASRA order found',
+      };
+    }
+
+    const est = estimateOrderGatewayAndTax(order, settings);
+    const actualSettled = netCsv > 0 ? netCsv : grossCsv;
+    const variance = actualSettled - est.net_settled_pkr;
+    const flag = variance < -25 ? 'under_settled' : 'ok';
+    return {
+      source: 'safepay',
+      order_id: order.id,
+      tracking_number: tracker || '',
+      expected_pkr: est.net_settled_pkr,
+      actual_pkr: actualSettled,
+      variance_pkr: variance,
+      flag,
+      detail:
+        flag === 'under_settled'
+          ? `Settled Rs ${Math.abs(variance)} less than estimated (check MDR/WHT)`
+          : 'Within expected Safepay MDR + WHT range',
+    };
+  });
+}
+
