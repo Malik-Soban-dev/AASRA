@@ -128,6 +128,33 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     }
     .banner-warn { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid #eed7a1; }
     .banner-bad { background: var(--bad-bg); color: var(--bad-fg); border: 1px solid #f0bebe; }
+    .fin-tour-card {
+      background: linear-gradient(135deg, #fbf9f4 0%, #f3efe6 100%);
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 28px rgba(24, 22, 21, 0.08);
+    }
+    .fin-tour-dots { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .fin-tour-dot {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .fin-tour-dot.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .fin-tour-dot.done { background: var(--ok-bg); color: var(--ok-fg); border-color: #b7dfc5; }
+    .fin-tour-spotlight {
+      outline: 3px solid #b45309 !important;
+      outline-offset: 3px;
+      box-shadow: 0 0 0 6px rgba(180, 83, 9, 0.14) !important;
+      transition: outline 0.2s ease, box-shadow 0.2s ease;
+    }
     .toolbar {
       display: flex;
       gap: 10px;
@@ -2615,9 +2642,29 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <button id="fin-refresh-btn" type="button" class="btn btn-sm">Apply</button>
           </div>
           <div class="toolbar-group">
+            <button id="fin-tour-start-btn" type="button" class="btn btn-sm" style="background:#b45309; border-color:#b45309;">Start Guided Tutorial (9 Steps)</button>
             <button id="fin-export-exp-btn" type="button" class="btn btn-ghost btn-sm">Export FBR Expenses CSV</button>
             <button id="fin-export-sales-btn" type="button" class="btn btn-sm">Export Sales &amp; WHT CSV</button>
           </div>
+        </div>
+
+        <!-- Interactive Step-by-Step Guided Tutorial -->
+        <div id="fin-tour-card" class="fin-tour-card" hidden>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+            <div>
+              <span id="fin-tour-badge" class="badge b-warn">Step 1 of 9</span>
+              <strong id="fin-tour-title" style="font-size:16px; margin-left:8px;">Loading step…</strong>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button id="fin-tour-prev" type="button" class="btn btn-ghost btn-sm">← Back</button>
+              <button id="fin-tour-focus" type="button" class="btn btn-ghost btn-sm">Take Me to Input</button>
+              <button id="fin-tour-next" type="button" class="btn btn-sm">Next →</button>
+              <button id="fin-tour-close" type="button" class="btn btn-ghost btn-sm">Close</button>
+            </div>
+          </div>
+          <div id="fin-tour-dots" class="fin-tour-dots" style="margin:10px 0;"></div>
+          <div id="fin-tour-body" style="font-size:13px; line-height:1.55;"></div>
+          <div id="fin-tour-live" style="margin-top:8px; padding:8px 10px; background:#fff; border:1px solid var(--line); border-radius:8px; font-size:12.5px;"></div>
         </div>
 
         <!-- Focused Workflow Sub-Tabs -->
@@ -2638,7 +2685,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
           <div id="fin-kpis" class="grid-kpi"></div>
 
-          <div class="card" style="margin-top:18px;">
+          <div id="fin-card-orderprofit" class="card" style="margin-top:18px;">
             <div class="toolbar" style="margin-bottom:8px;">
               <div>
                 <strong style="font-size:15px;">Order-Level True Unit Profit</strong>
@@ -2666,7 +2713,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
         <!-- SUB-TAB 2: DAILY SOURCING & VENDORS -->
         <div class="fin-subpanel" data-fin-panel="sourcing" hidden>
-          <div class="card">
+          <div id="fin-card-sourcing" class="card">
             <div class="toolbar" style="margin-bottom:8px;">
               <div>
                 <strong style="font-size:15px;">Daily Buy-on-Order Sourcing Queue (Vendor → You → Customer)</strong>
@@ -2698,7 +2745,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           </div>
 
           <div class="grid-2" style="margin-top:18px; align-items:start;">
-            <div class="card" style="margin:0;">
+            <div id="fin-card-vendor-form" class="card" style="margin:0;">
               <strong style="display:block; font-size:15px; margin-bottom:4px;">Add / Update Wholesale Vendor</strong>
               <p class="muted" style="margin:0 0 12px;">Save Raast/IBAN, CNIC/NTN &amp; swap policy once so FBR expenses and sourcing take 1 click.</p>
               <form id="fin-vendor-form">
@@ -2768,7 +2815,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               </form>
             </div>
 
-            <div class="card" style="margin:0;">
+            <div id="fin-card-vendors-list" class="card" style="margin:0;">
               <strong style="display:block; font-size:15px; margin-bottom:8px;">Saved Wholesale Vendors</strong>
               <div class="table-wrap">
                 <table>
@@ -2784,7 +2831,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
         <!-- SUB-TAB 3: PRICING & RATE SHEET -->
         <div class="fin-subpanel" data-fin-panel="pricing" hidden>
-          <div class="card">
+          <div id="fin-card-calc" class="card">
             <strong style="display:block; font-size:15px; margin-bottom:4px;">All-in-One Product Value &amp; Courier Overcharge Calculator</strong>
             <p class="muted" style="margin:0 0 12px;">Pick a product, choose Dropship or In-House, check your true profit (both standard and free-shipping), then click <strong>Save to Product Rate Sheet</strong>.</p>
             <div class="grid-2" style="align-items:start;">
@@ -2910,7 +2957,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             </div>
           </div>
 
-          <div class="card" style="margin-top:18px;">
+          <div id="fin-card-costings" class="card" style="margin-top:18px;">
             <div class="toolbar" style="margin-bottom:8px;">
               <div>
                 <strong style="font-size:15px;">Saved Product Rate Sheet (Cost vs Real Profit)</strong>
@@ -2940,7 +2987,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         <!-- SUB-TAB 4: EXPENSES & FBR VOUCHERS -->
         <div class="fin-subpanel" data-fin-panel="expenses" hidden>
           <div class="grid-2" style="align-items:start;">
-            <div class="card" style="margin:0;">
+            <div id="fin-card-exp-form" class="card" style="margin:0;">
               <strong style="display:block; font-size:15px; margin-bottom:4px;">Log Expense or Vendor / Karigar Bill</strong>
               <p class="muted" style="margin:0 0 12px;">Record wholesale stock, pickup riders, courier bills, or ads. Attach a Raast screenshot or print a signed Voucher for FBR proof.</p>
               <form id="fin-exp-form">
@@ -3035,7 +3082,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               </form>
             </div>
 
-            <div class="card" style="margin:0;">
+            <div id="fin-card-exp-history" class="card" style="margin:0;">
               <strong style="display:block; font-size:15px; margin-bottom:8px;">Expense &amp; Voucher History</strong>
               <div class="table-wrap">
                 <table>
@@ -3059,7 +3106,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
         <!-- SUB-TAB 5: BILL CHECKER & TAX SETTINGS -->
         <div class="fin-subpanel" data-fin-panel="settings" hidden>
-          <div class="card">
+          <div id="fin-card-recon" class="card">
             <div class="toolbar" style="margin-bottom:8px;">
               <div>
                 <strong style="font-size:15px;">Courier Bill &amp; Safepay Settlement Checker (Catch Overcharges)</strong>
@@ -3096,7 +3143,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             </div>
           </div>
 
-          <div class="card" style="margin-top:18px;">
+          <div id="fin-card-settings" class="card" style="margin-top:18px;">
             <strong style="display:block; font-size:15px; margin-bottom:4px;">Business Tax Profile &amp; Slip Details</strong>
             <p class="muted" style="margin:0 0 12px;">Used for live profit/WHT estimates and printed on Parcel Slips &amp; Karigar Vouchers.</p>
             <form id="fin-settings-form">
@@ -10587,6 +10634,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     let finSourcingQueue = [];
     let finOrderProfits = [];
     let finReconciliations = [];
+    let finSummaryCache = null;
 
     function switchFinanceSubTab(sub) {
       document.querySelectorAll('#fin-subtabs [data-fin-sub]').forEach((b) => {
@@ -10595,6 +10643,142 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       document.querySelectorAll('#tab-finance [data-fin-panel]').forEach((p) => {
         p.hidden = p.dataset.finPanel !== sub;
       });
+    }
+
+    let finTourStep = 0;
+    const FIN_TOUR_STEPS = [
+      {
+        sub: 'settings',
+        target: 'fin-card-settings',
+        focus: 'fin-s-addr',
+        title: '1. Set Your Tax & Parcel Slip Profile (Do This Once)',
+        body: '<strong>What this is:</strong> Your FBR Active Filer (ATL) status, NTN/CNIC, dispatch return address, and phone.<br><strong>Why it matters:</strong> Every profit estimate uses your ATL status (1% vs 2% Income Tax WHT), and your return address &amp; phone print automatically on every 4×6 &amp; A4 Parcel Slip and FBR Vendor Voucher.',
+        live: () => {
+          const hasAddr = !!(finSettingsCache?.business_address || '').trim();
+          const isAtl = finSettingsCache?.is_atl !== false;
+          return `<strong>Your Status:</strong> FBR Status = <strong>${isAtl ? 'Active Filer (1% WHT)' : 'Non-Filer (2% WHT)'}</strong> · Dispatch Address = ${hasAddr ? '<span style="color:var(--ok-fg);">Saved</span>' : '<span style="color:var(--warn-fg);">Not set yet — enter your return address &amp; phone and click Save Finance Settings.</span>'}`;
+        },
+      },
+      {
+        sub: 'sourcing',
+        target: 'fin-card-vendor-form',
+        focus: 'vnd-name',
+        title: '2. Save Your Wholesale Vendors (Once Per Shop)',
+        body: '<strong>What this is:</strong> Your private directory of market suppliers (Shop name, WhatsApp, Raast/IBAN, CNIC or NTN, and defect swap policy).<br><strong>Why it matters:</strong> Under FBR Section 21(q), purchases with a CNIC are <strong>90% tax-deductible</strong> (100% with NTN). Saving a vendor once makes WhatsApp ordering and 1-click FBR expense logging instant.',
+        live: () => `<strong>Your Status:</strong> <strong>${finVendorsList.length}</strong> vendor(s) saved. ${finVendorsList.length === 0 ? 'Add your first supplier here (e.g. name, WhatsApp, Raast/CNIC) and click <strong>Save Vendor</strong>.' : 'You can add more vendors anytime or click Edit on the right table.'}`,
+      },
+      {
+        sub: 'pricing',
+        target: 'fin-card-calc',
+        focus: 'calc-prod-pick',
+        title: '3. Calculate True Profit Before Selling (Pricing Calculator)',
+        body: '<strong>What this is:</strong> Your per-item profit simulator for both <strong>Dropship / Vendor Resell</strong> and <strong>In-House</strong> items.<br><strong>How to use it:</strong> Pick a product → pick your Vendor &amp; their Design Code → enter Wholesale Price + Pickup Rider + Repack + Ads + Delivery Charged vs Actual Courier Bill. Check the green/red box on the right for <strong>Standard Profit</strong>, <strong>Free-Shipping Profit</strong>, and <strong>Courier Leak</strong>, then click <strong>Save to Product Rate Sheet</strong>.',
+        live: () => `<strong>Tip:</strong> Switch <em>Sourcing Model</em> between <strong>Dropship</strong> and <strong>In-House</strong> — irrelevant fields hide automatically. Use <strong>Suggest Price</strong> if you want an exact price for a 25% net margin.`,
+      },
+      {
+        sub: 'pricing',
+        target: 'fin-card-costings',
+        focus: 'fin-export-costings-btn',
+        title: '4. Your Saved Product Rate Sheet (Source of Truth)',
+        body: '<strong>What this is:</strong> Every product whose real wholesale/making + pickup + courier cost you have locked in.<br><strong>Why it matters:</strong> Once a SKU is saved here, <strong>Overview &amp; Order Profit</strong> and <strong>Daily Sourcing Queue</strong> automatically know your exact profit and cash needed — instead of showing <em>Missing SKU Cost</em>. Click <strong>Load</strong> on any row to edit costs anytime.',
+        live: () => `<strong>Your Status:</strong> <strong>${finCostingsList.length}</strong> SKU(s) saved in your Rate Sheet. ${(finSummaryCache?.uncosted_orders_count || 0) > 0 ? `<span style="color:var(--warn-fg);">You have ${finSummaryCache.uncosted_orders_count} paid order(s) still waiting for SKU cost.</span>` : 'All current paid orders have SKU costs mapped!'}`,
+      },
+      {
+        sub: 'sourcing',
+        target: 'fin-card-sourcing',
+        focus: 'src-vendor-filter',
+        title: '5. Daily Sourcing Queue (Your Everyday Morning Checklist)',
+        body: '<strong>What this is:</strong> Every paid, unshipped customer order lands here automatically in your <strong>Vendor → You → Customer</strong> workflow.<br><strong>What to do each morning:</strong> Check <strong>Cash Float Needed Today</strong> → filter by Vendor &amp; click <strong>WhatsApp Vendor PO</strong> to message the supplier → update status (<em>To Buy → Ordered → QC Passed → Defect/Swap</em>) → click <strong>Pay &amp; Log FBR</strong> to log the vendor payment &amp; generate an FBR voucher in 1 click.',
+        live: () => `<strong>Your Status:</strong> <strong>${finSourcingQueue.length}</strong> active item(s) in queue · <strong>${Number(finSummaryCache?.to_buy_items_count || 0)}</strong> waiting to be bought · Cash float needed: <strong>${esc(fmtPKR(finSummaryCache?.cash_float_needed_pkr || 0))}</strong>.`,
+      },
+      {
+        sub: 'expenses',
+        target: 'fin-card-exp-form',
+        focus: 'fin-e-vendor-pick',
+        title: '6. Log Bills, Attach Receipts & Print FBR Vouchers',
+        body: '<strong>What this is:</strong> Your FBR-compliant expense ledger for standalone bills (Meta Ads, packaging boxes, TCS/Leopards invoices, fabric, karigar wages).<br><strong>Important FBR Rule:</strong> Always attach your Raast/bank screenshot (stored privately, admin-only) and avoid paying over <strong>Rs 25,000 in cash</strong> on one bill (use Raast/IBFT instead). Click <strong>Print Voucher</strong> on any saved row for a signed paper record.',
+        live: () => `<strong>Your Status:</strong> Logged expenses in this period = <strong>${esc(fmtPKR(finSummaryCache?.total_expenses_pkr || 0))}</strong> (${finSummaryCache?.cash_warning_count ? `<span style="color:var(--bad-fg);">${finSummaryCache.cash_warning_count} cash bill(s) &gt; Rs 25,000 warning</span>` : '0 cash-limit warnings'}).`,
+      },
+      {
+        sub: 'settings',
+        target: 'fin-card-recon',
+        focus: 'recon-type',
+        title: '7. Catch Hidden Courier Overcharges & Verify Safepay',
+        body: '<strong>What this is:</strong> Weekly/monthly CSV checker for TCS/Leopards/PostEx bills and Safepay settlement statements.<br><strong>Why it matters:</strong> Couriers sometimes double-charge weight or add accidental COD fees on prepaid orders. Paste or upload your CSV here — any bill over <strong>Rs 50</strong> above expected is flagged in red, and Order Profit automatically updates to the real billed cost.',
+        live: () => `<strong>Your Status:</strong> ${Number(finSummaryCache?.courier_overcharge_count || 0) > 0 ? `<span style="color:var(--bad-fg);"><strong>${finSummaryCache.courier_overcharge_count}</strong> courier overcharge(s) flagged!</span>` : 'No courier overcharges flagged yet. Upload a CSV whenever your courier sends a weekly bill.'}`,
+      },
+      {
+        sub: 'overview',
+        target: 'fin-card-orderprofit',
+        focus: 'fin-export-orderprofit-btn',
+        title: '8. Order-Level True Profit (Per-Order Breakdown)',
+        body: '<strong>What this is:</strong> Shows exact net profit for every single paid order: <em>Gross Paid − Safepay &amp; FBR WHT − Vendor COGS + Pickup + Ads − Actual Courier Bill</em>.<br><strong>Why some rows say "Est. payout only":</strong> If you haven\'t saved that product\'s wholesale cost in the Rate Sheet yet, AASRA refuses to show a fake 95% profit and gives you a <strong>+ Set Cost</strong> button instead.',
+        live: () => `<strong>Your Status:</strong> <strong>${finOrderProfits.length}</strong> paid order(s) shown · ${Number(finSummaryCache?.uncosted_orders_count || 0) > 0 ? `<span style="color:var(--warn-fg);"><strong>${finSummaryCache.uncosted_orders_count}</strong> order(s) need SKU cost — click <strong>+ Set Cost</strong> on any yellow badge below!</span>` : '<span style="color:var(--ok-fg);">All orders have real unit profit calculated!</span>'}`,
+      },
+      {
+        sub: 'overview',
+        target: 'fin-kpis',
+        focus: 'fin-export-sales-btn',
+        title: '9. KPIs, FBR Advance Tax Credits & Month-End Exports',
+        body: '<strong>What this is:</strong> Your big-picture business dashboard and tax-return export center.<br><strong>Key numbers:</strong> <strong>Advance Income Tax WHT</strong> is tax Safepay already deducted &amp; deposited to FBR against your CNIC/NTN — when filing your annual return, opt out of Fixed Tax Regime if your profit margin is thin so you don\'t overpay. At month-end, click <strong>Export FBR Expenses CSV</strong> and <strong>Export Sales &amp; WHT CSV</strong> in the top bar for your tax filer/accountant.',
+        live: () => `<strong>Summary (${esc(document.getElementById('fin-period')?.selectedOptions?.[0]?.textContent || 'Current Period')}):</strong> Paid Orders = <strong>${finSummaryCache?.paid_orders_count || 0}</strong> · Paid Sales = <strong>${esc(fmtPKR(finSummaryCache?.gross_sales_pkr || 0))}</strong> · Unit Profit = <strong>${esc(fmtPKR(finSummaryCache?.unit_profit_total_pkr || 0))}</strong> · Advance FBR WHT = <strong>${esc(fmtPKR(finSummaryCache?.est_income_tax_wht_pkr || 0))}</strong>.`,
+      },
+    ];
+
+    function clearFinanceTourSpotlight() {
+      document.querySelectorAll('#tab-finance .fin-tour-spotlight').forEach((el) => {
+        el.classList.remove('fin-tour-spotlight');
+      });
+    }
+
+    function renderFinanceTourStep(idx) {
+      const card = document.getElementById('fin-tour-card');
+      if (!card) return;
+      finTourStep = Math.max(0, Math.min(FIN_TOUR_STEPS.length - 1, idx));
+      const step = FIN_TOUR_STEPS[finTourStep];
+      card.hidden = false;
+      switchFinanceSubTab(step.sub);
+      clearFinanceTourSpotlight();
+
+      const targetEl = document.getElementById(step.target);
+      if (targetEl) {
+        targetEl.classList.add('fin-tour-spotlight');
+        setTimeout(() => {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 60);
+      }
+
+      const badge = document.getElementById('fin-tour-badge');
+      const title = document.getElementById('fin-tour-title');
+      const body = document.getElementById('fin-tour-body');
+      const live = document.getElementById('fin-tour-live');
+      const dots = document.getElementById('fin-tour-dots');
+      const prevBtn = document.getElementById('fin-tour-prev');
+      const nextBtn = document.getElementById('fin-tour-next');
+
+      if (badge) badge.textContent = `Step ${finTourStep + 1} of ${FIN_TOUR_STEPS.length}`;
+      if (title) title.textContent = step.title;
+      if (body) body.innerHTML = step.body;
+      if (live) live.innerHTML = typeof step.live === 'function' ? step.live() : '';
+      if (prevBtn) prevBtn.disabled = finTourStep === 0;
+      if (nextBtn) nextBtn.textContent = finTourStep === FIN_TOUR_STEPS.length - 1 ? 'Finish Tour ✓' : 'Next →';
+      if (dots) {
+        dots.innerHTML = FIN_TOUR_STEPS.map((s, i) => {
+          const cls = i === finTourStep ? 'active' : (i < finTourStep ? 'done' : '');
+          return `<button type="button" class="fin-tour-dot ${cls}" data-tour-step="${i}">${i + 1}</button>`;
+        }).join('');
+      }
+    }
+
+    function startFinanceTour(stepIdx = 0) {
+      renderFinanceTourStep(stepIdx);
+      document.getElementById('fin-tour-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closeFinanceTour() {
+      const card = document.getElementById('fin-tour-card');
+      if (card) card.hidden = true;
+      clearFinanceTourSpotlight();
     }
 
     function jumpToSetCost(sku, productName = '', fallbackPrice = 0) {
@@ -10939,6 +11123,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           }
         }
         const s = data.summary || {};
+        finSummaryCache = s;
         finSettingsCache = data.settings || finSettingsCache;
         finCostingsList = data.costings || [];
         finVendorsList = data.vendors || [];
@@ -11005,6 +11190,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           if ((s.to_buy_items_count || 0) > 0) {
             actions.push(`<button type="button" class="btn btn-ghost btn-sm" data-go-sub="sourcing">3. Open Sourcing Queue (${s.to_buy_items_count} pcs)</button>`);
           }
+          actions.push('<button type="button" class="btn btn-ghost btn-sm" data-start-tour="0">Show Me Around (Guided Tour)</button>');
           if (adviceActs) adviceActs.innerHTML = actions.join('');
 
           if ((s.paid_orders_count || 0) === 0 && (s.total_expenses_pkr || 0) === 0) {
@@ -11038,6 +11224,12 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               </tr>`).join('')
             : '<tr><td colspan="7" class="muted">No expenses logged in this period yet.</td></tr>';
         }
+        const tourCard = document.getElementById('fin-tour-card');
+        if (tourCard && !tourCard.hidden) {
+          const liveEl = document.getElementById('fin-tour-live');
+          const st = FIN_TOUR_STEPS[finTourStep];
+          if (liveEl && st && typeof st.live === 'function') liveEl.innerHTML = st.live();
+        }
       } catch (e) {
         if (e.message !== 'unauthorized') showToast(e.message);
       }
@@ -11047,7 +11239,35 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const btn = e.target.closest('[data-fin-sub]');
       if (btn) switchFinanceSubTab(btn.dataset.finSub);
     });
+    document.getElementById('fin-tour-start-btn')?.addEventListener('click', () => startFinanceTour(0));
+    document.getElementById('fin-tour-prev')?.addEventListener('click', () => renderFinanceTourStep(finTourStep - 1));
+    document.getElementById('fin-tour-next')?.addEventListener('click', () => {
+      if (finTourStep >= FIN_TOUR_STEPS.length - 1) {
+        closeFinanceTour();
+        showToast('Finance tutorial completed! Jump back in anytime from the top bar.');
+      } else {
+        renderFinanceTourStep(finTourStep + 1);
+      }
+    });
+    document.getElementById('fin-tour-close')?.addEventListener('click', closeFinanceTour);
+    document.getElementById('fin-tour-focus')?.addEventListener('click', () => {
+      const step = FIN_TOUR_STEPS[finTourStep];
+      const el = step && document.getElementById(step.focus);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus();
+      }
+    });
+    document.getElementById('fin-tour-dots')?.addEventListener('click', (e) => {
+      const dot = e.target.closest('[data-tour-step]');
+      if (dot) renderFinanceTourStep(Number(dot.dataset.tourStep || 0));
+    });
     document.getElementById('tab-finance')?.addEventListener('click', (e) => {
+      const tourBtn = e.target.closest('[data-start-tour]');
+      if (tourBtn) {
+        startFinanceTour(Number(tourBtn.dataset.startTour || 0));
+        return;
+      }
       const goBtn = e.target.closest('[data-go-sub]');
       if (goBtn) {
         switchFinanceSubTab(goBtn.dataset.goSub);
