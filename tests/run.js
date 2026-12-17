@@ -5382,6 +5382,10 @@ t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work c
     'jumpToSetCost',
     'Est. payout only',
     'fin-advice-actions',
+    'fin-tour-start-btn',
+    'fin-tour-card',
+    'FIN_TOUR_STEPS',
+    'startFinanceTour',
   ]) {
     assert.ok(adminSrc.includes(needle), `admin.astro missing ${needle}`);
   }
