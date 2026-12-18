@@ -5907,7 +5907,9 @@ t('Live Product Viewers API + Storefront Config support real D1 tracking, simula
   assert.ok(src('src/pages/admin.astro').includes('sf-vw-mode'));
   assert.ok(src('src/pages/admin.astro').includes('data-sf-view="viewers"'));
   assert.ok(src('src/pages/admin.astro').includes("'whatsapp', 'viewers', 'seo'"));
-  assert.ok(src('src/styles/store.css').includes('.as-live-viewers'));
+  const storeCss = src('src/styles/store.css');
+  assert.ok(storeCss.includes('.as-live-viewers'));
+  assert.ok(storeCss.includes('body:has(.as-stickybar.is-on) .as-live-viewers'));
 });
 
 t('Storefront UX enhancements: /item cross-sell + sticky bar + lightbox, Fit filters, and Bag drawer shipping & upsell', async () => {

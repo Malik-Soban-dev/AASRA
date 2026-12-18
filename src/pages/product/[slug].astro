@@ -127,10 +127,6 @@ const jsonLd = [
         <p class="as-muted" id="as-pdp-fit" hidden={!product.fit} style="font-size:.82rem;margin-top:4px;letter-spacing:.04em;text-transform:uppercase;">{product.fit ? `${product.fit} · ${product.gender === 'men' ? 'Men' : 'Women'}` : ''}</p>
         <div id="as-pdp-rating-pill" hidden style="margin-bottom:0.4rem;"></div>
         <p class="as-pdp-price">{price}{compareAt && <span class="as-price-compare">{compareAt}</span>}{discountPct > 0 && <span style="margin-left:8px;font-size:.78rem;font-weight:600;color:#9f1239;letter-spacing:.03em;">-{discountPct}%</span>}</p>
-        <div id="as-live-viewers" class="as-live-viewers" hidden aria-live="polite">
-          <span class="as-live-dot" aria-hidden="true"></span>
-          <span id="as-live-viewers-text"></span>
-        </div>
         <p class="as-muted" id="as-pdp-desc" style="margin-top:var(--as-s4);max-width:44ch">{product.description}</p>
         <p class="as-muted" id="as-pdp-model" hidden={!product.model_info} style="margin-top:6px;font-size:.82rem;font-style:italic;">{product.model_info ? `Model Details: ${product.model_info}` : ''}</p>
 
@@ -232,6 +228,11 @@ const jsonLd = [
       <p class="as-price">{price}</p>
     </div>
     <button type="button" class="as-btn as-btn--solid" id="as-sticky-add" disabled>Select a size</button>
+  </div>
+
+  <div id="as-live-viewers" class="as-live-viewers" hidden aria-live="polite">
+    <span class="as-live-dot" aria-hidden="true"></span>
+    <span id="as-live-viewers-text"></span>
   </div>
 
   <div class="as-lightbox" id="as-lightbox" role="dialog" aria-modal="true" aria-label="Product photo zoom" hidden>
