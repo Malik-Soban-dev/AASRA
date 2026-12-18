@@ -530,13 +530,13 @@ html.hdr-hidden .as-filterbar { top: 0; }
 
 .as-live-viewers {
   position: fixed;
-  left: 18px;
-  bottom: 24px;
+  right: 18px;
+  bottom: 82px;
   z-index: 40;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  max-width: min(290px, calc(100vw - 92px));
+  max-width: min(290px, calc(100vw - 36px));
   padding: 6px 11px;
   background: rgba(250, 249, 246, 0.94);
   -webkit-backdrop-filter: blur(8px);
@@ -552,6 +552,16 @@ html.hdr-hidden .as-filterbar { top: 0; }
   white-space: nowrap;
   overflow: hidden;
   transition: bottom 0.2s ease, opacity 0.18s ease, transform 0.18s ease;
+}
+body:has(#as-whatsapp-btn[hidden]) .as-live-viewers {
+  bottom: 24px;
+}
+body:has(.as-stickybar.is-on) .as-live-viewers,
+body:has(.pdp-sticky-bar.visible) .as-live-viewers {
+  bottom: 146px;
+}
+body:has(.as-stickybar.is-on):has(#as-whatsapp-btn[hidden]) .as-live-viewers {
+  bottom: 24px;
 }
 .as-live-viewers[hidden] { display: none; }
 #as-live-viewers-text {
@@ -577,14 +587,21 @@ body:has(#as-size-modal:not([hidden])) .as-live-viewers {
 }
 @media (max-width: 640px) {
   .as-live-viewers {
-    left: 12px;
-    bottom: 18px;
-    max-width: calc(100vw - 88px);
+    right: 14px;
+    bottom: 72px;
+    max-width: calc(100vw - 28px);
     padding: 5px 10px;
     font-size: 0.7rem;
     gap: 6px;
   }
-  body:has(.as-stickybar.is-on) .as-live-viewers {
+  body:has(#as-whatsapp-btn[hidden]) .as-live-viewers {
+    bottom: 18px;
+  }
+  body:has(.as-stickybar.is-on) .as-live-viewers,
+  body:has(.pdp-sticky-bar.visible) .as-live-viewers {
+    bottom: 142px;
+  }
+  body:has(.as-stickybar.is-on):has(#as-whatsapp-btn[hidden]) .as-live-viewers {
     bottom: 88px;
   }
 }
