@@ -5704,6 +5704,72 @@ t('POST /api/admin/orders bulk edit, 90-day Trash retention, restore & permanent
   assert.ok(adminSrc.includes('ov-progress'));
   assert.ok(adminSrc.includes('loadStoreProgress'));
   assert.ok(adminSrc.includes('evaluateStoreProgressChecks'));
+  assert.ok(adminSrc.includes('computeAutoSkuPrefix'));
+});
+
+t('POST /api/admin/products auto-generates unique SKU prefix from name/gender/category and populates stock for all sizes', async () => {
+  const { onRequestPost: adminProdPost } = await import('../functions/api/admin/products.js');
+  const catalogRows = new Map();
+  const insertedStock = [];
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async run() {
+              if (/INSERT INTO catalog_products/i.test(sql)) {
+                catalogRows.set(args[0], {
+                  id: args[0], slug: args[1], name: args[2], gender: args[3], category: args[4],
+                  subcategory: args[5], price_pkr: args[6], visible: args[11], images_json: args[12], variants_json: args[13], updated_at: args[14],
+                });
+              } else if (/INSERT OR IGNORE INTO stock/i.test(sql)) {
+                insertedStock.push({ sku: args[0], qty: args[1] });
+              }
+              return { success: true };
+            },
+          };
+        },
+        async all() {
+          if (/FROM catalog_products/i.test(sql)) return { results: [...catalogRows.values()] };
+          return { results: [] };
+        },
+      };
+    },
+    async batch(stmts) {
+      const out = [];
+      for (const s of stmts) out.push(await s.run());
+      return out;
+    },
+  };
+  const env = { DB: db, ADMIN_API_KEY: 'k1' };
+  const hdr = { Authorization: 'Bearer k1', 'Content-Type': 'application/json' };
+
+  const res = await adminProdPost({
+    request: new Request('https://aasra.shop/api/admin/products', {
+      method: 'POST',
+      headers: hdr,
+      body: JSON.stringify({
+        action: 'create',
+        name: 'Raw Silk Kurta',
+        gender: 'women',
+        category: 'dresses',
+        price_pkr: 14500,
+        sizes: 'S,M,L',
+        initial_stock: 4,
+        colors: [{ name: 'Ivory', hex: '#fffff0', image: '/images/ivory.jpg' }],
+      }),
+    }),
+    env,
+  });
+  const json = await res.json();
+  assert.strictEqual(json.ok, true);
+  assert.strictEqual(json.id, 'AS-WDR-RASK');
+  assert.strictEqual(json.variants_created, 3);
+  assert.deepStrictEqual(
+    insertedStock.map((x) => x.sku),
+    ['AS-WDR-RASK-IVO-S', 'AS-WDR-RASK-IVO-M', 'AS-WDR-RASK-IVO-L']
+  );
+  assert.ok(insertedStock.every((x) => x.qty === 4));
 });
 
 // ============================================================
