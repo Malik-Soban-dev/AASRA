@@ -827,14 +827,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             </div>
           </div>
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" id="ov-wizard-toggle-top" data-jump-tab="overview">Launch Guide</button>
             <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="emails">Email Setup</button>
-            <button type="button" class="btn btn-sm" data-jump-tab="products">+ Add Product</button>
+            <button type="button" class="btn btn-sm" id="ws-add-product-btn">+ Add Product</button>
           </div>
         </header>
 
         <main class="wrap">
       <!-- OVERVIEW -->
       <section id="tab-overview">
+        <div id="ov-wizard" class="card" style="margin-bottom:16px; border-color:#d8cdb8; background:linear-gradient(180deg,#fdfbf7 0%,#ffffff 100%);"></div>
         <div id="ov-alerts"></div>
         <div id="ov-kpis" class="grid-kpi"></div>
         <div class="card">
@@ -984,8 +986,11 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
       <!-- PRODUCTS -->
       <section id="tab-products" hidden>
-        <div class="card" style="margin-bottom:16px;">
-          <strong style="display:block; margin-bottom:10px;">Add New Product (saved to D1)</strong>
+        <div id="prod-add-card" class="card" style="margin-bottom:16px;" hidden>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <strong>Add New Product (saved to D1)</strong>
+            <button type="button" class="btn btn-ghost btn-sm" id="prod-add-close">Hide Form</button>
+          </div>
           <form id="prod-create-form">
             <div class="form-row">
               <div><label class="muted">Name</label><input id="np-name" type="text" placeholder="Raw Silk Kurta" required style="width:100%;" /></div>
@@ -1098,6 +1103,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <button type="button" class="btn btn-ghost btn-sm" data-prod-filter="trash">Trash (<span id="cnt-trash">0</span>)</button>
           </div>
           <div class="toolbar-group">
+            <button id="prod-add-toggle" type="button" class="btn btn-sm">+ Add New Product</button>
             <button id="prod-refresh" class="btn btn-ghost btn-sm">Refresh</button>
           </div>
         </div>
@@ -3762,13 +3768,144 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (tab === 'security') loadSecurity();
     });
 
-    // ---- Overview ----
+    // ---- Overview & Guided Store Launch Wizard ----
+    function renderLaunchWizard(dash, ordRes, prodRes) {
+      const box = document.getElementById('ov-wizard');
+      if (!box) return;
+      const hidden = localStorage.getItem('aasra_hide_wizard') === '1';
+      if (hidden) {
+        box.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div>
+              <strong>Store Launch Wizard</strong>
+              <span class="muted" style="margin-left:8px; font-size:12px;">Hidden — reopen anytime for the 4-step setup checklist.</span>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="wiz-show-btn">Show Launch Wizard</button>
+          </div>`;
+        document.getElementById('wiz-show-btn')?.addEventListener('click', () => {
+          localStorage.removeItem('aasra_hide_wizard');
+          renderLaunchWizard(dash, ordRes, prodRes);
+        });
+        return;
+      }
+
+      const allProds = (prodRes && prodRes.products) || [];
+      const activeProds = allProds.filter((p) => (p.status || (p.visible ? 'published' : 'draft')) !== 'trash');
+      const activeSamples = activeProds.filter((p) => p.is_sample);
+      const customProds = activeProds.filter((p) => !p.is_sample);
+      const totalVariants = Number(dash?.stock?.catalog_variants || 0);
+      const missingSkus = Number(dash?.stock?.missing_skus || 0);
+      const inStockSkus = Math.max(0, Number(dash?.stock?.d1_rows || 0) - Number(dash?.stock?.zero_skus || 0));
+      const orderCount = (ordRes?.orders || []).length + Number(dash?.orders?.paid_all_time_count || 0);
+
+      const step1Done = activeSamples.length === 0;
+      const step2Done = customProds.length > 0;
+      const step3Done = totalVariants > 0 && missingSkus === 0 && inStockSkus > 0;
+      const step4Done = orderCount > 0;
+      const doneCount = [step1Done, step2Done, step3Done, step4Done].filter(Boolean).length;
+
+      const stepCard = (num, done, title, summary, actionsHtml) => `
+        <div style="border:1px solid ${done ? '#b7dfc4' : 'var(--line)'}; background:${done ? '#f4fbf6' : '#fff'}; border-radius:8px; padding:12px 14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <span class="mono" style="font-size:11px; font-weight:700; color:${done ? 'var(--ok-fg)' : 'var(--muted)'};">STEP ${num}</span>
+              <span class="badge ${done ? 'b-paid' : 'b-warn'}">${done ? 'Done' : 'Next'}</span>
+            </div>
+            <div style="font-weight:700; font-size:13.5px; margin-bottom:4px;">${title}</div>
+            <div class="muted" style="font-size:12.5px; line-height:1.45;">${summary}</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">${actionsHtml}</div>
+        </div>`;
+
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <strong style="font-size:15px;">Store Launch Wizard</strong>
+              <span class="badge ${doneCount === 4 ? 'b-paid' : 'b-packed'}">${doneCount} / 4 steps complete</span>
+            </div>
+            <div class="muted" style="font-size:12.5px; margin-top:3px;">Start here in order: clean sample catalog items, add your real products, set stock, then place or pack your first order.</div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="wiz-hide-btn">Hide Wizard</button>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+          ${stepCard(
+            1,
+            step1Done,
+            'Clean Sample Products',
+            step1Done
+              ? 'All demo sample products are cleared from your active catalog.'
+              : `${activeSamples.length} sample product(s) are still active. Move them to Trash (kept 90 days) or pick what to keep.`,
+            step1Done
+              ? `<button type="button" class="btn btn-ghost btn-sm" data-jump-tab="products">View Catalog</button>`
+              : `<button type="button" class="btn btn-sm" id="wiz-trash-samples">Move ${activeSamples.length} Samples to Trash</button><button type="button" class="btn btn-ghost btn-sm" data-jump-tab="products">Review</button>`
+          )}
+          ${stepCard(
+            2,
+            step2Done,
+            'Add Your Real Products',
+            step2Done
+              ? `${customProds.length} real product(s) added to your catalog.`
+              : 'Create your first real piece with photos, colours, sizes, and PKR price.',
+            `<button type="button" class="btn ${step2Done ? 'btn-ghost' : ''} btn-sm" id="wiz-open-add-prod">+ Add Product</button>`
+          )}
+          ${stepCard(
+            3,
+            step3Done,
+            'Set Stock Quantities',
+            step3Done
+              ? `${inStockSkus} SKU(s) stocked and ready for checkout.`
+              : `${missingSkus ? `${missingSkus} missing SKU(s) in D1. ` : ''}Set available quantities so customers can check out.`,
+            `${missingSkus > 0 ? `<button type="button" class="btn btn-sm" id="wiz-seed-stock">Seed Missing SKUs</button>` : ''}<button type="button" class="btn ${missingSkus > 0 ? 'btn-ghost' : ''} btn-sm" data-jump-tab="stock">Open Inventory</button>`
+          )}
+          ${stepCard(
+            4,
+            step4Done,
+            'Test Checkout & First Order',
+            step4Done
+              ? `Orders active (${orderCount} recorded). Ready to pack, print slips & ship.`
+              : 'Place a quick test order on your live store, then pack or move it to Trash.',
+            `<a href="/" target="_blank" rel="noopener" class="btn ${step4Done ? 'btn-ghost' : ''} btn-sm" style="text-decoration:none;">Open Store ↗</a><button type="button" class="btn btn-ghost btn-sm" data-jump-tab="orders">Orders</button>`
+          )}
+        </div>`;
+
+      document.getElementById('wiz-hide-btn')?.addEventListener('click', () => {
+        localStorage.setItem('aasra_hide_wizard', '1');
+        renderLaunchWizard(dash, ordRes, prodRes);
+      });
+      document.getElementById('wiz-open-add-prod')?.addEventListener('click', () => {
+        window.openAddProductForm();
+      });
+      document.getElementById('wiz-trash-samples')?.addEventListener('click', async () => {
+        const sampleIds = activeSamples.map((p) => p.id);
+        if (!sampleIds.length) return;
+        if (!confirm(`Move ${sampleIds.length} sample products to Trash? You can restore them anytime for 90 days before automatic deletion.`)) return;
+        try {
+          const res = await api('/api/admin/products', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'bulk', bulk_action: 'trash', ids: sampleIds }),
+          });
+          showToast(`Moved ${res.affected || sampleIds.length} sample products to Trash (90-day retention)`);
+          loadOverview();
+        } catch (e) { showToast(e.message); }
+      });
+      document.getElementById('wiz-seed-stock')?.addEventListener('click', async () => {
+        try {
+          const res = await api('/api/admin/stock', { method: 'POST', body: JSON.stringify({ action: 'seed_missing', default_qty: 0 }) });
+          showToast(`Seeded ${res.inserted || 0} missing SKU(s)`);
+          loadOverview();
+        } catch (e) { showToast(e.message); }
+      });
+    }
+
     async function loadOverview() {
       try {
-        const [dash, ordRes] = await Promise.all([
+        const [dash, ordRes, prodRes] = await Promise.all([
           api('/api/admin/dashboard'),
           api('/api/admin/orders?limit=8'),
+          api('/api/admin/products').catch(() => ({ products: [] })),
         ]);
+        renderLaunchWizard(dash, ordRes, prodRes);
         const badge2fa = document.getElementById('access-2fa-badge');
         if (badge2fa) badge2fa.hidden = !dash.access_2fa_user;
         const ordBadge = document.getElementById('nav-orders-badge');
@@ -5475,6 +5612,31 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       }).join('') : `<tr><td colspan="8" class="muted">${prodStatusFilter === 'trash' ? 'Trash is empty. Trashed products are kept for 90 days before automatic deletion.' : 'No products in this view.'}</td></tr>`;
       updateProdBulkCount();
     }
+
+    window.openAddProductForm = () => {
+      window.jumpToTab('products');
+      const card = document.getElementById('prod-add-card');
+      if (card) {
+        card.hidden = false;
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => document.getElementById('np-name')?.focus(), 120);
+      }
+    };
+    document.getElementById('ws-add-product-btn')?.addEventListener('click', window.openAddProductForm);
+    document.getElementById('ov-wizard-toggle-top')?.addEventListener('click', () => {
+      localStorage.removeItem('aasra_hide_wizard');
+      window.jumpToTab('overview');
+    });
+    document.getElementById('prod-add-toggle')?.addEventListener('click', () => {
+      const card = document.getElementById('prod-add-card');
+      if (!card) return;
+      card.hidden = !card.hidden;
+      if (!card.hidden) document.getElementById('np-name')?.focus();
+    });
+    document.getElementById('prod-add-close')?.addEventListener('click', () => {
+      const card = document.getElementById('prod-add-card');
+      if (card) card.hidden = true;
+    });
 
     document.getElementById('prod-search').addEventListener('input', renderProducts);
     document.getElementById('prod-cat-filter')?.addEventListener('change', renderProducts);
