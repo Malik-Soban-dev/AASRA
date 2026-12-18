@@ -4489,11 +4489,20 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           : it.quantity_available === 0
             ? '<span class="badge b-warn">Out</span>'
             : '<span class="badge b-paid">Active</span>';
+        const thumb = it.image || '/images/look/banner-runway.jpg';
+        const swatchDot = it.color_hex
+          ? `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(it.color_hex)};border:1px solid rgba(0,0,0,0.2);vertical-align:middle;margin-right:4px;"></span>`
+          : '';
         return `
           <tr class="${isDirty ? 'dirty-row' : ''}">
             <td class="mono">${esc(it.sku)}</td>
-            <td>${esc(it.product_name)}</td>
-            <td class="muted">${esc([it.colour, it.size].filter(Boolean).join(' / '))}</td>
+            <td>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <img src="${esc(thumb)}" alt="${esc(it.product_name)}" loading="lazy" style="width:36px; height:46px; object-fit:cover; border-radius:4px; border:1px solid var(--line); background:#f4f1ec; flex:0 0 auto;" />
+                <span>${esc(it.product_name)}</span>
+              </div>
+            </td>
+            <td class="muted">${swatchDot}${esc([it.colour, it.size].filter(Boolean).join(' / '))}</td>
             <td>${esc(fmtPKR(it.price_pkr))}</td>
             <td>${it.reserved > 0 ? esc(it.reserved) : '0'}</td>
             <td>${statusBadge}</td>
@@ -4528,6 +4537,8 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       try {
         const data = await api('/api/admin/stock');
         stockItems = data.items || [];
+        const allOpt = document.querySelector('#stk-filter option[value="all"]');
+        if (allOpt) allOpt.textContent = `All ${stockItems.length} SKUs`;
         dirtyStock.clear();
         renderStock();
       } catch (e) { if (e.message !== 'unauthorized') showToast(e.message); }
