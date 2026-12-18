@@ -1054,6 +1054,19 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <div><label class="muted">Fabric</label><input id="np-fabric" type="text" placeholder="100% Handloom Cotton" style="width:100%;" /></div>
               <div><label class="muted">Care</label><input id="np-care" type="text" placeholder="Cold hand wash, line dry" style="width:100%;" /></div>
               <div>
+                <label class="muted">Fit (optional)</label>
+                <select id="np-fit" style="width:100%;">
+                  <option value="">Default</option>
+                  <option value="Regular Fit">Regular Fit</option>
+                  <option value="Relaxed Fit">Relaxed Fit</option>
+                  <option value="Slim Fit">Slim Fit</option>
+                  <option value="Boxy Fit">Boxy Fit</option>
+                  <option value="Oversized">Oversized</option>
+                  <option value="Tailored">Tailored</option>
+                </select>
+              </div>
+              <div><label class="muted">Model Details (optional)</label><input id="np-model" type="text" placeholder="Model is 5'6&quot; wearing Size M" style="width:100%;" /></div>
+              <div>
                 <label class="muted">Status</label>
                 <select id="np-status" style="width:100%;"><option value="published">Published (Live)</option><option value="draft">Draft (Hidden)</option></select>
               </div>
@@ -1068,6 +1081,32 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <textarea id="np-details" rows="3" style="width:100%; min-height:80px; resize:vertical; line-height:1.5;" placeholder="True wrap construction&#10;Self-fabric waist tie&#10;Side seam pockets"></textarea>
               </div>
             </div>
+            <details style="margin-bottom:14px; border:1px solid var(--line); border-radius:7px; padding:12px 14px; background:#faf8f5;">
+              <summary style="cursor:pointer; font-weight:600; font-size:13px;">Size Guide (optional — uses global Size &amp; Fit Guide if blank)</summary>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 8px; align-items:center;">
+                <span class="muted" style="font-size:12px;">1-Click Preset:</span>
+                <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="women_kurta" data-sg-prefix="np">Women Kurta</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="women_dress" data-sg-prefix="np">Women Dress</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="men_kurta" data-sg-prefix="np">Men Kurta</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="shawl" data-sg-prefix="np">Shawl / Dupatta</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="clear" data-sg-prefix="np">Clear</button>
+              </div>
+              <input type="hidden" id="np-sg-preset" value="" />
+              <div class="form-row">
+                <div><label class="muted">Fit Note (shown in modal)</label><input id="np-sg-note" type="text" placeholder="Relaxed silhouette — take your usual size" style="width:100%;" /></div>
+                <div>
+                  <label class="muted">Size Chart Image URL (optional)</label>
+                  <div style="display:flex; gap:6px;">
+                    <input id="np-sg-image" type="text" placeholder="/api/media/... or https://..." style="flex:1;" />
+                    <label class="btn btn-ghost btn-sm" style="cursor:pointer; white-space:nowrap;">Upload<input type="file" accept="image/*" id="np-sg-file" hidden /></label>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label class="muted" style="display:block; margin-bottom:4px;">Measurement Table (<code>|</code> columns, 1 row per line, header on line 1)</label>
+                <textarea id="np-sg-table" rows="4" class="mono" style="width:100%; font-size:12px; line-height:1.45;" placeholder="Size | Chest | Shoulder | Length&#10;S | 37&quot; | 14.5&quot; | 40&quot;&#10;M | 39&quot; | 15&quot; | 41&quot;&#10;L | 42&quot; | 16&quot; | 42&quot;"></textarea>
+              </div>
+            </details>
             <details style="margin-bottom:14px; border:1px solid var(--line); border-radius:7px; padding:12px 14px; background:#faf8f5;">
               <summary style="cursor:pointer; font-weight:600; font-size:13px;">SEO Metadata (optional — Title, Meta Description, Keywords)</summary>
               <div class="form-row" style="margin-top:12px;">
@@ -3422,6 +3461,19 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         <div class="form-row">
           <div><label class="muted">Fabric</label><input id="pe-fabric" type="text" style="width:100%;" /></div>
           <div><label class="muted">Care</label><input id="pe-care" type="text" style="width:100%;" /></div>
+          <div>
+            <label class="muted">Fit</label>
+            <select id="pe-fit" style="width:100%;">
+              <option value="">Default</option>
+              <option value="Regular Fit">Regular Fit</option>
+              <option value="Relaxed Fit">Relaxed Fit</option>
+              <option value="Slim Fit">Slim Fit</option>
+              <option value="Boxy Fit">Boxy Fit</option>
+              <option value="Oversized">Oversized</option>
+              <option value="Tailored">Tailored</option>
+            </select>
+          </div>
+          <div><label class="muted">Model Details</label><input id="pe-model" type="text" placeholder="Model is 5'6&quot; wearing Size M" style="width:100%;" /></div>
         </div>
         <div class="form-row" style="margin-bottom:12px;">
           <div>
@@ -3433,6 +3485,32 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <textarea id="pe-details" rows="3" placeholder="True wrap construction&#10;Self-fabric waist tie" style="width:100%;"></textarea>
           </div>
         </div>
+        <details style="margin-bottom:12px; border:1px solid var(--line); border-radius:7px; padding:10px 12px; background:#faf8f5;">
+          <summary style="cursor:pointer; font-weight:600; font-size:13px;">Custom Size Guide (optional — uses global chart if blank)</summary>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 8px; align-items:center;">
+            <span class="muted" style="font-size:12px;">Preset:</span>
+            <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="women_kurta" data-sg-prefix="pe">Women Kurta</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="women_dress" data-sg-prefix="pe">Women Dress</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="men_kurta" data-sg-prefix="pe">Men Kurta</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="shawl" data-sg-prefix="pe">Shawl / Dupatta</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="clear" data-sg-prefix="pe">Clear</button>
+          </div>
+          <input type="hidden" id="pe-sg-preset" value="" />
+          <div class="form-row">
+            <div><label class="muted">Fit Note</label><input id="pe-sg-note" type="text" placeholder="Relaxed silhouette — take your usual size" style="width:100%;" /></div>
+            <div>
+              <label class="muted">Size Chart Image URL</label>
+              <div style="display:flex; gap:6px;">
+                <input id="pe-sg-image" type="text" placeholder="/api/media/... or https://..." style="flex:1;" />
+                <label class="btn btn-ghost btn-sm" style="cursor:pointer; white-space:nowrap;">Upload<input type="file" accept="image/*" id="pe-sg-file" hidden /></label>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label class="muted">Measurement Table (<code>|</code> columns, 1 row per line)</label>
+            <textarea id="pe-sg-table" rows="4" class="mono" style="width:100%; font-size:12px; line-height:1.45;" placeholder="Size | Chest | Shoulder | Length&#10;S | 37&quot; | 14.5&quot; | 40&quot;"></textarea>
+          </div>
+        </details>
         <div class="action-box" style="margin-bottom:12px;">
           <strong style="display:block; margin-bottom:8px;">SEO Details</strong>
           <div class="form-row">
@@ -6127,6 +6205,79 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     [npGender, npCat].forEach((el) => el?.addEventListener('change', updateSkuPreview));
     npColorsList?.addEventListener('input', updateSkuPreview);
 
+    const SIZE_GUIDE_PRESETS = {
+      women_kurta: {
+        note: 'Garment measurements in inches. Relaxed handloom fit — size down for a closer cut.',
+        table: 'Size | Chest | Shoulder | Sleeve | Length\nXS | 35" | 14" | 21" | 39"\nS | 37" | 14.5" | 21.5" | 40"\nM | 39" | 15" | 22" | 41"\nL | 42" | 16" | 22.5" | 42"\nXL | 45" | 17" | 23" | 43"',
+      },
+      women_dress: {
+        note: 'Garment measurements in inches. Easy drape through waist and hip.',
+        table: 'Size | Chest | Waist | Hip | Length\nXS | 34-35" | 27-28" | 36-37" | 46"\nS | 36-37" | 29-30" | 38-39" | 47"\nM | 38-40" | 31-33" | 40-42" | 48"\nL | 41-43" | 34-36" | 43-45" | 49"\nXL | 44-46" | 37-39" | 46-48" | 50"',
+      },
+      men_kurta: {
+        note: 'Men’s tailored kurta measurements in inches. Collar & chest measured flat.',
+        table: 'Size | Chest | Shoulder | Sleeve | Length\nS | 40" | 17.5" | 24" | 40"\nM | 42" | 18" | 24.5" | 41.5"\nL | 44" | 18.5" | 25" | 43"\nXL | 47" | 19.5" | 25.5" | 44.5"',
+      },
+      shawl: {
+        note: 'Generous handwoven drape — one universal size.',
+        table: 'Size | Width | Length\nOne Size | 42" | 96"',
+      },
+    };
+
+    function readSizeGuideFields(prefix) {
+      const preset = (document.getElementById(`${prefix}-sg-preset`)?.value || '').trim();
+      const note = (document.getElementById(`${prefix}-sg-note`)?.value || '').trim();
+      const image = (document.getElementById(`${prefix}-sg-image`)?.value || '').trim();
+      const table = (document.getElementById(`${prefix}-sg-table`)?.value || '').trim();
+      if (!preset && !note && !image && !table) return null;
+      return { preset, note, image, table };
+    }
+
+    function fillSizeGuideFields(prefix, sg) {
+      const presetEl = document.getElementById(`${prefix}-sg-preset`);
+      const noteEl = document.getElementById(`${prefix}-sg-note`);
+      const imgEl = document.getElementById(`${prefix}-sg-image`);
+      const tblEl = document.getElementById(`${prefix}-sg-table`);
+      if (presetEl) presetEl.value = sg?.preset || '';
+      if (noteEl) noteEl.value = sg?.note || '';
+      if (imgEl) imgEl.value = sg?.image || '';
+      if (tblEl) tblEl.value = sg?.table || '';
+    }
+
+    document.querySelectorAll('[data-sg-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.sgPreset;
+        const prefix = btn.dataset.sgPrefix;
+        if (key === 'clear') {
+          fillSizeGuideFields(prefix, null);
+          return;
+        }
+        const tpl = SIZE_GUIDE_PRESETS[key];
+        if (!tpl) return;
+        fillSizeGuideFields(prefix, {
+          preset: key,
+          note: tpl.note,
+          image: document.getElementById(`${prefix}-sg-image`)?.value || '',
+          table: tpl.table,
+        });
+      });
+    });
+
+    ['np', 'pe'].forEach((prefix) => {
+      document.getElementById(`${prefix}-sg-file`)?.addEventListener('change', async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try {
+          const item = await uploadMediaToLibrary(f, { folder: 'size-guides' });
+          const u = item?.url || await compressImageFile(f);
+          const inp = document.getElementById(`${prefix}-sg-image`);
+          if (inp && u) inp.value = u;
+          showToast('Size chart image uploaded');
+        } catch (err) { showToast(err.message); }
+        e.target.value = '';
+      });
+    });
+
     document.getElementById('prod-create-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const colors = readColorRows(npColorsList);
@@ -6149,6 +6300,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             status: document.getElementById('np-status').value,
             fabric: document.getElementById('np-fabric').value.trim(),
             care: document.getElementById('np-care').value.trim(),
+            fit: document.getElementById('np-fit').value,
+            model_info: document.getElementById('np-model').value.trim(),
+            size_guide: readSizeGuideFields('np'),
             description: document.getElementById('np-desc').value.trim(),
             details: document.getElementById('np-details').value,
             seo: {
@@ -6200,6 +6354,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       document.getElementById('pe-status').value = p.status || (p.visible ? 'published' : 'draft');
       document.getElementById('pe-fabric').value = p.fabric || '';
       document.getElementById('pe-care').value = p.care || '';
+      document.getElementById('pe-fit').value = p.fit || '';
+      document.getElementById('pe-model').value = p.model_info || '';
+      fillSizeGuideFields('pe', p.size_guide || null);
       document.getElementById('pe-desc').value = p.description || '';
       document.getElementById('pe-details').value = (p.details || []).join('\n');
       document.getElementById('pe-seo-title').value = p.seo?.title || '';
@@ -6242,6 +6399,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             status: document.getElementById('pe-status').value,
             fabric: document.getElementById('pe-fabric').value.trim(),
             care: document.getElementById('pe-care').value.trim(),
+            fit: document.getElementById('pe-fit').value,
+            model_info: document.getElementById('pe-model').value.trim(),
+            size_guide: readSizeGuideFields('pe'),
             description: document.getElementById('pe-desc').value.trim(),
             details: document.getElementById('pe-details').value,
             seo: {

@@ -205,11 +205,34 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
       titleA.href = href;
       titleA.textContent = p.name;
       h3.appendChild(titleA);
+      if (p.fit) {
+        const fitDiv = document.createElement('div');
+        fitDiv.className = 'as-muted';
+        fitDiv.style.cssText = 'font-size:.76rem;margin-top:2px;';
+        fitDiv.textContent = p.fit;
+        body.appendChild(h3);
+        body.appendChild(fitDiv);
+      } else {
+        body.appendChild(h3);
+      }
       const meta = document.createElement('div');
       meta.className = 'as-card-meta';
       const priceSpan = document.createElement('span');
       priceSpan.className = 'as-price';
       priceSpan.textContent = 'PKR ' + Number(p.price_pkr).toLocaleString('en-PK');
+      if (p.compare_at_pkr && Number(p.compare_at_pkr) > Number(p.price_pkr)) {
+        const cmp = document.createElement('span');
+        cmp.className = 'as-price-compare';
+        cmp.textContent = 'PKR ' + Number(p.compare_at_pkr).toLocaleString('en-PK');
+        priceSpan.appendChild(cmp);
+        const pct = Math.round(((Number(p.compare_at_pkr) - Number(p.price_pkr)) / Number(p.compare_at_pkr)) * 100);
+        if (pct > 0) {
+          const disc = document.createElement('span');
+          disc.style.cssText = 'margin-left:6px;font-size:.72rem;font-weight:600;color:#9f1239;letter-spacing:.03em;';
+          disc.textContent = `-${pct}%`;
+          priceSpan.appendChild(disc);
+        }
+      }
       const colorsSpan = document.createElement('span');
       colorsSpan.className = 'as-card-colors';
       cols.forEach((c, ci) => {
@@ -227,7 +250,7 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
         colorsSpan.appendChild(dot);
       });
       meta.append(priceSpan, colorsSpan);
-      body.append(h3, meta);
+      body.appendChild(meta);
       art.append(media, body);
       wrap.appendChild(art);
       return wrap;

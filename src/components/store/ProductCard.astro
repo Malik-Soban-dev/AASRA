@@ -8,6 +8,9 @@ const price = `PKR ${product.price_pkr.toLocaleString('en-PK')}`;
 const compareAt = product.compare_at_pkr && product.compare_at_pkr > product.price_pkr
   ? `PKR ${product.compare_at_pkr.toLocaleString('en-PK')}`
   : null;
+const discountPct = product.compare_at_pkr && product.compare_at_pkr > product.price_pkr
+  ? Math.round(((product.compare_at_pkr - product.price_pkr) / product.compare_at_pkr) * 100)
+  : 0;
 const badgeClassMap = {
   LIMITED: 'as-badge--clay',
   SALE: 'as-badge--sale',
@@ -74,8 +77,9 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
   </div>
   <div class="as-card-body">
     <h3 class="as-card-name"><a href={`/product/${product.slug}`}>{product.name}</a></h3>
+    {product.fit && <div class="as-muted" style="font-size:.76rem; margin-top:2px;">{product.fit}</div>}
     <div class="as-card-meta">
-      <span class="as-price">{price}{compareAt && <span class="as-price-compare">{compareAt}</span>}</span>
+      <span class="as-price">{price}{compareAt && <span class="as-price-compare">{compareAt}</span>}{discountPct > 0 && <span style="margin-left:6px;font-size:.72rem;font-weight:600;color:#9f1239;letter-spacing:.03em;">-{discountPct}%</span>}</span>
       <span class="as-card-colors" aria-label={`${product.colors.length} colours`}>
         {product.colors.map((c, i) => {
           const cImgs = colorGalleries[c.name] || [c.image || product.images[0]];
