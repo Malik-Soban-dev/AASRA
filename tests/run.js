@@ -5847,15 +5847,16 @@ t('Live Product Viewers API + Storefront Config support real D1 tracking, simula
     },
   };
 
-  // Viewer 1 hits product in 'both' mode
+  // Viewer 1 hits product in 'both' mode -> stays inside [5, 10]
   const r1 = await (await viewersGet({ request: new Request('https://aasra.shop/api/viewers?slug=raw-silk-kurta&vid=viewer_one_1'), env: { DB: db } })).json();
   assert.strictEqual(r1.ok, true);
   assert.strictEqual(r1.mode, 'both');
   assert.strictEqual(r1.live_count, 1);
+  assert.strictEqual(r1.is_live_override, false);
   assert.ok(r1.simulated_count >= 5 && r1.simulated_count <= 10);
   assert.strictEqual(r1.display_count, r1.simulated_count);
 
-  // Viewer 2 joins concurrently -> live_count becomes 2, display_count rises by +1
+  // Viewer 2 joins concurrently -> live_count becomes 2 (still <= max=10), display_count stays within [5, 10]
   const r2 = await (await viewersPost({
     request: new Request('https://aasra.shop/api/viewers', {
       method: 'POST',
@@ -5865,15 +5866,27 @@ t('Live Product Viewers API + Storefront Config support real D1 tracking, simula
     env: { DB: db },
   })).json();
   assert.strictEqual(r2.live_count, 2);
-  assert.strictEqual(r2.display_count, r2.simulated_count + 1);
+  assert.strictEqual(r2.is_live_override, false);
+  assert.strictEqual(r2.display_count, Math.max(2, r2.simulated_count));
+  assert.ok(r2.display_count >= 5 && r2.display_count <= 10);
+
+  // When real concurrent viewers exceed max (e.g. 12 > max=10), display_count switches to pure real live count (12)
+  const nowSecTest = Math.floor(Date.now() / 1000);
+  for (let i = 3; i <= 12; i++) {
+    viewerMap.set(`raw-silk-kurta::viewer_${i}`, { slug: 'raw-silk-kurta', viewer_id: `viewer_${i}`, last_seen: nowSecTest });
+  }
+  const rOver = await (await viewersGet({ request: new Request('https://aasra.shop/api/viewers?slug=raw-silk-kurta&vid=viewer_one_1'), env: { DB: db } })).json();
+  assert.strictEqual(rOver.live_count, 12);
+  assert.strictEqual(rOver.is_live_override, true);
+  assert.strictEqual(rOver.display_count, 12);
 
   // Switch to 'live' mode -> exact D1 active viewer count only
   layoutConfig = normalizeStorefrontConfig({ viewer_counter: { enabled: true, mode: 'live', min: 5, max: 10 } });
   const rLive = await (await viewersGet({ request: new Request('https://aasra.shop/api/viewers?slug=raw-silk-kurta&vid=viewer_one_1'), env: { DB: db } })).json();
   assert.strictEqual(rLive.mode, 'live');
-  assert.strictEqual(rLive.live_count, 2);
+  assert.strictEqual(rLive.live_count, 12);
   assert.strictEqual(rLive.simulated_count, 0);
-  assert.strictEqual(rLive.display_count, 2);
+  assert.strictEqual(rLive.display_count, 12);
 
   // Switch to 'simulated' mode -> deterministic range without D1 count
   layoutConfig = normalizeStorefrontConfig({ viewer_counter: { enabled: true, mode: 'simulated', min: 6, max: 9 } });

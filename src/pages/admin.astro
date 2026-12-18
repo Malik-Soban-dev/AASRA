@@ -1491,7 +1491,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
                   <div>
                     <strong>Product Page Live Viewers Counter</strong>
-                    <div class="muted">Shows how many people are currently viewing a product on /item &amp; /product pages. Supports real live D1 tracking, simulated range, or both combined.</div>
+                    <div class="muted">Shows a constantly changing count inside your default Min–Max range on /item &amp; /product pages, and automatically switches to the real live count whenever active shoppers exceed your Max.</div>
                   </div>
                   <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;">
                     <input id="sf-vw-enabled" type="checkbox" checked /> Enabled
@@ -1501,19 +1501,19 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                   <div>
                     <label class="muted">Counting Mode</label>
                     <select id="sf-vw-mode" style="width:100%;">
-                      <option value="both">Both (Real Live + Simulated Range)</option>
+                      <option value="both">Auto Range (Real Live when &gt; Max)</option>
                       <option value="live">Real Live Viewers Only</option>
-                      <option value="simulated">Simulated Range Only</option>
+                      <option value="simulated">Default Range Only (No Live Tracking)</option>
                     </select>
                   </div>
                   <div>
-                    <label class="muted">Active Window (seconds)</label>
+                    <label class="muted">Real Viewer Active Window (seconds, min 30)</label>
                     <input id="sf-vw-window" type="number" min="30" max="900" value="180" style="width:100%;" />
                   </div>
                 </div>
                 <div class="form-row" style="margin-top:8px;">
-                  <div><label class="muted">Simulated Min</label><input id="sf-vw-min" type="number" min="0" max="500" value="4" style="width:100%;" /></div>
-                  <div><label class="muted">Simulated Max</label><input id="sf-vw-max" type="number" min="0" max="500" value="14" style="width:100%;" /></div>
+                  <div><label class="muted">Default Range Min</label><input id="sf-vw-min" type="number" min="0" max="500" value="4" style="width:100%;" /></div>
+                  <div><label class="muted">Default Range Max (Real Live takes over above this)</label><input id="sf-vw-max" type="number" min="0" max="500" value="14" style="width:100%;" /></div>
                 </div>
                 <div style="margin-top:8px;">
                   <label class="muted">Display Label (use <code>{'{count}'}</code> for the number)</label>
@@ -3800,7 +3800,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       shipping: ['Shipping & Delivery', 'Control free-shipping threshold, dispatch days, and city-by-city flat rates across Pakistan.'],
       contact: ['Contact & Social', 'Edit support email, business hours, atelier note, and Instagram / Facebook / TikTok / YouTube links.'],
       whatsapp: ['WhatsApp Concierge', 'Configure the floating WhatsApp Help button number, label, and pre-filled message.'],
-      viewers: ['Live Product Viewers', 'Configure the product page live viewer counter (Real Live D1, Simulated Range, or Both).'],
+      viewers: ['Live Product Viewers', 'Fluctuates within your default Min–Max range and switches to real live viewers when traffic exceeds Max.'],
       seo: ['SEO & Pixels', 'Set default storefront meta tags, search verification codes, GA4, Meta, and TikTok pixels.'],
       settings: ['Appearance & Options', 'Configure header menus, footer, WhatsApp concierge, SEO, and analytics pixels.'],
     };

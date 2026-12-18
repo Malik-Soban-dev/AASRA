@@ -594,11 +594,19 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
           const pollId = setInterval(poll, 25000);
           const nudgeId = setInterval(() => {
             if (!lastState || !lastState.enabled || lastState.mode === 'live' || document.visibilityState === 'hidden') return;
-            const lo = Math.max(1, Number(lastState.min) || 1);
-            const hi = Math.max(lo, Number(lastState.max) || lo);
-            const cur = Number(lastState.display_count) || lo;
+            const rawMax = Math.max(0, Number(lastState.max) || 0);
+            const live = Math.max(0, Number(lastState.live_count) || 0);
+            if (lastState.mode === 'both' && (rawMax <= 0 || live > rawMax)) {
+              lastState.display_count = live;
+              renderViewers(live, lastState.label);
+              return;
+            }
+            const hi = Math.max(1, rawMax);
+            const lo = Math.min(hi, Math.max(1, Number(lastState.min) || 1));
+            const floor = lastState.mode === 'both' ? Math.max(lo, live) : lo;
+            const cur = Number(lastState.display_count) || floor;
             const delta = Math.random() < 0.5 ? -1 : 1;
-            const nextVal = Math.max(lo, Math.min(hi + Math.max(0, (lastState.live_count || 1) - 1), cur + delta));
+            const nextVal = Math.max(floor, Math.min(hi, cur + delta));
             lastState.display_count = nextVal;
             renderViewers(nextVal, lastState.label);
           }, 14000);
