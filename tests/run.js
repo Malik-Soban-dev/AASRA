@@ -5517,6 +5517,94 @@ t('Delete single sample/custom product and Delete All Sample Products clean D1 s
   assert.ok(src('src/pages/admin.astro').includes('prod-delete-samples'));
 });
 
+t('POST /api/admin/orders delete & delete_all clean orders and all linked D1 tables', async () => {
+  const { onRequestPost: adminOrdersPost } = await import('../functions/api/admin/orders.js');
+  const orderIds = new Set(['AAS-DEMO-1', 'AAS-DEMO-2']);
+  const deletedTables = [];
+  const releasedStock = [];
+
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async first() {
+              if (/SELECT \* FROM orders WHERE id = \?/i.test(sql)) {
+                return orderIds.has(args[0]) ? { id: args[0], status: 'paid' } : null;
+              }
+              return null;
+            },
+            async all() {
+              if (/FROM reservations WHERE order_id = \?/i.test(sql) && args[0] === 'AAS-DEMO-1') {
+                return { results: [{ id: 'res-1' }] };
+              }
+              if (/SELECT id FROM orders WHERE status = \?/i.test(sql)) {
+                return { results: [...orderIds].map((id) => ({ id })) };
+              }
+              return { results: [] };
+            },
+            async run() {
+              if (/UPDATE reservations SET status = 'released'/i.test(sql)) {
+                releasedStock.push(args);
+              } else if (/DELETE FROM (\w+)/i.test(sql)) {
+                const m = sql.match(/DELETE FROM (\w+)/i);
+                if (m) deletedTables.push(`${m[1]}:${args[0]}`);
+                if (m && m[1] === 'orders') orderIds.delete(args[0]);
+              } else if (/UPDATE checkout_sessions SET recovered_order_id = NULL/i.test(sql)) {
+                deletedTables.push(`checkout_sessions:${args[0]}`);
+              }
+              return { success: true };
+            },
+          };
+        },
+        async all() {
+          if (/SELECT id FROM orders/i.test(sql)) {
+            return { results: [...orderIds].map((id) => ({ id })) };
+          }
+          return { results: [] };
+        },
+      };
+    },
+    async batch(stmts) {
+      const out = [];
+      for (const s of stmts) out.push(await s.run());
+      return out;
+    },
+  };
+  const env = { DB: db, ADMIN_API_KEY: 'k1' };
+  const hdr = { Authorization: 'Bearer k1', 'Content-Type': 'application/json' };
+
+  const delOne = await adminOrdersPost({
+    request: new Request('https://aasra.shop/api/admin/orders', {
+      method: 'POST',
+      headers: hdr,
+      body: JSON.stringify({ order_id: 'AAS-DEMO-1', action: 'delete' }),
+    }),
+    env,
+  });
+  assert.strictEqual((await delOne.json()).deleted, 'AAS-DEMO-1');
+  assert.ok(!orderIds.has('AAS-DEMO-1'));
+  assert.ok(deletedTables.includes('payments:AAS-DEMO-1'));
+  assert.ok(deletedTables.includes('order_sourcing:AAS-DEMO-1'));
+  assert.ok(deletedTables.includes('orders:AAS-DEMO-1'));
+
+  const delAll = await adminOrdersPost({
+    request: new Request('https://aasra.shop/api/admin/orders', {
+      method: 'POST',
+      headers: hdr,
+      body: JSON.stringify({ action: 'delete_all', status: 'all' }),
+    }),
+    env,
+  });
+  const delAllJson = await delAll.json();
+  assert.strictEqual(delAllJson.ok, true);
+  assert.strictEqual(delAllJson.deleted, 1);
+  assert.strictEqual(orderIds.size, 0);
+  const adminSrc = src('src/pages/admin.astro');
+  assert.ok(adminSrc.includes('ord-clear-all'));
+  assert.ok(adminSrc.includes('doDeleteOrder'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================

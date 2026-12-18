@@ -875,6 +875,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <button id="ord-export-btn" type="button" class="btn btn-sm">Export Filtered CSV</button>
             <a href="/api/admin/slip?status=paid,packed&amp;layout=a4" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;" title="Print A4 packing slips for all Paid &amp; Packed orders">Print Slips (A4)</a>
             <a href="/api/admin/slip?status=paid,packed&amp;layout=thermal" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;" title="Print 4x6 thermal labels for all Paid &amp; Packed orders">4×6 Thermal</a>
+            <button id="ord-clear-all" type="button" class="btn btn-danger btn-sm" hidden>Delete All Listed Orders</button>
             <button id="ord-refresh" class="btn btn-ghost btn-sm">Refresh</button>
           </div>
         </div>
@@ -889,6 +890,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <th>Total</th>
                 <th>Tracking</th>
                 <th>Date</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="ord-tbody"></tbody>
@@ -3808,6 +3810,11 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         const data = await api('/api/admin/orders?' + params.toString());
         const tb = document.getElementById('ord-tbody');
         const orders = data.orders || [];
+        const clearBtn = document.getElementById('ord-clear-all');
+        if (clearBtn) {
+          clearBtn.hidden = orders.length === 0;
+          clearBtn.textContent = status === 'all' ? `Delete All Orders (${orders.length})` : `Delete All ${status} (${orders.length})`;
+        }
         tb.innerHTML = orders.length ? orders.map((o) => `
           <tr class="clickable" data-open-order="${esc(o.id)}">
             <td class="mono">${esc(o.id)}</td>
@@ -3817,8 +3824,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <td>${esc(fmtPKR(o.total))}</td>
             <td class="mono">${o.tracking_number ? esc((o.courier || '') + ' ' + o.tracking_number) : '—'}</td>
             <td class="muted">${esc(fmtDate(o.created_at))}</td>
+            <td style="white-space:nowrap;"><button type="button" class="btn btn-danger btn-sm" data-ord-act="delete" data-ord-id="${esc(o.id)}">Delete</button></td>
           </tr>
-        `).join('') : '<tr><td colspan="7" class="muted">No matching orders.</td></tr>';
+        `).join('') : '<tr><td colspan="8" class="muted">No matching orders.</td></tr>';
       } catch (e) {
         if (e.message !== 'unauthorized') showToast(e.message);
       }
@@ -3826,6 +3834,17 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('ord-status').addEventListener('change', loadOrders);
     document.getElementById('ord-search-btn').addEventListener('click', loadOrders);
     document.getElementById('ord-refresh').addEventListener('click', loadOrders);
+    document.getElementById('ord-clear-all')?.addEventListener('click', async () => {
+      const status = document.getElementById('ord-status').value || 'all';
+      const label = status === 'all' ? 'ALL orders' : `all '${status}' orders`;
+      if (!confirm(`Permanently delete ${label} and their payments, events, sourcing, and stock holds from the database? This cannot be undone.`)) return;
+      try {
+        const res = await api('/api/admin/orders', { method: 'POST', body: JSON.stringify({ action: 'delete_all', status }) });
+        showToast(`Deleted ${res.deleted || 0} order(s) completely`);
+        loadOrders();
+        if (typeof loadOverview === 'function') loadOverview();
+      } catch (err) { showToast(err.message); }
+    });
     document.getElementById('ord-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadOrders(); });
 
     async function downloadAdminCsv(url, fallbackName) {
@@ -4092,6 +4111,12 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             </div>
           </div>
 
+          <div class="action-box" style="border-color:#f0bebe;">
+            <strong style="color:var(--bad-fg);">Delete Demo / Test Order</strong>
+            <p class="muted" style="margin:4px 0 8px;">Removes this order and all its payments, events, sourcing &amp; finance links from D1 (and releases any active stock hold).</p>
+            <button class="btn btn-danger btn-sm" data-ord-act="delete" data-ord-id="${esc(order.id)}">Delete Order Completely</button>
+          </div>
+
           <div class="section-h">Payments</div>
           ${payments.length ? `<div class="timeline-list">${payments.map((p) => `<div class="timeline-item mono"><span class="badge b-${esc(p.status === 'settled' ? 'paid' : p.status === 'pending' ? 'pending-payment' : 'warn')}">${esc(p.status)}</span> · ${esc(fmtPKR(p.amount))} · ${esc(p.tracker_token)} · <span class="muted">${esc(fmtDate(p.created_at))}</span></div>`).join('')}</div>` : '<div class="muted">No payment records.</div>'}
 
@@ -4127,6 +4152,17 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('ord-drawer-bg').addEventListener('click', (e) => {
       if (e.target.id === 'ord-drawer-bg') document.getElementById('ord-drawer-bg').hidden = true;
     });
+
+    window.doDeleteOrder = async (orderId) => {
+      if (!confirm(`Delete order ${orderId} completely from the database (orders, payments, events, sourcing & holds)? This cannot be undone.`)) return;
+      try {
+        await api('/api/admin/orders', { method: 'POST', body: JSON.stringify({ order_id: orderId, action: 'delete' }) });
+        document.getElementById('ord-drawer-bg').hidden = true;
+        showToast(`Deleted order ${orderId}`);
+        loadOrders();
+        if (typeof loadOverview === 'function') loadOverview();
+      } catch (e) { showToast(e.message); }
+    };
 
     window.doOrderAction = async (orderId, action) => {
       try {
@@ -5618,6 +5654,18 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         } catch (err) { showToast(err.message); }
         return;
       }
+      const actBtn = e.target.closest('[data-ord-act]');
+      if (actBtn) {
+        const act = actBtn.dataset.ordAct;
+        const oid = actBtn.dataset.ordId;
+        if (act === 'delete') return window.doDeleteOrder(oid);
+        if (act === 'pack') return window.doOrderAction(oid, 'pack');
+        if (act === 'deliver') return window.doFulfill(oid, 'deliver');
+        if (act === 'ship') return window.doShip(oid);
+        if (act === 'refund') return window.doRefund(oid);
+        if (act === 'cancel') return window.doCancel(oid);
+        if (act === 'note') return window.doAddNote(oid);
+      }
       const openRow = e.target.closest('[data-open-order]');
       if (openRow) return window.openOrder(openRow.dataset.openOrder);
 
@@ -5629,18 +5677,6 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
       const delCpnBtn = e.target.closest('[data-del-coupon]');
       if (delCpnBtn) return window.delCoupon(delCpnBtn.dataset.delCoupon);
-
-      const actBtn = e.target.closest('[data-ord-act]');
-      if (actBtn) {
-        const act = actBtn.dataset.ordAct;
-        const oid = actBtn.dataset.ordId;
-        if (act === 'pack') return window.doOrderAction(oid, 'pack');
-        if (act === 'deliver') return window.doFulfill(oid, 'deliver');
-        if (act === 'ship') return window.doShip(oid);
-        if (act === 'refund') return window.doRefund(oid);
-        if (act === 'cancel') return window.doCancel(oid);
-        if (act === 'note') return window.doAddNote(oid);
-      }
     });
 
     // ---- Storefront Studio (Tier 1/2/3: Live Preview, Drafts/History, 11 Blocks, Campaign Pages & Site Settings) ----

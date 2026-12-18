@@ -230,6 +230,35 @@ export async function onRequestGet(context) {
   });
 }
 
+async function deleteOrderCompletely(db, orderId) {
+  try {
+    const activeRes = await db.prepare(
+      "SELECT id FROM reservations WHERE order_id = ? AND status = 'active'"
+    ).bind(orderId).all();
+    const resIds = (activeRes.results || []).map((r) => r.id);
+    if (resIds.length > 0) {
+      await releaseReservations(db, resIds);
+    }
+  } catch {}
+
+  for (const sql of [
+    'DELETE FROM reservations WHERE order_id = ?',
+    'DELETE FROM payments WHERE order_id = ?',
+    'DELETE FROM order_events WHERE order_id = ?',
+    'DELETE FROM email_dispatch_log WHERE order_id = ?',
+    'DELETE FROM order_sourcing WHERE order_id = ?',
+    'DELETE FROM reconciliation_entries WHERE order_id = ?',
+    'DELETE FROM business_expenses WHERE order_id = ?',
+    'DELETE FROM product_reviews WHERE order_id = ?',
+    'UPDATE checkout_sessions SET recovered_order_id = NULL WHERE recovered_order_id = ?',
+  ]) {
+    try {
+      await db.prepare(sql).bind(orderId).run();
+    } catch {}
+  }
+  await db.prepare('DELETE FROM orders WHERE id = ?').bind(orderId).run();
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   const auth = await requireAdminAuth(request, env);
@@ -244,13 +273,31 @@ export async function onRequestPost(context) {
 
   const orderId = sanitizeString(body.order_id, 64);
   const action = sanitizeString(body.action, 32).toLowerCase();
-  if (!orderId) return errorResponse('order_id is required', 400, 'missing_order_id');
-  if (!['pack', 'note', 'cancel'].includes(action)) {
-    return errorResponse('action must be pack, note, or cancel', 400, 'invalid_action');
+  if (!['pack', 'note', 'cancel', 'delete', 'delete_all'].includes(action)) {
+    return errorResponse('action must be pack, note, cancel, delete, or delete_all', 400, 'invalid_action');
   }
+
+  if (action === 'delete_all') {
+    const statusFilter = sanitizeString(body.status, 32);
+    const rowsRes = statusFilter && statusFilter !== 'all'
+      ? await env.DB.prepare('SELECT id FROM orders WHERE status = ?').bind(statusFilter).all()
+      : await env.DB.prepare('SELECT id FROM orders').all();
+    const ids = ((rowsRes && rowsRes.results) || []).map((r) => r.id).filter(Boolean);
+    for (const id of ids) {
+      await deleteOrderCompletely(env.DB, id);
+    }
+    return jsonResponse({ ok: true, deleted: ids.length, order_ids: ids });
+  }
+
+  if (!orderId) return errorResponse('order_id is required', 400, 'missing_order_id');
 
   const order = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first();
   if (!order) return errorResponse('order not found', 404, 'not_found');
+
+  if (action === 'delete') {
+    await deleteOrderCompletely(env.DB, orderId);
+    return jsonResponse({ ok: true, deleted: orderId });
+  }
 
   const now = new Date().toISOString();
 
