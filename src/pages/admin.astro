@@ -836,6 +836,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         <main class="wrap">
       <!-- OVERVIEW -->
       <section id="tab-overview">
+        <div id="ov-progress" class="card" style="margin-bottom:16px;"></div>
         <div id="ov-wizard" class="card" style="margin-bottom:16px; border-color:#d8cdb8; background:linear-gradient(180deg,#fdfbf7 0%,#ffffff 100%);"></div>
         <div id="ov-alerts"></div>
         <div id="ov-kpis" class="grid-kpi"></div>
@@ -3589,6 +3590,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (!res.ok || data.ok === false) {
         throw new Error(data.error || ('Request failed (' + res.status + ')'));
       }
+      if (method !== 'GET' && method !== 'HEAD' && !url.includes('/api/admin/login')) {
+        if (typeof window.onAdminMutation === 'function') window.onAdminMutation();
+      }
       return data;
     }
 
@@ -3768,6 +3772,391 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (tab === 'security') loadSecurity();
     });
 
+    // ---- Live Full Store Readiness Progress Bar (Overview, separate AJAX module) ----
+    let ovProgFilter = 'remaining';
+    let ovProgCache = null;
+    let ovProgLoading = false;
+    let ovProgDirty = false;
+    let ovProgSyncTimer = null;
+
+    window.jumpToStorefrontView = (sfView) => {
+      const btn = document.querySelector(`.tab-btn[data-tab="storefront"][data-sf-view="${sfView}"]`);
+      if (btn) btn.click();
+      else window.jumpToTab('storefront');
+    };
+
+    window.onAdminMutation = () => {
+      ovProgDirty = true;
+      if (currentTab === 'overview') {
+        clearTimeout(ovProgSyncTimer);
+        ovProgSyncTimer = setTimeout(() => {
+          loadStoreProgress(true);
+        }, 350);
+      }
+    };
+
+    function evaluateStoreProgressChecks(data) {
+      const { dash, prodRes, catRes, layoutRes, emailRes, waRes, finRes, ordRes } = data;
+      const allProds = (prodRes && prodRes.products) || [];
+      const activeProds = allProds.filter((p) => (p.status || (p.visible ? 'published' : 'draft')) !== 'trash');
+      const activeSamples = activeProds.filter((p) => p.is_sample);
+      const customProds = activeProds.filter((p) => !p.is_sample);
+      const pubCustom = customProds.filter((p) => (p.status || (p.visible ? 'published' : 'draft')) === 'published');
+      const missingMediaProds = pubCustom.filter((p) => !(p.images && p.images.length) || !(Number(p.price_pkr) > 0));
+
+      const cats = (catRes && catRes.categories) || { women: [], men: [] };
+      const catCount = (cats.women || []).length + (cats.men || []).length;
+
+      const totalVariants = Number(dash?.stock?.catalog_variants || 0);
+      const d1StockRows = Number(dash?.stock?.d1_rows || 0);
+      const missingSkus = Number(dash?.stock?.missing_skus || 0);
+      const zeroSkus = Number(dash?.stock?.zero_skus || 0);
+      const inStockSkus = Math.max(0, d1StockRows - zeroSkus);
+
+      const costingsCount = (finRes?.costings || []).length;
+      const cfg = (layoutRes && layoutRes.config) || {};
+      const shippingThreshold = Number(cfg?.shipping?.free_shipping_threshold_pkr || 0);
+      const shippingCities = (cfg?.shipping?.rates || []).length;
+      const contactEmail = String(cfg?.contact?.email || '').trim();
+      const whatsappNumber = String(cfg?.concierge?.whatsapp_number || '').trim();
+      const seoTitle = String(cfg?.seo?.default_title || '').trim();
+      const seoDesc = String(cfg?.seo?.default_description || '').trim();
+      const hasSocialOrPixel = Boolean(
+        String(cfg?.contact?.instagram_url || '').trim() ||
+        String(cfg?.seo?.ga4_id || '').trim() ||
+        String(cfg?.seo?.meta_pixel_id || '').trim() ||
+        String(cfg?.seo?.tiktok_pixel_id || '').trim()
+      );
+
+      const emailSt = emailRes?.provider_status || {};
+      const emailReady = Boolean((emailSt.resend_configured || emailSt.brevo_configured) && (emailRes?.settings?.from_email || emailSt.env_from));
+
+      const waSt = waRes?.provider_status || {};
+      const waReady = Boolean(waRes?.settings?.enabled && (waSt.meta_configured || waSt.brevo_configured));
+
+      const totalOrders = (ordRes?.orders || []).length + Number(dash?.orders?.paid_all_time_count || 0);
+
+      return [
+        {
+          id: 'clean-samples',
+          group: 'Catalog',
+          title: 'Remove Demo Sample Products',
+          done: activeSamples.length === 0,
+          detail: activeSamples.length === 0
+            ? 'All sample products cleared from active catalog.'
+            : `${activeSamples.length} demo sample product(s) still active.`,
+          actionLabel: `Trash ${activeSamples.length} Samples`,
+          actionType: 'trash-samples',
+          sampleIds: activeSamples.map((p) => p.id),
+          altTab: 'products',
+        },
+        {
+          id: 'real-products',
+          group: 'Catalog',
+          title: 'Add & Publish Your Real Products',
+          done: pubCustom.length > 0 && missingMediaProds.length === 0,
+          detail: pubCustom.length === 0
+            ? 'No published custom products yet.'
+            : missingMediaProds.length > 0
+              ? `${missingMediaProds.length} published product(s) missing photos or price.`
+              : `${pubCustom.length} real product(s) published with photos & prices.`,
+          actionLabel: '+ Add Product',
+          actionType: 'add-product',
+        },
+        {
+          id: 'categories',
+          group: 'Catalog',
+          title: 'Organize Store Categories',
+          done: catCount > 0,
+          detail: catCount > 0
+            ? `${(cats.women || []).length} Women · ${(cats.men || []).length} Men categories ready.`
+            : 'No Women or Men categories configured yet.',
+          actionLabel: 'Open Categories',
+          actionType: 'tab',
+          target: 'categories',
+        },
+        {
+          id: 'seed-skus',
+          group: 'Inventory',
+          title: 'Register All Variant SKUs in Database',
+          done: totalVariants > 0 && missingSkus === 0,
+          detail: totalVariants === 0
+            ? 'Add a product with sizes/colours to create SKUs.'
+            : missingSkus === 0
+              ? `All ${totalVariants} SKU(s) registered in D1.`
+              : `${missingSkus} of ${totalVariants} SKU(s) missing from D1.`,
+          actionLabel: missingSkus > 0 ? `Seed ${missingSkus} SKUs` : 'Open Inventory',
+          actionType: missingSkus > 0 ? 'seed-skus' : 'tab',
+          target: 'stock',
+        },
+        {
+          id: 'stock-qty',
+          group: 'Inventory',
+          title: 'Set Available Stock Quantities (> 0)',
+          done: inStockSkus > 0,
+          detail: inStockSkus > 0
+            ? `${inStockSkus} SKU(s) stocked and sellable (${zeroSkus} at zero).`
+            : 'All SKUs currently have 0 available stock (cannot checkout).',
+          actionLabel: 'Set Stock',
+          actionType: 'tab',
+          target: 'stock',
+        },
+        {
+          id: 'product-costings',
+          group: 'Finance',
+          title: 'Save Product Costings & Margin',
+          done: costingsCount > 0,
+          detail: costingsCount > 0
+            ? `${costingsCount} SKU costing(s) saved for profit & margin tracking.`
+            : 'No SKU costings saved yet in Finance -> Cost & Pricing.',
+          actionLabel: 'Set Costings',
+          actionType: 'tab',
+          target: 'finance',
+        },
+        {
+          id: 'shipping-rates',
+          group: 'Storefront',
+          title: 'Configure Shipping Rates & Free Threshold',
+          done: shippingThreshold > 0 && shippingCities > 0,
+          detail: shippingThreshold > 0 && shippingCities > 0
+            ? `Free over ${fmtPKR(shippingThreshold)} · ${shippingCities} city rate(s).`
+            : 'Set your city courier rates and free-shipping threshold.',
+          actionLabel: 'Shipping Settings',
+          actionType: 'sf',
+          target: 'shipping',
+        },
+        {
+          id: 'contact-whatsapp',
+          group: 'Storefront',
+          title: 'Fill Store Email & WhatsApp Concierge Number',
+          done: Boolean(contactEmail && whatsappNumber),
+          detail: !contactEmail
+            ? 'Store contact email is missing.'
+            : !whatsappNumber
+              ? 'Customer WhatsApp help number is still empty.'
+              : `Email (${contactEmail}) & WhatsApp (${whatsappNumber}) active.`,
+          actionLabel: !contactEmail ? 'Contact Settings' : 'Add WhatsApp #',
+          actionType: 'sf',
+          target: !contactEmail ? 'contact' : 'whatsapp',
+        },
+        {
+          id: 'seo-social',
+          group: 'Storefront',
+          title: 'Set SEO Metadata & Social / Analytics Link',
+          done: Boolean(seoTitle && seoDesc && hasSocialOrPixel),
+          detail: !hasSocialOrPixel
+            ? 'Add your Instagram URL or GA4 / Meta Pixel ID.'
+            : (!seoTitle || !seoDesc)
+              ? 'Fill default SEO title and meta description.'
+              : 'SEO metadata & social/analytics tracking configured.',
+          actionLabel: 'SEO & Social',
+          actionType: 'sf',
+          target: !hasSocialOrPixel ? 'contact' : 'seo',
+        },
+        {
+          id: 'email-provider',
+          group: 'Comms',
+          title: 'Connect Order Confirmation Email Provider',
+          done: emailReady,
+          detail: emailReady
+            ? `${emailSt.resend_configured ? 'Resend' : 'Brevo'} ready (${emailRes?.settings?.from_email || emailSt.env_from}).`
+            : 'No Resend or Brevo API key / sender configured yet.',
+          actionLabel: 'Email Setup',
+          actionType: 'tab',
+          target: 'emails',
+        },
+        {
+          id: 'whatsapp-auto',
+          group: 'Comms',
+          title: 'Enable Automated WhatsApp Order Updates',
+          done: waReady,
+          detail: waReady
+            ? `Automated WhatsApp updates enabled (${waSt.meta_configured ? 'Meta' : 'Brevo'}).`
+            : 'Enable WhatsApp notifications & connect Meta or Brevo API.',
+          actionLabel: 'WhatsApp Setup',
+          actionType: 'tab',
+          target: 'whatsapp',
+        },
+        {
+          id: 'first-order',
+          group: 'Launch',
+          title: 'Process First Live or Test Order',
+          done: totalOrders > 0,
+          detail: totalOrders > 0
+            ? `${totalOrders} order(s) recorded in pipeline.`
+            : 'Run a quick test checkout on your storefront and inspect it in Orders.',
+          actionLabel: 'Open Store ↗',
+          actionType: 'store',
+        },
+      ];
+    }
+
+    function renderStoreProgress(payload) {
+      const box = document.getElementById('ov-progress');
+      if (!box || !payload) return;
+      const items = evaluateStoreProgressChecks(payload);
+      const total = items.length;
+      const doneList = items.filter((i) => i.done);
+      const remList = items.filter((i) => !i.done);
+      const doneCount = doneList.length;
+      const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+      const nextUp = remList[0] || null;
+
+      const visibleList = ovProgFilter === 'all'
+        ? items
+        : (ovProgFilter === 'done' ? doneList : remList);
+
+      const actionBtnHtml = (it, primary = false) => {
+        if (it.actionType === 'store') {
+          return `<a href="/" target="_blank" rel="noopener" class="btn ${primary ? '' : 'btn-ghost'} btn-sm" style="text-decoration:none;">${esc(it.actionLabel)}</a>`;
+        }
+        return `<button type="button" class="btn ${primary ? '' : 'btn-ghost'} btn-sm" data-prog-act="${esc(it.actionType)}" data-prog-target="${esc(it.target || '')}" data-prog-id="${esc(it.id)}">${esc(it.actionLabel)}</button>`;
+      };
+
+      const barColor = pct === 100 ? 'var(--ok-fg)' : 'var(--ink)';
+      const syncedAt = payload.syncedAt || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong style="font-size:15px;">Full Store Setup Progress</strong>
+              <span class="badge ${pct === 100 ? 'b-paid' : 'b-packed'}" style="font-size:12px;">${doneCount} / ${total} (${pct}%)</span>
+              <span class="muted" style="font-size:11.5px;"><span style="color:#1a7a42;">●</span> Live AJAX · Synced ${esc(syncedAt)}</span>
+            </div>
+            <div class="muted" style="font-size:12.5px; margin-top:2px;">Automatically checks your real Catalog, Inventory, Finance, Storefront, Emails, WhatsApp &amp; Orders.</div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="btn ${ovProgFilter === 'remaining' ? '' : 'btn-ghost'} btn-sm" data-prog-filter="remaining">Remaining (${remList.length})</button>
+            <button type="button" class="btn ${ovProgFilter === 'all' ? '' : 'btn-ghost'} btn-sm" data-prog-filter="all">All (${total})</button>
+            <button type="button" class="btn ${ovProgFilter === 'done' ? '' : 'btn-ghost'} btn-sm" data-prog-filter="done">Done (${doneCount})</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="ov-prog-refresh" ${ovProgLoading ? 'disabled' : ''}>${ovProgLoading ? 'Syncing…' : '↻ Sync'}</button>
+          </div>
+        </div>
+
+        <div style="width:100%; height:10px; background:#eee9df; border-radius:999px; overflow:hidden; margin-bottom:12px;">
+          <div style="width:${pct}%; height:100%; background:${barColor}; border-radius:999px; transition:width 0.35s ease;"></div>
+        </div>
+
+        ${nextUp ? `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 14px; border:1px solid #d9cbb3; background:#fbf8f2; border-radius:8px; margin-bottom:12px;">
+            <div>
+              <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--warn-fg);">Up Next · ${esc(nextUp.group)}</div>
+              <div style="font-weight:700; font-size:13.5px;">${esc(nextUp.title)}</div>
+              <div class="muted" style="font-size:12.5px;">${esc(nextUp.detail)}</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              ${actionBtnHtml(nextUp, true)}
+              ${nextUp.altTab ? `<button type="button" class="btn btn-ghost btn-sm" data-jump-tab="${esc(nextUp.altTab)}">Review</button>` : ''}
+            </div>
+          </div>
+        ` : `
+          <div class="banner" style="background:var(--ok-bg); color:var(--ok-fg); border:1px solid #b7dfc4; margin-bottom:12px;">
+            <span><strong>100% Store Ready!</strong> Every catalog, stock, pricing, storefront, email, WhatsApp, and order check is complete.</span>
+            <a href="/" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;">View Live Store ↗</a>
+          </div>
+        `}
+
+        ${visibleList.length ? `
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:8px;">
+            ${visibleList.map((it) => `
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 11px; border:1px solid ${it.done ? '#cce6d4' : 'var(--line)'}; background:${it.done ? '#f6fbf7' : '#fff'}; border-radius:7px;">
+                <div style="min-width:0;">
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <span style="font-weight:700; color:${it.done ? 'var(--ok-fg)' : 'var(--muted)'};">${it.done ? '✓' : '○'}</span>
+                    <span style="font-weight:600; font-size:12.5px; ${it.done ? 'text-decoration:line-through; color:var(--muted);' : ''}">${esc(it.title)}</span>
+                  </div>
+                  <div class="muted" style="font-size:11.5px; margin-top:2px; padding-left:16px;">${esc(it.detail)}</div>
+                </div>
+                <div style="flex:0 0 auto;">${actionBtnHtml(it, false)}</div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `<p class="muted" style="margin:0; font-size:12.5px;">${ovProgFilter === 'remaining' ? 'Nothing left to fill — your store is 100% ready!' : 'No checks in this view.'}</p>`}
+      `;
+
+      box.querySelectorAll('[data-prog-filter]').forEach((b) => {
+        b.addEventListener('click', () => {
+          ovProgFilter = b.dataset.progFilter;
+          renderStoreProgress(ovProgCache);
+        });
+      });
+      document.getElementById('ov-prog-refresh')?.addEventListener('click', () => loadStoreProgress(false));
+      box.querySelectorAll('[data-prog-act]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const act = b.dataset.progAct;
+          const target = b.dataset.progTarget;
+          const id = b.dataset.progId;
+          if (act === 'add-product') return window.openAddProductForm();
+          if (act === 'tab' && target) return window.jumpToTab(target);
+          if (act === 'sf' && target) return window.jumpToStorefrontView(target);
+          if (act === 'seed-skus') {
+            b.disabled = true;
+            try {
+              const res = await api('/api/admin/stock', { method: 'POST', body: JSON.stringify({ action: 'seed_missing', default_qty: 0 }) });
+              showToast(`Seeded ${res.inserted || 0} missing SKU(s)`);
+              await loadOverview();
+            } catch (e) { showToast(e.message); b.disabled = false; }
+          }
+          if (act === 'trash-samples') {
+            const matched = items.find((x) => x.id === id);
+            const sampleIds = matched?.sampleIds || [];
+            if (!sampleIds.length) return window.jumpToTab('products');
+            if (!confirm(`Move ${sampleIds.length} demo sample products to Trash? (Kept for 90 days before automatic deletion.)`)) return;
+            b.disabled = true;
+            try {
+              const res = await api('/api/admin/products', {
+                method: 'POST',
+                body: JSON.stringify({ action: 'bulk', bulk_action: 'trash', ids: sampleIds }),
+              });
+              showToast(`Moved ${res.affected || sampleIds.length} sample products to Trash`);
+              await loadOverview();
+            } catch (e) { showToast(e.message); b.disabled = false; }
+          }
+        });
+      });
+    }
+
+    async function loadStoreProgress(silent = false) {
+      if (ovProgLoading) return;
+      ovProgLoading = true;
+      const box = document.getElementById('ov-progress');
+      if (!silent && box) {
+        if (ovProgCache) renderStoreProgress(ovProgCache);
+        else box.innerHTML = '<div class="muted" style="font-size:13px;">Checking live store progress across catalog, inventory, finance, storefront, email &amp; WhatsApp…</div>';
+      }
+      try {
+        const [dash, prodRes, catRes, layoutRes, emailRes, waRes, finRes, ordRes] = await Promise.all([
+          api('/api/admin/dashboard'),
+          api('/api/admin/products').catch(() => ({ products: [] })),
+          api('/api/admin/categories').catch(() => ({ categories: { women: [], men: [] } })),
+          api('/api/admin/layout').catch(() => ({ config: {} })),
+          api('/api/admin/emails').catch(() => ({ settings: {}, provider_status: {} })),
+          api('/api/admin/whatsapp').catch(() => ({ settings: {}, provider_status: {} })),
+          api('/api/admin/finance?period=all').catch(() => ({ costings: [] })),
+          api('/api/admin/orders?limit=5').catch(() => ({ orders: [] })),
+        ]);
+        ovProgDirty = false;
+        ovProgCache = {
+          dash, prodRes, catRes, layoutRes, emailRes, waRes, finRes, ordRes,
+          syncedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        };
+        ovProgLoading = false;
+        renderStoreProgress(ovProgCache);
+      } catch (e) {
+        ovProgLoading = false;
+        if (e.message !== 'unauthorized' && box && !ovProgCache) {
+          box.innerHTML = `<span class="muted">Could not load store progress (${esc(e.message)}).</span>`;
+        }
+      }
+    }
+
+    setInterval(() => {
+      if (currentTab === 'overview' && !document.hidden && !document.getElementById('app-view')?.hidden) {
+        loadStoreProgress(true);
+      }
+    }, 20000);
+
     // ---- Overview & Guided Store Launch Wizard ----
     function renderLaunchWizard(dash, ordRes, prodRes) {
       const box = document.getElementById('ov-wizard');
@@ -3899,6 +4288,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     }
 
     async function loadOverview() {
+      loadStoreProgress(!ovProgDirty && Boolean(ovProgCache));
       try {
         const [dash, ordRes, prodRes] = await Promise.all([
           api('/api/admin/dashboard'),

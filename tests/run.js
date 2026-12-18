@@ -5701,6 +5701,9 @@ t('POST /api/admin/orders bulk edit, 90-day Trash retention, restore & permanent
   assert.ok(adminSrc.includes('ord-trash-btn'));
   assert.ok(adminSrc.includes('ov-wizard'));
   assert.ok(adminSrc.includes('prod-add-card'));
+  assert.ok(adminSrc.includes('ov-progress'));
+  assert.ok(adminSrc.includes('loadStoreProgress'));
+  assert.ok(adminSrc.includes('evaluateStoreProgressChecks'));
 });
 
 // ============================================================
