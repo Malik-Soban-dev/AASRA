@@ -14,6 +14,8 @@
 import { reconcilePendingPayments } from './lib/reconcile.js';
 import { runRecoveryReminders } from './lib/recovery.js';
 import { pruneExpiredRateLimits } from './lib/rate-limit.js';
+import { purgeExpiredOrderTrash, purgeExpiredProductTrash } from './lib/trash.js';
+import defaultProductsData from '../data/products.json' with { type: 'json' };
 
 // The daily job (reminders, auto-cancel, stock release) must only run once a day.
 const DAILY_CRON = '0 9 * * *';
@@ -194,6 +196,17 @@ export async function onRequestScheduled(context) {
     if (!/no such table/i.test(e && e.message ? e.message : '')) {
       results.push({ rate_limit_prune_error: e.message });
     }
+  }
+
+  // ---- 6. Auto-delete Orders & Products in Trash older than 90 days ----
+  try {
+    const defList = (defaultProductsData.default || defaultProductsData).products || [];
+    const defIds = new Set(defList.map((p) => p.id));
+    const purgedOrders = await purgeExpiredOrderTrash(env.DB, now);
+    const purgedProducts = await purgeExpiredProductTrash(env.DB, now, defList, defIds);
+    results.push({ trash_purged: { orders: purgedOrders, products: purgedProducts } });
+  } catch (e) {
+    results.push({ trash_purge_error: e.message });
   }
 
   return new Response(

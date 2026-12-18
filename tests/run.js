@@ -5470,7 +5470,6 @@ t('Delete single sample/custom product and Delete All Sample Products clean D1 s
   const env = { DB: db, ADMIN_API_KEY: 'k1' };
   const hdr = { Authorization: 'Bearer k1', 'Content-Type': 'application/json' };
 
-  // Test single sample delete
   const delOne = await adminProdPost({
     request: new Request('https://aasra.shop/api/admin/products', {
       method: 'POST',
@@ -5489,37 +5488,89 @@ t('Delete single sample/custom product and Delete All Sample Products clean D1 s
   assert.ok(!mergedAfterOne.products.some((p) => p.id === 'W001'));
   assert.ok(mergedAfterOne.products.some((p) => p.id === 'REAL-1'));
 
-  // Test Delete All Sample Products
-  const delAll = await adminProdPost({
+  // Test Bulk Trash + 90-day auto-purge + Bulk Restore
+  const bulkDb = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async run() {
+              if (/DELETE FROM stock WHERE sku = \?/i.test(sql)) stockSkus.delete(args[0]);
+              else if (/DELETE FROM product_costings WHERE sku = \?/i.test(sql)) costingSkus.delete(args[0]);
+              else if (/DELETE FROM catalog_products WHERE id = \?/i.test(sql)) catalogRows.delete(args[0]);
+              else if (/INSERT OR REPLACE INTO catalog_products/i.test(sql)) {
+                catalogRows.set(args[0], {
+                  id: args[0], slug: args[1], name: '[Deleted Sample]', gender: 'women', category: 'deleted',
+                  subcategory: '', price_pkr: 0, visible: 0, images_json: '{"gallery":[],"status":"deleted"}', variants_json: '[]', updated_at: args[2],
+                });
+              } else if (/INSERT INTO catalog_products/i.test(sql)) {
+                catalogRows.set(args[0], {
+                  id: args[0], slug: args[1], name: args[2], gender: args[3], category: args[4],
+                  subcategory: args[5], price_pkr: args[6], description: args[7], fabric: args[8], care: args[9],
+                  badge: args[10], visible: args[11], images_json: args[12], variants_json: args[13], updated_at: args[14],
+                });
+              }
+              return { success: true };
+            },
+            async first() { return null; },
+            async all() { return { results: [] }; },
+          };
+        },
+        async all() {
+          if (/FROM catalog_products/i.test(sql)) return { results: [...catalogRows.values()] };
+          return { results: [] };
+        },
+      };
+    },
+    async batch(stmts) {
+      const res = [];
+      for (const s of stmts) res.push(await s.run());
+      return res;
+    },
+  };
+  const bulkEnv = { DB: bulkDb, ADMIN_API_KEY: 'k1' };
+  const bulkTrash = await adminProdPost({
     request: new Request('https://aasra.shop/api/admin/products', {
       method: 'POST',
       headers: hdr,
-      body: JSON.stringify({ action: 'delete_samples' }),
+      body: JSON.stringify({ action: 'bulk', bulk_action: 'trash', ids: ['W002', 'REAL-1'] }),
     }),
-    env,
+    env: bulkEnv,
   });
-  const delAllJson = await delAll.json();
-  assert.strictEqual(delAllJson.ok, true);
-  assert.strictEqual(delAllJson.deleted_samples, 34);
-  assert.strictEqual(delAllJson.cleaned_skus, 256);
+  const bulkTrashJson = await bulkTrash.json();
+  assert.strictEqual(bulkTrashJson.ok, true);
+  assert.strictEqual(bulkTrashJson.affected, 2);
+
+  // Backdate W002 trashed_at to 91 days ago; keep REAL-1 at 10 days ago
+  const { purgeExpiredProductTrash } = await import('../functions/lib/trash.js');
+  const now = new Date('2026-12-19T00:00:00Z');
+  const oldIso = new Date(now.getTime() - 91 * 86400_000).toISOString();
+  const recentIso = new Date(now.getTime() - 10 * 86400_000).toISOString();
+  const w2 = catalogRows.get('W002');
+  w2.images_json = JSON.stringify({ ...JSON.parse(w2.images_json), trashed_at: oldIso });
+  const r1 = catalogRows.get('REAL-1');
+  r1.images_json = JSON.stringify({ ...JSON.parse(r1.images_json), trashed_at: recentIso });
+
+  const purgedCount = await purgeExpiredProductTrash(bulkDb, now, baseCatalog.products, new Set(baseCatalog.products.map((x) => x.id)));
+  assert.strictEqual(purgedCount, 1);
+  assert.strictEqual(JSON.parse(catalogRows.get('W002').images_json).status, 'deleted');
+  assert.strictEqual(JSON.parse(catalogRows.get('REAL-1').images_json).status, 'trash');
   assert.ok(!stockSkus.has('AS-W002-CLA-M'));
   assert.ok(stockSkus.has('AS-REAL-1-BLK-M'));
-  assert.ok(costingSkus.has('AS-REAL-1-BLK-M'));
 
-  // Verify GET /api/admin/products now returns ONLY the real custom product
-  const afterGet = await adminProdGet({
-    request: new Request('https://aasra.shop/api/admin/products', { headers: { Authorization: 'Bearer k1' } }),
-    env,
-  });
-  const afterJson = await afterGet.json();
-  assert.strictEqual(afterJson.products.length, 1);
-  assert.strictEqual(afterJson.products[0].id, 'REAL-1');
-  assert.ok(src('src/pages/admin.astro').includes('prod-delete-samples'));
+  const adminHtml = src('src/pages/admin.astro');
+  assert.ok(!adminHtml.includes('prod-delete-samples'));
+  assert.ok(adminHtml.includes('prod-bulk-action'));
+  assert.ok(adminHtml.includes('prod-select-all'));
 });
 
-t('POST /api/admin/orders delete & delete_all clean orders and all linked D1 tables', async () => {
+t('POST /api/admin/orders bulk edit, 90-day Trash retention, restore & permanent delete', async () => {
   const { onRequestPost: adminOrdersPost } = await import('../functions/api/admin/orders.js');
-  const orderIds = new Set(['AAS-DEMO-1', 'AAS-DEMO-2']);
+  const { purgeExpiredOrderTrash } = await import('../functions/lib/trash.js');
+  const ordersMap = new Map([
+    ['AAS-DEMO-1', { id: 'AAS-DEMO-1', status: 'paid', pre_trash_status: null, trashed_at: null }],
+    ['AAS-DEMO-2', { id: 'AAS-DEMO-2', status: 'pending-payment', pre_trash_status: null, trashed_at: null }],
+  ]);
   const deletedTables = [];
   const releasedStock = [];
 
@@ -5530,38 +5581,50 @@ t('POST /api/admin/orders delete & delete_all clean orders and all linked D1 tab
           return {
             async first() {
               if (/SELECT \* FROM orders WHERE id = \?/i.test(sql)) {
-                return orderIds.has(args[0]) ? { id: args[0], status: 'paid' } : null;
+                return ordersMap.get(args[0]) || null;
               }
               return null;
             },
             async all() {
+              if (/SELECT id, sku, qty FROM reservations/i.test(sql)) {
+                return { results: [{ id: 'res-1', sku: 'AS-W001-IVO-S', qty: 1 }] };
+              }
               if (/FROM reservations WHERE order_id = \?/i.test(sql) && args[0] === 'AAS-DEMO-1') {
                 return { results: [{ id: 'res-1' }] };
               }
-              if (/SELECT id FROM orders WHERE status = \?/i.test(sql)) {
-                return { results: [...orderIds].map((id) => ({ id })) };
+              if (/FROM orders WHERE status = 'trash' AND trashed_at/i.test(sql)) {
+                const cutoff = args[0];
+                return {
+                  results: [...ordersMap.values()]
+                    .filter((o) => o.status === 'trash' && o.trashed_at && o.trashed_at <= cutoff)
+                    .map((o) => ({ id: o.id })),
+                };
               }
               return { results: [] };
             },
             async run() {
+              if (/ALTER TABLE orders ADD COLUMN/i.test(sql)) return { success: true };
               if (/UPDATE reservations SET status = 'released'/i.test(sql)) {
                 releasedStock.push(args);
+              } else if (/UPDATE orders SET status = 'trash'/i.test(sql)) {
+                const ord = ordersMap.get(args[3]);
+                if (ord) { ord.status = 'trash'; ord.pre_trash_status = args[0]; ord.trashed_at = args[1]; }
+              } else if (/UPDATE orders SET status = \?, pre_trash_status = NULL/i.test(sql)) {
+                const ord = ordersMap.get(args[2]);
+                if (ord) { ord.status = args[0]; ord.pre_trash_status = null; ord.trashed_at = null; }
+              } else if (/UPDATE orders SET status = 'packed'/i.test(sql)) {
+                const ord = ordersMap.get(args[1]);
+                if (ord) ord.status = 'packed';
               } else if (/DELETE FROM (\w+)/i.test(sql)) {
                 const m = sql.match(/DELETE FROM (\w+)/i);
                 if (m) deletedTables.push(`${m[1]}:${args[0]}`);
-                if (m && m[1] === 'orders') orderIds.delete(args[0]);
+                if (m && m[1] === 'orders') ordersMap.delete(args[0]);
               } else if (/UPDATE checkout_sessions SET recovered_order_id = NULL/i.test(sql)) {
                 deletedTables.push(`checkout_sessions:${args[0]}`);
               }
               return { success: true };
             },
           };
-        },
-        async all() {
-          if (/SELECT id FROM orders/i.test(sql)) {
-            return { results: [...orderIds].map((id) => ({ id })) };
-          }
-          return { results: [] };
         },
       };
     },
@@ -5574,35 +5637,67 @@ t('POST /api/admin/orders delete & delete_all clean orders and all linked D1 tab
   const env = { DB: db, ADMIN_API_KEY: 'k1' };
   const hdr = { Authorization: 'Bearer k1', 'Content-Type': 'application/json' };
 
-  const delOne = await adminOrdersPost({
+  // Direct permanent delete blocked unless order is already in Trash
+  const blockedDel = await adminOrdersPost({
     request: new Request('https://aasra.shop/api/admin/orders', {
-      method: 'POST',
-      headers: hdr,
+      method: 'POST', headers: hdr,
       body: JSON.stringify({ order_id: 'AAS-DEMO-1', action: 'delete' }),
     }),
     env,
   });
-  assert.strictEqual((await delOne.json()).deleted, 'AAS-DEMO-1');
-  assert.ok(!orderIds.has('AAS-DEMO-1'));
-  assert.ok(deletedTables.includes('payments:AAS-DEMO-1'));
-  assert.ok(deletedTables.includes('order_sourcing:AAS-DEMO-1'));
-  assert.ok(deletedTables.includes('orders:AAS-DEMO-1'));
+  assert.strictEqual(blockedDel.status, 409);
 
-  const delAll = await adminOrdersPost({
+  // Bulk pack: packs AAS-DEMO-1 (paid), skips AAS-DEMO-2 (pending-payment)
+  const bulkPack = await adminOrdersPost({
     request: new Request('https://aasra.shop/api/admin/orders', {
-      method: 'POST',
-      headers: hdr,
-      body: JSON.stringify({ action: 'delete_all', status: 'all' }),
+      method: 'POST', headers: hdr,
+      body: JSON.stringify({ action: 'bulk', bulk_action: 'pack', order_ids: ['AAS-DEMO-1', 'AAS-DEMO-2'] }),
     }),
     env,
   });
-  const delAllJson = await delAll.json();
-  assert.strictEqual(delAllJson.ok, true);
-  assert.strictEqual(delAllJson.deleted, 1);
-  assert.strictEqual(orderIds.size, 0);
+  const bpJson = await bulkPack.json();
+  assert.strictEqual(bpJson.affected, 1);
+  assert.strictEqual(bpJson.skipped, 1);
+  assert.strictEqual(ordersMap.get('AAS-DEMO-1').status, 'packed');
+
+  // Bulk move to Trash
+  const bulkTrash = await adminOrdersPost({
+    request: new Request('https://aasra.shop/api/admin/orders', {
+      method: 'POST', headers: hdr,
+      body: JSON.stringify({ action: 'bulk', bulk_action: 'trash', order_ids: ['AAS-DEMO-1', 'AAS-DEMO-2'] }),
+    }),
+    env,
+  });
+  assert.strictEqual((await bulkTrash.json()).affected, 2);
+  assert.strictEqual(ordersMap.get('AAS-DEMO-1').pre_trash_status, 'packed');
+  assert.strictEqual(ordersMap.get('AAS-DEMO-2').status, 'trash');
+  assert.ok(releasedStock.length >= 1);
+
+  // Restore AAS-DEMO-1 back to packed
+  const restoreRes = await adminOrdersPost({
+    request: new Request('https://aasra.shop/api/admin/orders', {
+      method: 'POST', headers: hdr,
+      body: JSON.stringify({ order_id: 'AAS-DEMO-1', action: 'restore' }),
+    }),
+    env,
+  });
+  assert.strictEqual((await restoreRes.json()).status, 'packed');
+
+  // 90-day auto-purge deletes AAS-DEMO-2 once trashed_at is > 90 days old
+  const now = new Date('2026-12-19T00:00:00Z');
+  ordersMap.get('AAS-DEMO-2').trashed_at = new Date(now.getTime() - 91 * 86400_000).toISOString();
+  const purged = await purgeExpiredOrderTrash(db, now);
+  assert.strictEqual(purged, 1);
+  assert.ok(!ordersMap.has('AAS-DEMO-2'));
+  assert.ok(deletedTables.includes('payments:AAS-DEMO-2'));
+  assert.ok(deletedTables.includes('orders:AAS-DEMO-2'));
+  assert.ok(ordersMap.has('AAS-DEMO-1'));
+
   const adminSrc = src('src/pages/admin.astro');
-  assert.ok(adminSrc.includes('ord-clear-all'));
-  assert.ok(adminSrc.includes('doDeleteOrder'));
+  assert.ok(!adminSrc.includes('ord-clear-all'));
+  assert.ok(adminSrc.includes('ord-bulk-action'));
+  assert.ok(adminSrc.includes('ord-select-all'));
+  assert.ok(adminSrc.includes('ord-trash-btn'));
 });
 
 // ============================================================

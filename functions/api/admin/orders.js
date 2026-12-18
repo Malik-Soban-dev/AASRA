@@ -2,7 +2,7 @@
  * GET  /api/admin/orders           -> list orders (filter by status, q, limit, offset)
  * GET  /api/admin/orders?format=csv&preset=generic|tcs|leopards|postex -> Courier CSV Export
  * GET  /api/admin/orders?id=...    -> single order detail with items, payments, events
- * POST /api/admin/orders           -> non-fulfilment order actions: pack | note | cancel
+ * POST /api/admin/orders           -> non-fulfilment order actions: pack | note | cancel | trash | restore | delete | bulk
  *   (ship / deliver / refund use POST /api/admin/fulfill)
  */
 
@@ -15,6 +15,11 @@ import { sanitizeString } from '../../lib/validation.js';
 import { releaseReservations, createOrderEvent } from '../../lib/stock.js';
 import { sendEmail, wrapEmail, cancelledEmail } from '../../lib/email.js';
 import { getEmailSettings } from '../../lib/email-settings.js';
+import {
+  ensureOrderTrashColumns,
+  deleteOrderCompletely,
+  purgeExpiredOrderTrash,
+} from '../../lib/trash.js';
 
 function csvCell(v, neutralizeFormula = false) {
   let s = String(v ?? '');
@@ -139,6 +144,9 @@ export async function onRequestGet(context) {
   const auth = await requireAdminAuth(request, env);
   if (!auth.ok) return auth.response;
 
+  await ensureOrderTrashColumns(env.DB);
+  await purgeExpiredOrderTrash(env.DB);
+
   const url = new URL(request.url);
   const id = sanitizeString(url.searchParams.get('id'), 64);
 
@@ -179,11 +187,15 @@ export async function onRequestGet(context) {
   const conditions = [];
   const binds = [];
 
-  if (status === 'dispatch') {
+  if (status === 'trash') {
+    conditions.push("status = 'trash'");
+  } else if (status === 'dispatch') {
     conditions.push("status IN ('paid', 'packed')");
   } else if (status && status !== 'all') {
     conditions.push('status = ?');
     binds.push(status);
+  } else {
+    conditions.push("status != 'trash'");
   }
   if (q) {
     const like = `%${q}%`;
@@ -197,7 +209,7 @@ export async function onRequestGet(context) {
        subtotal, shipping_fee, discount, total, payment_type,
        coupon_code, courier, tracking_number, created_at, updated_at`
     : `id, status, customer_name, phone, email, city, total, payment_type,
-       coupon_code, courier, tracking_number, balance_token, created_at, updated_at`;
+       coupon_code, courier, tracking_number, balance_token, trashed_at, pre_trash_status, created_at, updated_at`;
 
   const rows = await env.DB.prepare(
     `SELECT ${selectCols}
@@ -222,47 +234,54 @@ export async function onRequestGet(context) {
     });
   }
 
+  let trashCount = 0;
+  try {
+    const tr = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM orders WHERE status = 'trash'").first();
+    trashCount = Number(tr?.cnt || 0);
+  } catch {}
+
   return jsonResponse({
     ok: true,
     orders: rows.results || [],
+    trash_count: trashCount,
     limit,
     offset,
   });
 }
 
-async function deleteOrderCompletely(db, orderId) {
+async function moveOrderToTrash(db, order, now) {
+  if (!order || order.status === 'trash') return;
   try {
     const activeRes = await db.prepare(
       "SELECT id FROM reservations WHERE order_id = ? AND status = 'active'"
-    ).bind(orderId).all();
+    ).bind(order.id).all();
     const resIds = (activeRes.results || []).map((r) => r.id);
-    if (resIds.length > 0) {
-      await releaseReservations(db, resIds);
-    }
+    if (resIds.length > 0) await releaseReservations(db, resIds);
   } catch {}
+  await db.prepare(
+    "UPDATE orders SET status = 'trash', pre_trash_status = ?, trashed_at = ?, updated_at = ? WHERE id = ?"
+  ).bind(order.status, now, now, order.id).run();
+  await createOrderEvent(db, order.id, 'trashed', { previous_status: order.status });
+}
 
-  for (const sql of [
-    'DELETE FROM reservations WHERE order_id = ?',
-    'DELETE FROM payments WHERE order_id = ?',
-    'DELETE FROM order_events WHERE order_id = ?',
-    'DELETE FROM email_dispatch_log WHERE order_id = ?',
-    'DELETE FROM order_sourcing WHERE order_id = ?',
-    'DELETE FROM reconciliation_entries WHERE order_id = ?',
-    'DELETE FROM business_expenses WHERE order_id = ?',
-    'DELETE FROM product_reviews WHERE order_id = ?',
-    'UPDATE checkout_sessions SET recovered_order_id = NULL WHERE recovered_order_id = ?',
-  ]) {
-    try {
-      await db.prepare(sql).bind(orderId).run();
-    } catch {}
-  }
-  await db.prepare('DELETE FROM orders WHERE id = ?').bind(orderId).run();
+async function restoreOrderFromTrash(db, order, now) {
+  if (!order || order.status !== 'trash') return null;
+  const restored = order.pre_trash_status && order.pre_trash_status !== 'trash'
+    ? order.pre_trash_status
+    : 'pending-payment';
+  await db.prepare(
+    'UPDATE orders SET status = ?, pre_trash_status = NULL, trashed_at = NULL, updated_at = ? WHERE id = ?'
+  ).bind(restored, now, order.id).run();
+  await createOrderEvent(db, order.id, 'restored', { status: restored });
+  return restored;
 }
 
 export async function onRequestPost(context) {
   const { request, env } = context;
   const auth = await requireAdminAuth(request, env);
   if (!auth.ok) return auth.response;
+
+  await ensureOrderTrashColumns(env.DB);
 
   let body;
   try {
@@ -273,20 +292,47 @@ export async function onRequestPost(context) {
 
   const orderId = sanitizeString(body.order_id, 64);
   const action = sanitizeString(body.action, 32).toLowerCase();
-  if (!['pack', 'note', 'cancel', 'delete', 'delete_all'].includes(action)) {
-    return errorResponse('action must be pack, note, cancel, delete, or delete_all', 400, 'invalid_action');
+  if (!['pack', 'note', 'cancel', 'trash', 'restore', 'delete', 'bulk'].includes(action)) {
+    return errorResponse('action must be pack, note, cancel, trash, restore, delete, or bulk', 400, 'invalid_action');
   }
 
-  if (action === 'delete_all') {
-    const statusFilter = sanitizeString(body.status, 32);
-    const rowsRes = statusFilter && statusFilter !== 'all'
-      ? await env.DB.prepare('SELECT id FROM orders WHERE status = ?').bind(statusFilter).all()
-      : await env.DB.prepare('SELECT id FROM orders').all();
-    const ids = ((rowsRes && rowsRes.results) || []).map((r) => r.id).filter(Boolean);
-    for (const id of ids) {
-      await deleteOrderCompletely(env.DB, id);
+  const now = new Date().toISOString();
+
+  if (action === 'bulk') {
+    const bulkAction = sanitizeString(body.bulk_action, 24).toLowerCase();
+    const ids = Array.isArray(body.order_ids)
+      ? [...new Set(body.order_ids.map((x) => sanitizeString(x, 64)).filter(Boolean))].slice(0, 100)
+      : [];
+    if (!['pack', 'trash', 'restore', 'delete'].includes(bulkAction)) {
+      return errorResponse('bulk_action must be pack, trash, restore, or delete', 400, 'invalid_action');
     }
-    return jsonResponse({ ok: true, deleted: ids.length, order_ids: ids });
+    if (!ids.length) return errorResponse('order_ids is required', 400, 'missing_order_ids');
+
+    let affected = 0;
+    let skipped = 0;
+    for (const id of ids) {
+      const ord = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first();
+      if (!ord) { skipped++; continue; }
+      if (bulkAction === 'pack') {
+        if (ord.status !== 'paid') { skipped++; continue; }
+        await env.DB.prepare("UPDATE orders SET status = 'packed', updated_at = ? WHERE id = ?").bind(now, id).run();
+        await createOrderEvent(env.DB, id, 'packed', { by: 'admin_bulk' });
+        affected++;
+      } else if (bulkAction === 'trash') {
+        if (ord.status === 'trash') { skipped++; continue; }
+        await moveOrderToTrash(env.DB, ord, now);
+        affected++;
+      } else if (bulkAction === 'restore') {
+        if (ord.status !== 'trash') { skipped++; continue; }
+        await restoreOrderFromTrash(env.DB, ord, now);
+        affected++;
+      } else if (bulkAction === 'delete') {
+        if (ord.status !== 'trash') { skipped++; continue; }
+        await deleteOrderCompletely(env.DB, id);
+        affected++;
+      }
+    }
+    return jsonResponse({ ok: true, bulk_action: bulkAction, affected, skipped });
   }
 
   if (!orderId) return errorResponse('order_id is required', 400, 'missing_order_id');
@@ -294,12 +340,27 @@ export async function onRequestPost(context) {
   const order = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first();
   if (!order) return errorResponse('order not found', 404, 'not_found');
 
+  if (action === 'trash') {
+    if (order.status === 'trash') return jsonResponse({ ok: true, order_id: orderId, status: 'trash' });
+    await moveOrderToTrash(env.DB, order, now);
+    return jsonResponse({ ok: true, order_id: orderId, status: 'trash', retention_days: 90 });
+  }
+
+  if (action === 'restore') {
+    if (order.status !== 'trash') {
+      return errorResponse('order is not in trash', 409, 'invalid_transition');
+    }
+    const restoredStatus = await restoreOrderFromTrash(env.DB, order, now);
+    return jsonResponse({ ok: true, order_id: orderId, status: restoredStatus });
+  }
+
   if (action === 'delete') {
+    if (order.status !== 'trash') {
+      return errorResponse('move order to Trash before permanently deleting it', 409, 'trash_first');
+    }
     await deleteOrderCompletely(env.DB, orderId);
     return jsonResponse({ ok: true, deleted: orderId });
   }
-
-  const now = new Date().toISOString();
 
   if (action === 'pack') {
     if (order.status !== 'paid') {

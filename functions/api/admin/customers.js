@@ -60,6 +60,7 @@ export async function onRequestGet({ request, env }) {
 
   const map = new Map();
   for (const o of ordersRes.results || []) {
+    if (String(o.status || '').toLowerCase() === 'trash') continue;
     const key = customerKeyForOrder(o);
     const email = String(o.email || '').trim().toLowerCase();
     const isPaid = PAID_STATUSES.has(String(o.status || '').toLowerCase());
