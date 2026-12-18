@@ -5790,6 +5790,111 @@ t('POST /api/admin/products auto-generates unique SKU prefix from name/gender/ca
   assert.ok(src('src/components/store/ProductCard.astro').includes('discountPct'));
 });
 
+t('Live Product Viewers API + Storefront Config support real D1 tracking, simulated range, and hybrid both mode', async () => {
+  const { normalizeStorefrontConfig } = await import('../functions/lib/storefront.js');
+  const { onRequestGet: viewersGet, onRequestPost: viewersPost } = await import('../functions/api/viewers.js');
+
+  // Config normalization checks
+  const norm = normalizeStorefrontConfig({
+    viewer_counter: { enabled: true, mode: 'both', min: 8, max: 3, window_sec: 120, label: '{count} shoppers here' },
+  });
+  assert.strictEqual(norm.viewer_counter.enabled, true);
+  assert.strictEqual(norm.viewer_counter.mode, 'both');
+  assert.strictEqual(norm.viewer_counter.min, 8);
+  assert.strictEqual(norm.viewer_counter.max, 8);
+  assert.strictEqual(norm.viewer_counter.window_sec, 120);
+  assert.strictEqual(norm.viewer_counter.label, '{count} shoppers here');
+
+  let layoutConfig = normalizeStorefrontConfig({
+    viewer_counter: { enabled: true, mode: 'both', min: 5, max: 10, window_sec: 180, label: '{count} people are viewing this right now' },
+  });
+  const viewerMap = new Map();
+  const db = {
+    prepare(sql) {
+      return {
+        _args: [],
+        bind(...args) { this._args = args; return this; },
+        async all() {
+          if (sql.includes('FROM storefront_layout')) {
+            return { results: [{ id: 'active', config_json: JSON.stringify(layoutConfig) }] };
+          }
+          return { results: [] };
+        },
+        async first() {
+          if (sql.includes('COUNT(*) AS cnt FROM product_viewers')) {
+            const [slug, cutoff] = this._args;
+            let cnt = 0;
+            for (const row of viewerMap.values()) {
+              if (row.slug === slug && row.last_seen >= cutoff) cnt++;
+            }
+            return { cnt };
+          }
+          return null;
+        },
+        async run() {
+          if (sql.includes('INSERT INTO product_viewers')) {
+            const [slug, viewer_id, last_seen] = this._args;
+            viewerMap.set(`${slug}::${viewer_id}`, { slug, viewer_id, last_seen });
+          } else if (sql.includes('DELETE FROM product_viewers')) {
+            const [pruneCutoff] = this._args;
+            for (const [k, row] of viewerMap.entries()) {
+              if (row.last_seen < pruneCutoff) viewerMap.delete(k);
+            }
+          }
+          return { success: true };
+        },
+      };
+    },
+  };
+
+  // Viewer 1 hits product in 'both' mode
+  const r1 = await (await viewersGet({ request: new Request('https://aasra.shop/api/viewers?slug=raw-silk-kurta&vid=viewer_one_1'), env: { DB: db } })).json();
+  assert.strictEqual(r1.ok, true);
+  assert.strictEqual(r1.mode, 'both');
+  assert.strictEqual(r1.live_count, 1);
+  assert.ok(r1.simulated_count >= 5 && r1.simulated_count <= 10);
+  assert.strictEqual(r1.display_count, r1.simulated_count);
+
+  // Viewer 2 joins concurrently -> live_count becomes 2, display_count rises by +1
+  const r2 = await (await viewersPost({
+    request: new Request('https://aasra.shop/api/viewers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug: 'raw-silk-kurta', vid: 'viewer_two_2' }),
+    }),
+    env: { DB: db },
+  })).json();
+  assert.strictEqual(r2.live_count, 2);
+  assert.strictEqual(r2.display_count, r2.simulated_count + 1);
+
+  // Switch to 'live' mode -> exact D1 active viewer count only
+  layoutConfig = normalizeStorefrontConfig({ viewer_counter: { enabled: true, mode: 'live', min: 5, max: 10 } });
+  const rLive = await (await viewersGet({ request: new Request('https://aasra.shop/api/viewers?slug=raw-silk-kurta&vid=viewer_one_1'), env: { DB: db } })).json();
+  assert.strictEqual(rLive.mode, 'live');
+  assert.strictEqual(rLive.live_count, 2);
+  assert.strictEqual(rLive.simulated_count, 0);
+  assert.strictEqual(rLive.display_count, 2);
+
+  // Switch to 'simulated' mode -> deterministic range without D1 count
+  layoutConfig = normalizeStorefrontConfig({ viewer_counter: { enabled: true, mode: 'simulated', min: 6, max: 9 } });
+  const rSim = await (await viewersGet({ request: new Request('https://aasra.shop/api/viewers?slug=raw-silk-kurta&vid=viewer_one_1'), env: { DB: db } })).json();
+  assert.strictEqual(rSim.mode, 'simulated');
+  assert.strictEqual(rSim.live_count, 0);
+  assert.ok(rSim.display_count >= 6 && rSim.display_count <= 9);
+
+  // Disabled -> returns enabled: false and display_count: 0
+  layoutConfig = normalizeStorefrontConfig({ viewer_counter: { enabled: false } });
+  const rOff = await (await viewersGet({ request: new Request('https://aasra.shop/api/viewers?slug=raw-silk-kurta&vid=viewer_one_1'), env: { DB: db } })).json();
+  assert.strictEqual(rOff.enabled, false);
+  assert.strictEqual(rOff.display_count, 0);
+
+  // UI & CSS assertions
+  assert.ok(src('src/pages/item.astro').includes('as-live-viewers'));
+  assert.ok(src('src/pages/product/[slug].astro').includes('as-live-viewers'));
+  assert.ok(src('src/pages/admin.astro').includes('sf-vw-mode'));
+  assert.ok(src('src/styles/store.css').includes('.as-live-viewers'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================

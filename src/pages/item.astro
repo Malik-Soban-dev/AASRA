@@ -30,6 +30,10 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
         <p class="as-muted" id="dyn-fit" hidden style="font-size:.82rem;margin-top:4px;letter-spacing:.04em;text-transform:uppercase;"></p>
         <div id="as-pdp-rating-pill" hidden style="margin-bottom:0.4rem;"></div>
         <p class="as-pdp-price" id="dyn-price"></p>
+        <div id="as-live-viewers" class="as-live-viewers" hidden aria-live="polite">
+          <span class="as-live-dot" aria-hidden="true"></span>
+          <span id="as-live-viewers-text"></span>
+        </div>
         <p class="as-muted" id="dyn-desc" style="margin-top:var(--as-s4);max-width:44ch"></p>
         <p class="as-muted" id="dyn-model-info" hidden style="margin-top:6px;font-size:.82rem;font-style:italic;"></p>
 
@@ -502,6 +506,55 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
             sec.hidden = false;
           }
         } catch {}
+
+        // Live Product Viewers Counter (real D1 presence + optional simulated range)
+        (function initLiveViewers() {
+          const box = document.getElementById('as-live-viewers');
+          const txt = document.getElementById('as-live-viewers-text');
+          if (!box || !txt || !ov?.slug) return;
+          let vid = '';
+          try {
+            vid = sessionStorage.getItem('aasra_vid') || '';
+            if (!vid) {
+              vid = (crypto?.randomUUID ? crypto.randomUUID().replace(/-/g, '') : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10))).slice(0, 32);
+              sessionStorage.setItem('aasra_vid', vid);
+            }
+          } catch {
+            vid = 'v_' + Math.random().toString(36).slice(2, 12);
+          }
+          let lastState = null;
+          const renderViewers = (count, tpl) => {
+            const n = Math.max(0, Math.round(Number(count) || 0));
+            if (n <= 0) { box.hidden = true; return; }
+            let text = String(tpl || '{count} people are viewing this right now').replace(/\{count\}/g, String(n));
+            if (n === 1) text = text.replace(/\bpeople are\b/i, 'person is');
+            txt.textContent = text;
+            box.hidden = false;
+          };
+          const poll = async () => {
+            if (document.visibilityState === 'hidden') return;
+            try {
+              const r = await fetch(`/api/viewers?slug=${encodeURIComponent(ov.slug)}&vid=${encodeURIComponent(vid)}`, { cache: 'no-store' });
+              const d = await r.json();
+              if (!d?.ok || !d.enabled) { box.hidden = true; return; }
+              lastState = d;
+              renderViewers(d.display_count, d.label);
+            } catch {}
+          };
+          poll();
+          const pollId = setInterval(poll, 25000);
+          const nudgeId = setInterval(() => {
+            if (!lastState || !lastState.enabled || lastState.mode === 'live' || document.visibilityState === 'hidden') return;
+            const lo = Math.max(1, Number(lastState.min) || 1);
+            const hi = Math.max(lo, Number(lastState.max) || lo);
+            const cur = Number(lastState.display_count) || lo;
+            const delta = Math.random() < 0.5 ? -1 : 1;
+            const nextVal = Math.max(lo, Math.min(hi + Math.max(0, (lastState.live_count || 1) - 1), cur + delta));
+            lastState.display_count = nextVal;
+            renderViewers(nextVal, lastState.label);
+          }, 14000);
+          window.addEventListener('pagehide', () => { clearInterval(pollId); clearInterval(nudgeId); }, { once: true });
+        })();
       } catch {
         loadingEl.hidden = true;
         nfEl.hidden = false;

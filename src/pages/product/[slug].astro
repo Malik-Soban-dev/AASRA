@@ -127,6 +127,10 @@ const jsonLd = [
         <p class="as-muted" id="as-pdp-fit" hidden={!product.fit} style="font-size:.82rem;margin-top:4px;letter-spacing:.04em;text-transform:uppercase;">{product.fit ? `${product.fit} · ${product.gender === 'men' ? 'Men' : 'Women'}` : ''}</p>
         <div id="as-pdp-rating-pill" hidden style="margin-bottom:0.4rem;"></div>
         <p class="as-pdp-price">{price}{compareAt && <span class="as-price-compare">{compareAt}</span>}{discountPct > 0 && <span style="margin-left:8px;font-size:.78rem;font-weight:600;color:#9f1239;letter-spacing:.03em;">-{discountPct}%</span>}</p>
+        <div id="as-live-viewers" class="as-live-viewers" hidden aria-live="polite">
+          <span class="as-live-dot" aria-hidden="true"></span>
+          <span id="as-live-viewers-text"></span>
+        </div>
         <p class="as-muted" id="as-pdp-desc" style="margin-top:var(--as-s4);max-width:44ch">{product.description}</p>
         <p class="as-muted" id="as-pdp-model" hidden={!product.model_info} style="margin-top:6px;font-size:.82rem;font-style:italic;">{product.model_info ? `Model Details: ${product.model_info}` : ''}</p>
 
@@ -856,11 +860,65 @@ const jsonLd = [
     syncSwatches();
     refresh();
     loadStock();
+
+    // Live Product Viewers Counter (real D1 presence + optional simulated range)
+    let vwPollId = null;
+    let vwNudgeId = null;
+    (function initLiveViewers() {
+      const box = document.getElementById('as-live-viewers');
+      const txt = document.getElementById('as-live-viewers-text');
+      const slugVal = productData?.slug || '';
+      if (!box || !txt || !slugVal) return;
+      let vid = '';
+      try {
+        vid = sessionStorage.getItem('aasra_vid') || '';
+        if (!vid) {
+          vid = (crypto?.randomUUID ? crypto.randomUUID().replace(/-/g, '') : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10))).slice(0, 32);
+          sessionStorage.setItem('aasra_vid', vid);
+        }
+      } catch {
+        vid = 'v_' + Math.random().toString(36).slice(2, 12);
+      }
+      let lastState = null;
+      const renderViewers = (count, tpl) => {
+        const n = Math.max(0, Math.round(Number(count) || 0));
+        if (n <= 0) { box.hidden = true; return; }
+        let text = String(tpl || '{count} people are viewing this right now').replace(/\{count\}/g, String(n));
+        if (n === 1) text = text.replace(/\bpeople are\b/i, 'person is');
+        txt.textContent = text;
+        box.hidden = false;
+      };
+      const poll = async () => {
+        if (document.visibilityState === 'hidden') return;
+        try {
+          const r = await fetch(`/api/viewers?slug=${encodeURIComponent(slugVal)}&vid=${encodeURIComponent(vid)}`, { cache: 'no-store' });
+          const d = await r.json();
+          if (!d?.ok || !d.enabled) { box.hidden = true; return; }
+          lastState = d;
+          renderViewers(d.display_count, d.label);
+        } catch {}
+      };
+      poll();
+      vwPollId = setInterval(poll, 25000);
+      vwNudgeId = setInterval(() => {
+        if (!lastState || !lastState.enabled || lastState.mode === 'live' || document.visibilityState === 'hidden') return;
+        const lo = Math.max(1, Number(lastState.min) || 1);
+        const hi = Math.max(lo, Number(lastState.max) || lo);
+        const cur = Number(lastState.display_count) || lo;
+        const delta = Math.random() < 0.5 ? -1 : 1;
+        const nextVal = Math.max(lo, Math.min(hi + Math.max(0, (lastState.live_count || 1) - 1), cur + delta));
+        lastState.display_count = nextVal;
+        renderViewers(nextVal, lastState.label);
+      }, 14000);
+    })();
+
     window.__pdpCleanup = () => {
       document.removeEventListener('keydown', onModalKey);
       window.removeEventListener('storage', refresh);
       window.removeEventListener('aasra:cart', refresh);
       window.removeEventListener('pageshow', refresh);
+      if (vwPollId) clearInterval(vwPollId);
+      if (vwNudgeId) clearInterval(vwNudgeId);
     };
     })();
   </script>
