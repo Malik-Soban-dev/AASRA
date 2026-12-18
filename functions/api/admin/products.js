@@ -12,9 +12,19 @@ import { syncCatalogFromDb } from '../../lib/pricing.js';
 import { sanitizeString } from '../../lib/validation.js';
 import baseProductsData from '../../../data/products.json' with { type: 'json' };
 
-const defaultProductsDataFallbackIds = new Set(
-  ((baseProductsData.default || baseProductsData).products || []).map((p) => p.id)
-);
+const defaultProductsList = (baseProductsData.default || baseProductsData).products || [];
+const defaultProductsDataFallbackIds = new Set(defaultProductsList.map((p) => p.id));
+
+async function purgeSkusFromDb(db, skus) {
+  const unique = [...new Set((skus || []).filter(Boolean))];
+  if (!unique.length || !db) return;
+  for (const tbl of ['stock', 'product_costings']) {
+    try {
+      const stmt = db.prepare(`DELETE FROM ${tbl} WHERE sku = ?`);
+      await db.batch(unique.map((s) => stmt.bind(s)));
+    } catch {}
+  }
+}
 
 function slugify(s) {
   return String(s || '')
@@ -154,6 +164,7 @@ export async function onRequestGet(context) {
     images: p.images || [],
     variant_count: (p.variants || []).length,
     overridden: overrideIds.has(p.id),
+    is_sample: defaultProductsDataFallbackIds.has(p.id),
     is_custom: !overrideIds.has(p.id) ? false : !((defaultProductsDataFallbackIds).has(p.id)),
   }));
 
@@ -176,7 +187,29 @@ export async function onRequestPost(context) {
   const catalog = await syncCatalogFromDb(env.DB);
   const now = new Date().toISOString();
 
-  if (action === 'reset' || action === 'delete') {
+  if (action === 'delete_samples') {
+    const skus = [];
+    for (const sp of defaultProductsList) {
+      for (const v of (sp.variants || [])) if (v?.sku) skus.push(v.sku);
+    }
+    try {
+      await purgeSkusFromDb(env.DB, skus);
+      const stmt = env.DB.prepare(
+        `INSERT OR REPLACE INTO catalog_products
+         (id, slug, name, gender, category, subcategory, price_pkr, description, fabric, care, badge, visible, images_json, variants_json, updated_at)
+         VALUES (?, ?, '[Deleted Sample]', 'women', 'deleted', '', 0, '', '', '', NULL, 0, '{"gallery":[],"status":"deleted"}', '[]', ?)`
+      );
+      await env.DB.batch(defaultProductsList.map((sp) => stmt.bind(sp.id, `__deleted__${sp.id}`, now)));
+    } catch (e) {
+      if (/no such table/i.test(e.message || '')) {
+        return errorResponse('apply migrations/0004_catalog_overrides.sql first', 503, 'migration_required');
+      }
+      throw e;
+    }
+    return jsonResponse({ ok: true, deleted_samples: defaultProductsList.length, cleaned_skus: skus.length });
+  }
+
+  if (action === 'reset') {
     const id = sanitizeString(body.id, 64);
     if (!id) return errorResponse('id is required', 400, 'missing_id');
     try {
@@ -187,7 +220,32 @@ export async function onRequestPost(context) {
       }
       throw e;
     }
-    return jsonResponse({ ok: true, [action]: id });
+    return jsonResponse({ ok: true, reset: id });
+  }
+
+  if (action === 'delete') {
+    const id = sanitizeString(body.id, 64);
+    if (!id) return errorResponse('id is required', 400, 'missing_id');
+    const prod = (catalog.products || []).find((p) => p.id === id) || defaultProductsList.find((p) => p.id === id);
+    const skus = (prod?.variants || []).map((v) => v.sku).filter(Boolean);
+    try {
+      await purgeSkusFromDb(env.DB, skus);
+      if (defaultProductsDataFallbackIds.has(id)) {
+        await env.DB.prepare(
+          `INSERT OR REPLACE INTO catalog_products
+           (id, slug, name, gender, category, subcategory, price_pkr, description, fabric, care, badge, visible, images_json, variants_json, updated_at)
+           VALUES (?, ?, '[Deleted Sample]', 'women', 'deleted', '', 0, '', '', '', NULL, 0, '{"gallery":[],"status":"deleted"}', '[]', ?)`
+        ).bind(id, `__deleted__${id}`, now).run();
+      } else {
+        await env.DB.prepare('DELETE FROM catalog_products WHERE id = ?').bind(id).run();
+      }
+    } catch (e) {
+      if (/no such table/i.test(e.message || '')) {
+        return errorResponse('apply migrations/0004_catalog_overrides.sql first', 503, 'migration_required');
+      }
+      throw e;
+    }
+    return jsonResponse({ ok: true, delete: id, cleaned_skus: skus.length });
   }
 
   if (action === 'create') {

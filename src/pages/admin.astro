@@ -1084,7 +1084,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <button type="button" class="btn btn-ghost btn-sm" data-prod-filter="draft">Drafts (<span id="cnt-draft">0</span>)</button>
             <button type="button" class="btn btn-ghost btn-sm" data-prod-filter="trash">Trash (<span id="cnt-trash">0</span>)</button>
           </div>
-          <button id="prod-refresh" class="btn btn-ghost btn-sm">Refresh</button>
+          <div class="toolbar-group">
+            <button id="prod-delete-samples" type="button" class="btn btn-danger btn-sm" hidden>Delete All Sample Products</button>
+            <button id="prod-refresh" class="btn btn-ghost btn-sm">Refresh</button>
+          </div>
         </div>
         <div class="table-wrap">
           <table>
@@ -5254,6 +5257,12 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const tEl = document.getElementById('cnt-trash');
       if (dEl) dEl.textContent = String(draftCount);
       if (tEl) tEl.textContent = String(trashCount);
+      const sampleCount = productsList.filter((p) => p.is_sample).length;
+      const delSamplesBtn = document.getElementById('prod-delete-samples');
+      if (delSamplesBtn) {
+        delSamplesBtn.hidden = sampleCount === 0;
+        delSamplesBtn.textContent = `Delete All Sample Products (${sampleCount})`;
+      }
 
       document.querySelectorAll('[data-prod-filter]').forEach((b) => {
         const active = b.dataset.prodFilter === prodStatusFilter;
@@ -5286,9 +5295,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           ? `
             <button type="button" class="btn btn-ghost btn-sm" data-prod-status="${esc(p.id)}" data-next-status="draft">Restore Draft</button>
             <button type="button" class="btn btn-sm" data-prod-status="${esc(p.id)}" data-next-status="published">Publish</button>
-            ${p.is_custom
-              ? `<button type="button" class="btn btn-danger btn-sm" data-prod-delete="${esc(p.id)}">Delete Forever</button>`
-              : (p.overridden ? `<button type="button" class="btn btn-ghost btn-sm" data-prod-reset="${esc(p.id)}">Reset</button>` : '')}
+            <button type="button" class="btn btn-danger btn-sm" data-prod-delete="${esc(p.id)}">Delete</button>
           `
           : `
             <button type="button" class="btn btn-ghost btn-sm" data-prod-edit="${esc(p.id)}">Edit</button>
@@ -5296,8 +5303,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             ${st === 'published'
               ? `<button type="button" class="btn btn-ghost btn-sm" data-prod-status="${esc(p.id)}" data-next-status="draft">Draft</button>`
               : `<button type="button" class="btn btn-ghost btn-sm" data-prod-status="${esc(p.id)}" data-next-status="published">Publish</button>`}
-            <button type="button" class="btn btn-ghost btn-sm" data-prod-status="${esc(p.id)}" data-next-status="trash">Trash</button>
-            ${p.overridden && !p.is_custom ? `<button type="button" class="btn btn-ghost btn-sm" data-prod-reset="${esc(p.id)}">Reset</button>` : ''}
+            <button type="button" class="btn btn-danger btn-sm" data-prod-delete="${esc(p.id)}">Delete</button>
           `;
         return `
         <tr data-prod-row="${esc(p.id)}">
@@ -5323,6 +5329,18 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('prod-search').addEventListener('input', renderProducts);
     document.getElementById('prod-cat-filter')?.addEventListener('change', renderProducts);
     document.getElementById('prod-refresh').addEventListener('click', loadProducts);
+    document.getElementById('prod-delete-samples')?.addEventListener('click', async () => {
+      const cnt = productsList.filter((p) => p.is_sample).length;
+      if (!cnt) return;
+      if (!confirm(`Permanently delete all ${cnt} sample/placeholder products and clear their stock & costings from the database?\n\nYour real custom products will not be touched.`)) return;
+      try {
+        const res = await api('/api/admin/products', { method: 'POST', body: JSON.stringify({ action: 'delete_samples' }) });
+        showToast(`Deleted ${res.deleted_samples || cnt} sample products & cleaned ${res.cleaned_skus || 0} SKUs`);
+        loadProducts();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
     document.getElementById('prod-status-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-prod-filter]');
       if (!btn) return;
@@ -5592,10 +5610,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const deleteProd = e.target.closest('[data-prod-delete]');
       if (deleteProd) {
         const pid = deleteProd.dataset.prodDelete;
-        if (!confirm(`Permanently delete ${pid} from Trash? This cannot be undone.`)) return;
+        if (!confirm(`Delete ${pid} completely from the store and database (including its stock & costings)?`)) return;
         try {
           await api('/api/admin/products', { method: 'POST', body: JSON.stringify({ action: 'delete', id: pid }) });
-          showToast(`Permanently deleted ${pid}`);
+          showToast(`Deleted ${pid}`);
           loadProducts();
         } catch (err) { showToast(err.message); }
         return;
