@@ -1873,6 +1873,7 @@ t('admin console APIs: dashboard, orders (pack/note/cancel), stock (256 SKUs), c
   const bStock = await rStock.json();
   assert.strictEqual(bStock.items.length, 256);
   assert.strictEqual(bStock.items.filter((x) => !x.missing_in_d1).length, 1);
+  assert.ok(bStock.items[0].image && bStock.items[0].image.startsWith('/'));
 
   const rSeed = await adminStockPost({
     request: new Request('https://aasra.shop/api/admin/stock', {

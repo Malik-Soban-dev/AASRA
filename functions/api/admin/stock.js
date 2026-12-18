@@ -40,13 +40,23 @@ export async function onRequestGet(context) {
 
   const items = [];
   for (const p of (catalog && catalog.products) || []) {
+    if (p.status === 'trash') continue;
+    const colors = Array.isArray(p.colors) ? p.colors : [];
+    const fallbackImg = (Array.isArray(p.images) && p.images[0]) || '';
     for (const v of p.variants || []) {
       const row = stockMap.get(v.sku);
+      const colourName = v.colour || v.color || '';
+      const matchedColor = colors.find(
+        (c) => String(c?.name || '').trim().toLowerCase() === String(colourName).trim().toLowerCase()
+      );
+      const image = (matchedColor && ((Array.isArray(matchedColor.images) && matchedColor.images[0]) || matchedColor.image)) || fallbackImg;
       items.push({
         sku: v.sku,
         product_id: p.id,
         product_name: p.name,
-        colour: v.colour || v.color || '',
+        colour: colourName,
+        color_hex: (matchedColor && matchedColor.hex) || '',
+        image,
         size: v.size || '',
         price_pkr: p.price_pkr,
         quantity_available: row ? row.quantity_available : 0,
