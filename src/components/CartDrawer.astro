@@ -77,14 +77,17 @@ export interface Props {}
   }
 
   function updateShippingProgress(subtotal) {
-    const threshold = 20000;
+    const threshold = Number(window.__aasraShipping?.free_shipping_threshold_pkr ?? 20000);
     const remaining = Math.max(0, threshold - subtotal);
     const progress = document.querySelector('.shipping-progress-track');
     const fill = document.getElementById('shipping-progress-fill');
     const message = document.getElementById('shipping-progress-text');
-    if (progress) progress.setAttribute('aria-valuenow', String(Math.min(threshold, Math.round(subtotal))));
-    if (fill) fill.style.width = `${Math.min(100, (subtotal / threshold) * 100)}%`;
-    if (message) message.textContent = remaining ? `Add PKR ${remaining.toLocaleString()} for complimentary delivery.` : 'Complimentary delivery unlocked.';
+    if (progress) {
+      progress.setAttribute('aria-valuemax', String(threshold));
+      progress.setAttribute('aria-valuenow', String(Math.min(threshold, Math.round(subtotal))));
+    }
+    if (fill) fill.style.width = `${threshold > 0 ? Math.min(100, (subtotal / threshold) * 100) : 100}%`;
+    if (message) message.textContent = remaining ? `Add PKR ${remaining.toLocaleString('en-PK')} for complimentary delivery.` : 'Complimentary delivery unlocked.';
   }
 
   function renderCart() {

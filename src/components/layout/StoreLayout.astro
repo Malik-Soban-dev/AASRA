@@ -6,6 +6,7 @@
 import SiteHeader from '../store/SiteHeader.astro';
 import SiteFooter from '../store/SiteFooter.astro';
 import { ClientRouter } from 'astro:transitions';
+import shippingRates from '../../../data/shipping-rates.json';
 import '../../styles/tokens.css';
 import '../../styles/store.css';
 
@@ -21,6 +22,7 @@ const {
   spa = false,
 } = Astro.props;
 const WHATSAPP = (import.meta.env.PUBLIC_WHATSAPP_NUMBER || '').replace(/[^\d]/g, '');
+const DEFAULT_SHIP_THRESHOLD = Number(shippingRates?.default?.free_shipping_threshold_pkr ?? 20000);
 const canonicalUrl = new URL(Astro.url.pathname, 'https://aasra.shop').toString();
 const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'https://aasra.shop').toString();
 const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [jsonLd] : []);
@@ -238,10 +240,18 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           <p class="as-added-note" id="as-added-note" hidden></p>
         </div>
       </div>
+      <div class="as-added-ship" id="as-added-ship" data-default-threshold={DEFAULT_SHIP_THRESHOLD} aria-live="polite">
+        <p class="as-added-ship-text" id="as-added-ship-text">Complimentary delivery on orders above PKR {DEFAULT_SHIP_THRESHOLD.toLocaleString('en-PK')}.</p>
+        <div class="as-added-ship-track"><span class="as-added-ship-fill" id="as-added-ship-fill"></span></div>
+      </div>
       <div class="as-added-actions">
         <a class="as-btn as-btn--solid" href="/cart">View cart</a>
         <a class="as-btn as-btn--outline" href="/checkout">Check out</a>
         <button type="button" class="as-added-continue" id="as-added-continue">Continue shopping</button>
+      </div>
+      <div class="as-added-upsell" id="as-added-upsell" hidden>
+        <p class="as-added-upsell-title">Complete the look</p>
+        <div class="as-added-upsell-list" id="as-added-upsell-list"></div>
       </div>
     </aside>
 
@@ -1977,6 +1987,9 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
 
       const applyStorefrontLayout = (layout, allProducts = null, categoriesObj = null) => {
         if (!layout || typeof layout !== 'object') return;
+        if (layout.shipping && typeof layout.shipping === 'object') {
+          window.__aasraShipping = layout.shipping;
+        }
         applySiteChromeLayout(layout);
         const annEl = document.querySelector('[data-announce]');
         if (annEl && layout.announcement) {
@@ -2232,6 +2245,113 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           window.dispatchEvent(new Event('aasra:cart'));
         };
         const panel = document.getElementById('as-added');
+        const updateAddedShipping = () => {
+          const shipWrap = document.getElementById('as-added-ship');
+          const shipTxt = document.getElementById('as-added-ship-text');
+          const shipFill = document.getElementById('as-added-ship-fill');
+          if (!shipWrap || !shipTxt || !shipFill) return;
+          const threshold = Number(window.__aasraShipping?.free_shipping_threshold_pkr ?? shipWrap.dataset.defaultThreshold ?? 20000);
+          if (!Number.isFinite(threshold) || threshold <= 0) {
+            shipWrap.hidden = true;
+            return;
+          }
+          shipWrap.hidden = false;
+          const cart = read();
+          const subtotal = cart.reduce((sum, it) => sum + (Number(it.price) || 0) * Math.max(1, Number(it.qty) || 1), 0);
+          const rem = Math.max(0, threshold - subtotal);
+          const pct = Math.min(100, Math.round((subtotal / threshold) * 100));
+          shipFill.style.width = `${pct}%`;
+          shipTxt.textContent = rem > 0
+            ? `Add PKR ${rem.toLocaleString('en-PK')} more for complimentary delivery`
+            : 'Complimentary delivery unlocked!';
+        };
+        let upsellCatalogCache = null;
+        const loadUpsellCatalog = async () => {
+          if (upsellCatalogCache) return upsellCatalogCache;
+          try {
+            const [catRes, jsonRes] = await Promise.all([
+              fetch('/api/catalog').then((r) => r.json()).catch(() => null),
+              fetch('/data/products.json').then((r) => r.json()).catch(() => null),
+            ]);
+            const baseList = Array.isArray(jsonRes?.products) ? jsonRes.products : [];
+            const overrides = Array.isArray(catRes?.overrides) ? catRes.overrides : [];
+            const map = new Map();
+            baseList.filter((p) => p && p.visible !== false).forEach((p) => {
+              map.set(p.id, {
+                id: p.id,
+                slug: p.slug,
+                name: p.name,
+                price_pkr: Number(p.price_pkr) || 0,
+                image: p.images?.[0] || p.colors?.[0]?.image || '/images/garments/w-dress-clay.jpg',
+                sku: p.variants?.[0]?.sku || '',
+                href: `/product/${p.slug}`,
+              });
+            });
+            overrides.filter((ov) => ov && ov.visible !== 0).forEach((ov) => {
+              let rawImg = [], vars = [];
+              try { rawImg = JSON.parse(ov.images_json || '[]'); } catch {}
+              try { vars = JSON.parse(ov.variants_json || '[]'); } catch {}
+              const imgs = Array.isArray(rawImg) ? rawImg : (Array.isArray(rawImg?.gallery) ? rawImg.gallery : []);
+              const firstImg = imgs[0] || vars[0]?.image || '/images/garments/w-dress-clay.jpg';
+              const existing = map.get(ov.id);
+              map.set(ov.id, {
+                id: ov.id,
+                slug: ov.slug,
+                name: ov.name,
+                price_pkr: Number(ov.price_pkr) || existing?.price_pkr || 0,
+                image: firstImg,
+                sku: vars[0]?.sku || existing?.sku || '',
+                href: existing ? `/product/${ov.slug}` : `/item?slug=${encodeURIComponent(ov.slug)}`,
+              });
+            });
+            upsellCatalogCache = [...map.values()].filter((p) => p.price_pkr > 0 && p.sku);
+          } catch {
+            upsellCatalogCache = [];
+          }
+          return upsellCatalogCache;
+        };
+        const renderAddedUpsells = async () => {
+          const wrap = document.getElementById('as-added-upsell');
+          const list = document.getElementById('as-added-upsell-list');
+          if (!wrap || !list) return;
+          const all = await loadUpsellCatalog();
+          const inBagSkus = new Set(read().map((i) => i.sku));
+          const inBagPrefixes = new Set([...inBagSkus].map((s) => String(s).split('-').slice(0, 3).join('-')));
+          const picks = all
+            .filter((p) => !inBagSkus.has(p.sku) && !inBagPrefixes.has(String(p.sku).split('-').slice(0, 3).join('-')))
+            .slice(0, 2);
+          if (!picks.length) {
+            wrap.hidden = true;
+            return;
+          }
+          list.innerHTML = '';
+          picks.forEach((p) => {
+            const row = document.createElement('div');
+            row.className = 'as-added-upsell-row';
+            const img = document.createElement('img');
+            img.src = p.image;
+            img.alt = p.name;
+            img.loading = 'lazy';
+            const info = document.createElement('div');
+            const link = document.createElement('a');
+            link.href = p.href;
+            link.textContent = p.name;
+            const pr = document.createElement('div');
+            pr.className = 'as-added-upsell-price';
+            pr.textContent = `PKR ${p.price_pkr.toLocaleString('en-PK')}`;
+            info.append(link, pr);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'as-added-upsell-add';
+            btn.textContent = '+ Add';
+            btn.addEventListener('click', () => {
+              if (window.__aasra_addToCart) window.__aasra_addToCart(p.sku, p.name, p.price_pkr, 1, p.image);
+            });
+            row.append(img, info, btn);
+            list.appendChild(row);
+          });
+          wrap.hidden = false;
+        };
         const showAdded = (name, price, image, { title = 'Item added to your cart', qty = 1, note = '', isError = false } = {}) => {
           if (!panel) return;
           const titleEl = document.getElementById('as-added-title');
@@ -2247,6 +2367,8 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           const img = document.getElementById('as-added-img');
           img.src = image || '/images/placeholder.svg';
           img.alt = name;
+          updateAddedShipping();
+          renderAddedUpsells();
           panel.classList.add('is-open');
           panel.removeAttribute('inert');
           panel.setAttribute('aria-hidden', 'false');
