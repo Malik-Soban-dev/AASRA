@@ -5,7 +5,8 @@
  * blends with the Storefront Options `viewer_counter` config:
  *   - mode: 'live'      -> real active viewers only
  *   - mode: 'simulated' -> deterministic natural baseline within [min, max]
- *   - mode: 'both'      -> real active viewers + baseline (increases as real traffic rises)
+ *   - mode: 'both'      -> fluctuates within [min, max] by default, and switches to
+ *                          pure real live count once real viewers exceed `max`
  */
 import { normalizeStorefrontConfig, resolveEffectiveStorefrontConfig } from '../lib/storefront.js';
 
@@ -154,14 +155,21 @@ async function handleViewers({ request, env }) {
   const simulatedCount = cfg.mode === 'live' ? 0 : computeSimulatedCount(slug, cfg.min, cfg.max, nowSec);
 
   let displayCount = 0;
+  let isLiveOverride = false;
   if (cfg.mode === 'live') {
     displayCount = liveCount;
+    isLiveOverride = true;
   } else if (cfg.mode === 'simulated') {
     displayCount = simulatedCount;
   } else {
-    // 'both': real active shoppers + simulated baseline (single visitor sees baseline;
-    // every additional concurrent real shopper pushes the displayed count up)
-    displayCount = cfg.max <= 0 ? liveCount : Math.max(liveCount, simulatedCount + Math.max(0, liveCount - 1));
+    // 'both': constantly fluctuates inside [min, max] by default, and switches to
+    // the exact real live count once real active viewers exceed `max`.
+    if (cfg.max <= 0 || liveCount > cfg.max) {
+      displayCount = liveCount;
+      isLiveOverride = true;
+    } else {
+      displayCount = Math.max(liveCount, simulatedCount);
+    }
   }
 
   return json({
@@ -172,6 +180,7 @@ async function handleViewers({ request, env }) {
     live_count: liveCount,
     simulated_count: simulatedCount,
     display_count: displayCount,
+    is_live_override: isLiveOverride,
     min: cfg.min,
     max: cfg.max,
     window_sec: windowSec,
