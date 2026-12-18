@@ -10,21 +10,11 @@ import {
 } from '../../lib/admin-auth.js';
 import { syncCatalogFromDb } from '../../lib/pricing.js';
 import { sanitizeString } from '../../lib/validation.js';
+import { purgeSkusFromDb, purgeExpiredProductTrash } from '../../lib/trash.js';
 import baseProductsData from '../../../data/products.json' with { type: 'json' };
 
 const defaultProductsList = (baseProductsData.default || baseProductsData).products || [];
 const defaultProductsDataFallbackIds = new Set(defaultProductsList.map((p) => p.id));
-
-async function purgeSkusFromDb(db, skus) {
-  const unique = [...new Set((skus || []).filter(Boolean))];
-  if (!unique.length || !db) return;
-  for (const tbl of ['stock', 'product_costings']) {
-    try {
-      const stmt = db.prepare(`DELETE FROM ${tbl} WHERE sku = ?`);
-      await db.batch(unique.map((s) => stmt.bind(s)));
-    } catch {}
-  }
-}
 
 function slugify(s) {
   return String(s || '')
@@ -135,6 +125,7 @@ export async function onRequestGet(context) {
   const auth = await requireAdminAuth(request, env);
   if (!auth.ok) return auth.response;
 
+  await purgeExpiredProductTrash(env.DB, new Date(), defaultProductsList, defaultProductsDataFallbackIds);
   const catalog = await syncCatalogFromDb(env.DB);
   let overrideIds = new Set();
   try {
@@ -158,6 +149,7 @@ export async function onRequestGet(context) {
     care: p.care || '',
     badge: p.badge || '',
     status: p.status || (p.visible ? 'published' : 'draft'),
+    trashed_at: p.trashed_at || null,
     visible: Boolean(p.visible),
     sizes: p.sizes || [],
     colors: p.colors || [],
@@ -187,26 +179,82 @@ export async function onRequestPost(context) {
   const catalog = await syncCatalogFromDb(env.DB);
   const now = new Date().toISOString();
 
-  if (action === 'delete_samples') {
-    const skus = [];
-    for (const sp of defaultProductsList) {
-      for (const v of (sp.variants || [])) if (v?.sku) skus.push(v.sku);
+  if (action === 'bulk') {
+    const bulkAction = sanitizeString(body.bulk_action, 24).toLowerCase();
+    const ids = Array.isArray(body.ids)
+      ? [...new Set(body.ids.map((x) => sanitizeString(x, 64)).filter(Boolean))].slice(0, 100)
+      : [];
+    if (!['published', 'draft', 'trash', 'delete'].includes(bulkAction)) {
+      return errorResponse('bulk_action must be published, draft, trash, or delete', 400, 'invalid_action');
     }
+    if (!ids.length) return errorResponse('ids is required', 400, 'missing_ids');
+
+    let affected = 0;
+    let skipped = 0;
     try {
-      await purgeSkusFromDb(env.DB, skus);
-      const stmt = env.DB.prepare(
-        `INSERT OR REPLACE INTO catalog_products
-         (id, slug, name, gender, category, subcategory, price_pkr, description, fabric, care, badge, visible, images_json, variants_json, updated_at)
-         VALUES (?, ?, '[Deleted Sample]', 'women', 'deleted', '', 0, '', '', '', NULL, 0, '{"gallery":[],"status":"deleted"}', '[]', ?)`
-      );
-      await env.DB.batch(defaultProductsList.map((sp) => stmt.bind(sp.id, `__deleted__${sp.id}`, now)));
+      for (const pid of ids) {
+        const existing = (catalog.products || []).find((p) => p.id === pid);
+        if (!existing) { skipped++; continue; }
+        if (bulkAction === 'delete') {
+          const skus = (existing.variants || []).map((v) => v.sku).filter(Boolean);
+          await purgeSkusFromDb(env.DB, skus);
+          if (defaultProductsDataFallbackIds.has(pid)) {
+            await env.DB.prepare(
+              `INSERT OR REPLACE INTO catalog_products
+               (id, slug, name, gender, category, subcategory, price_pkr, description, fabric, care, badge, visible, images_json, variants_json, updated_at)
+               VALUES (?, ?, '[Deleted Sample]', 'women', 'deleted', '', 0, '', '', '', NULL, 0, '{"gallery":[],"status":"deleted"}', '[]', ?)`
+            ).bind(pid, `__deleted__${pid}`, now).run();
+          } else {
+            await env.DB.prepare('DELETE FROM catalog_products WHERE id = ?').bind(pid).run();
+          }
+          affected++;
+        } else {
+          const nextStatus = bulkAction;
+          const visible = nextStatus === 'published' ? 1 : 0;
+          const trashedAt = nextStatus === 'trash' ? (existing.trashed_at || now) : undefined;
+          const imagesPayload = {
+            gallery: existing.images || [],
+            details: existing.details || [],
+            compare_at_pkr: existing.compare_at_pkr || null,
+            seo: existing.seo || null,
+            status: nextStatus,
+            ...(trashedAt ? { trashed_at: trashedAt } : {}),
+          };
+          await env.DB.prepare(
+            `INSERT INTO catalog_products
+             (id, slug, name, gender, category, subcategory, price_pkr, description, fabric, care, badge, visible, images_json, variants_json, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET
+               visible = excluded.visible,
+               images_json = excluded.images_json,
+               updated_at = excluded.updated_at`
+          ).bind(
+            existing.id,
+            existing.slug,
+            existing.name,
+            existing.gender,
+            existing.category,
+            existing.subcategory || '',
+            existing.price_pkr,
+            existing.description || '',
+            existing.fabric || '',
+            existing.care || '',
+            existing.badge || null,
+            visible,
+            JSON.stringify(imagesPayload),
+            JSON.stringify(existing.variants || []),
+            now
+          ).run();
+          affected++;
+        }
+      }
     } catch (e) {
       if (/no such table/i.test(e.message || '')) {
         return errorResponse('apply migrations/0004_catalog_overrides.sql first', 503, 'migration_required');
       }
       throw e;
     }
-    return jsonResponse({ ok: true, deleted_samples: defaultProductsList.length, cleaned_skus: skus.length });
+    return jsonResponse({ ok: true, bulk_action: bulkAction, affected, skipped });
   }
 
   if (action === 'reset') {
@@ -399,8 +447,9 @@ export async function onRequestPost(context) {
           }
         : null)
     : (existing.seo || null);
+  const trashedAt = status === 'trash' ? (existing.trashed_at || now) : undefined;
   const imagesPayload = (details.length || compareAtPkr || status !== 'published' || (seo && (seo.title || seo.description || seo.keywords)))
-    ? { gallery: images, details, compare_at_pkr: compareAtPkr, seo, status }
+    ? { gallery: images, details, compare_at_pkr: compareAtPkr, seo, status, ...(trashedAt ? { trashed_at: trashedAt } : {}) }
     : images;
 
   try {

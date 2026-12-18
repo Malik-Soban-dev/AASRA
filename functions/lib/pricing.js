@@ -114,9 +114,10 @@ function parseImagesPayload(imagesJson) {
       compare_at_pkr: Number(raw.compare_at_pkr) > 0 ? Number(raw.compare_at_pkr) : null,
       seo: raw.seo && typeof raw.seo === 'object' ? raw.seo : null,
       status,
+      trashed_at: typeof raw.trashed_at === 'string' && raw.trashed_at ? raw.trashed_at : null,
     };
   }
-  return { gallery: [], details: null, compare_at_pkr: null, seo: null, status: null };
+  return { gallery: [], details: null, compare_at_pkr: null, seo: null, status: null, trashed_at: null };
 }
 
 function hydrateColorsAndImages(row, fallbackImages = [], fallbackColors = []) {
@@ -178,6 +179,7 @@ function hydrateColorsAndImages(row, fallbackImages = [], fallbackColors = []) {
     compare_at_pkr: payload.compare_at_pkr,
     seo: payload.seo,
     status: payload.status,
+    trashed_at: payload.trashed_at || null,
   };
 }
 
@@ -218,6 +220,7 @@ export function mergeCatalogProducts(baseCatalog, overrideRows = [], categoryRow
         badge: row.badge !== undefined ? (row.badge || null) : orig.badge,
         seo: h.seo || orig.seo || null,
         status,
+        trashed_at: status === 'trash' ? (h.trashed_at || row.updated_at || null) : null,
         visible: status === 'published' && vis,
         images: h.images.length > 0 ? h.images : orig.images,
         variants: h.variants.length > 0 ? h.variants : orig.variants,
@@ -244,6 +247,7 @@ export function mergeCatalogProducts(baseCatalog, overrideRows = [], categoryRow
         badge: row.badge || null,
         seo: h.seo || null,
         status,
+        trashed_at: status === 'trash' ? (h.trashed_at || row.updated_at || null) : null,
         visible: status === 'published' && vis,
         images: h.images,
         variants: h.variants,

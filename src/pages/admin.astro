@@ -860,6 +860,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <option value="pending-payment">Pending payment</option>
               <option value="cancelled">Cancelled</option>
               <option value="refunded">Refunded</option>
+              <option value="trash">Trash (90-day retention)</option>
             </select>
             <input id="ord-search" type="text" placeholder="Search order ID, name, phone, city, tracking…" style="min-width:240px;" />
             <button id="ord-search-btn" class="btn btn-sm">Search</button>
@@ -875,14 +876,24 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <button id="ord-export-btn" type="button" class="btn btn-sm">Export Filtered CSV</button>
             <a href="/api/admin/slip?status=paid,packed&amp;layout=a4" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;" title="Print A4 packing slips for all Paid &amp; Packed orders">Print Slips (A4)</a>
             <a href="/api/admin/slip?status=paid,packed&amp;layout=thermal" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;" title="Print 4x6 thermal labels for all Paid &amp; Packed orders">4×6 Thermal</a>
-            <button id="ord-clear-all" type="button" class="btn btn-danger btn-sm" hidden>Delete All Listed Orders</button>
+            <button id="ord-trash-btn" type="button" class="btn btn-ghost btn-sm">Trash (<span id="ord-trash-cnt">0</span>)</button>
             <button id="ord-refresh" class="btn btn-ghost btn-sm">Refresh</button>
           </div>
+        </div>
+        <div class="wp-bulk-bar" style="margin-bottom:10px;">
+          <select id="ord-bulk-action" style="width:auto; min-width:190px;">
+            <option value="">Bulk actions…</option>
+            <option value="pack">Mark Packed (Paid orders)</option>
+            <option value="trash">Move to Trash (90 days)</option>
+          </select>
+          <button type="button" id="ord-bulk-apply" class="btn btn-ghost btn-sm">Apply</button>
+          <span id="ord-bulk-count" class="muted" style="font-size:12px;"></span>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
+                <th style="width:32px;"><input id="ord-select-all" type="checkbox" aria-label="Select all orders" /></th>
                 <th>Order</th>
                 <th>Status</th>
                 <th>Customer</th>
@@ -1087,14 +1098,24 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <button type="button" class="btn btn-ghost btn-sm" data-prod-filter="trash">Trash (<span id="cnt-trash">0</span>)</button>
           </div>
           <div class="toolbar-group">
-            <button id="prod-delete-samples" type="button" class="btn btn-danger btn-sm" hidden>Delete All Sample Products</button>
             <button id="prod-refresh" class="btn btn-ghost btn-sm">Refresh</button>
           </div>
+        </div>
+        <div class="wp-bulk-bar" style="margin-bottom:10px;">
+          <select id="prod-bulk-action" style="width:auto; min-width:190px;">
+            <option value="">Bulk actions…</option>
+            <option value="published">Publish</option>
+            <option value="draft">Move to Draft</option>
+            <option value="trash">Move to Trash (90 days)</option>
+          </select>
+          <button type="button" id="prod-bulk-apply" class="btn btn-ghost btn-sm">Apply</button>
+          <span id="prod-bulk-count" class="muted" style="font-size:12px;"></span>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
+                <th style="width:32px;"><input id="prod-select-all" type="checkbox" aria-label="Select all products" /></th>
                 <th>Product</th>
                 <th>Category / Sub</th>
                 <th>Swatches</th>
@@ -3802,31 +3823,64 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('ov-refresh').addEventListener('click', loadOverview);
 
     // ---- Orders ----
+    function trashDaysRemaining(trashedAt) {
+      if (!trashedAt) return 90;
+      const ms = Date.now() - Date.parse(trashedAt);
+      if (!Number.isFinite(ms) || ms < 0) return 90;
+      return Math.max(0, 90 - Math.floor(ms / 86400000));
+    }
+
+    function syncOrdBulkOptions(isTrashView) {
+      const sel = document.getElementById('ord-bulk-action');
+      if (!sel) return;
+      sel.innerHTML = isTrashView
+        ? '<option value="">Bulk actions…</option><option value="restore">Restore from Trash</option><option value="delete">Delete Forever</option>'
+        : '<option value="">Bulk actions…</option><option value="pack">Mark Packed (Paid orders)</option><option value="trash">Move to Trash (90 days)</option>';
+    }
+
+    function updateOrdBulkCount() {
+      const checks = [...document.querySelectorAll('[data-ord-check]:checked')];
+      const lbl = document.getElementById('ord-bulk-count');
+      if (lbl) lbl.textContent = checks.length ? `${checks.length} selected` : '';
+    }
+
     async function loadOrders() {
       const status = document.getElementById('ord-status').value;
       const q = document.getElementById('ord-search').value.trim();
       const params = new URLSearchParams({ status, q, limit: '75' });
+      const isTrash = status === 'trash';
+      syncOrdBulkOptions(isTrash);
+      const selAll = document.getElementById('ord-select-all');
+      if (selAll) selAll.checked = false;
       try {
         const data = await api('/api/admin/orders?' + params.toString());
         const tb = document.getElementById('ord-tbody');
         const orders = data.orders || [];
-        const clearBtn = document.getElementById('ord-clear-all');
-        if (clearBtn) {
-          clearBtn.hidden = orders.length === 0;
-          clearBtn.textContent = status === 'all' ? `Delete All Orders (${orders.length})` : `Delete All ${status} (${orders.length})`;
-        }
-        tb.innerHTML = orders.length ? orders.map((o) => `
+        const trashCnt = Number(data.trash_count || 0);
+        const trCntEl = document.getElementById('ord-trash-cnt');
+        if (trCntEl) trCntEl.textContent = String(trashCnt);
+        const trBtn = document.getElementById('ord-trash-btn');
+        if (trBtn) trBtn.className = isTrash ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
+
+        tb.innerHTML = orders.length ? orders.map((o) => {
+          const daysLeft = isTrash ? trashDaysRemaining(o.trashed_at) : null;
+          const actHtml = isTrash
+            ? `<button type="button" class="btn btn-ghost btn-sm" data-ord-act="restore" data-ord-id="${esc(o.id)}">Restore</button> <button type="button" class="btn btn-danger btn-sm" data-ord-act="delete" data-ord-id="${esc(o.id)}">Delete Forever</button>`
+            : `<button type="button" class="btn btn-ghost btn-sm" data-ord-act="trash" data-ord-id="${esc(o.id)}">Trash</button>`;
+          return `
           <tr class="clickable" data-open-order="${esc(o.id)}">
+            <td><input type="checkbox" data-ord-check="${esc(o.id)}" aria-label="Select ${esc(o.id)}" /></td>
             <td class="mono">${esc(o.id)}</td>
-            <td><span class="badge b-${esc(o.status)}">${esc(o.status)}</span></td>
+            <td><span class="badge b-${esc(o.status === 'trash' ? 'bad' : o.status)}">${esc(o.status)}</span>${isTrash ? `<div class="muted" style="font-size:11px; margin-top:2px;">Deletes in ${daysLeft}d</div>` : ''}</td>
             <td>${esc(o.customer_name)}<br><span class="muted">${esc(o.phone)}</span></td>
             <td>${esc(o.city)}</td>
             <td>${esc(fmtPKR(o.total))}</td>
             <td class="mono">${o.tracking_number ? esc((o.courier || '') + ' ' + o.tracking_number) : '—'}</td>
             <td class="muted">${esc(fmtDate(o.created_at))}</td>
-            <td style="white-space:nowrap;"><button type="button" class="btn btn-danger btn-sm" data-ord-act="delete" data-ord-id="${esc(o.id)}">Delete</button></td>
-          </tr>
-        `).join('') : '<tr><td colspan="8" class="muted">No matching orders.</td></tr>';
+            <td style="white-space:nowrap;">${actHtml}</td>
+          </tr>`;
+        }).join('') : `<tr><td colspan="9" class="muted">${isTrash ? 'Trash is empty. Orders moved to Trash are kept for 90 days before automatic deletion.' : 'No matching orders.'}</td></tr>`;
+        updateOrdBulkCount();
       } catch (e) {
         if (e.message !== 'unauthorized') showToast(e.message);
       }
@@ -3834,13 +3888,34 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('ord-status').addEventListener('change', loadOrders);
     document.getElementById('ord-search-btn').addEventListener('click', loadOrders);
     document.getElementById('ord-refresh').addEventListener('click', loadOrders);
-    document.getElementById('ord-clear-all')?.addEventListener('click', async () => {
-      const status = document.getElementById('ord-status').value || 'all';
-      const label = status === 'all' ? 'ALL orders' : `all '${status}' orders`;
-      if (!confirm(`Permanently delete ${label} and their payments, events, sourcing, and stock holds from the database? This cannot be undone.`)) return;
+    document.getElementById('ord-trash-btn')?.addEventListener('click', () => {
+      const sel = document.getElementById('ord-status');
+      if (!sel) return;
+      sel.value = sel.value === 'trash' ? 'all' : 'trash';
+      loadOrders();
+    });
+    document.getElementById('ord-select-all')?.addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      document.querySelectorAll('[data-ord-check]').forEach((cb) => { cb.checked = checked; });
+      updateOrdBulkCount();
+    });
+    document.getElementById('ord-tbody')?.addEventListener('change', (e) => {
+      if (e.target.matches('[data-ord-check]')) updateOrdBulkCount();
+    });
+    document.getElementById('ord-bulk-apply')?.addEventListener('click', async () => {
+      const bulkAction = document.getElementById('ord-bulk-action')?.value || '';
+      const ids = [...document.querySelectorAll('[data-ord-check]:checked')].map((cb) => cb.dataset.ordCheck);
+      if (!bulkAction) return showToast('Choose a bulk action first.');
+      if (!ids.length) return showToast('Select at least one order first.');
+      if (bulkAction === 'delete' && !confirm(`Permanently delete ${ids.length} trashed order(s)? This cannot be undone.`)) return;
+      if (bulkAction === 'trash' && !confirm(`Move ${ids.length} selected order(s) to Trash? They will be kept for 90 days before automatic deletion.`)) return;
       try {
-        const res = await api('/api/admin/orders', { method: 'POST', body: JSON.stringify({ action: 'delete_all', status }) });
-        showToast(`Deleted ${res.deleted || 0} order(s) completely`);
+        const res = await api('/api/admin/orders', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'bulk', bulk_action: bulkAction, order_ids: ids }),
+        });
+        document.getElementById('ord-bulk-action').value = '';
+        showToast(`Applied to ${res.affected || 0} order(s)${res.skipped ? ` (${res.skipped} skipped)` : ''}`);
         loadOrders();
         if (typeof loadOverview === 'function') loadOverview();
       } catch (err) { showToast(err.message); }
@@ -4111,10 +4186,17 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             </div>
           </div>
 
-          <div class="action-box" style="border-color:#f0bebe;">
-            <strong style="color:var(--bad-fg);">Delete Demo / Test Order</strong>
-            <p class="muted" style="margin:4px 0 8px;">Removes this order and all its payments, events, sourcing &amp; finance links from D1 (and releases any active stock hold).</p>
-            <button class="btn btn-danger btn-sm" data-ord-act="delete" data-ord-id="${esc(order.id)}">Delete Order Completely</button>
+          <div class="action-box" style="border-color:#eed7a1;">
+            ${order.status === 'trash'
+              ? `<strong style="color:var(--bad-fg);">In Trash (Auto-deletes in ${trashDaysRemaining(order.trashed_at)} days)</strong>
+                 <p class="muted" style="margin:4px 0 8px;">Restore this order back to its previous status, or delete it permanently now.</p>
+                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                   <button class="btn btn-sm" data-ord-act="restore" data-ord-id="${esc(order.id)}">Restore Order</button>
+                   <button class="btn btn-danger btn-sm" data-ord-act="delete" data-ord-id="${esc(order.id)}">Delete Permanently</button>
+                 </div>`
+              : `<strong>Move to Trash (90-Day Retention)</strong>
+                 <p class="muted" style="margin:4px 0 8px;">Hides this order from active lists &amp; finance and releases any stock hold. Kept in Trash for 90 days before automatic deletion.</p>
+                 <button class="btn btn-ghost btn-sm" data-ord-act="trash" data-ord-id="${esc(order.id)}">Move to Trash</button>`}
           </div>
 
           <div class="section-h">Payments</div>
@@ -4153,12 +4235,32 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (e.target.id === 'ord-drawer-bg') document.getElementById('ord-drawer-bg').hidden = true;
     });
 
+    window.doTrashOrder = async (orderId) => {
+      try {
+        await api('/api/admin/orders', { method: 'POST', body: JSON.stringify({ order_id: orderId, action: 'trash' }) });
+        document.getElementById('ord-drawer-bg').hidden = true;
+        showToast(`Order ${orderId} moved to Trash (auto-deletes in 90 days)`);
+        loadOrders();
+        if (typeof loadOverview === 'function') loadOverview();
+      } catch (e) { showToast(e.message); }
+    };
+
+    window.doRestoreOrder = async (orderId) => {
+      try {
+        const res = await api('/api/admin/orders', { method: 'POST', body: JSON.stringify({ order_id: orderId, action: 'restore' }) });
+        showToast(`Order ${orderId} restored (${res.status})`);
+        await window.openOrder(orderId);
+        loadOrders();
+        if (typeof loadOverview === 'function') loadOverview();
+      } catch (e) { showToast(e.message); }
+    };
+
     window.doDeleteOrder = async (orderId) => {
-      if (!confirm(`Delete order ${orderId} completely from the database (orders, payments, events, sourcing & holds)? This cannot be undone.`)) return;
+      if (!confirm(`Permanently delete order ${orderId} from Trash? This cannot be undone.`)) return;
       try {
         await api('/api/admin/orders', { method: 'POST', body: JSON.stringify({ order_id: orderId, action: 'delete' }) });
         document.getElementById('ord-drawer-bg').hidden = true;
-        showToast(`Deleted order ${orderId}`);
+        showToast(`Permanently deleted order ${orderId}`);
         loadOrders();
         if (typeof loadOverview === 'function') loadOverview();
       } catch (e) { showToast(e.message); }
@@ -5284,6 +5386,18 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     }
 
     let prodStatusFilter = 'active';
+    function syncProdBulkOptions() {
+      const sel = document.getElementById('prod-bulk-action');
+      if (!sel) return;
+      sel.innerHTML = prodStatusFilter === 'trash'
+        ? '<option value="">Bulk actions…</option><option value="draft">Restore Draft</option><option value="published">Publish</option><option value="delete">Delete Permanently</option>'
+        : '<option value="">Bulk actions…</option><option value="published">Publish</option><option value="draft">Move to Draft</option><option value="trash">Move to Trash (90 days)</option>';
+    }
+    function updateProdBulkCount() {
+      const checks = [...document.querySelectorAll('[data-prod-check]:checked')];
+      const lbl = document.getElementById('prod-bulk-count');
+      if (lbl) lbl.textContent = checks.length ? `${checks.length} selected` : '';
+    }
     function renderProducts() {
       const q = (document.getElementById('prod-search').value || '').trim().toLowerCase();
       const catFilterVal = document.getElementById('prod-cat-filter')?.value || 'all';
@@ -5293,12 +5407,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const tEl = document.getElementById('cnt-trash');
       if (dEl) dEl.textContent = String(draftCount);
       if (tEl) tEl.textContent = String(trashCount);
-      const sampleCount = productsList.filter((p) => p.is_sample).length;
-      const delSamplesBtn = document.getElementById('prod-delete-samples');
-      if (delSamplesBtn) {
-        delSamplesBtn.hidden = sampleCount === 0;
-        delSamplesBtn.textContent = `Delete All Sample Products (${sampleCount})`;
-      }
+      syncProdBulkOptions();
+      const selAll = document.getElementById('prod-select-all');
+      if (selAll) selAll.checked = false;
 
       document.querySelectorAll('[data-prod-filter]').forEach((b) => {
         const active = b.dataset.prodFilter === prodStatusFilter;
@@ -5322,16 +5433,17 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         const st = p.status || (p.visible ? 'published' : 'draft');
         const thumb = (p.images && p.images[0]) || '/images/look/banner-runway.jpg';
         const dots = (p.colors || []).map((c) => `<span title="${esc(c.name)}" style="display:inline-block;width:13px;height:13px;border-radius:50%;background:${esc(c.hex || '#ccc')};border:1px solid rgba(0,0,0,0.2);margin-right:3px;vertical-align:middle;"></span>`).join('');
+        const daysLeft = st === 'trash' ? trashDaysRemaining(p.trashed_at) : null;
         const stBadge = st === 'published'
           ? '<span class="badge b-paid">Published</span>'
           : st === 'draft'
             ? '<span class="badge b-warn">Draft</span>'
-            : '<span class="badge b-bad">Trash</span>';
+            : `<span class="badge b-bad">Trash</span><div class="muted" style="font-size:11px; margin-top:2px;">Deletes in ${daysLeft}d</div>`;
         const actionsHtml = st === 'trash'
           ? `
             <button type="button" class="btn btn-ghost btn-sm" data-prod-status="${esc(p.id)}" data-next-status="draft">Restore Draft</button>
             <button type="button" class="btn btn-sm" data-prod-status="${esc(p.id)}" data-next-status="published">Publish</button>
-            <button type="button" class="btn btn-danger btn-sm" data-prod-delete="${esc(p.id)}">Delete</button>
+            <button type="button" class="btn btn-danger btn-sm" data-prod-delete="${esc(p.id)}">Delete Forever</button>
           `
           : `
             <button type="button" class="btn btn-ghost btn-sm" data-prod-edit="${esc(p.id)}">Edit</button>
@@ -5339,10 +5451,11 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             ${st === 'published'
               ? `<button type="button" class="btn btn-ghost btn-sm" data-prod-status="${esc(p.id)}" data-next-status="draft">Draft</button>`
               : `<button type="button" class="btn btn-ghost btn-sm" data-prod-status="${esc(p.id)}" data-next-status="published">Publish</button>`}
-            <button type="button" class="btn btn-danger btn-sm" data-prod-delete="${esc(p.id)}">Delete</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-prod-status="${esc(p.id)}" data-next-status="trash">Trash</button>
           `;
         return `
         <tr data-prod-row="${esc(p.id)}">
+          <td><input type="checkbox" data-prod-check="${esc(p.id)}" aria-label="Select ${esc(p.id)}" /></td>
           <td>
             <div style="display:flex;align-items:center;gap:10px;">
               <img src="${esc(thumb)}" alt="" style="width:36px;height:46px;object-fit:cover;border-radius:4px;border:1px solid var(--line);" />
@@ -5359,23 +5472,37 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           <td>${stBadge}</td>
           <td style="white-space:nowrap;">${actionsHtml}</td>
         </tr>`;
-      }).join('') : '<tr><td colspan="7" class="muted">No products in this view.</td></tr>';
+      }).join('') : `<tr><td colspan="8" class="muted">${prodStatusFilter === 'trash' ? 'Trash is empty. Trashed products are kept for 90 days before automatic deletion.' : 'No products in this view.'}</td></tr>`;
+      updateProdBulkCount();
     }
 
     document.getElementById('prod-search').addEventListener('input', renderProducts);
     document.getElementById('prod-cat-filter')?.addEventListener('change', renderProducts);
     document.getElementById('prod-refresh').addEventListener('click', loadProducts);
-    document.getElementById('prod-delete-samples')?.addEventListener('click', async () => {
-      const cnt = productsList.filter((p) => p.is_sample).length;
-      if (!cnt) return;
-      if (!confirm(`Permanently delete all ${cnt} sample/placeholder products and clear their stock & costings from the database?\n\nYour real custom products will not be touched.`)) return;
+    document.getElementById('prod-select-all')?.addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      document.querySelectorAll('[data-prod-check]').forEach((cb) => { cb.checked = checked; });
+      updateProdBulkCount();
+    });
+    document.getElementById('prod-tbody')?.addEventListener('change', (e) => {
+      if (e.target.matches('[data-prod-check]')) updateProdBulkCount();
+    });
+    document.getElementById('prod-bulk-apply')?.addEventListener('click', async () => {
+      const bulkAction = document.getElementById('prod-bulk-action')?.value || '';
+      const ids = [...document.querySelectorAll('[data-prod-check]:checked')].map((cb) => cb.dataset.prodCheck);
+      if (!bulkAction) return showToast('Choose a bulk action first.');
+      if (!ids.length) return showToast('Select at least one product first.');
+      if (bulkAction === 'delete' && !confirm(`Permanently delete ${ids.length} trashed product(s) and clear their stock/costings? This cannot be undone.`)) return;
+      if (bulkAction === 'trash' && !confirm(`Move ${ids.length} selected product(s) to Trash? They will stay in Trash for 90 days before automatic deletion.`)) return;
       try {
-        const res = await api('/api/admin/products', { method: 'POST', body: JSON.stringify({ action: 'delete_samples' }) });
-        showToast(`Deleted ${res.deleted_samples || cnt} sample products & cleaned ${res.cleaned_skus || 0} SKUs`);
+        const res = await api('/api/admin/products', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'bulk', bulk_action: bulkAction, ids }),
+        });
+        document.getElementById('prod-bulk-action').value = '';
+        showToast(`Applied to ${res.affected || 0} product(s)${res.skipped ? ` (${res.skipped} skipped)` : ''}`);
         loadProducts();
-      } catch (err) {
-        showToast(err.message);
-      }
+      } catch (err) { showToast(err.message); }
     });
     document.getElementById('prod-status-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-prod-filter]');
@@ -5658,6 +5785,8 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (actBtn) {
         const act = actBtn.dataset.ordAct;
         const oid = actBtn.dataset.ordId;
+        if (act === 'trash') return window.doTrashOrder(oid);
+        if (act === 'restore') return window.doRestoreOrder(oid);
         if (act === 'delete') return window.doDeleteOrder(oid);
         if (act === 'pack') return window.doOrderAction(oid, 'pack');
         if (act === 'deliver') return window.doFulfill(oid, 'deliver');
@@ -5666,6 +5795,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         if (act === 'cancel') return window.doCancel(oid);
         if (act === 'note') return window.doAddNote(oid);
       }
+      if (e.target.closest('[data-ord-check]')) return;
       const openRow = e.target.closest('[data-open-order]');
       if (openRow) return window.openOrder(openRow.dataset.openOrder);
 
