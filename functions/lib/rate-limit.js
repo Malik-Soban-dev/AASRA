@@ -58,6 +58,8 @@ export const RATE_LIMIT_RULES = {
   'POST:/api/admin/newsletter': { limit: 15, windowSec: 60 },
   'GET:/api/reviews': { limit: 60, windowSec: 60 },
   'POST:/api/reviews': { limit: 5, windowSec: 60 },
+  'GET:/api/viewers': { limit: 120, windowSec: 60 },
+  'POST:/api/viewers': { limit: 120, windowSec: 60 },
   'POST:/api/stock-alert': { limit: 10, windowSec: 60 },
   'GET:/api/admin/reviews': { limit: 60, windowSec: 60 },
   'POST:/api/admin/reviews': { limit: 30, windowSec: 60 },

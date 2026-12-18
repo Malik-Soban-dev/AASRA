@@ -1307,6 +1307,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="shipping">Shipping &amp; Delivery</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="contact">Contact &amp; Social</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="whatsapp">WhatsApp Concierge</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="viewers">Live Viewers</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="seo">SEO &amp; Pixels</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="settings">View All</button>
               </div>
@@ -1481,6 +1482,39 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <div style="margin-top:8px;">
                   <label class="muted">Pre-filled Customer Message</label>
                   <input id="sf-wa-prefill" type="text" placeholder="Hi AASRA, I need help with sizing or an order." style="width:100%;" />
+                </div>
+              </div>
+              <div class="card" data-sf-opt="viewers">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+                  <div>
+                    <strong>Product Page Live Viewers Counter</strong>
+                    <div class="muted">Shows how many people are currently viewing a product on /item &amp; /product pages. Supports real live D1 tracking, simulated range, or both combined.</div>
+                  </div>
+                  <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;">
+                    <input id="sf-vw-enabled" type="checkbox" checked /> Enabled
+                  </label>
+                </div>
+                <div class="form-row">
+                  <div>
+                    <label class="muted">Counting Mode</label>
+                    <select id="sf-vw-mode" style="width:100%;">
+                      <option value="both">Both (Real Live + Simulated Range)</option>
+                      <option value="live">Real Live Viewers Only</option>
+                      <option value="simulated">Simulated Range Only</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="muted">Active Window (seconds)</label>
+                    <input id="sf-vw-window" type="number" min="30" max="900" value="180" style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:8px;">
+                  <div><label class="muted">Simulated Min</label><input id="sf-vw-min" type="number" min="0" max="500" value="4" style="width:100%;" /></div>
+                  <div><label class="muted">Simulated Max</label><input id="sf-vw-max" type="number" min="0" max="500" value="14" style="width:100%;" /></div>
+                </div>
+                <div style="margin-top:8px;">
+                  <label class="muted">Display Label (use <code>{'{count}'}</code> for the number)</label>
+                  <input id="sf-vw-label" type="text" placeholder="{count} people are viewing this right now" style="width:100%;" />
                 </div>
               </div>
             </div>
@@ -7495,6 +7529,19 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (waLbl) waLbl.value = sfConfig.concierge?.whatsapp_label || 'WhatsApp Help';
       const waPre = document.getElementById('sf-wa-prefill');
       if (waPre) waPre.value = sfConfig.concierge?.whatsapp_prefill || 'Hi AASRA, I need help with sizing or an order.';
+      const vw = sfConfig.viewer_counter || { enabled: true, mode: 'both', min: 4, max: 14, window_sec: 180, label: '{count} people are viewing this right now' };
+      const vwEn = document.getElementById('sf-vw-enabled');
+      if (vwEn) vwEn.checked = vw.enabled !== false;
+      const vwMode = document.getElementById('sf-vw-mode');
+      if (vwMode) vwMode.value = ['both', 'live', 'simulated'].includes(vw.mode) ? vw.mode : 'both';
+      const vwMin = document.getElementById('sf-vw-min');
+      if (vwMin) vwMin.value = vw.min ?? 4;
+      const vwMax = document.getElementById('sf-vw-max');
+      if (vwMax) vwMax.value = vw.max ?? 14;
+      const vwWin = document.getElementById('sf-vw-window');
+      if (vwWin) vwWin.value = vw.window_sec ?? 180;
+      const vwLbl = document.getElementById('sf-vw-label');
+      if (vwLbl) vwLbl.value = vw.label || '{count} people are viewing this right now';
 
       // Shipping & Delivery Rates
       if (!sfConfig.shipping) sfConfig.shipping = { free_shipping_threshold_pkr: 20000, dispatch_time_days: 2, notes: '', rates: [] };
@@ -9316,6 +9363,14 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           whatsapp_number: document.getElementById('sf-wa-number')?.value.trim() || '',
           whatsapp_label: document.getElementById('sf-wa-label')?.value.trim() || 'WhatsApp Help',
           whatsapp_prefill: document.getElementById('sf-wa-prefill')?.value.trim() || 'Hi AASRA, I need help with sizing or an order.',
+        },
+        viewer_counter: {
+          enabled: document.getElementById('sf-vw-enabled')?.checked !== false,
+          mode: document.getElementById('sf-vw-mode')?.value || 'both',
+          min: Math.max(0, Number(document.getElementById('sf-vw-min')?.value ?? 4)),
+          max: Math.max(0, Number(document.getElementById('sf-vw-max')?.value ?? 14)),
+          window_sec: Math.max(30, Number(document.getElementById('sf-vw-window')?.value ?? 180)),
+          label: document.getElementById('sf-vw-label')?.value.trim() || '{count} people are viewing this right now',
         },
         pages: cleanPages,
         custom_pages: cleanCustomPages,

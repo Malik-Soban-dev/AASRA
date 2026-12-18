@@ -1106,6 +1106,14 @@ export const DEFAULT_STOREFRONT_CONFIG = {
     whatsapp_label: 'WhatsApp Help',
     whatsapp_prefill: 'Hi AASRA, I need help with sizing or an order.',
   },
+  viewer_counter: {
+    enabled: true,
+    mode: 'both',
+    min: 4,
+    max: 14,
+    window_sec: 180,
+    label: '{count} people are viewing this right now',
+  },
   pages: {
     home: DEFAULT_HOME_BLOCKS,
     women: DEFAULT_WOMEN_BLOCKS,
@@ -1870,6 +1878,25 @@ export function normalizeStorefrontConfig(raw) {
     base.concierge.whatsapp_number = waDigits.length >= 7 && waDigits.length <= 15 ? waDigits : '';
     base.concierge.whatsapp_label = cleanStr(raw.concierge.whatsapp_label, base.concierge.whatsapp_label, 32) || base.concierge.whatsapp_label;
     base.concierge.whatsapp_prefill = cleanStr(raw.concierge.whatsapp_prefill, base.concierge.whatsapp_prefill, 160);
+  }
+
+  if (raw.viewer_counter && typeof raw.viewer_counter === 'object') {
+    const mode = ['both', 'live', 'simulated'].includes(raw.viewer_counter.mode)
+      ? raw.viewer_counter.mode
+      : base.viewer_counter.mode;
+    const rawMin = Number(raw.viewer_counter.min);
+    const rawMax = Number(raw.viewer_counter.max);
+    const lo = Number.isFinite(rawMin) ? Math.max(0, Math.min(500, Math.round(rawMin))) : base.viewer_counter.min;
+    const hi = Number.isFinite(rawMax) ? Math.max(lo, Math.min(500, Math.round(rawMax))) : Math.max(lo, base.viewer_counter.max);
+    const win = Number(raw.viewer_counter.window_sec);
+    base.viewer_counter = {
+      enabled: raw.viewer_counter.enabled !== false,
+      mode,
+      min: lo,
+      max: hi,
+      window_sec: Number.isFinite(win) ? Math.max(30, Math.min(900, Math.round(win))) : base.viewer_counter.window_sec,
+      label: cleanStr(raw.viewer_counter.label, base.viewer_counter.label, 100) || base.viewer_counter.label,
+    };
   }
 
   return base;
