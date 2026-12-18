@@ -1015,7 +1015,11 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               </div>
               <div><label class="muted">Price (PKR)</label><input id="np-price" type="number" min="100" required style="width:100%;" /></div>
               <div><label class="muted">Compare-at PKR (optional)</label><input id="np-compare" type="number" min="0" placeholder="e.g. 16500" style="width:100%;" /></div>
-              <div><label class="muted">SKU Prefix</label><input id="np-sku" type="text" placeholder="AS-W901" required style="width:100%;" /></div>
+              <div>
+                <label class="muted">SKU Prefix (auto from name)</label>
+                <input id="np-sku" type="text" placeholder="Auto-generated from name" style="width:100%;" />
+                <div id="np-sku-preview" class="muted mono" style="font-size:11px; margin-top:3px;"></div>
+              </div>
               <div><label class="muted">Sizes (comma)</label><input id="np-sizes" type="text" value="S,M,L" required style="width:100%;" /></div>
               <div><label class="muted">Initial Stock / Variant</label><input id="np-stock" type="number" min="0" value="5" style="width:100%;" /></div>
             </div>
@@ -6074,6 +6078,55 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       renderProducts();
     });
 
+    let npSkuCustom = false;
+    function computeAutoSkuPrefix() {
+      const name = (document.getElementById('np-name')?.value || '').trim();
+      const gender = npGender?.value === 'men' ? 'M' : 'W';
+      const catCode = String(npCat?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 2) || 'PD';
+      const words = name.toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').trim().split(/\s+/).filter(Boolean);
+      let nameCode = 'ITEM';
+      if (words.length >= 2) {
+        nameCode = (words[0].slice(0, 2) + words.slice(1).map((w) => w[0]).join('')).slice(0, 4);
+      } else if (words.length === 1) {
+        nameCode = words[0].slice(0, 4);
+      }
+      const base = `AS-${gender}${catCode}-${nameCode}`;
+      const used = new Set((productsList || []).map((p) => p.id));
+      if (!used.has(base)) return base;
+      let n = 2;
+      while (used.has(`${base}-${n}`)) n++;
+      return `${base}-${n}`;
+    }
+
+    function updateSkuPreview() {
+      const skuEl = document.getElementById('np-sku');
+      const prevEl = document.getElementById('np-sku-preview');
+      if (!skuEl) return;
+      const nameVal = (document.getElementById('np-name')?.value || '').trim();
+      if (!npSkuCustom) {
+        skuEl.value = nameVal ? computeAutoSkuPrefix() : '';
+      }
+      if (!prevEl) return;
+      const rawPref = (skuEl.value || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      const pref = rawPref ? (rawPref.startsWith('AS-') ? rawPref : `AS-${rawPref}`) : '';
+      if (!pref) {
+        prevEl.textContent = 'Type product name to auto-generate SKU';
+        return;
+      }
+      const firstColor = (npColorsList.querySelector('.cb-name')?.value || 'Natural')
+        .toUpperCase().replace(/[^A-Z ]/g, '').split(' ').filter(Boolean).map((w) => w.slice(0, 3)).join('').slice(0, 4) || 'STD';
+      const firstSize = (document.getElementById('np-sizes')?.value || 'S').split(',')[0].trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'S';
+      prevEl.textContent = `Sample SKU: ${pref}-${firstColor}-${firstSize}`;
+    }
+
+    document.getElementById('np-sku')?.addEventListener('input', (e) => {
+      npSkuCustom = Boolean(e.target.value.trim());
+      updateSkuPreview();
+    });
+    ['np-name', 'np-sizes'].forEach((id) => document.getElementById(id)?.addEventListener('input', updateSkuPreview));
+    [npGender, npCat].forEach((el) => el?.addEventListener('change', updateSkuPreview));
+    npColorsList?.addEventListener('input', updateSkuPreview);
+
     document.getElementById('prod-create-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const colors = readColorRows(npColorsList);
@@ -6109,9 +6162,11 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         });
         showToast('Product added to D1 catalog');
         e.target.reset();
+        npSkuCustom = false;
         npColorsList.innerHTML = '';
         npGalleryList.innerHTML = '';
         addColorRow(npColorsList, { name: 'Natural', hex: '#d8d0c4', image: '/images/look/banner-runway.jpg' });
+        updateSkuPreview();
         loadProducts();
       } catch (e2) { showToast(e2.message); }
     });

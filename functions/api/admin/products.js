@@ -99,6 +99,28 @@ function normalizeGallery(rawImages, colors) {
   return out;
 }
 
+function buildAutoSkuPrefix(name, gender, category, existingIds = new Set()) {
+  const g = gender === 'men' ? 'M' : 'W';
+  const catCode = String(category || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 2) || 'PD';
+  const words = String(name || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9 ]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  let nameCode = 'ITEM';
+  if (words.length >= 2) {
+    nameCode = (words[0].slice(0, 2) + words.slice(1).map((w) => w[0]).join('')).slice(0, 4);
+  } else if (words.length === 1) {
+    nameCode = words[0].slice(0, 4);
+  }
+  const base = `AS-${g}${catCode}-${nameCode}`;
+  if (!existingIds.has(base)) return base;
+  let n = 2;
+  while (existingIds.has(`${base}-${n}`)) n++;
+  return `${base}-${n}`;
+}
+
 function buildVariants(skuBase, colors, sizes) {
   const prefix = skuBase.startsWith('AS-') ? skuBase : `AS-${skuBase}`;
   const variants = [];
@@ -302,14 +324,20 @@ export async function onRequestPost(context) {
     const category = slugify(body.category) || 'new-in';
     const subcategory = slugify(body.subcategory) || '';
     const price = Number(body.price_pkr);
-    const skuPrefix = sanitizeString(body.sku_prefix, 24).toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    let skuPrefix = String(sanitizeString(body.sku_prefix, 24) || '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
     const sizesRaw = Array.isArray(body.sizes) ? body.sizes : String(body.sizes || 'S,M,L').split(',');
     const sizes = sizesRaw.map((s) => sanitizeString(s, 12).toUpperCase().replace(/[^A-Z0-9]/g, '')).filter(Boolean);
 
     if (!name) return errorResponse('product name is required', 400, 'missing_name');
     if (!Number.isInteger(price) || price <= 0) return errorResponse('price_pkr must be a positive integer', 400, 'invalid_price');
-    if (!skuPrefix) return errorResponse('sku_prefix is required (e.g. AS-W901)', 400, 'missing_sku');
     if (sizes.length === 0) return errorResponse('at least one size is required', 400, 'missing_sizes');
+
+    const existingIds = new Set((catalog.products || []).map((p) => p.id));
+    if (!skuPrefix) {
+      skuPrefix = buildAutoSkuPrefix(name, gender, category, existingIds);
+    } else if (!skuPrefix.startsWith('AS-')) {
+      skuPrefix = `AS-${skuPrefix}`;
+    }
 
     const id = sanitizeString(body.id, 40) || skuPrefix;
     const slug = sanitizeString(body.slug, 120) || slugify(name);
@@ -370,7 +398,7 @@ export async function onRequestPost(context) {
       throw e;
     }
 
-    return jsonResponse({ ok: true, id, slug, variants_created: variants.length });
+    return jsonResponse({ ok: true, id, slug, sku_prefix: id, variants_created: variants.length });
   }
 
   // action === 'update'
