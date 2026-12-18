@@ -30,10 +30,6 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
         <p class="as-muted" id="dyn-fit" hidden style="font-size:.82rem;margin-top:4px;letter-spacing:.04em;text-transform:uppercase;"></p>
         <div id="as-pdp-rating-pill" hidden style="margin-bottom:0.4rem;"></div>
         <p class="as-pdp-price" id="dyn-price"></p>
-        <div id="as-live-viewers" class="as-live-viewers" hidden aria-live="polite">
-          <span class="as-live-dot" aria-hidden="true"></span>
-          <span id="as-live-viewers-text"></span>
-        </div>
         <p class="as-muted" id="dyn-desc" style="margin-top:var(--as-s4);max-width:44ch"></p>
         <p class="as-muted" id="dyn-model-info" hidden style="margin-top:6px;font-size:.82rem;font-style:italic;"></p>
 
@@ -124,6 +120,11 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
         <div class="as-price" id="dyn-sticky-price" style="font-size:.82rem"></div>
       </div>
       <button type="button" class="as-btn as-btn--solid" id="dyn-sticky-add" disabled>Select size</button>
+    </div>
+
+    <div id="as-live-viewers" class="as-live-viewers" hidden aria-live="polite">
+      <span class="as-live-dot" aria-hidden="true"></span>
+      <span id="as-live-viewers-text"></span>
     </div>
   </div>
 
