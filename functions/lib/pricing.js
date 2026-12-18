@@ -68,10 +68,10 @@ export function mergeCatalogCategories(baseCategories, categoryRows = [], produc
   if (Array.isArray(productRows) && productRows.length > 0) {
     for (const p of productRows) {
       if (!p || !['women', 'men'].includes(p.gender)) continue;
-      if (p.status === 'trash') continue;
+      if (p.status === 'trash' || p.status === 'deleted') continue;
       if (p.images_json) {
         const parsed = parseImagesPayload(p.images_json);
-        if (parsed.status === 'trash') continue;
+        if (parsed.status === 'trash' || parsed.status === 'deleted') continue;
       }
       const catSlug = normCatSlug(p.category);
       if (!catSlug) continue;
@@ -107,7 +107,7 @@ function parseImagesPayload(imagesJson) {
     return { gallery: raw, details: null, compare_at_pkr: null, seo: null };
   }
   if (raw && typeof raw === 'object') {
-    const status = ['published', 'draft', 'trash'].includes(raw.status) ? raw.status : null;
+    const status = ['published', 'draft', 'trash', 'deleted'].includes(raw.status) ? raw.status : null;
     return {
       gallery: Array.isArray(raw.gallery) ? raw.gallery : [],
       details: Array.isArray(raw.details) ? raw.details : null,
@@ -189,8 +189,14 @@ export function mergeCatalogProducts(baseCatalog, overrideRows = [], categoryRow
     return { ...base, categories, products };
   }
   const byId = new Map(products.map((p, idx) => [p.id, idx]));
+  const deletedIds = new Set();
   for (const row of overrideRows) {
     if (!row || !row.id) continue;
+    const payload = parseImagesPayload(row.images_json);
+    if (payload.status === 'deleted') {
+      deletedIds.add(row.id);
+      continue;
+    }
     if (byId.has(row.id)) {
       const idx = byId.get(row.id);
       const orig = products[idx];
@@ -246,8 +252,9 @@ export function mergeCatalogProducts(baseCatalog, overrideRows = [], categoryRow
       });
     }
   }
-  const categories = mergeCatalogCategories(base.categories, categoryRows, products);
-  return { ...base, categories, products };
+  const visibleProducts = deletedIds.size ? products.filter((p) => !deletedIds.has(p.id)) : products;
+  const categories = mergeCatalogCategories(base.categories, categoryRows, visibleProducts);
+  return { ...base, categories, products: visibleProducts };
 }
 
 export async function syncCatalogFromDb(db) {

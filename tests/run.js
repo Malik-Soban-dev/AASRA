@@ -5395,6 +5395,128 @@ t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work c
   }
 });
 
+t('Delete single sample/custom product and Delete All Sample Products clean D1 stock, costings & catalog', async () => {
+  const { onRequestGet: adminProdGet, onRequestPost: adminProdPost } = await import('../functions/api/admin/products.js');
+  const { mergeCatalogProducts } = await import('../functions/lib/pricing.js');
+  const baseCatalog = JSON.parse(src('data/products.json'));
+
+  const catalogRows = new Map();
+  // Seed a real custom product alongside sample stock & costings
+  catalogRows.set('REAL-1', {
+    id: 'REAL-1',
+    slug: 'real-abaya',
+    name: 'Real Abaya',
+    gender: 'women',
+    category: 'dresses',
+    subcategory: 'kurtas',
+    price_pkr: 9500,
+    description: 'Real product',
+    fabric: 'Nida',
+    care: 'Dry clean',
+    badge: 'NEW',
+    visible: 1,
+    images_json: JSON.stringify(['/images/real.jpg']),
+    variants_json: JSON.stringify([{ sku: 'AS-REAL-1-BLK-M', size: 'M', color: 'Black' }]),
+    updated_at: '2026-12-18T00:00:00Z',
+  });
+  const stockSkus = new Set(['AS-W001-IVO-S', 'AS-W002-CLA-M', 'AS-REAL-1-BLK-M']);
+  const costingSkus = new Set(['AS-W001-IVO-S', 'AS-REAL-1-BLK-M']);
+
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async run() {
+              if (/DELETE FROM stock WHERE sku = \?/i.test(sql)) {
+                stockSkus.delete(args[0]);
+              } else if (/DELETE FROM product_costings WHERE sku = \?/i.test(sql)) {
+                costingSkus.delete(args[0]);
+              } else if (/DELETE FROM catalog_products WHERE id = \?/i.test(sql)) {
+                catalogRows.delete(args[0]);
+              } else if (/INSERT OR REPLACE INTO catalog_products/i.test(sql)) {
+                catalogRows.set(args[0], {
+                  id: args[0],
+                  slug: args[1],
+                  name: '[Deleted Sample]',
+                  gender: 'women',
+                  category: 'deleted',
+                  subcategory: '',
+                  price_pkr: 0,
+                  visible: 0,
+                  images_json: '{"gallery":[],"status":"deleted"}',
+                  variants_json: '[]',
+                  updated_at: args[2],
+                });
+              }
+              return { success: true };
+            },
+            async first() { return null; },
+            async all() { return { results: [] }; },
+          };
+        },
+        async all() {
+          if (/FROM catalog_products/i.test(sql)) return { results: [...catalogRows.values()] };
+          return { results: [] };
+        },
+      };
+    },
+    async batch(stmts) {
+      const res = [];
+      for (const s of stmts) res.push(await s.run());
+      return res;
+    },
+  };
+  const env = { DB: db, ADMIN_API_KEY: 'k1' };
+  const hdr = { Authorization: 'Bearer k1', 'Content-Type': 'application/json' };
+
+  // Test single sample delete
+  const delOne = await adminProdPost({
+    request: new Request('https://aasra.shop/api/admin/products', {
+      method: 'POST',
+      headers: hdr,
+      body: JSON.stringify({ action: 'delete', id: 'W001' }),
+    }),
+    env,
+  });
+  const delOneJson = await delOne.json();
+  assert.strictEqual(delOneJson.ok, true);
+  assert.ok(!stockSkus.has('AS-W001-IVO-S'));
+  assert.ok(!costingSkus.has('AS-W001-IVO-S'));
+
+  // Verify W001 is completely gone from mergeCatalogProducts
+  const mergedAfterOne = mergeCatalogProducts(baseCatalog, [...catalogRows.values()], []);
+  assert.ok(!mergedAfterOne.products.some((p) => p.id === 'W001'));
+  assert.ok(mergedAfterOne.products.some((p) => p.id === 'REAL-1'));
+
+  // Test Delete All Sample Products
+  const delAll = await adminProdPost({
+    request: new Request('https://aasra.shop/api/admin/products', {
+      method: 'POST',
+      headers: hdr,
+      body: JSON.stringify({ action: 'delete_samples' }),
+    }),
+    env,
+  });
+  const delAllJson = await delAll.json();
+  assert.strictEqual(delAllJson.ok, true);
+  assert.strictEqual(delAllJson.deleted_samples, 34);
+  assert.strictEqual(delAllJson.cleaned_skus, 256);
+  assert.ok(!stockSkus.has('AS-W002-CLA-M'));
+  assert.ok(stockSkus.has('AS-REAL-1-BLK-M'));
+  assert.ok(costingSkus.has('AS-REAL-1-BLK-M'));
+
+  // Verify GET /api/admin/products now returns ONLY the real custom product
+  const afterGet = await adminProdGet({
+    request: new Request('https://aasra.shop/api/admin/products', { headers: { Authorization: 'Bearer k1' } }),
+    env,
+  });
+  const afterJson = await afterGet.json();
+  assert.strictEqual(afterJson.products.length, 1);
+  assert.strictEqual(afterJson.products[0].id, 'REAL-1');
+  assert.ok(src('src/pages/admin.astro').includes('prod-delete-samples'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================
