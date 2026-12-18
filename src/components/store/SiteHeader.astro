@@ -38,7 +38,7 @@ const megaFeature = {
       <a class="as-icon-btn" href="/wishlist" aria-label="Wishlist">
         <svg viewBox="0 0 24 24"><path d="M12 21S4 14.5 4 9a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 5.5-8 12-8 12z" /></svg>
       </a>
-      <a class="as-icon-btn" href="/cart" aria-label="Shopping bag">
+      <a class="as-icon-btn" href="/cart" id="as-header-bag" aria-label="Shopping bag">
         <svg viewBox="0 0 24 24"><path d="M6 8h12l1 13H5L6 8z" /><path d="M9 8V6a3 3 0 016 0v2" /></svg>
         <span class="as-bag-count" id="as-bag-count" hidden>0</span>
       </a>
@@ -237,6 +237,14 @@ const megaFeature = {
   syncBag();
   window.addEventListener('storage', syncBag);
   window.addEventListener('aasra:cart', syncBag);
+  document.getElementById('as-header-bag')?.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (location.pathname === '/cart' || location.pathname === '/checkout') return;
+    if (typeof window.__aasra_openBagDrawer === 'function') {
+      e.preventDefault();
+      window.__aasra_openBagDrawer();
+    }
+  });
 
   // The header persists across client-side navigation: reset per-page state on each page.
   document.addEventListener('astro:page-load', () => {
