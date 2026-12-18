@@ -5892,6 +5892,8 @@ t('Live Product Viewers API + Storefront Config support real D1 tracking, simula
   assert.ok(src('src/pages/item.astro').includes('as-live-viewers'));
   assert.ok(src('src/pages/product/[slug].astro').includes('as-live-viewers'));
   assert.ok(src('src/pages/admin.astro').includes('sf-vw-mode'));
+  assert.ok(src('src/pages/admin.astro').includes('data-sf-view="viewers"'));
+  assert.ok(src('src/pages/admin.astro').includes("'whatsapp', 'viewers', 'seo'"));
   assert.ok(src('src/styles/store.css').includes('.as-live-viewers'));
 });
 

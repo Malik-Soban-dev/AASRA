@@ -779,6 +779,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <button class="tab-btn" data-tab="storefront" data-sf-view="whatsapp">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>WhatsApp Concierge</span>
               </button>
+              <button class="tab-btn" data-tab="storefront" data-sf-view="viewers">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Live Viewers</span>
+              </button>
               <button class="tab-btn" data-tab="storefront" data-sf-view="seo">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>SEO &amp; Pixels</span>
               </button>
@@ -3797,6 +3800,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       shipping: ['Shipping & Delivery', 'Control free-shipping threshold, dispatch days, and city-by-city flat rates across Pakistan.'],
       contact: ['Contact & Social', 'Edit support email, business hours, atelier note, and Instagram / Facebook / TikTok / YouTube links.'],
       whatsapp: ['WhatsApp Concierge', 'Configure the floating WhatsApp Help button number, label, and pre-filled message.'],
+      viewers: ['Live Product Viewers', 'Configure the product page live viewer counter (Real Live D1, Simulated Range, or Both).'],
       seo: ['SEO & Pixels', 'Set default storefront meta tags, search verification codes, GA4, Meta, and TikTok pixels.'],
       settings: ['Appearance & Options', 'Configure header menus, footer, WhatsApp concierge, SEO, and analytics pixels.'],
     };
@@ -7669,7 +7673,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     function applySfSectionView(view, shouldPushPreview = false) {
       sfSectionView = view || 'home';
       const isPresets = sfSectionView === 'presets';
-      const isOption = ['header', 'footer', 'shipping', 'contact', 'whatsapp', 'seo', 'settings'].includes(sfSectionView);
+      const isOption = ['header', 'footer', 'shipping', 'contact', 'whatsapp', 'viewers', 'seo', 'settings'].includes(sfSectionView);
       const isBuilder = ['home', 'women', 'men', 'campaigns'].includes(sfSectionView);
       sfPageKey = isOption ? 'settings' : (isPresets ? 'presets' : sfSectionView);
       if (sfUserPreviewPref === null) {
