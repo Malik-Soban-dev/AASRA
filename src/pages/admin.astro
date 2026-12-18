@@ -2629,6 +2629,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       <section id="tab-finance" hidden>
         <div class="toolbar">
           <div class="toolbar-group">
+            <div id="fin-mode-switch" class="tabs" style="padding:3px; background:var(--surface); border:1px solid var(--line); border-radius:8px;">
+              <button type="button" class="tab-btn active" data-fin-mode="simple" style="padding:5px 12px; font-size:12.5px;">Simple Mode (Daily)</button>
+              <button type="button" class="tab-btn" data-fin-mode="advanced" style="padding:5px 12px; font-size:12.5px;">Full Finance &amp; FBR</button>
+            </div>
             <select id="fin-period">
               <option value="this_month">This Month</option>
               <option value="last_30d">Last 30 Days</option>
@@ -2641,12 +2645,120 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <input id="fin-to" type="date" hidden />
             <button id="fin-refresh-btn" type="button" class="btn btn-sm">Apply</button>
           </div>
-          <div class="toolbar-group">
+          <div id="fin-adv-toolbar" class="toolbar-group" hidden>
             <button id="fin-tour-start-btn" type="button" class="btn btn-sm" style="background:#b45309; border-color:#b45309;">Start Guided Tutorial (9 Steps)</button>
             <button id="fin-export-exp-btn" type="button" class="btn btn-ghost btn-sm">Export FBR Expenses CSV</button>
             <button id="fin-export-sales-btn" type="button" class="btn btn-sm">Export Sales &amp; WHT CSV</button>
           </div>
         </div>
+
+        <!-- SIMPLE MODE (DEFAULT — ZERO CLUTTER) -->
+        <div id="fin-simple-wrap">
+          <div id="fin-simple-kpis" class="grid-kpi" style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));"></div>
+
+          <!-- One-time Return Address box (auto-hides once saved) -->
+          <div id="fin-simple-setup-card" class="card" hidden style="margin-bottom:16px; border-color:#eed7a1; background:#fffdf7;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+              <div>
+                <strong style="font-size:14.5px;">Quick Setup (1 Minute): Return Address for Parcel Slips</strong>
+                <div class="muted" style="font-size:12.5px;">Add your dispatch address &amp; phone once so your packing slips print ready to stick.</div>
+              </div>
+            </div>
+            <form id="fin-simple-setup-form" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+              <div style="flex:2; min-width:220px;">
+                <label class="muted" style="font-size:12px;">Return / Dispatch Address</label>
+                <input id="fin-sim-addr" type="text" placeholder="e.g. House 12, Block B, Johar Town, Lahore" required style="width:100%;" />
+              </div>
+              <div style="flex:1; min-width:160px;">
+                <label class="muted" style="font-size:12px;">Phone Number</label>
+                <input id="fin-sim-phone" type="text" placeholder="e.g. 0300-1234567" required style="width:100%;" />
+              </div>
+              <button type="submit" class="btn btn-sm">Save &amp; Hide</button>
+            </form>
+          </div>
+
+          <div class="grid-2" style="align-items:start;">
+            <!-- Simple Card 1: Orders to Buy & Quick 3-Box Cost -->
+            <div class="card" style="margin:0;">
+              <strong style="display:block; font-size:15px; margin-bottom:4px;">1. Orders to Buy &amp; Check Profit</strong>
+              <p class="muted" style="margin:0 0 12px; font-size:12.5px;">When a paid order comes in, it shows here. Set what it cost you once, and mark it bought when you pick it up.</p>
+
+              <!-- Inline 3-box Quick Cost editor (hidden until Set Cost clicked) -->
+              <div id="fin-quick-cost-box" hidden style="margin-bottom:14px; padding:12px; background:#f8f6f2; border:1px solid var(--line); border-radius:8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                  <strong id="fin-qc-title" style="font-size:13.5px;">Set Cost</strong>
+                  <button id="fin-qc-cancel" type="button" class="btn btn-ghost btn-sm">Cancel</button>
+                </div>
+                <form id="fin-qc-form">
+                  <input id="fin-qc-sku" type="hidden" />
+                  <input id="fin-qc-name" type="hidden" />
+                  <input id="fin-qc-price" type="hidden" />
+                  <div class="form-row">
+                    <div>
+                      <label class="muted" style="font-size:11.5px;">What Vendor Charged (Rs)</label>
+                      <input id="fin-qc-cost" type="number" min="0" required style="width:100%;" />
+                    </div>
+                    <div>
+                      <label class="muted" style="font-size:11.5px;">Courier + Pickup (Rs)</label>
+                      <input id="fin-qc-ship" type="number" min="0" value="300" style="width:100%;" />
+                    </div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div>
+                      <label class="muted" style="font-size:11.5px;">Packing + Ads per Piece (Rs)</label>
+                      <input id="fin-qc-ops" type="number" min="0" value="250" style="width:100%;" />
+                    </div>
+                    <div style="display:flex; align-items:flex-end;">
+                      <button type="submit" class="btn btn-sm" style="width:100%;">Save Cost</button>
+                    </div>
+                  </div>
+                  <div id="fin-qc-preview" class="muted" style="margin-top:8px; font-size:12px;"></div>
+                </form>
+              </div>
+
+              <div id="fin-simple-orders" style="display:flex; flex-direction:column; gap:8px;">
+                <div class="muted" style="font-size:13px;">Loading…</div>
+              </div>
+            </div>
+
+            <!-- Simple Card 2: 3-Box Quick Bill Logger -->
+            <div class="card" style="margin:0;">
+              <strong style="display:block; font-size:15px; margin-bottom:4px;">2. Log Any Business Expense (30 Seconds)</strong>
+              <p class="muted" style="margin:0 0 12px; font-size:12.5px;">Only fill this when you pay for stock, courier, packaging, or ads.</p>
+              <form id="fin-simple-bill-form">
+                <div style="margin-bottom:8px;">
+                  <label class="muted" style="font-size:12px;">Paid To / What Was It For?</label>
+                  <input id="fin-sb-what" type="text" placeholder="e.g. Haji Cloth (suit), TCS bill, or Packaging flyers" required style="width:100%;" />
+                </div>
+                <div class="form-row">
+                  <div>
+                    <label class="muted" style="font-size:12px;">Amount Paid (Rs)</label>
+                    <input id="fin-sb-amt" type="number" min="1" placeholder="e.g. 4500" required style="width:100%;" />
+                  </div>
+                  <div>
+                    <label class="muted" style="font-size:12px;">How Did You Pay?</label>
+                    <select id="fin-sb-pay" style="width:100%;">
+                      <option value="bank">Bank / Raast / JazzCash</option>
+                      <option value="cash">Cash</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <button type="submit" class="btn btn-sm">Save Expense</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-open-adv="expenses">Attach Receipt / Print FBR Voucher →</button>
+                </div>
+              </form>
+
+              <div style="margin-top:14px; border-top:1px solid var(--line); padding-top:10px;">
+                <strong style="font-size:12.5px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em;">Recent Bills</strong>
+                <div id="fin-simple-bills-list" style="margin-top:8px; display:flex; flex-direction:column; gap:6px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FULL FINANCE & FBR MODE (OPTIONAL / ADVANCED) -->
+        <div id="fin-advanced-wrap" hidden>
 
         <!-- Interactive Step-by-Step Guided Tutorial -->
         <div id="fin-tour-card" class="fin-tour-card" hidden>
@@ -3186,6 +3298,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             </form>
           </div>
         </div>
+        </div><!-- /fin-advanced-wrap -->
       </section>
     </main>
       </div>
@@ -10636,6 +10749,137 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     let finReconciliations = [];
     let finSummaryCache = null;
 
+    function switchFinanceMode(mode) {
+      const isAdv = mode === 'advanced';
+      document.querySelectorAll('#fin-mode-switch [data-fin-mode]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.finMode === mode);
+      });
+      const simWrap = document.getElementById('fin-simple-wrap');
+      const advWrap = document.getElementById('fin-advanced-wrap');
+      const advBar = document.getElementById('fin-adv-toolbar');
+      if (simWrap) simWrap.hidden = isAdv;
+      if (advWrap) advWrap.hidden = !isAdv;
+      if (advBar) advBar.hidden = !isAdv;
+    }
+
+    function openQuickCostBox(sku, name, fallbackPrice) {
+      const box = document.getElementById('fin-quick-cost-box');
+      if (!box) return;
+      const existing = finCostingsList.find((c) => c.sku === sku);
+      const catProd = finCatalogProducts.find((p) => (p.variants || []).some((v) => v.sku === sku) || p.id === sku);
+      const sellPrice = existing?.selling_price_pkr || catProd?.price_pkr || fallbackPrice || 0;
+      document.getElementById('fin-qc-sku').value = sku || '';
+      document.getElementById('fin-qc-name').value = existing?.product_name || name || catProd?.name || sku || '';
+      document.getElementById('fin-qc-price').value = String(sellPrice);
+      document.getElementById('fin-qc-cost').value = String(existing?.cost_pkr || '');
+      document.getElementById('fin-qc-ship').value = String((existing?.courier_actual_pkr ?? 250) + (existing?.inbound_pickup_pkr ?? 50));
+      document.getElementById('fin-qc-ops').value = String((existing?.packaging_pkr ?? 150) + (existing?.ads_pkr ?? 100));
+      document.getElementById('fin-qc-title').textContent = `Set Cost for ${name || sku} (Selling: ${fmtPKR(sellPrice)})`;
+      updateQuickCostPreview();
+      box.hidden = false;
+      document.getElementById('fin-qc-cost')?.focus();
+    }
+
+    function updateQuickCostPreview() {
+      const prev = document.getElementById('fin-qc-preview');
+      if (!prev) return;
+      const sell = Number(document.getElementById('fin-qc-price')?.value || 0);
+      const cost = Number(document.getElementById('fin-qc-cost')?.value || 0);
+      const ship = Number(document.getElementById('fin-qc-ship')?.value || 0);
+      const ops = Number(document.getElementById('fin-qc-ops')?.value || 0);
+      const estFee = Math.round(sell * 0.06); // ~6% rough Safepay + FBR WHT
+      const profit = sell - cost - ship - ops - estFee;
+      prev.innerHTML = sell > 0
+        ? `Est. Profit after cost, shipping, packing &amp; ~6% gateway/tax: <strong style="color:${profit >= 0 ? 'var(--ok-fg)' : 'var(--bad-fg)'};">${esc(fmtPKR(profit))}</strong>`
+        : '';
+    }
+
+    function renderSimpleFinance(data) {
+      const s = data.summary || {};
+      const kpis = document.getElementById('fin-simple-kpis');
+      if (kpis) {
+        const profitTxt = (s.paid_orders_count || 0) === 0
+          ? 'Rs 0'
+          : ((s.uncosted_orders_count || 0) > 0 && (s.unit_profit_total_pkr || 0) === 0
+            ? 'Set cost on order'
+            : fmtPKR(s.unit_profit_total_pkr || 0));
+        kpis.innerHTML = `
+          <div class="kpi"><div class="kpi-label">Money In (${s.paid_orders_count || 0} Paid Orders)</div><div class="kpi-val">${esc(fmtPKR(s.gross_sales_pkr || 0))}</div><div class="kpi-sub">Total paid by customers</div></div>
+          <div class="kpi"><div class="kpi-label">Money Out (Bills Logged)</div><div class="kpi-val">${esc(fmtPKR(s.total_expenses_pkr || 0))}</div><div class="kpi-sub">Stock, courier, ads &amp; packing</div></div>
+          <div class="kpi"><div class="kpi-label">To Buy Today</div><div class="kpi-val">${esc(String(s.to_buy_items_count || 0))} pcs</div><div class="kpi-sub">${(s.cash_float_needed_pkr || 0) > 0 ? esc(fmtPKR(s.cash_float_needed_pkr)) + ' cash needed' : 'Nothing pending right now'}</div></div>
+          <div class="kpi"><div class="kpi-label">Est. Profit</div><div class="kpi-val" style="font-size:22px;">${esc(profitTxt)}</div><div class="kpi-sub">${(s.uncosted_orders_count || 0) > 0 ? s.uncosted_orders_count + ' order(s) need cost' : 'After costs &amp; delivery'}</div></div>
+        `;
+      }
+
+      // Auto-hide 1-minute return address setup once saved
+      const setupCard = document.getElementById('fin-simple-setup-card');
+      if (setupCard) {
+        const hasAddr = !!(finSettingsCache?.business_address || '').trim();
+        const hasPhone = !!(finSettingsCache?.business_phone || '').trim();
+        setupCard.hidden = hasAddr && hasPhone;
+        if (!setupCard.hidden) {
+          const a = document.getElementById('fin-sim-addr');
+          const p = document.getElementById('fin-sim-phone');
+          if (a && !a.value) a.value = finSettingsCache?.business_address || '';
+          if (p && !p.value) p.value = finSettingsCache?.business_phone || '';
+        }
+      }
+
+      // Simple Orders List
+      const ordBox = document.getElementById('fin-simple-orders');
+      if (ordBox) {
+        if (!finSourcingQueue.length && !finOrderProfits.length) {
+          ordBox.innerHTML = '<div class="muted" style="padding:10px 0; font-size:13px;">No paid orders waiting right now. As soon as a customer pays, it shows up here so you know what to buy and pack.</div>';
+        } else if (finSourcingQueue.length) {
+          ordBox.innerHTML = finSourcingQueue.map((r) => {
+            const uncosted = Number(r.wholesale_cost_pkr || 0) <= 0;
+            const bought = r.status === 'ordered' || r.status === 'qc_ready' || !!r.expense_id;
+            const profitRow = finOrderProfits.find((op) => op.order_id === r.order_id);
+            return `
+              <div style="border:1px solid var(--line); border-radius:8px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div>
+                  <strong>${esc(r.product_name)}</strong> <span class="mono muted" style="font-size:11.5px;">×${esc(r.qty)} · ${esc(r.sku)}</span><br>
+                  <span class="muted" style="font-size:12px;">Order ${esc(r.order_id)} (${esc(r.customer_name)}, ${esc(r.city)})</span>
+                  ${profitRow && profitRow.costing_complete ? `<br><span style="font-size:12px; color:var(--ok-fg);">Est. Profit: <strong>${esc(fmtPKR(profitRow.net_profit_pkr))}</strong></span>` : ''}
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  ${uncosted ? `<button type="button" class="btn btn-ghost btn-sm" data-sim-setcost="${esc(r.sku)}" data-sim-name="${esc(r.product_name)}">Set Cost</button>` : ''}
+                  ${bought
+                    ? `<span class="badge b-ok">${r.status === 'qc_ready' ? 'Ready to Ship' : 'Bought ✓'}</span>`
+                    : `<button type="button" class="btn btn-sm" data-src-pay="${esc(r.id)}">I Bought It</button>`}
+                </div>
+              </div>`;
+          }).join('');
+        } else {
+          ordBox.innerHTML = finOrderProfits.slice(0, 8).map((op) => `
+            <div style="border:1px solid var(--line); border-radius:8px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+              <div>
+                <strong class="mono">${esc(op.order_id)}</strong> · ${esc(op.customer_name)}<br>
+                <span class="muted" style="font-size:12px;">Paid ${esc(fmtPKR(op.gross_pkr))}</span>
+              </div>
+              <div>
+                ${op.costing_complete
+                  ? `<strong style="color:${op.net_profit_pkr >= 0 ? 'var(--ok-fg)' : 'var(--bad-fg)'};">Profit: ${esc(fmtPKR(op.net_profit_pkr))}</strong>`
+                  : '<span class="badge b-warn">Paid · Shipped</span>'}
+              </div>
+            </div>`).join('');
+        }
+      }
+
+      // Recent 5 Bills
+      const billsBox = document.getElementById('fin-simple-bills-list');
+      if (billsBox) {
+        const exps = (data.expenses || []).slice(0, 5);
+        billsBox.innerHTML = exps.length
+          ? exps.map((e) => `
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; padding:5px 0; border-bottom:1px dashed var(--line);">
+                <span><strong>${esc(e.vendor_name)}</strong> <span class="muted">(${esc(e.expense_date)})</span></span>
+                <span class="mono"><strong>${esc(fmtPKR(e.amount_pkr))}</strong></span>
+              </div>`).join('')
+          : '<div class="muted" style="font-size:12.5px;">No bills logged yet.</div>';
+      }
+    }
+
     function switchFinanceSubTab(sub) {
       document.querySelectorAll('#fin-subtabs [data-fin-sub]').forEach((b) => {
         b.classList.toggle('active', b.dataset.finSub === sub);
@@ -10771,6 +11015,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     }
 
     function startFinanceTour(stepIdx = 0) {
+      switchFinanceMode('advanced');
       renderFinanceTourStep(stepIdx);
       document.getElementById('fin-tour-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
@@ -10782,6 +11027,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     }
 
     function jumpToSetCost(sku, productName = '', fallbackPrice = 0) {
+      switchFinanceMode('advanced');
       switchFinanceSubTab('pricing');
       const existing = finCostingsList.find((c) => c.sku === sku);
       const skuEl = document.getElementById('calc-sku');
@@ -11145,6 +11391,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         renderCostingsTable();
         renderOrderProfitsTable();
         renderReconTable();
+        renderSimpleFinance(data);
 
         const kpis = document.getElementById('fin-kpis');
         if (kpis) {
@@ -11235,6 +11482,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       }
     }
 
+    document.getElementById('fin-mode-switch')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-fin-mode]');
+      if (btn) switchFinanceMode(btn.dataset.finMode);
+    });
     document.getElementById('fin-subtabs')?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-fin-sub]');
       if (btn) switchFinanceSubTab(btn.dataset.finSub);
@@ -11263,6 +11514,17 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (dot) renderFinanceTourStep(Number(dot.dataset.tourStep || 0));
     });
     document.getElementById('tab-finance')?.addEventListener('click', (e) => {
+      const advBtn = e.target.closest('[data-open-adv]');
+      if (advBtn) {
+        switchFinanceMode('advanced');
+        switchFinanceSubTab(advBtn.dataset.openAdv);
+        return;
+      }
+      const simSetBtn = e.target.closest('[data-sim-setcost]');
+      if (simSetBtn) {
+        openQuickCostBox(simSetBtn.dataset.simSetcost, simSetBtn.dataset.simName || '');
+        return;
+      }
       const tourBtn = e.target.closest('[data-start-tour]');
       if (tourBtn) {
         startFinanceTour(Number(tourBtn.dataset.startTour || 0));
@@ -11276,6 +11538,104 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const jumpBtn = e.target.closest('[data-jump-cost]');
       if (jumpBtn) {
         jumpToSetCost(jumpBtn.dataset.jumpCost, jumpBtn.dataset.jumpName || '');
+      }
+    });
+
+    document.getElementById('fin-qc-cancel')?.addEventListener('click', () => {
+      const box = document.getElementById('fin-quick-cost-box');
+      if (box) box.hidden = true;
+    });
+    ['fin-qc-cost', 'fin-qc-ship', 'fin-qc-ops'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', updateQuickCostPreview);
+    });
+    document.getElementById('fin-qc-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const sku = (document.getElementById('fin-qc-sku')?.value || '').trim();
+      const product_name = (document.getElementById('fin-qc-name')?.value || '').trim() || sku;
+      const selling_price_pkr = Number(document.getElementById('fin-qc-price')?.value || 0);
+      const cost_pkr = Number(document.getElementById('fin-qc-cost')?.value || 0);
+      const courier_actual_pkr = Number(document.getElementById('fin-qc-ship')?.value || 0);
+      const packaging_pkr = Number(document.getElementById('fin-qc-ops')?.value || 0);
+      try {
+        await api('/api/admin/finance', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'save_costing',
+            sku,
+            product_name,
+            sourcing_type: 'wholesale',
+            cost_pkr,
+            inbound_pickup_pkr: 0,
+            karigar_pkr: 0,
+            finishing_pkr: 0,
+            packaging_pkr,
+            ads_pkr: 0,
+            courier_charged_pkr: 250,
+            courier_actual_pkr,
+            return_buffer_pct: 3,
+            vendor_tax_status: 'cnic',
+            payment_mode: 'card',
+            selling_price_pkr,
+          }),
+        });
+        document.getElementById('fin-quick-cost-box').hidden = true;
+        showToast(`Saved cost for ${sku}`);
+        loadFinance();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('fin-simple-setup-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const addr = (document.getElementById('fin-sim-addr')?.value || '').trim();
+      const phone = (document.getElementById('fin-sim-phone')?.value || '').trim();
+      try {
+        await api('/api/admin/finance', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'save_settings',
+            is_atl: finSettingsCache?.is_atl !== false,
+            ntn: finSettingsCache?.ntn || '',
+            business_address: addr,
+            business_phone: phone,
+            card_share_pct: finSettingsCache?.card_share_pct ?? 70,
+            sales_tax_wht_pct: finSettingsCache?.sales_tax_wht_pct ?? 2,
+          }),
+        });
+        showToast('Dispatch address & phone saved!');
+        loadFinance();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('fin-simple-bill-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const what = (document.getElementById('fin-sb-what')?.value || '').trim();
+      const amt = Number(document.getElementById('fin-sb-amt')?.value || 0);
+      const pay = document.getElementById('fin-sb-pay')?.value || 'bank';
+      const today = new Date().toISOString().slice(0, 10);
+      try {
+        await api('/api/admin/finance', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'add_expense',
+            expense_date: today,
+            category: 'other',
+            vendor_name: what,
+            vendor_tax_status: 'cnic',
+            payment_method: pay,
+            amount_pkr: amt,
+            description: what,
+          }),
+        });
+        document.getElementById('fin-sb-what').value = '';
+        document.getElementById('fin-sb-amt').value = '';
+        showToast('Expense saved!');
+        loadFinance();
+      } catch (err) {
+        showToast(err.message);
       }
     });
 

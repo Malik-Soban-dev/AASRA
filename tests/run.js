@@ -5372,6 +5372,10 @@ t('Parcel Slips, Finance & FBR Ledger, Pricing Calculator, and Terms page work c
   // Finance UI sub-tabs & condition-based guidance checks
   const adminSrc = src('src/pages/admin.astro');
   for (const needle of [
+    'id="fin-simple-wrap"',
+    'id="fin-advanced-wrap"',
+    'switchFinanceMode',
+    'openQuickCostBox',
     'id="fin-subtabs"',
     'data-fin-sub="overview"',
     'data-fin-sub="sourcing"',
