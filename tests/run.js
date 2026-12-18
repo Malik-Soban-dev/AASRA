@@ -5895,6 +5895,31 @@ t('Live Product Viewers API + Storefront Config support real D1 tracking, simula
   assert.ok(src('src/styles/store.css').includes('.as-live-viewers'));
 });
 
+t('Storefront UX enhancements: /item cross-sell + sticky bar + lightbox, Fit filters, and Bag drawer shipping & upsell', async () => {
+  const itemSrc = src('src/pages/item.astro');
+  assert.ok(itemSrc.includes('dyn-related'));
+  assert.ok(itemSrc.includes('dyn-stickybar'));
+  assert.ok(itemSrc.includes('as-lightbox'));
+
+  const slugSrc = src('src/pages/product/[slug].astro');
+  assert.ok(slugSrc.includes('as-lightbox'));
+  assert.ok(slugSrc.includes('as-stickybar'));
+
+  for (const plp of ['src/pages/shop.astro', 'src/components/store/CategoryPage.astro', 'src/pages/category.astro']) {
+    const s = src(plp);
+    assert.ok(s.includes('as-facet-fits'), `${plp} missing Fit filter`);
+    assert.ok(s.includes('data-filter-instock'), `${plp} missing In-stock filter`);
+  }
+
+  const layoutSrc = src('src/components/layout/StoreLayout.astro');
+  assert.ok(layoutSrc.includes('as-added-ship'));
+  assert.ok(layoutSrc.includes('as-added-upsell'));
+
+  const cssSrc = src('src/styles/store.css');
+  assert.ok(cssSrc.includes('.as-lightbox'));
+  assert.ok(cssSrc.includes('.as-added-upsell'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================

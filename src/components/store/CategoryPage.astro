@@ -124,6 +124,10 @@ const catBreadcrumb = {
             ))}
           </div>
         </div>
+        <div class="as-facet" id="as-facet-fits-wrap" hidden>
+          <p class="as-facet-legend">Fit</p>
+          <div class="as-facet-opts" id="as-facet-fits"></div>
+        </div>
         <div class="as-facet">
           <p class="as-facet-legend">Availability</p>
           <div class="as-facet-opts">
@@ -149,6 +153,7 @@ const catBreadcrumb = {
           data-id={p.id}
           data-cat={p.category || ''}
           data-sub={p.subcategory || ''}
+          data-fit={p.fit || ''}
           data-badge={p.badge || ''}
           data-orig-idx={i}
           data-colors={p.colors.map((c) => c.name).join(',')}
@@ -187,7 +192,7 @@ const catBreadcrumb = {
     const badge = document.querySelector('[data-filter-count]');
     const clearBtn = document.querySelector('[data-filter-clear]');
     const noMatch = document.getElementById('as-nomatch');
-    const active = { sub: null, cat: null, color: null, size: null, instock: false };
+    const active = { sub: null, cat: null, color: null, size: null, fit: null, instock: false };
     let stockMap = null;
     let stockPromise = null;
     const loadStock = () => {
@@ -234,6 +239,7 @@ const catBreadcrumb = {
       document.querySelectorAll('[data-filter-cat]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterCat === active.cat)));
       document.querySelectorAll('[data-filter-color]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterColor === active.color)));
       document.querySelectorAll('[data-filter-size]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterSize === active.size)));
+      document.querySelectorAll('[data-filter-fit]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterFit === active.fit)));
       document.querySelectorAll('[data-filter-instock]').forEach((b) => b.setAttribute('aria-pressed', String(active.instock)));
     };
 
@@ -248,12 +254,13 @@ const catBreadcrumb = {
           (!active.cat || el.dataset.cat === active.cat) &&
           (!active.color || colors.includes(active.color)) &&
           (!active.size || sizes.includes(active.size)) &&
+          (!active.fit || (el.dataset.fit || '') === active.fit) &&
           (!active.instock || isItemInStock(el));
         el.style.display = ok ? '' : 'none';
         if (ok) visible++;
       });
       countEl.textContent = `${visible} item${visible === 1 ? '' : 's'}`;
-      const n = (active.sub ? 1 : 0) + (active.cat ? 1 : 0) + (active.color ? 1 : 0) + (active.size ? 1 : 0) + (active.instock ? 1 : 0);
+      const n = (active.sub ? 1 : 0) + (active.cat ? 1 : 0) + (active.color ? 1 : 0) + (active.size ? 1 : 0) + (active.fit ? 1 : 0) + (active.instock ? 1 : 0);
       badge.textContent = String(n);
       badge.hidden = n === 0;
       toggle.classList.toggle('has-filters', n > 0);
@@ -262,7 +269,30 @@ const catBreadcrumb = {
       syncPressed();
     };
 
-    const clearAll = () => { active.sub = null; active.cat = null; active.color = null; active.size = null; active.instock = false; apply(); };
+    const clearAll = () => { active.sub = null; active.cat = null; active.color = null; active.size = null; active.fit = null; active.instock = false; apply(); };
+    const syncFitFacet = () => {
+      const wrap = document.getElementById('as-facet-fits-wrap');
+      const host = document.getElementById('as-facet-fits');
+      if (!wrap || !host) return;
+      const fits = [...new Set(items.filter((el) => el.dataset.hiddenByAdmin !== '1').map((el) => (el.dataset.fit || '').trim()).filter(Boolean))];
+      host.textContent = '';
+      if (!fits.length) { wrap.hidden = true; return; }
+      wrap.hidden = false;
+      fits.forEach((f) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'as-opt';
+        btn.dataset.filterFit = f;
+        btn.setAttribute('aria-pressed', String(active.fit === f));
+        btn.textContent = f;
+        btn.addEventListener('click', () => {
+          active.fit = active.fit === f ? null : f;
+          apply();
+        });
+        host.appendChild(btn);
+      });
+    };
+    syncFitFacet();
     clearBtn.addEventListener('click', clearAll);
     document.querySelector('[data-filter-clear-inline]')?.addEventListener('click', clearAll);
 
@@ -374,6 +404,10 @@ const catBreadcrumb = {
         if (Number(ov.price_pkr) > 0) {
           el.dataset.price = String(ov.price_pkr);
         }
+        try {
+          const rImg = JSON.parse(ov.images_json || '[]');
+          if (!Array.isArray(rImg) && typeof rImg?.fit === 'string') el.dataset.fit = rImg.fit;
+        } catch {}
       });
       for (const ov of cat.overrides) {
         if (existingIds.has(ov.id) || ov.visible === 0) continue;
@@ -383,10 +417,12 @@ const catBreadcrumb = {
         try { rawImg = JSON.parse(ov.images_json || '[]'); } catch {}
         try { vars = JSON.parse(ov.variants_json || '[]'); } catch {}
         const imgs = Array.isArray(rawImg) ? rawImg : (Array.isArray(rawImg?.gallery) ? rawImg.gallery : []);
+        const fitText = !Array.isArray(rawImg) && typeof rawImg?.fit === 'string' ? rawImg.fit : '';
         const wrap = document.createElement('div');
         wrap.className = 'as-grid-item';
         wrap.dataset.id = ov.id;
         wrap.dataset.badge = ov.badge || '';
+        wrap.dataset.fit = fitText;
         wrap.dataset.origIdx = String(items.length);
         wrap.dataset.colors = [...new Set(vars.map((v) => v.color || v.colour).filter(Boolean))].join(',');
         wrap.dataset.sizes = [...new Set(vars.map((v) => v.size).filter(Boolean))].join(',');
@@ -498,12 +534,21 @@ const catBreadcrumb = {
           colorsSpan.appendChild(dot);
         });
         meta.append(priceSpan, colorsSpan);
-        body.append(h3, meta);
+        if (fitText) {
+          const fitDiv = document.createElement('div');
+          fitDiv.className = 'as-muted';
+          fitDiv.style.cssText = 'font-size:.76rem;margin-top:2px;';
+          fitDiv.textContent = fitText;
+          body.append(h3, fitDiv, meta);
+        } else {
+          body.append(h3, meta);
+        }
         art.append(media, body);
         wrap.appendChild(art);
         grid.appendChild(wrap);
         items.push(wrap);
       }
+      syncFitFacet();
       apply();
       applySort(sortSel?.value || 'featured', false);
     }).catch(() => {});

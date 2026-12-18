@@ -88,6 +88,21 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
 
     <ProductReviewsSection slug="" productName="" />
 
+    <section class="as-sec" id="dyn-related" hidden aria-label="You may also like">
+      <div class="container">
+        <div class="as-sec-head">
+          <div>
+            <p class="as-kicker">Style alongside</p>
+            <h2 class="as-display-m">You may also like</h2>
+          </div>
+          <a class="as-link" id="dyn-related-shop" href="/shop">View collection</a>
+        </div>
+        <div class="as-rail">
+          <div class="as-rail-track" id="dyn-related-track"></div>
+        </div>
+      </div>
+    </section>
+
     <section class="as-sec" id="dyn-recently-viewed" hidden aria-label="Recently viewed products">
       <div class="container">
         <div class="as-sec-head">
@@ -102,6 +117,27 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
         </div>
       </div>
     </section>
+
+    <div class="as-stickybar is-on" id="dyn-stickybar">
+      <div>
+        <div class="as-serif" id="dyn-sticky-name" style="font-size:1rem"></div>
+        <div class="as-price" id="dyn-sticky-price" style="font-size:.82rem"></div>
+      </div>
+      <button type="button" class="as-btn as-btn--solid" id="dyn-sticky-add" disabled>Select size</button>
+    </div>
+  </div>
+
+  <div class="as-lightbox" id="as-lightbox" role="dialog" aria-modal="true" aria-label="Product photo zoom" hidden>
+    <div class="as-lightbox-top">
+      <span class="as-lightbox-count" id="as-lb-count">1 / 1</span>
+      <button type="button" class="as-lightbox-close" id="as-lb-close" aria-label="Close photo viewer">&times;</button>
+    </div>
+    <div class="as-lightbox-stage">
+      <button type="button" class="as-lightbox-nav as-lightbox-prev" id="as-lb-prev" aria-label="Previous photo">&#8249;</button>
+      <img id="as-lb-img" src="" alt="" />
+      <button type="button" class="as-lightbox-nav as-lightbox-next" id="as-lb-next" aria-label="Next photo">&#8250;</button>
+    </div>
+    <div class="as-lightbox-cap" id="as-lb-cap"></div>
   </div>
 
   <div id="dyn-size-modal" hidden style="position:fixed;inset:0;z-index:1200;background:rgba(17,17,17,0.48);display:none;align-items:center;justify-content:center;padding:1rem;" role="dialog" aria-modal="true" aria-labelledby="dyn-size-modal-title">
@@ -203,6 +239,10 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
             fitEl.hidden = true;
           }
         }
+        const stNameEl = document.getElementById('dyn-sticky-name');
+        const stPriceEl = document.getElementById('dyn-sticky-price');
+        if (stNameEl) stNameEl.textContent = ov.name;
+        if (stPriceEl) stPriceEl.textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
         const priceEl = document.getElementById('dyn-price');
         priceEl.textContent = 'PKR ' + Number(ov.price_pkr).toLocaleString('en-PK');
         if (compareAtPkr && compareAtPkr > Number(ov.price_pkr)) {
@@ -336,6 +376,8 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
             img.alt = ph.colour ? `${ov.name} in ${ph.colour}` : ov.name;
             img.width = 900;
             img.height = 1200;
+            img.dataset.lbSrc = ph.src;
+            img.dataset.lbCap = ph.colour ? `${ov.name} — ${ph.colour}` : ov.name;
             fig.appendChild(img);
           }
           gal.appendChild(fig);
@@ -362,7 +404,9 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
         const swWrap = document.getElementById('dyn-swatches');
         const sizesWrap = document.getElementById('dyn-sizes');
         const addBtn = document.getElementById('dyn-add-btn');
+        const stickyAdd = document.getElementById('dyn-sticky-add');
         const noteEl = document.getElementById('dyn-stock-note');
+        stickyAdd?.addEventListener('click', () => addBtn.click());
 
         const showColourPhoto = (cname) => {
           const allFigs = [...gal.querySelectorAll('.as-pdp-fig')];
@@ -395,10 +439,12 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
           if (!activeVar) {
             addBtn.disabled = true;
             addBtn.textContent = 'Select a size';
+            if (stickyAdd) { stickyAdd.disabled = true; stickyAdd.textContent = 'Select size'; }
             noteEl.hidden = true;
           } else {
             addBtn.disabled = false;
             addBtn.textContent = 'Add to bag';
+            if (stickyAdd) { stickyAdd.disabled = false; stickyAdd.textContent = `Add ${activeSize}`; }
             if (stockMap[activeVar.sku] === 'low') {
               noteEl.hidden = false;
               noteEl.textContent = 'Low stock — few pieces left';
@@ -554,6 +600,151 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
             renderViewers(nextVal, lastState.label);
           }, 14000);
           window.addEventListener('pagehide', () => { clearInterval(pollId); clearInterval(nudgeId); }, { once: true });
+        })();
+
+        // Fullscreen Photo Lightbox
+        (function initLightbox() {
+          const lb = document.getElementById('as-lightbox');
+          const lbImg = document.getElementById('as-lb-img');
+          const lbCap = document.getElementById('as-lb-cap');
+          const lbCnt = document.getElementById('as-lb-count');
+          if (!lb || !lbImg) return;
+          let items = [];
+          let idx = 0;
+          const show = (i) => {
+            if (!items.length) return;
+            idx = (i + items.length) % items.length;
+            const cur = items[idx];
+            lbImg.src = cur.src;
+            lbImg.alt = cur.cap;
+            if (lbCap) lbCap.textContent = cur.cap;
+            if (lbCnt) lbCnt.textContent = `${idx + 1} / ${items.length}`;
+          };
+          const close = () => { lb.classList.remove('is-open'); lb.hidden = true; };
+          gal.addEventListener('click', (e) => {
+            const img = e.target.closest('img[data-lb-src]');
+            if (!img) return;
+            const visibleImgs = [...gal.querySelectorAll('figure:not([hidden]) img[data-lb-src]')];
+            const pool = visibleImgs.length ? visibleImgs : [...gal.querySelectorAll('img[data-lb-src]')];
+            items = pool.map((el) => ({ src: el.dataset.lbSrc || el.src, cap: el.dataset.lbCap || el.alt || '' }));
+            const hit = pool.indexOf(img);
+            lb.hidden = false;
+            lb.classList.add('is-open');
+            show(hit >= 0 ? hit : 0);
+          });
+          document.getElementById('as-lb-close')?.addEventListener('click', close);
+          document.getElementById('as-lb-prev')?.addEventListener('click', () => show(idx - 1));
+          document.getElementById('as-lb-next')?.addEventListener('click', () => show(idx + 1));
+          lb.addEventListener('click', (e) => { if (e.target === lb) close(); });
+          document.addEventListener('keydown', (e) => {
+            if (lb.hidden) return;
+            if (e.key === 'Escape') close();
+            else if (e.key === 'ArrowLeft') show(idx - 1);
+            else if (e.key === 'ArrowRight') show(idx + 1);
+          });
+        })();
+
+        // Cross-Sell "You may also like" rail (matches gender/category across D1 + built-in catalog)
+        (async function initRelatedRail() {
+          const sec = document.getElementById('dyn-related');
+          const track = document.getElementById('dyn-related-track');
+          const shopLink = document.getElementById('dyn-related-shop');
+          if (!sec || !track) return;
+          if (shopLink) shopLink.href = `/${ov.gender === 'men' ? 'men' : 'women'}/${ov.category || 'new-in'}`;
+          try {
+            const baseJson = await fetch('/data/products.json').then((r) => r.json()).catch(() => null);
+            const poolMap = new Map();
+            (Array.isArray(baseJson?.products) ? baseJson.products : []).filter((p) => p && p.visible !== false).forEach((p) => {
+              poolMap.set(p.id, {
+                id: p.id, slug: p.slug, name: p.name,
+                gender: p.gender || 'women', category: p.category || '',
+                price_pkr: Number(p.price_pkr) || 0,
+                compare_at_pkr: Number(p.compare_at_pkr) || null,
+                fit: p.fit || '',
+                image: p.images?.[0] || p.colors?.[0]?.image || '/images/garments/w-dress-clay.jpg',
+                href: `/product/${p.slug}`,
+              });
+            });
+            (Array.isArray(data?.overrides) ? data.overrides : []).filter((o) => o && o.visible !== 0).forEach((o) => {
+              let raw = [], vars = [];
+              try { raw = JSON.parse(o.images_json || '[]'); } catch {}
+              try { vars = JSON.parse(o.variants_json || '[]'); } catch {}
+              const imgs = Array.isArray(raw) ? raw : (Array.isArray(raw?.gallery) ? raw.gallery : []);
+              const exist = poolMap.get(o.id);
+              poolMap.set(o.id, {
+                id: o.id, slug: o.slug, name: o.name,
+                gender: o.gender || 'women', category: o.category || '',
+                price_pkr: Number(o.price_pkr) || exist?.price_pkr || 0,
+                compare_at_pkr: (!Array.isArray(raw) && Number(raw?.compare_at_pkr) > 0) ? Number(raw.compare_at_pkr) : (exist?.compare_at_pkr || null),
+                fit: (!Array.isArray(raw) && typeof raw?.fit === 'string') ? raw.fit : (exist?.fit || ''),
+                image: imgs[0] || vars[0]?.image || exist?.image || '/images/garments/w-dress-clay.jpg',
+                href: exist ? `/product/${o.slug}` : `/item?slug=${encodeURIComponent(o.slug)}`,
+              });
+            });
+            const candidates = [...poolMap.values()].filter((p) => p.id !== ov.id && p.slug !== ov.slug && p.price_pkr > 0);
+            const sameCat = candidates.filter((p) => p.gender === ov.gender && p.category === ov.category);
+            const sameGen = candidates.filter((p) => p.gender === ov.gender && p.category !== ov.category);
+            const rest = candidates.filter((p) => p.gender !== ov.gender);
+            const picks = [...sameCat, ...sameGen, ...rest].slice(0, 6);
+            if (!picks.length) return;
+            track.innerHTML = '';
+            picks.forEach((it) => {
+              const s = document.createElement('div');
+              s.className = 'as-rail-slide';
+              const art = document.createElement('article');
+              art.className = 'as-card';
+              const ma = document.createElement('a');
+              ma.className = 'as-card-media';
+              ma.href = it.href;
+              const im = document.createElement('img');
+              im.src = it.image;
+              im.alt = it.name;
+              im.loading = 'lazy';
+              im.width = 600;
+              im.height = 800;
+              ma.appendChild(im);
+              const bd = document.createElement('div');
+              bd.className = 'as-card-body';
+              const h3 = document.createElement('h3');
+              h3.className = 'as-card-name';
+              const ta = document.createElement('a');
+              ta.href = it.href;
+              ta.textContent = it.name;
+              h3.appendChild(ta);
+              bd.appendChild(h3);
+              if (it.fit) {
+                const ft = document.createElement('div');
+                ft.className = 'as-muted';
+                ft.style.cssText = 'font-size:.76rem;margin-top:2px;';
+                ft.textContent = it.fit;
+                bd.appendChild(ft);
+              }
+              const mt = document.createElement('div');
+              mt.className = 'as-card-meta';
+              const sp = document.createElement('span');
+              sp.className = 'as-price';
+              sp.textContent = 'PKR ' + it.price_pkr.toLocaleString('en-PK');
+              if (it.compare_at_pkr && it.compare_at_pkr > it.price_pkr) {
+                const cmp = document.createElement('span');
+                cmp.className = 'as-price-compare';
+                cmp.textContent = 'PKR ' + it.compare_at_pkr.toLocaleString('en-PK');
+                sp.appendChild(cmp);
+                const pct = Math.round(((it.compare_at_pkr - it.price_pkr) / it.compare_at_pkr) * 100);
+                if (pct > 0) {
+                  const d = document.createElement('span');
+                  d.style.cssText = 'margin-left:6px;font-size:.72rem;font-weight:600;color:#9f1239;';
+                  d.textContent = `-${pct}%`;
+                  sp.appendChild(d);
+                }
+              }
+              mt.appendChild(sp);
+              bd.appendChild(mt);
+              art.append(ma, bd);
+              s.appendChild(art);
+              track.appendChild(s);
+            });
+            sec.hidden = false;
+          } catch {}
         })();
       } catch {
         loadingEl.hidden = true;

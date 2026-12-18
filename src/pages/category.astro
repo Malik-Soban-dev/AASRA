@@ -53,6 +53,10 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
             <p class="as-facet-legend">Size</p>
             <div class="as-facet-opts" id="as-facet-sizes"></div>
           </div>
+          <div class="as-facet" id="as-facet-fits-wrap" hidden>
+            <p class="as-facet-legend">Fit</p>
+            <div class="as-facet-opts" id="as-facet-fits"></div>
+          </div>
           <div class="as-facet">
             <p class="as-facet-legend">Availability</p>
             <div class="as-facet-opts">
@@ -126,6 +130,7 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
       wrap.dataset.badge = p.badge || '';
       wrap.dataset.cat = p.category || '';
       wrap.dataset.sub = p.subcategory || '';
+      wrap.dataset.fit = p.fit || '';
       wrap.dataset.origIdx = String(idx);
       wrap.dataset.colors = cols.map((c) => c.name).join(',');
       wrap.dataset.sizes = szs.join(',');
@@ -280,7 +285,7 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
       const emptyNewIn = document.getElementById('as-empty-newin');
       if (emptyNewIn) emptyNewIn.href = `/${gender}/new-in`;
 
-      const active = { sub: null, cat: null, color: null, size: null, instock: false };
+      const active = { sub: null, cat: null, color: null, size: null, fit: null, instock: false };
       let items = [];
       let stockMap = null;
       let stockPromise = null;
@@ -329,6 +334,7 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
         document.querySelectorAll('[data-filter-cat]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterCat === active.cat)));
         document.querySelectorAll('[data-filter-color]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterColor === active.color)));
         document.querySelectorAll('[data-filter-size]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterSize === active.size)));
+        document.querySelectorAll('[data-filter-fit]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterFit === active.fit)));
         document.querySelectorAll('[data-filter-instock]').forEach((b) => b.setAttribute('aria-pressed', String(active.instock)));
       };
 
@@ -342,12 +348,13 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
             (!active.cat || el.dataset.cat === active.cat) &&
             (!active.color || colors.includes(active.color)) &&
             (!active.size || sizes.includes(active.size)) &&
+            (!active.fit || (el.dataset.fit || '') === active.fit) &&
             (!active.instock || isItemInStock(el));
           el.style.display = ok ? '' : 'none';
           if (ok) visible++;
         });
         if (countEl) countEl.textContent = `${visible} item${visible === 1 ? '' : 's'}`;
-        const n = (active.sub ? 1 : 0) + (active.cat ? 1 : 0) + (active.color ? 1 : 0) + (active.size ? 1 : 0) + (active.instock ? 1 : 0);
+        const n = (active.sub ? 1 : 0) + (active.cat ? 1 : 0) + (active.color ? 1 : 0) + (active.size ? 1 : 0) + (active.fit ? 1 : 0) + (active.instock ? 1 : 0);
         if (badge) { badge.textContent = String(n); badge.hidden = n === 0; }
         toggle?.classList.toggle('has-filters', n > 0);
         if (clearBtn) clearBtn.disabled = n === 0;
@@ -356,7 +363,7 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
         syncPressed();
       };
 
-      const clearAll = () => { active.sub = null; active.cat = null; active.color = null; active.size = null; active.instock = false; apply(); };
+      const clearAll = () => { active.sub = null; active.cat = null; active.color = null; active.size = null; active.fit = null; active.instock = false; apply(); };
       clearBtn?.addEventListener('click', clearAll);
       document.querySelector('[data-filter-clear-inline]')?.addEventListener('click', clearAll);
 
@@ -445,6 +452,8 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
             category: ov.category || bp?.category || 'new-in',
             subcategory: ov.subcategory !== undefined ? ov.subcategory : (bp?.subcategory || ''),
             price_pkr: Number(ov.price_pkr) > 0 ? Number(ov.price_pkr) : (bp?.price_pkr || 0),
+            compare_at_pkr: (!Array.isArray(rawImg) && Number(rawImg?.compare_at_pkr) > 0) ? Number(rawImg.compare_at_pkr) : (bp?.compare_at_pkr || null),
+            fit: (!Array.isArray(rawImg) && typeof rawImg?.fit === 'string') ? rawImg.fit : (bp?.fit || ''),
             badge: ov.badge !== undefined ? (ov.badge || '') : (bp?.badge || ''),
             colors,
             images: images.length ? images : (bp?.images || ['/images/look/banner-runway.jpg']),
@@ -578,8 +587,32 @@ import StoreLayout from '../components/layout/StoreLayout.astro';
 
         const colorHost = document.getElementById('as-facet-colors');
         const sizeHost = document.getElementById('as-facet-sizes');
+        const fitWrap = document.getElementById('as-facet-fits-wrap');
+        const fitHost = document.getElementById('as-facet-fits');
         const allCols = [...new Map(matched.flatMap((p) => p.colors || []).map((c) => [c.name, c])).values()];
         const allSzs = [...new Set(matched.flatMap((p) => p.sizes || []))];
+        const allFits = [...new Set(matched.map((p) => (p.fit || '').trim()).filter(Boolean))];
+        if (fitWrap && fitHost) {
+          fitHost.textContent = '';
+          if (allFits.length) {
+            fitWrap.hidden = false;
+            allFits.forEach((f) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'as-opt';
+              btn.setAttribute('aria-pressed', 'false');
+              btn.dataset.filterFit = f;
+              btn.textContent = f;
+              btn.addEventListener('click', () => {
+                active.fit = active.fit === f ? null : f;
+                apply();
+              });
+              fitHost.appendChild(btn);
+            });
+          } else {
+            fitWrap.hidden = true;
+          }
+        }
         if (colorHost) {
           colorHost.textContent = '';
           allCols.forEach((c) => {

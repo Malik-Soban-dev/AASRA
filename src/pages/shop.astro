@@ -109,6 +109,10 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
               ))}
             </div>
           </div>
+          <div class="as-facet" id="as-facet-fits-wrap" hidden>
+            <p class="as-facet-legend">Fit</p>
+            <div class="as-facet-opts" id="as-facet-fits"></div>
+          </div>
           <div class="as-facet">
             <p class="as-facet-legend">Availability</p>
             <div class="as-facet-opts">
@@ -133,6 +137,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           data-gender={p.gender}
           data-cat={p.category}
           data-sub={p.subcategory}
+          data-fit={p.fit || ''}
           data-name={p.name}
           data-price={p.price_pkr}
           data-colors={(p.colors || []).map((c) => c.name).join(',')}
@@ -167,6 +172,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
         type: u.searchParams.get('type') || '',
         size: u.searchParams.get('size') || '',
         color: u.searchParams.get('color') || '',
+        fit: u.searchParams.get('fit') || '',
         instock: u.searchParams.get('instock') === '1',
       };
     };
@@ -244,6 +250,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           if (s.type && el.dataset.sub !== s.type) return false;
           if (s.size && !(el.dataset.sizes || '').split(',').includes(s.size)) return false;
           if (s.color && !(el.dataset.colors || '').split(',').includes(s.color)) return false;
+          if (s.fit && (el.dataset.fit || '') !== s.fit) return false;
           if (s.instock && !isItemInStock(el)) return false;
           if (needle && !el.dataset.search.includes(needle)) return false;
           return true;
@@ -301,8 +308,9 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
         document.querySelectorAll('[data-filter-cat]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterCat === s.cat)));
         document.querySelectorAll('[data-filter-color]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterColor === s.color)));
         document.querySelectorAll('[data-filter-size]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterSize === s.size)));
+        document.querySelectorAll('[data-filter-fit]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterFit === s.fit)));
         document.querySelectorAll('[data-filter-instock]').forEach((b) => b.setAttribute('aria-pressed', String(s.instock)));
-        const activeCount = (s.gender ? 1 : 0) + (s.cat ? 1 : 0) + (s.color ? 1 : 0) + (s.size ? 1 : 0) + (s.instock ? 1 : 0);
+        const activeCount = (s.gender ? 1 : 0) + (s.cat ? 1 : 0) + (s.color ? 1 : 0) + (s.size ? 1 : 0) + (s.fit ? 1 : 0) + (s.instock ? 1 : 0);
         if (badge) { badge.textContent = String(activeCount); badge.hidden = activeCount === 0; }
         toggle?.classList.toggle('has-filters', activeCount > 0);
         if (clearBtn) clearBtn.disabled = activeCount === 0;
@@ -369,6 +377,12 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           go((sp) => { sp.get('size') === val ? sp.delete('size') : sp.set('size', val); });
           return;
         }
+        const ftBtn = e.target.closest('[data-filter-fit]');
+        if (ftBtn) {
+          const val = ftBtn.dataset.filterFit;
+          go((sp) => { sp.get('fit') === val ? sp.delete('fit') : sp.set('fit', val); });
+          return;
+        }
         const stBtn = e.target.closest('[data-filter-instock]');
         if (stBtn) {
           const nextOn = readState().instock ? false : true;
@@ -379,9 +393,29 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
 
       const clearAllShop = () => {
         go((sp) => {
-          sp.delete('gender'); sp.delete('category'); sp.delete('type'); sp.delete('size'); sp.delete('color'); sp.delete('instock'); sp.delete('q');
+          sp.delete('gender'); sp.delete('category'); sp.delete('type'); sp.delete('size'); sp.delete('color'); sp.delete('fit'); sp.delete('instock'); sp.delete('q');
         });
       };
+      const syncFitFacet = () => {
+        const wrap = document.getElementById('as-facet-fits-wrap');
+        const host = document.getElementById('as-facet-fits');
+        if (!wrap || !host) return;
+        const fits = [...new Set(items.filter((el) => el.dataset.hiddenByAdmin !== '1').map((el) => (el.dataset.fit || '').trim()).filter(Boolean))];
+        host.textContent = '';
+        if (!fits.length) { wrap.hidden = true; return; }
+        wrap.hidden = false;
+        const curFit = readState().fit;
+        fits.forEach((f) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'as-opt';
+          btn.dataset.filterFit = f;
+          btn.setAttribute('aria-pressed', String(curFit === f));
+          btn.textContent = f;
+          host.appendChild(btn);
+        });
+      };
+      syncFitFacet();
       clearBtn?.addEventListener('click', clearAllShop);
       document.getElementById('shop-clear-filters')?.addEventListener('click', clearAllShop);
 
@@ -406,6 +440,10 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           if (Number(ov.price_pkr) > 0) {
             el.dataset.price = String(ov.price_pkr);
           }
+          try {
+            const rImg = JSON.parse(ov.images_json || '[]');
+            if (!Array.isArray(rImg) && typeof rImg?.fit === 'string') el.dataset.fit = rImg.fit;
+          } catch {}
         });
         for (const ov of cat.overrides) {
           if (existingIds.has(ov.id) || ov.visible === 0) continue;
@@ -423,6 +461,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           wrap.dataset.gender = ov.gender || 'women';
           wrap.dataset.cat = ov.category || 'new-in';
           wrap.dataset.sub = ov.subcategory || '';
+          wrap.dataset.fit = fitText;
           wrap.dataset.name = ov.name;
           wrap.dataset.price = String(ov.price_pkr);
           wrap.dataset.colors = [...new Set(vars.map((v) => v.color || v.colour).filter(Boolean))].join(',');
@@ -600,6 +639,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
             }
           }
         }
+        syncFitFacet();
         apply();
       }).catch(() => {});
 
