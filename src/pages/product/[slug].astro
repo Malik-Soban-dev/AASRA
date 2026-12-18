@@ -23,6 +23,9 @@ const price = formatPrice(product.price_pkr);
 const compareAt = product.compare_at_pkr && product.compare_at_pkr > product.price_pkr
   ? formatPrice(product.compare_at_pkr)
   : null;
+const discountPct = product.compare_at_pkr && product.compare_at_pkr > product.price_pkr
+  ? Math.round(((product.compare_at_pkr - product.price_pkr) / product.compare_at_pkr) * 100)
+  : 0;
 const badgeClassMap = {
   LIMITED: 'as-badge--clay',
   SALE: 'as-badge--sale',
@@ -121,9 +124,11 @@ const jsonLd = [
       <div class="as-pdp-info">
         <p class="as-kicker" id="as-pdp-fabric-kicker">{product.fabric || 'Natural fibres'}</p>
         <h1 class="as-display-l">{product.name}</h1>
+        <p class="as-muted" id="as-pdp-fit" hidden={!product.fit} style="font-size:.82rem;margin-top:4px;letter-spacing:.04em;text-transform:uppercase;">{product.fit ? `${product.fit} · ${product.gender === 'men' ? 'Men' : 'Women'}` : ''}</p>
         <div id="as-pdp-rating-pill" hidden style="margin-bottom:0.4rem;"></div>
-        <p class="as-pdp-price">{price}{compareAt && <span class="as-price-compare">{compareAt}</span>}</p>
+        <p class="as-pdp-price">{price}{compareAt && <span class="as-price-compare">{compareAt}</span>}{discountPct > 0 && <span style="margin-left:8px;font-size:.78rem;font-weight:600;color:#9f1239;letter-spacing:.03em;">-{discountPct}%</span>}</p>
         <p class="as-muted" id="as-pdp-desc" style="margin-top:var(--as-s4);max-width:44ch">{product.description}</p>
+        <p class="as-muted" id="as-pdp-model" hidden={!product.model_info} style="margin-top:6px;font-size:.82rem;font-style:italic;">{product.model_info ? `Model Details: ${product.model_info}` : ''}</p>
 
         <div class="as-pdp-attr">
           <span class="as-kicker">Colour — <span id="as-color-name">{firstColor.name}</span></span>
@@ -231,26 +236,28 @@ const jsonLd = [
         <h2 id="as-size-modal-title" style="margin:0;font-family:var(--as-display);font-size:1.35rem;font-weight:450;">Size &amp; Fit Guide</h2>
         <button type="button" id="as-close-size-guide" aria-label="Close size guide" style="background:none;border:0;font-size:1.35rem;cursor:pointer;min-width:40px;min-height:40px;">&times;</button>
       </div>
-      <p style="font-size:0.875rem;color:var(--as-graphite);margin-bottom:1rem;">
-        Handloom natural fibres relax slightly after the first wear. Measurements below are garment-fit guidelines in inches.
-      </p>
-      <table style="width:100%;border-collapse:collapse;font-size:0.85rem;margin-bottom:1rem;">
-        <thead>
-          <tr style="border-bottom:1px solid var(--as-ink);text-align:left;">
-            <th style="padding:0.5rem 0.4rem;">Size</th>
-            <th style="padding:0.5rem 0.4rem;">Chest</th>
-            <th style="padding:0.5rem 0.4rem;">Waist</th>
-            <th style="padding:0.5rem 0.4rem;">Hip</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">XS</td><td>34–35"</td><td>27–28"</td><td>36–37"</td></tr>
-          <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">S</td><td>36–37"</td><td>29–30"</td><td>38–39"</td></tr>
-          <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">M</td><td>38–40"</td><td>31–33"</td><td>40–42"</td></tr>
-          <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">L</td><td>41–43"</td><td>34–36"</td><td>43–45"</td></tr>
-          <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">XL</td><td>44–46"</td><td>37–39"</td><td>46–48"</td></tr>
-        </tbody>
-      </table>
+      <div id="as-size-modal-body">
+        <p style="font-size:0.875rem;color:var(--as-graphite);margin-bottom:1rem;">
+          Handloom natural fibres relax slightly after the first wear. Measurements below are garment-fit guidelines in inches.
+        </p>
+        <table style="width:100%;border-collapse:collapse;font-size:0.85rem;margin-bottom:1rem;">
+          <thead>
+            <tr style="border-bottom:1px solid var(--as-ink);text-align:left;">
+              <th style="padding:0.5rem 0.4rem;">Size</th>
+              <th style="padding:0.5rem 0.4rem;">Chest</th>
+              <th style="padding:0.5rem 0.4rem;">Waist</th>
+              <th style="padding:0.5rem 0.4rem;">Hip</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">XS</td><td>34–35"</td><td>27–28"</td><td>36–37"</td></tr>
+            <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">S</td><td>36–37"</td><td>29–30"</td><td>38–39"</td></tr>
+            <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">M</td><td>38–40"</td><td>31–33"</td><td>40–42"</td></tr>
+            <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">L</td><td>41–43"</td><td>34–36"</td><td>43–45"</td></tr>
+            <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">XL</td><td>44–46"</td><td>37–39"</td><td>46–48"</td></tr>
+          </tbody>
+        </table>
+      </div>
       <p style="font-size:0.82rem;color:var(--as-graphite);margin:0;">
         Need help choosing? <a href="/appointment" style="text-decoration:underline;">Book a quick video fit check</a> or see the <a href="/size-guide" style="text-decoration:underline;">full size &amp; care guide</a>.
       </p>
@@ -662,7 +669,73 @@ const jsonLd = [
       const extraDetails = !Array.isArray(imgsPayload) && Array.isArray(imgsPayload?.details) ? imgsPayload.details : null;
       const ovCompareAt = !Array.isArray(imgsPayload) && Number(imgsPayload?.compare_at_pkr) > 0 ? Number(imgsPayload.compare_at_pkr) : null;
       const ovSeo = !Array.isArray(imgsPayload) && imgsPayload?.seo ? imgsPayload.seo : null;
+      const ovFit = !Array.isArray(imgsPayload) && typeof imgsPayload?.fit === 'string' ? imgsPayload.fit : '';
+      const ovModelInfo = !Array.isArray(imgsPayload) && typeof imgsPayload?.model_info === 'string' ? imgsPayload.model_info : '';
+      const ovSizeGuide = !Array.isArray(imgsPayload) && imgsPayload?.size_guide && typeof imgsPayload.size_guide === 'object' ? imgsPayload.size_guide : null;
       const ovImgs = Array.isArray(imgsPayload) ? imgsPayload : (Array.isArray(imgsPayload?.gallery) ? imgsPayload.gallery : []);
+
+      const fitEl = document.getElementById('as-pdp-fit');
+      if (fitEl) {
+        if (ovFit) {
+          fitEl.textContent = `${ovFit} · ${ov.gender === 'men' ? 'Men' : 'Women'}`;
+          fitEl.hidden = false;
+        }
+      }
+      const modelEl = document.getElementById('as-pdp-model');
+      if (modelEl && ovModelInfo) {
+        modelEl.textContent = `Model Details: ${ovModelInfo}`;
+        modelEl.hidden = false;
+      }
+      if (ovSizeGuide && (ovSizeGuide.note || ovSizeGuide.image || ovSizeGuide.table)) {
+        const sgBody = document.getElementById('as-size-modal-body');
+        if (sgBody) {
+          sgBody.innerHTML = '';
+          if (ovSizeGuide.note) {
+            const p = document.createElement('p');
+            p.style.cssText = 'font-size:0.875rem;color:var(--as-graphite);margin-bottom:1rem;';
+            p.textContent = ovSizeGuide.note;
+            sgBody.appendChild(p);
+          }
+          if (ovSizeGuide.image) {
+            const im = document.createElement('img');
+            im.src = ovSizeGuide.image;
+            im.alt = `${ov.name || productData.name} size chart`;
+            im.style.cssText = 'width:100%;height:auto;border:1px solid var(--as-line);margin-bottom:1rem;display:block;';
+            sgBody.appendChild(im);
+          }
+          const lines = String(ovSizeGuide.table || '').split('\n').map((l) => l.trim()).filter(Boolean);
+          if (lines.length) {
+            const rows = lines.map((l) => l.split('|').map((c) => c.trim()));
+            const tbl = document.createElement('table');
+            tbl.style.cssText = 'width:100%;border-collapse:collapse;font-size:0.85rem;margin-bottom:1rem;';
+            const thead = document.createElement('thead');
+            const htr = document.createElement('tr');
+            htr.style.cssText = 'border-bottom:1px solid var(--as-ink);text-align:left;';
+            rows[0].forEach((c) => {
+              const th = document.createElement('th');
+              th.style.padding = '0.5rem 0.4rem';
+              th.textContent = c;
+              htr.appendChild(th);
+            });
+            thead.appendChild(htr);
+            tbl.appendChild(thead);
+            const tbody = document.createElement('tbody');
+            rows.slice(1).forEach((rc) => {
+              const tr = document.createElement('tr');
+              tr.style.borderBottom = '1px solid var(--as-line)';
+              rc.forEach((c) => {
+                const td = document.createElement('td');
+                td.style.padding = '0.45rem 0.4rem';
+                td.textContent = c;
+                tr.appendChild(td);
+              });
+              tbody.appendChild(tr);
+            });
+            tbl.appendChild(tbody);
+            sgBody.appendChild(tbl);
+          }
+        }
+      }
 
       if (ovSeo?.title) document.title = ovSeo.title;
       if (ovSeo?.description) {
@@ -688,6 +761,13 @@ const jsonLd = [
             cmp.className = 'as-price-compare';
             cmp.textContent = 'PKR ' + ovCompareAt.toLocaleString('en-PK');
             el.appendChild(cmp);
+            const pct = Math.round(((ovCompareAt - productData.price_pkr) / ovCompareAt) * 100);
+            if (pct > 0) {
+              const tag = document.createElement('span');
+              tag.style.cssText = 'margin-left:8px;font-size:.78rem;font-weight:600;color:#9f1239;letter-spacing:.03em;';
+              tag.textContent = `-${pct}%`;
+              el.appendChild(tag);
+            }
           }
         });
       }

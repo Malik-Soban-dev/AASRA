@@ -5754,6 +5754,14 @@ t('POST /api/admin/products auto-generates unique SKU prefix from name/gender/ca
         gender: 'women',
         category: 'dresses',
         price_pkr: 14500,
+        compare_at_pkr: 19500,
+        fit: 'Relaxed Fit',
+        model_info: 'Model is 5ft 6in wearing Size M',
+        size_guide: {
+          preset: 'women_kurta',
+          note: 'Relaxed handloom cut',
+          table: 'Size | Chest | Length\nS | 37" | 40"',
+        },
         sizes: 'S,M,L',
         initial_stock: 4,
         colors: [{ name: 'Ivory', hex: '#fffff0', image: '/images/ivory.jpg' }],
@@ -5770,6 +5778,16 @@ t('POST /api/admin/products auto-generates unique SKU prefix from name/gender/ca
     ['AS-WDR-RASK-IVO-S', 'AS-WDR-RASK-IVO-M', 'AS-WDR-RASK-IVO-L']
   );
   assert.ok(insertedStock.every((x) => x.qty === 4));
+
+  const { mergeCatalogProducts } = await import('../functions/lib/pricing.js');
+  const merged = mergeCatalogProducts({ products: [], categories: { women: [], men: [] } }, [...catalogRows.values()], []);
+  const created = merged.products.find((p) => p.id === 'AS-WDR-RASK');
+  assert.strictEqual(created.fit, 'Relaxed Fit');
+  assert.strictEqual(created.model_info, 'Model is 5ft 6in wearing Size M');
+  assert.strictEqual(created.size_guide.preset, 'women_kurta');
+  assert.ok(src('src/pages/item.astro').includes('dyn-size-modal'));
+  assert.ok(src('src/pages/product/[slug].astro').includes('as-pdp-fit'));
+  assert.ok(src('src/components/store/ProductCard.astro').includes('discountPct'));
 });
 
 // ============================================================

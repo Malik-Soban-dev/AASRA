@@ -104,10 +104,11 @@ function parseImagesPayload(imagesJson) {
   let raw = [];
   try { raw = JSON.parse(imagesJson || '[]'); } catch {}
   if (Array.isArray(raw)) {
-    return { gallery: raw, details: null, compare_at_pkr: null, seo: null };
+    return { gallery: raw, details: null, compare_at_pkr: null, seo: null, status: null, trashed_at: null, fit: '', model_info: '', size_guide: null };
   }
   if (raw && typeof raw === 'object') {
     const status = ['published', 'draft', 'trash', 'deleted'].includes(raw.status) ? raw.status : null;
+    const sizeGuide = raw.size_guide && typeof raw.size_guide === 'object' ? raw.size_guide : null;
     return {
       gallery: Array.isArray(raw.gallery) ? raw.gallery : [],
       details: Array.isArray(raw.details) ? raw.details : null,
@@ -115,9 +116,12 @@ function parseImagesPayload(imagesJson) {
       seo: raw.seo && typeof raw.seo === 'object' ? raw.seo : null,
       status,
       trashed_at: typeof raw.trashed_at === 'string' && raw.trashed_at ? raw.trashed_at : null,
+      fit: typeof raw.fit === 'string' ? raw.fit : '',
+      model_info: typeof raw.model_info === 'string' ? raw.model_info : '',
+      size_guide: sizeGuide,
     };
   }
-  return { gallery: [], details: null, compare_at_pkr: null, seo: null, status: null, trashed_at: null };
+  return { gallery: [], details: null, compare_at_pkr: null, seo: null, status: null, trashed_at: null, fit: '', model_info: '', size_guide: null };
 }
 
 function hydrateColorsAndImages(row, fallbackImages = [], fallbackColors = []) {
@@ -180,6 +184,9 @@ function hydrateColorsAndImages(row, fallbackImages = [], fallbackColors = []) {
     seo: payload.seo,
     status: payload.status,
     trashed_at: payload.trashed_at || null,
+    fit: payload.fit || '',
+    model_info: payload.model_info || '',
+    size_guide: payload.size_guide || null,
   };
 }
 
@@ -219,6 +226,9 @@ export function mergeCatalogProducts(baseCatalog, overrideRows = [], categoryRow
         care: row.care !== null && row.care !== undefined ? row.care : orig.care,
         badge: row.badge !== undefined ? (row.badge || null) : orig.badge,
         seo: h.seo || orig.seo || null,
+        fit: h.fit || orig.fit || '',
+        model_info: h.model_info || orig.model_info || '',
+        size_guide: h.size_guide || orig.size_guide || null,
         status,
         trashed_at: status === 'trash' ? (h.trashed_at || row.updated_at || null) : null,
         visible: status === 'published' && vis,
@@ -246,6 +256,9 @@ export function mergeCatalogProducts(baseCatalog, overrideRows = [], categoryRow
         care: row.care || '',
         badge: row.badge || null,
         seo: h.seo || null,
+        fit: h.fit || '',
+        model_info: h.model_info || '',
+        size_guide: h.size_guide || null,
         status,
         trashed_at: status === 'trash' ? (h.trashed_at || row.updated_at || null) : null,
         visible: status === 'published' && vis,

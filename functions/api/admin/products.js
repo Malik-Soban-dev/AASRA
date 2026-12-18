@@ -99,6 +99,16 @@ function normalizeGallery(rawImages, colors) {
   return out;
 }
 
+function normalizeSizeGuide(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const preset = sanitizeString(raw.preset, 40) || '';
+  const note = sanitizeString(raw.note, 280) || '';
+  const image = cleanImageStr(raw.image);
+  const table = sanitizeString(raw.table, 2000) || '';
+  if (!preset && !note && !image && !table) return null;
+  return { preset, note, image, table };
+}
+
 function buildAutoSkuPrefix(name, gender, category, existingIds = new Set()) {
   const g = gender === 'men' ? 'M' : 'W';
   const catCode = String(category || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 2) || 'PD';
@@ -167,6 +177,9 @@ export async function onRequestGet(context) {
     details: p.details || [],
     compare_at_pkr: p.compare_at_pkr || null,
     seo: p.seo || null,
+    fit: p.fit || '',
+    model_info: p.model_info || '',
+    size_guide: p.size_guide || null,
     fabric: p.fabric || '',
     care: p.care || '',
     badge: p.badge || '',
@@ -239,6 +252,9 @@ export async function onRequestPost(context) {
             details: existing.details || [],
             compare_at_pkr: existing.compare_at_pkr || null,
             seo: existing.seo || null,
+            ...(existing.fit ? { fit: existing.fit } : {}),
+            ...(existing.model_info ? { model_info: existing.model_info } : {}),
+            ...(existing.size_guide ? { size_guide: existing.size_guide } : {}),
             status: nextStatus,
             ...(trashedAt ? { trashed_at: trashedAt } : {}),
           };
@@ -365,8 +381,20 @@ export async function onRequestPost(context) {
     const status = ['published', 'draft', 'trash'].includes(body.status)
       ? body.status
       : (body.visible === false ? 'draft' : 'published');
-    const imagesPayload = (details.length || compareAtPkr || status !== 'published' || (seo && (seo.title || seo.description || seo.keywords)))
-      ? { gallery: images, details, compare_at_pkr: compareAtPkr, seo, status }
+    const fit = sanitizeString(body.fit, 60) || '';
+    const modelInfo = sanitizeString(body.model_info, 180) || '';
+    const sizeGuide = normalizeSizeGuide(body.size_guide);
+    const imagesPayload = (details.length || compareAtPkr || status !== 'published' || fit || modelInfo || sizeGuide || (seo && (seo.title || seo.description || seo.keywords)))
+      ? {
+          gallery: images,
+          details,
+          compare_at_pkr: compareAtPkr,
+          seo,
+          ...(fit ? { fit } : {}),
+          ...(modelInfo ? { model_info: modelInfo } : {}),
+          ...(sizeGuide ? { size_guide: sizeGuide } : {}),
+          status,
+        }
       : images;
 
     const fabric = sanitizeString(body.fabric, 240);
@@ -475,9 +503,22 @@ export async function onRequestPost(context) {
           }
         : null)
     : (existing.seo || null);
+  const fit = body.fit !== undefined ? (sanitizeString(body.fit, 60) || '') : (existing.fit || '');
+  const modelInfo = body.model_info !== undefined ? (sanitizeString(body.model_info, 180) || '') : (existing.model_info || '');
+  const sizeGuide = body.size_guide !== undefined ? normalizeSizeGuide(body.size_guide) : (existing.size_guide || null);
   const trashedAt = status === 'trash' ? (existing.trashed_at || now) : undefined;
-  const imagesPayload = (details.length || compareAtPkr || status !== 'published' || (seo && (seo.title || seo.description || seo.keywords)))
-    ? { gallery: images, details, compare_at_pkr: compareAtPkr, seo, status, ...(trashedAt ? { trashed_at: trashedAt } : {}) }
+  const imagesPayload = (details.length || compareAtPkr || status !== 'published' || fit || modelInfo || sizeGuide || (seo && (seo.title || seo.description || seo.keywords)))
+    ? {
+        gallery: images,
+        details,
+        compare_at_pkr: compareAtPkr,
+        seo,
+        ...(fit ? { fit } : {}),
+        ...(modelInfo ? { model_info: modelInfo } : {}),
+        ...(sizeGuide ? { size_guide: sizeGuide } : {}),
+        status,
+        ...(trashedAt ? { trashed_at: trashedAt } : {}),
+      }
     : images;
 
   try {
