@@ -153,9 +153,12 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
     </div>
   </div>
 
-  <script>
+  <script data-astro-rerun>
     // @ts-nocheck
     (async () => {
+      window.__itemCleanup?.();
+      const cleanups = [];
+      window.__itemCleanup = () => { while (cleanups.length) { try { cleanups.pop()(); } catch {} } };
       const slug = new URLSearchParams(location.search).get('slug') || '';
       const loadingEl = document.getElementById('dyn-loading');
       const nfEl = document.getElementById('dyn-notfound');
@@ -600,6 +603,7 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
             renderViewers(nextVal, lastState.label);
           }, 14000);
           window.addEventListener('pagehide', () => { clearInterval(pollId); clearInterval(nudgeId); }, { once: true });
+          cleanups.push(() => { clearInterval(pollId); clearInterval(nudgeId); });
         })();
 
         // Fullscreen Photo Lightbox
@@ -636,12 +640,14 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
           document.getElementById('as-lb-prev')?.addEventListener('click', () => show(idx - 1));
           document.getElementById('as-lb-next')?.addEventListener('click', () => show(idx + 1));
           lb.addEventListener('click', (e) => { if (e.target === lb) close(); });
-          document.addEventListener('keydown', (e) => {
+          const onLbKey = (e) => {
             if (lb.hidden) return;
             if (e.key === 'Escape') close();
             else if (e.key === 'ArrowLeft') show(idx - 1);
             else if (e.key === 'ArrowRight') show(idx + 1);
-          });
+          };
+          document.addEventListener('keydown', onLbKey);
+          cleanups.push(() => document.removeEventListener('keydown', onLbKey));
         })();
 
         // Cross-Sell "You may also like" rail (matches gender/category across D1 + built-in catalog)
