@@ -1115,6 +1115,14 @@ export const DEFAULT_STOREFRONT_CONFIG = {
     window_sec: 180,
     label: '{count} people are viewing this right now',
   },
+  sales_toast: {
+    enabled: true,
+    mode: 'both', // 'both' | 'live' | 'simulated'
+    interval_sec: 22,
+    duration_sec: 6,
+    window_hours: 72,
+    label: '{buyer} from {city} purchased',
+  },
   pages: {
     home: DEFAULT_HOME_BLOCKS,
     women: DEFAULT_WOMEN_BLOCKS,
@@ -1899,6 +1907,23 @@ export function normalizeStorefrontConfig(raw) {
       max: hi,
       window_sec: Number.isFinite(win) ? Math.max(30, Math.min(900, Math.round(win))) : base.viewer_counter.window_sec,
       label: cleanStr(raw.viewer_counter.label, base.viewer_counter.label, 100) || base.viewer_counter.label,
+    };
+  }
+
+  if (raw.sales_toast && typeof raw.sales_toast === 'object') {
+    const mode = ['both', 'live', 'simulated'].includes(raw.sales_toast.mode)
+      ? raw.sales_toast.mode
+      : base.sales_toast.mode;
+    const iv = Number(raw.sales_toast.interval_sec);
+    const dur = Number(raw.sales_toast.duration_sec);
+    const winH = Number(raw.sales_toast.window_hours);
+    base.sales_toast = {
+      enabled: raw.sales_toast.enabled !== false,
+      mode,
+      interval_sec: Number.isFinite(iv) ? Math.max(8, Math.min(180, Math.round(iv))) : base.sales_toast.interval_sec,
+      duration_sec: Number.isFinite(dur) ? Math.max(3, Math.min(20, Math.round(dur))) : base.sales_toast.duration_sec,
+      window_hours: Number.isFinite(winH) ? Math.max(1, Math.min(720, Math.round(winH))) : base.sales_toast.window_hours,
+      label: cleanStr(raw.sales_toast.label, base.sales_toast.label, 120) || base.sales_toast.label,
     };
   }
 

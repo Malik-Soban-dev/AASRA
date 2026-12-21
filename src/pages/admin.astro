@@ -780,7 +780,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>WhatsApp Concierge</span>
               </button>
               <button class="tab-btn" data-tab="storefront" data-sf-view="viewers">
-                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Live Viewers</span>
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Live Viewers &amp; Sales</span>
               </button>
               <button class="tab-btn" data-tab="storefront" data-sf-view="seo">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>SEO &amp; Pixels</span>
@@ -1310,7 +1310,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="shipping">Shipping &amp; Delivery</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="contact">Contact &amp; Social</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="whatsapp">WhatsApp Concierge</button>
-                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="viewers">Live Viewers</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="viewers">Live Viewers &amp; Sales</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="seo">SEO &amp; Pixels</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="settings">View All</button>
               </div>
@@ -1556,6 +1556,39 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <div style="margin-top:8px;">
                   <label class="muted">Display Label (use <code>{'{count}'}</code> for the number)</label>
                   <input id="sf-vw-label" type="text" placeholder="{count} people are viewing this right now" style="width:100%;" />
+                </div>
+              </div>
+              <div class="card" data-sf-opt="viewers">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+                  <div>
+                    <strong>Live &amp; Dummy Recent Sale Notifications</strong>
+                    <div class="muted">Shows a sleek bottom-left purchase toast across the storefront with a listed product photo &amp; link. Supports real D1 orders, dummy purchases on your listed catalog, or Auto Hybrid (shows real orders first and fills in dummy purchases until 5+ real orders exist).</div>
+                  </div>
+                  <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;">
+                    <input id="sf-st-enabled" type="checkbox" checked /> Enabled
+                  </label>
+                </div>
+                <div class="form-row">
+                  <div>
+                    <label class="muted">Sales Feed Mode</label>
+                    <select id="sf-st-mode" style="width:100%;">
+                      <option value="both">Auto Hybrid (Live Orders + Dummy Fallback)</option>
+                      <option value="live">Real Live Orders Only</option>
+                      <option value="simulated">Dummy / Simulated Sales Only</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="muted">Real Order Window (hours, 1–720)</label>
+                    <input id="sf-st-window" type="number" min="1" max="720" value="72" style="width:100%;" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-top:8px;">
+                  <div><label class="muted">Popup Interval (seconds, 8–180)</label><input id="sf-st-interval" type="number" min="8" max="180" value="22" style="width:100%;" /></div>
+                  <div><label class="muted">Stay Visible Duration (seconds, 3–20)</label><input id="sf-st-duration" type="number" min="3" max="20" value="6" style="width:100%;" /></div>
+                </div>
+                <div style="margin-top:8px;">
+                  <label class="muted">Message Template (use <code>{'{buyer}'}</code> and <code>{'{city}'}</code>)</label>
+                  <input id="sf-st-label" type="text" placeholder="{buyer} from {city} purchased" style="width:100%;" />
                 </div>
               </div>
             </div>
@@ -7599,6 +7632,19 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (vwWin) vwWin.value = vw.window_sec ?? 180;
       const vwLbl = document.getElementById('sf-vw-label');
       if (vwLbl) vwLbl.value = vw.label || '{count} people are viewing this right now';
+      const st = sfConfig.sales_toast || { enabled: true, mode: 'both', window_hours: 72, interval_sec: 22, duration_sec: 6, label: '{buyer} from {city} purchased' };
+      const stEn = document.getElementById('sf-st-enabled');
+      if (stEn) stEn.checked = st.enabled !== false;
+      const stMode = document.getElementById('sf-st-mode');
+      if (stMode) stMode.value = ['both', 'live', 'simulated'].includes(st.mode) ? st.mode : 'both';
+      const stWin = document.getElementById('sf-st-window');
+      if (stWin) stWin.value = st.window_hours ?? 72;
+      const stIv = document.getElementById('sf-st-interval');
+      if (stIv) stIv.value = st.interval_sec ?? 22;
+      const stDur = document.getElementById('sf-st-duration');
+      if (stDur) stDur.value = st.duration_sec ?? 6;
+      const stLbl = document.getElementById('sf-st-label');
+      if (stLbl) stLbl.value = st.label || '{buyer} from {city} purchased';
 
       // Shipping & Delivery Rates
       if (!sfConfig.shipping) sfConfig.shipping = { free_shipping_threshold_pkr: 20000, dispatch_time_days: 2, notes: '', rates: [] };
@@ -9432,6 +9478,14 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           max: Math.max(0, Number(document.getElementById('sf-vw-max')?.value ?? 14)),
           window_sec: Math.max(30, Number(document.getElementById('sf-vw-window')?.value ?? 180)),
           label: document.getElementById('sf-vw-label')?.value.trim() || '{count} people are viewing this right now',
+        },
+        sales_toast: {
+          enabled: document.getElementById('sf-st-enabled')?.checked !== false,
+          mode: document.getElementById('sf-st-mode')?.value || 'both',
+          window_hours: Math.max(1, Number(document.getElementById('sf-st-window')?.value ?? 72)),
+          interval_sec: Math.max(8, Number(document.getElementById('sf-st-interval')?.value ?? 22)),
+          duration_sec: Math.max(3, Number(document.getElementById('sf-st-duration')?.value ?? 6)),
+          label: document.getElementById('sf-st-label')?.value.trim() || '{buyer} from {city} purchased',
         },
         pages: cleanPages,
         custom_pages: cleanCustomPages,

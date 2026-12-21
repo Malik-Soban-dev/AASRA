@@ -6145,6 +6145,103 @@ t('Full SEO Upgrade: robots media allow, Image Sitemap, Google Merchant Feed, ll
   assert.ok(adminSrc.includes('seo-tracking-card') && adminSrc.includes('/api/admin/seo') && adminSrc.includes('sf-seo-serp-title'));
 });
 
+t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, storefront toast & admin config)', async () => {
+  const {
+    onRequestGet: recentSalesGet,
+    formatBuyerInitials,
+    formatTimeAgo,
+  } = await import('../functions/api/recent-sales.js');
+  const { normalizeStorefrontConfig } = await import('../functions/lib/storefront.js');
+
+  assert.strictEqual(formatBuyerInitials('Ayesha Khan'), 'Ayesha K.');
+  assert.strictEqual(formatBuyerInitials('zainab'), 'Zainab');
+  assert.ok(formatTimeAgo(Date.now() - 5 * 60000).includes('5 mins ago'));
+
+  const normCfg = normalizeStorefrontConfig({
+    sales_toast: { enabled: true, mode: 'both', interval_sec: 15, duration_sec: 5, window_hours: 48, label: '{buyer} from {city} got' },
+  });
+  assert.strictEqual(normCfg.sales_toast.mode, 'both');
+  assert.strictEqual(normCfg.sales_toast.interval_sec, 15);
+
+  const productsJson = JSON.parse(src('data/products.json'));
+  const sampleProd = productsJson.products[0];
+  const sampleSku = sampleProd.variants[0].sku;
+
+  let toastCfg = { enabled: true, mode: 'both', interval_sec: 20, duration_sec: 6, window_hours: 72, label: '{buyer} from {city} purchased' };
+  let orderRows = [];
+  const db = {
+    prepare(sql) {
+      return {
+        bind() { return this; },
+        async all() {
+          if (sql.includes('FROM storefront_layout')) {
+            return { results: [{ id: 'active', config_json: JSON.stringify({ sales_toast: toastCfg }) }] };
+          }
+          if (sql.includes('FROM orders')) {
+            return { results: orderRows };
+          }
+          return { results: [] };
+        },
+      };
+    },
+  };
+
+  // 1. Auto Hybrid ('both') with 0 real orders returns dummy purchases from real catalog
+  const simOnlyFallback = await (await recentSalesGet({ env: { DB: db } })).json();
+  assert.strictEqual(simOnlyFallback.ok, true);
+  assert.strictEqual(simOnlyFallback.enabled, true);
+  assert.strictEqual(simOnlyFallback.live_count, 0);
+  assert.ok(simOnlyFallback.simulated_count > 0 && simOnlyFallback.sales.length > 0);
+  assert.strictEqual(simOnlyFallback.sales[0].source, 'simulated');
+  assert.ok(simOnlyFallback.sales[0].url.includes('/item?slug='));
+
+  // 2. Real D1 order appears first with privacy-masked buyer initials + dummy fallback
+  orderRows = [
+    {
+      id: 'AAS-LIVE-1',
+      customer_name: 'Maryam Tariq',
+      city: 'Lahore',
+      items: JSON.stringify([{ name: sampleProd.name, sku: sampleSku, qty: 1, unit_price_pkr: sampleProd.price_pkr }]),
+      created_at: new Date(Date.now() - 8 * 60000).toISOString(),
+    },
+  ];
+  const hybridRes = await (await recentSalesGet({ env: { DB: db } })).json();
+  assert.strictEqual(hybridRes.live_count, 1);
+  assert.strictEqual(hybridRes.sales[0].source, 'live');
+  assert.strictEqual(hybridRes.sales[0].buyer, 'Maryam T.');
+  assert.strictEqual(hybridRes.sales[0].city, 'Lahore');
+  assert.strictEqual(hybridRes.sales[0].product_slug, sampleProd.slug);
+  assert.ok(hybridRes.sales.some((s) => s.source === 'simulated'));
+
+  // 3. Real Live Orders Only ('live') returns only real orders
+  toastCfg.mode = 'live';
+  const liveOnlyRes = await (await recentSalesGet({ env: { DB: db } })).json();
+  assert.strictEqual(liveOnlyRes.mode, 'live');
+  assert.strictEqual(liveOnlyRes.simulated_count, 0);
+  assert.strictEqual(liveOnlyRes.sales.length, 1);
+  assert.strictEqual(liveOnlyRes.sales[0].source, 'live');
+
+  // 4. Dummy / Simulated Only ('simulated') ignores real orders
+  toastCfg.mode = 'simulated';
+  const simModeRes = await (await recentSalesGet({ env: { DB: db } })).json();
+  assert.strictEqual(simModeRes.live_count, 0);
+  assert.ok(simModeRes.sales.length > 0 && simModeRes.sales.every((s) => s.source === 'simulated'));
+
+  // 5. Disabled returns empty list
+  toastCfg.enabled = false;
+  const offRes = await (await recentSalesGet({ env: { DB: db } })).json();
+  assert.strictEqual(offRes.enabled, false);
+  assert.strictEqual(offRes.sales.length, 0);
+
+  // 6. Storefront toast markup, CSS, and Admin controls exist
+  const layoutSrc = src('src/components/layout/StoreLayout.astro');
+  const cssSrc = src('src/styles/store.css');
+  const adminSrc = src('src/pages/admin.astro');
+  assert.ok(layoutSrc.includes('id="as-sales-toast"') && layoutSrc.includes('/api/recent-sales'));
+  assert.ok(cssSrc.includes('.as-sales-toast') && cssSrc.includes('body:has(.as-stickybar.is-on) .as-sales-toast'));
+  assert.ok(adminSrc.includes('id="sf-st-enabled"') && adminSrc.includes('id="sf-st-mode"') && adminSrc.includes('sales_toast'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================
