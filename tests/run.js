@@ -6274,6 +6274,34 @@ t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, 
   assert.ok(!estSrc.includes('Via TCS Express'));
   assert.ok(estSrc.includes('window.__aasraShipping') && estSrc.includes('aasra:layout') && estSrc.includes('data-shipping-threshold-line'));
   assert.ok(adminSrc.includes('id="sf-ship-est-title"') && adminSrc.includes('id="sf-ship-courier-prefix"') && adminSrc.includes('id="sf-ship-arrival-tpl"'));
+
+  // 8. Universal dynamic page copy & section visibility (pdp, shop_copy, commerce_copy)
+  const normCopy = normalizeStorefrontConfig({
+    pdp: {
+      show_reassurance: false,
+      show_reviews: true,
+      add_to_bag_label: 'Reserve piece',
+      reassurance_bullets: ['Line one {threshold}', 'Line two {dispatch}'],
+    },
+    shop_copy: { shop_heading: 'Archive', new_arrivals_heading: 'Fresh Drop' },
+    commerce_copy: { drawer_title: 'Added to bag', checkout_heading: 'Complete Order' },
+  });
+  assert.strictEqual(normCopy.pdp.show_reassurance, false);
+  assert.strictEqual(normCopy.pdp.add_to_bag_label, 'Reserve piece');
+  assert.deepStrictEqual(normCopy.pdp.reassurance_bullets, ['Line one {threshold}', 'Line two {dispatch}']);
+  assert.strictEqual(normCopy.shop_copy.shop_heading, 'Archive');
+  assert.strictEqual(normCopy.commerce_copy.drawer_title, 'Added to bag');
+
+  assert.ok(layoutSrc.includes('data-sf-text') && layoutSrc.includes('data-sf-bullets') && layoutSrc.includes('data-sf-section'));
+  assert.ok(!src('src/pages/product/[slug].astro').includes('via TCS') && !src('src/pages/item.astro').includes('via TCS'));
+  assert.ok(src('src/pages/product/[slug].astro').includes('data-sf-bullets="pdp.reassurance_bullets"'));
+  assert.ok(src('src/pages/item.astro').includes('data-sf-bullets="pdp.reassurance_bullets"'));
+  assert.ok(src('src/pages/shop.astro').includes('data-sf-text="shop_copy.shop_heading"'));
+  assert.ok(src('src/pages/new-arrivals.astro').includes('data-sf-text="shop_copy.new_arrivals_heading"'));
+  assert.ok(src('src/pages/gifts.astro').includes('data-sf-text="shop_copy.gifts_heading"') && !src('src/pages/gifts.astro').includes('home-textiles'));
+  assert.ok(src('src/pages/cart.astro').includes('data-sf-text="commerce_copy.cart_heading"'));
+  assert.ok(src('src/pages/checkout.astro').includes('data-sf-text="commerce_copy.checkout_heading"'));
+  assert.ok(adminSrc.includes('data-sf-view="copy"') && adminSrc.includes('id="sf-pdp-bullets"') && adminSrc.includes('id="sf-sc-shop-hd"') && adminSrc.includes('id="sf-cc-dr-title"'));
 });
 
 // ============================================================

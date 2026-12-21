@@ -7,6 +7,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
   class="as-sec as-reviews-sec"
   id="as-reviews-section"
   data-reviews-root
+  data-sf-section="pdp.show_reviews"
   data-product-slug={slug}
   data-product-name={productName}
   aria-labelledby="as-reviews-heading"
@@ -14,10 +15,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
   <div class="container">
     <div class="as-reviews-header">
       <div>
-        <p class="as-kicker">Verified craft &amp; fit</p>
-        <h2 class="as-display-m" id="as-reviews-heading">Customer reviews</h2>
+        <p class="as-kicker" data-sf-text="pdp.reviews_kicker">Verified craft &amp; fit</p>
+        <h2 class="as-display-m" id="as-reviews-heading" data-sf-text="pdp.reviews_heading">Customer reviews</h2>
       </div>
-      <button type="button" class="as-btn as-btn--outline" id="as-toggle-review-form" aria-expanded="false">
+      <button type="button" class="as-btn as-btn--outline" id="as-toggle-review-form" aria-expanded="false" data-sf-text="pdp.write_review_label">
         Write a review
       </button>
     </div>

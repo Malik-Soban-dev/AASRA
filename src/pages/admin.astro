@@ -785,6 +785,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <button class="tab-btn" data-tab="storefront" data-sf-view="seo">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>SEO &amp; Pixels</span>
               </button>
+              <button class="tab-btn" data-tab="storefront" data-sf-view="copy">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>Page Copy &amp; Sections</span>
+              </button>
             </div>
           </div>
 
@@ -1312,6 +1315,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="whatsapp">WhatsApp Concierge</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="viewers">Live Viewers &amp; Sales</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="seo">SEO &amp; Pixels</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="copy">Page Copy &amp; Sections</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="settings">View All</button>
               </div>
               <div class="card" data-sf-opt="header">
@@ -1614,6 +1618,103 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <div style="margin-top:8px;">
                   <label class="muted">Message Template (use <code>{'{buyer}'}</code> and <code>{'{city}'}</code>)</label>
                   <input id="sf-st-label" type="text" placeholder="{buyer} from {city} purchased" style="width:100%;" />
+                </div>
+              </div>
+
+              <div data-sf-opt="copy" style="display:grid; gap:14px;">
+                <div class="card">
+                  <strong style="display:block; margin-bottom:4px;">Product Page (PDP) Sections &amp; Copy</strong>
+                  <div class="muted" style="margin-bottom:10px;">Toggle product page sections on/off and customize every heading, button, accordion, and reassurance bullet across all products. Supports <code>{'{threshold}'}</code> and <code>{'{dispatch}'}</code>.</div>
+                  <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:12px; padding:8px 10px; background:#faf9f7; border:1px solid var(--line); border-radius:6px;">
+                    <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;"><input id="sf-pdp-show-reassure" type="checkbox" checked /> Show Reassurance Bullets</label>
+                    <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;"><input id="sf-pdp-show-notify" type="checkbox" checked /> Show Back-in-Stock Notify</label>
+                    <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;"><input id="sf-pdp-show-reviews" type="checkbox" checked /> Show Customer Reviews</label>
+                    <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;"><input id="sf-pdp-show-wear" type="checkbox" checked /> Show "Wear it with" Rail</label>
+                  </div>
+                  <div class="form-row">
+                    <div><label class="muted">Select Size Button</label><input id="sf-pdp-sel-size" type="text" placeholder="Select a size" style="width:100%;" /></div>
+                    <div><label class="muted">Add to Bag Button</label><input id="sf-pdp-add-bag" type="text" placeholder="Add to bag" style="width:100%;" /></div>
+                    <div><label class="muted">Size Guide Button</label><input id="sf-pdp-size-guide" type="text" placeholder="Size guide" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Accordion 1 (Details)</label><input id="sf-pdp-details-hd" type="text" placeholder="Details" style="width:100%;" /></div>
+                    <div><label class="muted">Accordion 2 (Fabric &amp; care)</label><input id="sf-pdp-fabric-hd" type="text" placeholder="Fabric & care" style="width:100%;" /></div>
+                    <div><label class="muted">Accordion 3 (Shipping &amp; returns)</label><input id="sf-pdp-ship-hd" type="text" placeholder="Shipping & returns" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Shipping Accordion Top Paragraph</label><textarea id="sf-pdp-ship-top" rows="2" style="width:100%;"></textarea></div>
+                    <div><label class="muted">Shipping Accordion Bottom Paragraph</label><textarea id="sf-pdp-ship-bot" rows="2" style="width:100%;"></textarea></div>
+                  </div>
+                  <div style="margin-top:8px;">
+                    <label class="muted">Reassurance Bullets (one per line)</label>
+                    <textarea id="sf-pdp-bullets" rows="4" style="width:100%; line-height:1.5;"></textarea>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Related Rail Kicker</label><input id="sf-pdp-wear-kicker" type="text" placeholder="Styled with" style="width:100%;" /></div>
+                    <div><label class="muted">Related Rail Heading</label><input id="sf-pdp-wear-hd" type="text" placeholder="Wear it with" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Reviews Kicker</label><input id="sf-pdp-rev-kicker" type="text" placeholder="Verified craft & fit" style="width:100%;" /></div>
+                    <div><label class="muted">Reviews Heading</label><input id="sf-pdp-rev-hd" type="text" placeholder="Customer reviews" style="width:100%;" /></div>
+                    <div><label class="muted">Write Review Button</label><input id="sf-pdp-rev-btn" type="text" placeholder="Write a review" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Restock Alert Kicker</label><input id="sf-pdp-not-kicker" type="text" placeholder="Notify me when restocked" style="width:100%;" /></div>
+                    <div><label class="muted">Restock Alert Helper Text</label><input id="sf-pdp-not-sub" type="text" style="width:100%;" /></div>
+                    <div><label class="muted">Restock Alert Button</label><input id="sf-pdp-not-btn" type="text" placeholder="Notify me when restocked" style="width:100%;" /></div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <strong style="display:block; margin-bottom:4px;">Shop, New Arrivals &amp; Gifts Page Copy</strong>
+                  <div class="muted" style="margin-bottom:10px;">Customize headings, kickers, descriptions, and empty states on /shop, /new-arrivals, and /gifts.</div>
+                  <div class="form-row">
+                    <div><label class="muted">/shop Kicker</label><input id="sf-sc-shop-kicker" type="text" placeholder="The collection" style="width:100%;" /></div>
+                    <div><label class="muted">/shop Heading</label><input id="sf-sc-shop-hd" type="text" placeholder="Shop" style="width:100%;" /></div>
+                    <div><label class="muted">/shop Empty Filter Heading</label><input id="sf-sc-shop-empty" type="text" placeholder="No pieces match those filters yet." style="width:100%;" /></div>
+                  </div>
+                  <div style="margin-top:8px;">
+                    <label class="muted">/shop Intro Copy</label>
+                    <input id="sf-sc-shop-intro" type="text" style="width:100%;" />
+                  </div>
+                  <div class="form-row" style="margin-top:10px;">
+                    <div><label class="muted">/new-arrivals Kicker</label><input id="sf-sc-na-kicker" type="text" placeholder="Just arrived" style="width:100%;" /></div>
+                    <div><label class="muted">/new-arrivals Heading</label><input id="sf-sc-na-hd" type="text" placeholder="New Arrivals" style="width:100%;" /></div>
+                    <div><label class="muted">/new-arrivals Subtitle</label><input id="sf-sc-na-sub" type="text" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:10px;">
+                    <div><label class="muted">/gifts Kicker</label><input id="sf-sc-gift-kicker" type="text" placeholder="Curated Gifting" style="width:100%;" /></div>
+                    <div><label class="muted">/gifts Heading</label><input id="sf-sc-gift-hd" type="text" placeholder="Gift Selection" style="width:100%;" /></div>
+                    <div><label class="muted">/gifts Intro Copy</label><input id="sf-sc-gift-intro" type="text" style="width:100%;" /></div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <strong style="display:block; margin-bottom:4px;">Bag Drawer, Cart &amp; Checkout Copy</strong>
+                  <div class="muted" style="margin-bottom:10px;">Control text in the slide-over bag drawer, /cart, and /checkout.</div>
+                  <div class="form-row">
+                    <div><label class="muted">Bag Drawer Title</label><input id="sf-cc-dr-title" type="text" placeholder="Item added to your cart" style="width:100%;" /></div>
+                    <div><label class="muted">Drawer View Cart Button</label><input id="sf-cc-dr-cart" type="text" placeholder="View cart" style="width:100%;" /></div>
+                    <div><label class="muted">Drawer Checkout Button</label><input id="sf-cc-dr-co" type="text" placeholder="Check out" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Drawer Continue Link</label><input id="sf-cc-dr-cont" type="text" placeholder="Continue shopping" style="width:100%;" /></div>
+                    <div><label class="muted">Drawer Upsell Heading</label><input id="sf-cc-dr-up" type="text" placeholder="Complete the look" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:10px;">
+                    <div><label class="muted">/cart Kicker</label><input id="sf-cc-cart-kicker" type="text" placeholder="Your bag" style="width:100%;" /></div>
+                    <div><label class="muted">/cart Heading</label><input id="sf-cc-cart-hd" type="text" placeholder="Bag" style="width:100%;" /></div>
+                    <div><label class="muted">/cart Checkout Button</label><input id="sf-cc-cart-co" type="text" placeholder="Checkout" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">/cart Save Bag Label</label><input id="sf-cc-cart-save" type="text" style="width:100%;" /></div>
+                    <div><label class="muted">/checkout Kicker</label><input id="sf-cc-co-kicker" type="text" placeholder="Checkout" style="width:100%;" /></div>
+                    <div><label class="muted">/checkout Heading</label><input id="sf-cc-co-hd" type="text" placeholder="Checkout" style="width:100%;" /></div>
+                  </div>
+                  <div style="margin-top:8px;">
+                    <label class="muted">/checkout Intro Copy</label>
+                    <input id="sf-cc-co-lede" type="text" style="width:100%;" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -3898,6 +3999,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       whatsapp: ['WhatsApp Concierge', 'Configure the floating WhatsApp Help button number, label, and pre-filled message.'],
       viewers: ['Live Product Viewers', 'Fluctuates within your default Min–Max range and switches to real live viewers when traffic exceeds Max.'],
       seo: ['SEO & Pixels', 'Set default storefront meta tags, search verification codes, GA4, Meta, and TikTok pixels.'],
+      copy: ['Page Copy & Sections', 'Edit every text, button, accordion, and section toggle on Product Pages, Shop, Bag Drawer, Cart & Checkout.'],
       settings: ['Appearance & Options', 'Configure header menus, footer, WhatsApp concierge, SEO, and analytics pixels.'],
     };
 
@@ -7697,6 +7799,57 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (shArrTpl) shArrTpl.value = sfConfig.shipping.arrival_template || 'Arrives in {days} business days';
       const shDispTpl = document.getElementById('sf-ship-dispatch-tpl');
       if (shDispTpl) shDispTpl.value = sfConfig.shipping.dispatch_template !== undefined ? sfConfig.shipping.dispatch_template : 'Dispatched within {dispatch} days';
+
+      const pdp = sfConfig.pdp || {};
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+      const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val !== false; };
+      setChk('sf-pdp-show-reassure', pdp.show_reassurance);
+      setChk('sf-pdp-show-notify', pdp.show_back_in_stock);
+      setChk('sf-pdp-show-reviews', pdp.show_reviews);
+      setChk('sf-pdp-show-wear', pdp.show_wear_it_with);
+      setVal('sf-pdp-sel-size', pdp.select_size_label || 'Select a size');
+      setVal('sf-pdp-add-bag', pdp.add_to_bag_label || 'Add to bag');
+      setVal('sf-pdp-size-guide', pdp.size_guide_label || 'Size guide');
+      setVal('sf-pdp-details-hd', pdp.details_heading || 'Details');
+      setVal('sf-pdp-fabric-hd', pdp.fabric_heading || 'Fabric & care');
+      setVal('sf-pdp-ship-hd', pdp.shipping_heading || 'Shipping & returns');
+      setVal('sf-pdp-ship-top', pdp.shipping_body_top || '');
+      setVal('sf-pdp-ship-bot', pdp.shipping_body_bottom || '');
+      setVal('sf-pdp-bullets', Array.isArray(pdp.reassurance_bullets) ? pdp.reassurance_bullets.join('\n') : '');
+      setVal('sf-pdp-wear-kicker', pdp.wear_with_kicker || 'Styled with');
+      setVal('sf-pdp-wear-hd', pdp.wear_with_heading || 'Wear it with');
+      setVal('sf-pdp-rev-kicker', pdp.reviews_kicker || 'Verified craft & fit');
+      setVal('sf-pdp-rev-hd', pdp.reviews_heading || 'Customer reviews');
+      setVal('sf-pdp-rev-btn', pdp.write_review_label || 'Write a review');
+      setVal('sf-pdp-not-kicker', pdp.notify_kicker || 'Notify me when restocked');
+      setVal('sf-pdp-not-sub', pdp.notify_sub || '');
+      setVal('sf-pdp-not-btn', pdp.notify_button_label || 'Notify me when restocked');
+
+      const sc = sfConfig.shop_copy || {};
+      setVal('sf-sc-shop-kicker', sc.shop_kicker || 'The collection');
+      setVal('sf-sc-shop-hd', sc.shop_heading || 'Shop');
+      setVal('sf-sc-shop-intro', sc.shop_intro || '');
+      setVal('sf-sc-shop-empty', sc.shop_empty || '');
+      setVal('sf-sc-na-kicker', sc.new_arrivals_kicker || 'Just arrived');
+      setVal('sf-sc-na-hd', sc.new_arrivals_heading || 'New Arrivals');
+      setVal('sf-sc-na-sub', sc.new_arrivals_sub || '');
+      setVal('sf-sc-gift-kicker', sc.gifts_kicker || 'Curated Gifting');
+      setVal('sf-sc-gift-hd', sc.gifts_heading || 'Gift Selection');
+      setVal('sf-sc-gift-intro', sc.gifts_intro || '');
+
+      const cc = sfConfig.commerce_copy || {};
+      setVal('sf-cc-dr-title', cc.drawer_title || 'Item added to your cart');
+      setVal('sf-cc-dr-cart', cc.drawer_view_cart_label || 'View cart');
+      setVal('sf-cc-dr-co', cc.drawer_checkout_label || 'Check out');
+      setVal('sf-cc-dr-cont', cc.drawer_continue_label || 'Continue shopping');
+      setVal('sf-cc-dr-up', cc.drawer_upsell_heading || 'Complete the look');
+      setVal('sf-cc-cart-kicker', cc.cart_kicker || 'Your bag');
+      setVal('sf-cc-cart-hd', cc.cart_heading || 'Bag');
+      setVal('sf-cc-cart-co', cc.cart_checkout_label || 'Checkout');
+      setVal('sf-cc-cart-save', cc.cart_save_label || '');
+      setVal('sf-cc-co-kicker', cc.checkout_kicker || 'Checkout');
+      setVal('sf-cc-co-hd', cc.checkout_heading || 'Checkout');
+      setVal('sf-cc-co-lede', cc.checkout_lede || '');
       const shTbody = document.getElementById('sf-ship-rates-tbody');
       if (shTbody) {
         const renderShipRows = () => {
@@ -7815,7 +7968,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     function applySfSectionView(view, shouldPushPreview = false) {
       sfSectionView = view || 'home';
       const isPresets = sfSectionView === 'presets';
-      const isOption = ['header', 'footer', 'shipping', 'contact', 'whatsapp', 'viewers', 'seo', 'settings'].includes(sfSectionView);
+      const isOption = ['header', 'footer', 'shipping', 'contact', 'whatsapp', 'viewers', 'seo', 'copy', 'settings'].includes(sfSectionView);
       const isBuilder = ['home', 'women', 'men', 'campaigns'].includes(sfSectionView);
       sfPageKey = isOption ? 'settings' : (isPresets ? 'presets' : sfSectionView);
       if (sfUserPreviewPref === null) {
@@ -9538,6 +9691,55 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           sim_min_mins: Math.max(0, Number(document.getElementById('sf-st-sim-min')?.value ?? 0)),
           sim_max_mins: Math.max(0, Number(document.getElementById('sf-st-sim-max')?.value ?? 3)),
           label: document.getElementById('sf-st-label')?.value.trim() || '{buyer} from {city} purchased',
+        },
+        pdp: {
+          show_reassurance: document.getElementById('sf-pdp-show-reassure')?.checked !== false,
+          show_back_in_stock: document.getElementById('sf-pdp-show-notify')?.checked !== false,
+          show_reviews: document.getElementById('sf-pdp-show-reviews')?.checked !== false,
+          show_wear_it_with: document.getElementById('sf-pdp-show-wear')?.checked !== false,
+          select_size_label: document.getElementById('sf-pdp-sel-size')?.value.trim() || 'Select a size',
+          add_to_bag_label: document.getElementById('sf-pdp-add-bag')?.value.trim() || 'Add to bag',
+          size_guide_label: document.getElementById('sf-pdp-size-guide')?.value.trim() || 'Size guide',
+          details_heading: document.getElementById('sf-pdp-details-hd')?.value.trim() || 'Details',
+          fabric_heading: document.getElementById('sf-pdp-fabric-hd')?.value.trim() || 'Fabric & care',
+          shipping_heading: document.getElementById('sf-pdp-ship-hd')?.value.trim() || 'Shipping & returns',
+          shipping_body_top: document.getElementById('sf-pdp-ship-top')?.value.trim() || '',
+          shipping_body_bottom: document.getElementById('sf-pdp-ship-bot')?.value.trim() || '',
+          reassurance_bullets: (document.getElementById('sf-pdp-bullets')?.value || '').split('\n').map((l) => l.trim()).filter(Boolean),
+          wear_with_kicker: document.getElementById('sf-pdp-wear-kicker')?.value.trim() || 'Styled with',
+          wear_with_heading: document.getElementById('sf-pdp-wear-hd')?.value.trim() || 'Wear it with',
+          reviews_kicker: document.getElementById('sf-pdp-rev-kicker')?.value.trim() || 'Verified craft & fit',
+          reviews_heading: document.getElementById('sf-pdp-rev-hd')?.value.trim() || 'Customer reviews',
+          write_review_label: document.getElementById('sf-pdp-rev-btn')?.value.trim() || 'Write a review',
+          notify_kicker: document.getElementById('sf-pdp-not-kicker')?.value.trim() || 'Notify me when restocked',
+          notify_sub: document.getElementById('sf-pdp-not-sub')?.value.trim() || '',
+          notify_button_label: document.getElementById('sf-pdp-not-btn')?.value.trim() || 'Notify me when restocked',
+        },
+        shop_copy: {
+          shop_kicker: document.getElementById('sf-sc-shop-kicker')?.value.trim() || 'The collection',
+          shop_heading: document.getElementById('sf-sc-shop-hd')?.value.trim() || 'Shop',
+          shop_intro: document.getElementById('sf-sc-shop-intro')?.value.trim() || '',
+          shop_empty: document.getElementById('sf-sc-shop-empty')?.value.trim() || '',
+          new_arrivals_kicker: document.getElementById('sf-sc-na-kicker')?.value.trim() || 'Just arrived',
+          new_arrivals_heading: document.getElementById('sf-sc-na-hd')?.value.trim() || 'New Arrivals',
+          new_arrivals_sub: document.getElementById('sf-sc-na-sub')?.value.trim() || '',
+          gifts_kicker: document.getElementById('sf-sc-gift-kicker')?.value.trim() || 'Curated Gifting',
+          gifts_heading: document.getElementById('sf-sc-gift-hd')?.value.trim() || 'Gift Selection',
+          gifts_intro: document.getElementById('sf-sc-gift-intro')?.value.trim() || '',
+        },
+        commerce_copy: {
+          drawer_title: document.getElementById('sf-cc-dr-title')?.value.trim() || 'Item added to your cart',
+          drawer_view_cart_label: document.getElementById('sf-cc-dr-cart')?.value.trim() || 'View cart',
+          drawer_checkout_label: document.getElementById('sf-cc-dr-co')?.value.trim() || 'Check out',
+          drawer_continue_label: document.getElementById('sf-cc-dr-cont')?.value.trim() || 'Continue shopping',
+          drawer_upsell_heading: document.getElementById('sf-cc-dr-up')?.value.trim() || 'Complete the look',
+          cart_kicker: document.getElementById('sf-cc-cart-kicker')?.value.trim() || 'Your bag',
+          cart_heading: document.getElementById('sf-cc-cart-hd')?.value.trim() || 'Bag',
+          cart_checkout_label: document.getElementById('sf-cc-cart-co')?.value.trim() || 'Checkout',
+          cart_save_label: document.getElementById('sf-cc-cart-save')?.value.trim() || '',
+          checkout_kicker: document.getElementById('sf-cc-co-kicker')?.value.trim() || 'Checkout',
+          checkout_heading: document.getElementById('sf-cc-co-hd')?.value.trim() || 'Checkout',
+          checkout_lede: document.getElementById('sf-cc-co-lede')?.value.trim() || '',
         },
         pages: cleanPages,
         custom_pages: cleanCustomPages,

@@ -44,38 +44,40 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
           <p class="as-stock-note" id="dyn-stock-note" aria-live="polite" hidden></p>
           <p class="as-muted" style="margin-top:var(--as-s3);font-size:.8rem">
             True to size. Between sizes? Take the larger.
-            <button type="button" id="dyn-open-size-guide" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;margin-left:4px;">Size guide</button>
+            <button type="button" id="dyn-open-size-guide" data-sf-text="pdp.size_guide_label" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;margin-left:4px;">Size guide</button>
           </p>
         </div>
 
         <div class="as-pdp-actions">
-          <button type="button" class="as-btn as-btn--solid as-btn--block" id="dyn-add-btn" disabled>Select a size</button>
+          <button type="button" class="as-btn as-btn--solid as-btn--block" id="dyn-add-btn" disabled data-sf-text="pdp.select_size_label">Select a size</button>
           <BackInStockBox slug="" productName="" />
           <DeliveryEstimator pricePkr={0} idPrefix="dyn" />
-          <ul class="as-pdp-reassure">
+          <ul class="as-pdp-reassure" data-sf-section="pdp.show_reassurance" data-sf-bullets="pdp.reassurance_bullets">
             <li>Prepaid online only (no COD) — your money is our amanah</li>
             <li data-shipping-threshold-line>Complimentary shipping on orders above PKR {freeThreshold}</li>
             <li>Returns accepted within 7 days of delivery</li>
+            <li>Final-sale items are marked on the product page</li>
           </ul>
         </div>
 
         <div class="as-accordion">
           <details class="as-accordion-item" open id="dyn-details-wrap" hidden>
-            <summary>Details</summary>
+            <summary data-sf-text="pdp.details_heading">Details</summary>
             <ul class="as-accordion-body" id="dyn-details-list"></ul>
           </details>
           <details class="as-accordion-item">
-            <summary>Fabric &amp; care</summary>
+            <summary data-sf-text="pdp.fabric_heading">Fabric &amp; care</summary>
             <div class="as-accordion-body">
               <p id="dyn-fabric-body"></p>
               <p id="dyn-care-body" style="margin-top:.5rem"></p>
             </div>
           </details>
           <details class="as-accordion-item">
-            <summary>Shipping &amp; returns</summary>
+            <summary data-sf-text="pdp.shipping_heading">Shipping &amp; returns</summary>
             <div class="as-accordion-body">
-              <p>Dispatched within 2 business days across Pakistan via TCS. Complimentary shipping over PKR {freeThreshold}.</p>
-              <p style="margin-top:.5rem">Prepaid online only (no Cash on Delivery) — your money is our amanah. Returns accepted within 7 days of delivery. See <a href="/return-policy" style="text-decoration:underline">returns policy</a>.</p>
+              <p data-sf-text="pdp.shipping_body_top">Dispatched within {shippingRates.dispatch_time_days || 2} business days across Pakistan. Complimentary shipping over PKR {freeThreshold}.</p>
+              <p style="margin-top:.5rem" data-sf-text="pdp.shipping_body_bottom">Prepaid online only (no Cash on Delivery) — your money is our amanah. Returns accepted within 7 days of delivery.</p>
+              <p style="margin-top:.4rem"><a href="/return-policy" style="text-decoration:underline">View full returns policy</a></p>
             </div>
           </details>
         </div>
@@ -84,12 +86,12 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
 
     <ProductReviewsSection slug="" productName="" />
 
-    <section class="as-sec" id="dyn-related" hidden aria-label="You may also like">
+    <section class="as-sec" id="dyn-related" hidden aria-label="You may also like" data-sf-section="pdp.show_wear_it_with">
       <div class="container">
         <div class="as-sec-head">
           <div>
-            <p class="as-kicker">Style alongside</p>
-            <h2 class="as-display-m">You may also like</h2>
+            <p class="as-kicker" data-sf-text="pdp.wear_with_kicker">Style alongside</p>
+            <h2 class="as-display-m" data-sf-text="pdp.wear_with_heading">You may also like</h2>
           </div>
           <a class="as-link" id="dyn-related-shop" href="/shop">View collection</a>
         </div>
@@ -489,16 +491,19 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
             btn.classList.toggle('is-active', btn.dataset.size === activeSize && !out);
             if (out && btn.dataset.size === activeSize) activeSize = null;
           });
+          const pdpCopy = window.__aasraLayout?.pdp || {};
+          const selLbl = pdpCopy.select_size_label || 'Select a size';
+          const addLbl = pdpCopy.add_to_bag_label || 'Add to bag';
           const activeVar = activeSize ? variantFor(activeColor, activeSize) : null;
           if (!activeVar) {
             addBtn.disabled = true;
-            addBtn.textContent = 'Select a size';
-            if (stickyAdd) { stickyAdd.disabled = true; stickyAdd.textContent = 'Select size'; }
+            addBtn.textContent = selLbl;
+            if (stickyAdd) { stickyAdd.disabled = true; stickyAdd.textContent = selLbl; }
             noteEl.hidden = true;
           } else {
             addBtn.disabled = false;
-            addBtn.textContent = 'Add to bag';
-            if (stickyAdd) { stickyAdd.disabled = false; stickyAdd.textContent = `Add ${activeSize}`; }
+            addBtn.textContent = addLbl;
+            if (stickyAdd) { stickyAdd.disabled = false; stickyAdd.textContent = `${addLbl} — ${activeSize}`; }
             if (stockMap[activeVar.sku] === 'low') {
               noteEl.hidden = false;
               noteEl.textContent = 'Low stock — few pieces left';
@@ -808,7 +813,8 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
               s.appendChild(art);
               track.appendChild(s);
             });
-            sec.hidden = false;
+            sec.dataset.hasPicks = '1';
+            sec.hidden = window.__aasraLayout?.pdp?.show_wear_it_with === false;
           } catch {}
         })();
       } catch {

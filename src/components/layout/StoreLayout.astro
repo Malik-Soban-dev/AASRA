@@ -242,7 +242,7 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
     <!-- Added-to-bag confirmation: slides in after an add, like the reference's cart drawer -->
     <aside class="as-added" id="as-added" transition:persist role="dialog" aria-modal="false" aria-labelledby="as-added-title" aria-hidden="true" inert>
       <div class="as-added-head">
-        <h2 id="as-added-title">Item added to your cart</h2>
+        <h2 id="as-added-title" data-sf-text="commerce_copy.drawer_title">Item added to your cart</h2>
         <button type="button" class="as-icon-btn" id="as-added-close" aria-label="Close">
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
@@ -260,12 +260,12 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
         <div class="as-added-ship-track"><span class="as-added-ship-fill" id="as-added-ship-fill"></span></div>
       </div>
       <div class="as-added-actions">
-        <a class="as-btn as-btn--solid" href="/cart">View cart</a>
-        <a class="as-btn as-btn--outline" href="/checkout">Check out</a>
-        <button type="button" class="as-added-continue" id="as-added-continue">Continue shopping</button>
+        <a class="as-btn as-btn--solid" href="/cart" data-sf-text="commerce_copy.drawer_view_cart_label">View cart</a>
+        <a class="as-btn as-btn--outline" href="/checkout" data-sf-text="commerce_copy.drawer_checkout_label">Check out</a>
+        <button type="button" class="as-added-continue" id="as-added-continue" data-sf-text="commerce_copy.drawer_continue_label">Continue shopping</button>
       </div>
       <div class="as-added-upsell" id="as-added-upsell" hidden>
-        <p class="as-added-upsell-title">Complete the look</p>
+        <p class="as-added-upsell-title" data-sf-text="commerce_copy.drawer_upsell_heading">Complete the look</p>
         <div class="as-added-upsell-list" id="as-added-upsell-list"></div>
       </div>
     </aside>
@@ -1730,6 +1730,29 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
             socWrap.innerHTML = socials.map((s) => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline; text-underline-offset:3px;">${escapeHtml(s.label)}</a>`).join('');
           }
         }
+        window.__aasraLayout = layout;
+        const sfLookup = (path) => String(path || '').split('.').reduce((acc, k) => (acc && acc[k] !== undefined ? acc[k] : undefined), layout);
+        const sfThresh = Number(layout?.shipping?.free_shipping_threshold_pkr ?? 20000).toLocaleString('en-PK');
+        const sfDispatch = String(layout?.shipping?.dispatch_time_days ?? 2);
+        const sfInterp = (str) => String(str || '').replace(/\{threshold\}/g, sfThresh).replace(/\{dispatch\}/g, sfDispatch);
+        document.querySelectorAll('[data-sf-text]').forEach((el) => {
+          const val = sfLookup(el.dataset.sfText);
+          if (typeof val === 'string' && val.trim()) el.textContent = sfInterp(val);
+        });
+        document.querySelectorAll('[data-sf-bullets]').forEach((ul) => {
+          const arr = sfLookup(ul.dataset.sfBullets);
+          if (Array.isArray(arr) && arr.length) {
+            ul.innerHTML = arr.map((line) => `<li>${escapeHtml(sfInterp(line))}</li>`).join('');
+          }
+        });
+        document.querySelectorAll('[data-sf-section]').forEach((sec) => {
+          if (sec.id === 'dyn-related' && sec.dataset.hasPicks !== '1') {
+            sec.hidden = true;
+            return;
+          }
+          const val = sfLookup(sec.dataset.sfSection);
+          if (typeof val === 'boolean') sec.hidden = !val;
+        });
         window.dispatchEvent(new CustomEvent('aasra:layout', { detail: layout }));
         if (layout.seo && (window.location.pathname === '/' || window.location.pathname === '/index.html')) {
           if (layout.seo.default_title) document.title = layout.seo.default_title;
@@ -2510,7 +2533,12 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           const note = availStatus === 'at_limit'
             ? 'This is the last one we had in stock — all available units are in your bag.'
             : '';
-          showAdded(name, price, image, { title: 'Item added to your cart', qty: desiredQty, note, isError: false });
+          showAdded(name, price, image, {
+            title: window.__aasraLayout?.commerce_copy?.drawer_title || 'Item added to your cart',
+            qty: desiredQty,
+            note,
+            isError: false,
+          });
           return { ok: true, status: availStatus || 'ok', qty: desiredQty };
         };
         window.addEventListener('aasra:cart:clear', () => write([]));

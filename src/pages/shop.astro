@@ -34,9 +34,9 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
     </nav>
 
     <header class="as-plp-head">
-      <p class="as-kicker" id="as-count-head">The collection · {visible.length} {visible.length === 1 ? 'piece' : 'pieces'}</p>
-      <h1 class="as-display-l" id="as-heading">Shop</h1>
-      <p class="as-muted" style="max-width:52ch">Handloom and natural fibres, small runs, made close to home.</p>
+      <p class="as-kicker" id="as-count-head"><span data-sf-text="shop_copy.shop_kicker">The collection</span> · {visible.length} {visible.length === 1 ? 'piece' : 'pieces'}</p>
+      <h1 class="as-display-l" id="as-heading" data-sf-text="shop_copy.shop_heading">Shop</h1>
+      <p class="as-muted" style="max-width:52ch" data-sf-text="shop_copy.shop_intro">Handloom and natural fibres, small runs, made close to home.</p>
     </header>
 
     <nav class="as-subcats" aria-label="Categories">
@@ -149,7 +149,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
         </div>
       ))}
       <div class="as-empty" id="as-empty" style="display:none">
-        <h2 class="as-h2">Nothing matches yet</h2>
+        <h2 class="as-h2" data-sf-text="shop_copy.shop_empty">No pieces match those filters yet.</h2>
         <p class="as-muted">Try clearing a filter, or see what just landed.</p>
         <p style="margin-top:var(--as-s5)">
           <button type="button" class="as-btn as-btn--outline" id="shop-clear-filters">Clear filters</button>

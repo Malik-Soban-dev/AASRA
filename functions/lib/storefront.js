@@ -1132,6 +1132,60 @@ export const DEFAULT_STOREFRONT_CONFIG = {
     sim_max_mins: 3,
     label: '{buyer} from {city} purchased',
   },
+  pdp: {
+    show_reassurance: true,
+    show_back_in_stock: true,
+    show_reviews: true,
+    show_wear_it_with: true,
+    select_size_label: 'Select a size',
+    add_to_bag_label: 'Add to bag',
+    size_guide_label: 'Size guide',
+    details_heading: 'Details',
+    fabric_heading: 'Fabric & care',
+    shipping_heading: 'Shipping & returns',
+    shipping_body_top: 'Dispatched within {dispatch} business days across Pakistan. Complimentary shipping over PKR {threshold}.',
+    shipping_body_bottom: 'Prepaid online only (no Cash on Delivery) — your money is our amanah. Returns accepted within 7 days of delivery.',
+    reassurance_bullets: [
+      'Prepaid online only (no COD) — your money is our amanah',
+      'Complimentary shipping on orders above PKR {threshold}',
+      'Returns accepted within 7 days of delivery',
+      'Final-sale items are marked on the product page',
+    ],
+    wear_with_kicker: 'Styled with',
+    wear_with_heading: 'Wear it with',
+    reviews_kicker: 'Verified craft & fit',
+    reviews_heading: 'Customer reviews',
+    write_review_label: 'Write a review',
+    notify_kicker: 'Notify me when restocked',
+    notify_sub: 'Select your sold-out size and we’ll email you the moment it’s back.',
+    notify_button_label: 'Notify me when restocked',
+  },
+  shop_copy: {
+    shop_kicker: 'The collection',
+    shop_heading: 'Shop',
+    shop_intro: 'Handloom and natural fibres, small runs, made close to home.',
+    shop_empty: 'No pieces match those filters yet.',
+    new_arrivals_kicker: 'Just arrived',
+    new_arrivals_heading: 'New Arrivals',
+    new_arrivals_sub: 'Fresh from the workshops — small batches, each one counted.',
+    gifts_kicker: 'Curated Gifting',
+    gifts_heading: 'Gift Selection',
+    gifts_intro: 'Considered handloom clothing and wardrobe staples — wrapped in natural linen with a handwritten note on request.',
+  },
+  commerce_copy: {
+    drawer_title: 'Item added to your cart',
+    drawer_view_cart_label: 'View cart',
+    drawer_checkout_label: 'Check out',
+    drawer_continue_label: 'Continue shopping',
+    drawer_upsell_heading: 'Complete the look',
+    cart_kicker: 'Your bag',
+    cart_heading: 'Bag',
+    cart_checkout_label: 'Checkout',
+    cart_save_label: 'Save bag / remind me later (Email or WhatsApp)',
+    checkout_kicker: 'Checkout',
+    checkout_heading: 'Checkout',
+    checkout_lede: 'Guest checkout: no account needed. We confirm prices and stock on the server before you pay.',
+  },
   pages: {
     home: DEFAULT_HOME_BLOCKS,
     women: DEFAULT_WOMEN_BLOCKS,
@@ -1958,6 +2012,67 @@ export function normalizeStorefrontConfig(raw) {
       sim_min_mins: simLo,
       sim_max_mins: simHi,
       label: cleanStr(raw.sales_toast.label, base.sales_toast.label, 120) || base.sales_toast.label,
+    };
+  }
+
+  if (raw.pdp && typeof raw.pdp === 'object') {
+    const bullets = Array.isArray(raw.pdp.reassurance_bullets)
+      ? raw.pdp.reassurance_bullets.slice(0, 8).map((s) => cleanStr(s, '', 160)).filter(Boolean)
+      : base.pdp.reassurance_bullets;
+    base.pdp = {
+      show_reassurance: raw.pdp.show_reassurance !== false,
+      show_back_in_stock: raw.pdp.show_back_in_stock !== false,
+      show_reviews: raw.pdp.show_reviews !== false,
+      show_wear_it_with: raw.pdp.show_wear_it_with !== false,
+      select_size_label: cleanStr(raw.pdp.select_size_label, base.pdp.select_size_label, 48) || base.pdp.select_size_label,
+      add_to_bag_label: cleanStr(raw.pdp.add_to_bag_label, base.pdp.add_to_bag_label, 48) || base.pdp.add_to_bag_label,
+      size_guide_label: cleanStr(raw.pdp.size_guide_label, base.pdp.size_guide_label, 48) || base.pdp.size_guide_label,
+      details_heading: cleanStr(raw.pdp.details_heading, base.pdp.details_heading, 48) || base.pdp.details_heading,
+      fabric_heading: cleanStr(raw.pdp.fabric_heading, base.pdp.fabric_heading, 48) || base.pdp.fabric_heading,
+      shipping_heading: cleanStr(raw.pdp.shipping_heading, base.pdp.shipping_heading, 48) || base.pdp.shipping_heading,
+      shipping_body_top: cleanStr(raw.pdp.shipping_body_top, base.pdp.shipping_body_top, 260) || base.pdp.shipping_body_top,
+      shipping_body_bottom: cleanStr(raw.pdp.shipping_body_bottom, base.pdp.shipping_body_bottom, 260) || base.pdp.shipping_body_bottom,
+      reassurance_bullets: bullets,
+      wear_with_kicker: cleanStr(raw.pdp.wear_with_kicker, base.pdp.wear_with_kicker, 48) || base.pdp.wear_with_kicker,
+      wear_with_heading: cleanStr(raw.pdp.wear_with_heading, base.pdp.wear_with_heading, 64) || base.pdp.wear_with_heading,
+      reviews_kicker: cleanStr(raw.pdp.reviews_kicker, base.pdp.reviews_kicker, 48) || base.pdp.reviews_kicker,
+      reviews_heading: cleanStr(raw.pdp.reviews_heading, base.pdp.reviews_heading, 64) || base.pdp.reviews_heading,
+      write_review_label: cleanStr(raw.pdp.write_review_label, base.pdp.write_review_label, 48) || base.pdp.write_review_label,
+      notify_kicker: cleanStr(raw.pdp.notify_kicker, base.pdp.notify_kicker, 64) || base.pdp.notify_kicker,
+      notify_sub: cleanStr(raw.pdp.notify_sub, base.pdp.notify_sub, 160) || base.pdp.notify_sub,
+      notify_button_label: cleanStr(raw.pdp.notify_button_label, base.pdp.notify_button_label, 48) || base.pdp.notify_button_label,
+    };
+  }
+
+  if (raw.shop_copy && typeof raw.shop_copy === 'object') {
+    base.shop_copy = {
+      shop_kicker: cleanStr(raw.shop_copy.shop_kicker, base.shop_copy.shop_kicker, 60) || base.shop_copy.shop_kicker,
+      shop_heading: cleanStr(raw.shop_copy.shop_heading, base.shop_copy.shop_heading, 60) || base.shop_copy.shop_heading,
+      shop_intro: cleanStr(raw.shop_copy.shop_intro, base.shop_copy.shop_intro, 220) || base.shop_copy.shop_intro,
+      shop_empty: cleanStr(raw.shop_copy.shop_empty, base.shop_copy.shop_empty, 120) || base.shop_copy.shop_empty,
+      new_arrivals_kicker: cleanStr(raw.shop_copy.new_arrivals_kicker, base.shop_copy.new_arrivals_kicker, 60) || base.shop_copy.new_arrivals_kicker,
+      new_arrivals_heading: cleanStr(raw.shop_copy.new_arrivals_heading, base.shop_copy.new_arrivals_heading, 60) || base.shop_copy.new_arrivals_heading,
+      new_arrivals_sub: cleanStr(raw.shop_copy.new_arrivals_sub, base.shop_copy.new_arrivals_sub, 220) || base.shop_copy.new_arrivals_sub,
+      gifts_kicker: cleanStr(raw.shop_copy.gifts_kicker, base.shop_copy.gifts_kicker, 60) || base.shop_copy.gifts_kicker,
+      gifts_heading: cleanStr(raw.shop_copy.gifts_heading, base.shop_copy.gifts_heading, 60) || base.shop_copy.gifts_heading,
+      gifts_intro: cleanStr(raw.shop_copy.gifts_intro, base.shop_copy.gifts_intro, 260) || base.shop_copy.gifts_intro,
+    };
+  }
+
+  if (raw.commerce_copy && typeof raw.commerce_copy === 'object') {
+    base.commerce_copy = {
+      drawer_title: cleanStr(raw.commerce_copy.drawer_title, base.commerce_copy.drawer_title, 60) || base.commerce_copy.drawer_title,
+      drawer_view_cart_label: cleanStr(raw.commerce_copy.drawer_view_cart_label, base.commerce_copy.drawer_view_cart_label, 48) || base.commerce_copy.drawer_view_cart_label,
+      drawer_checkout_label: cleanStr(raw.commerce_copy.drawer_checkout_label, base.commerce_copy.drawer_checkout_label, 48) || base.commerce_copy.drawer_checkout_label,
+      drawer_continue_label: cleanStr(raw.commerce_copy.drawer_continue_label, base.commerce_copy.drawer_continue_label, 48) || base.commerce_copy.drawer_continue_label,
+      drawer_upsell_heading: cleanStr(raw.commerce_copy.drawer_upsell_heading, base.commerce_copy.drawer_upsell_heading, 60) || base.commerce_copy.drawer_upsell_heading,
+      cart_kicker: cleanStr(raw.commerce_copy.cart_kicker, base.commerce_copy.cart_kicker, 48) || base.commerce_copy.cart_kicker,
+      cart_heading: cleanStr(raw.commerce_copy.cart_heading, base.commerce_copy.cart_heading, 48) || base.commerce_copy.cart_heading,
+      cart_checkout_label: cleanStr(raw.commerce_copy.cart_checkout_label, base.commerce_copy.cart_checkout_label, 48) || base.commerce_copy.cart_checkout_label,
+      cart_save_label: cleanStr(raw.commerce_copy.cart_save_label, base.commerce_copy.cart_save_label, 100) || base.commerce_copy.cart_save_label,
+      checkout_kicker: cleanStr(raw.commerce_copy.checkout_kicker, base.commerce_copy.checkout_kicker, 48) || base.commerce_copy.checkout_kicker,
+      checkout_heading: cleanStr(raw.commerce_copy.checkout_heading, base.commerce_copy.checkout_heading, 48) || base.commerce_copy.checkout_heading,
+      checkout_lede: cleanStr(raw.commerce_copy.checkout_lede, base.commerce_copy.checkout_lede, 220) || base.commerce_copy.checkout_lede,
     };
   }
 
