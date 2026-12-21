@@ -160,7 +160,11 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
       window.__itemCleanup?.();
       const cleanups = [];
       window.__itemCleanup = () => { while (cleanups.length) { try { cleanups.pop()(); } catch {} } };
-      const slug = new URLSearchParams(location.search).get('slug') || '';
+      const pathProdMatch = location.pathname.match(/^\/product\/([a-z0-9-]+)\/?$/i);
+      const slug = new URLSearchParams(location.search).get('slug')
+        || window.__AASRA_ITEM_SLUG__
+        || (pathProdMatch ? decodeURIComponent(pathProdMatch[1]) : '')
+        || '';
       const loadingEl = document.getElementById('dyn-loading');
       const nfEl = document.getElementById('dyn-notfound');
       const viewEl = document.getElementById('dyn-view');

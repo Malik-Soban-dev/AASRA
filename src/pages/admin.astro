@@ -1441,31 +1441,69 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 </div>
               </div>
 
-              <div class="card" data-sf-opt="seo">
-                <strong style="display:block; margin-bottom:8px;">Default Storefront SEO, Verification &amp; Analytics Pixels</strong>
-                <div class="form-row">
-                  <div><label class="muted">Default Home Title</label><input id="sf-seo-title" type="text" style="width:100%;" /></div>
-                  <div>
-                    <label class="muted">Default OG Share Image</label>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                      <input id="sf-seo-og" type="text" style="flex:1;" />
-                      <button type="button" class="btn btn-ghost btn-sm" id="sf-seo-og-browse">Browse</button>
+              <div data-sf-opt="seo" style="display:grid; gap:14px;">
+                <div class="card">
+                  <strong style="display:block; margin-bottom:8px;">Default Storefront SEO, Verification &amp; Analytics Pixels</strong>
+                  <div class="form-row">
+                    <div>
+                      <div style="display:flex; justify-content:space-between; align-items:center;"><label class="muted">Default Home Title</label><span id="sf-seo-title-cnt" class="mono muted" style="font-size:11px;">0 / 60</span></div>
+                      <input id="sf-seo-title" type="text" style="width:100%;" />
+                    </div>
+                    <div>
+                      <label class="muted">Default OG Share Image</label>
+                      <div style="display:flex; gap:6px; align-items:center;">
+                        <input id="sf-seo-og" type="text" style="flex:1;" />
+                        <button type="button" class="btn btn-ghost btn-sm" id="sf-seo-og-browse">Browse</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div style="margin-top:8px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;"><label class="muted" style="font-weight:600;">Default Meta Description</label><span id="sf-seo-desc-cnt" class="mono muted" style="font-size:11px;">0 / 160</span></div>
+                    <textarea id="sf-seo-desc" rows="3" style="width:100%; min-height:76px; resize:vertical; line-height:1.5;"></textarea>
+                  </div>
+                  <div style="margin-top:10px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:#fff;">
+                    <div class="muted" style="font-size:11px; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:4px;">Live Google Search Snippet Preview</div>
+                    <div style="font-size:12px; color:#202124;">https://aasra.shop</div>
+                    <div id="sf-seo-serp-title" style="font-size:16px; font-weight:600; color:#1a0dab; margin:2px 0; line-height:1.3;">AASRA — Wear the slow made</div>
+                    <div id="sf-seo-serp-desc" style="font-size:12.5px; color:#4d5156; line-height:1.45;">Handloom linen, natural dyes and small runs, made close to home in Pakistan.</div>
+                  </div>
+                  <div class="form-row" style="margin-top:10px;">
+                    <div><label class="muted">Site Name (og:site_name)</label><input id="sf-seo-og-site" type="text" placeholder="AASRA" style="width:100%;" /></div>
+                    <div><label class="muted">X / Twitter Handle</label><input id="sf-seo-twitter" type="text" placeholder="@aasrastore" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Google Search Console Verification</label><input id="sf-seo-gsv" type="text" placeholder="verification code" style="width:100%;" /></div>
+                    <div><label class="muted">Meta Domain Verification</label><input id="sf-seo-mdv" type="text" placeholder="facebook-domain-verification code" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Google Analytics 4 ID</label><input id="sf-seo-ga4" type="text" placeholder="G-XXXXXXXXXX" style="width:100%;" /></div>
+                    <div><label class="muted">Meta Pixel ID</label><input id="sf-seo-meta-px" type="text" placeholder="123456789012345" style="width:100%;" /></div>
+                    <div><label class="muted">TikTok Pixel ID</label><input id="sf-seo-tt-px" type="text" placeholder="CXXXXXXXXXXXX" style="width:100%;" /></div>
+                  </div>
+                  <div style="margin-top:8px;">
+                    <label class="muted">IndexNow API Key (served automatically at <code>/&#123;key&#125;.txt</code> for instant Bing/Yandex indexing)</label>
+                    <div style="display:flex; gap:6px; align-items:center; margin-top:4px;">
+                      <input id="sf-seo-indexnow" type="text" placeholder="Click Generate Key to enable instant indexing" style="flex:1;" />
+                      <button type="button" class="btn btn-ghost btn-sm" id="sf-seo-gen-idx">Generate Key</button>
                     </div>
                   </div>
                 </div>
-                <div><label class="muted" style="display:block; margin-bottom:5px; font-weight:600;">Default Meta Description</label><textarea id="sf-seo-desc" rows="3" style="width:100%; min-height:76px; resize:vertical; line-height:1.5;"></textarea></div>
-                <div class="form-row" style="margin-top:10px;">
-                  <div><label class="muted">Site Name (og:site_name)</label><input id="sf-seo-og-site" type="text" placeholder="AASRA" style="width:100%;" /></div>
-                  <div><label class="muted">X / Twitter Handle</label><input id="sf-seo-twitter" type="text" placeholder="@aasrastore" style="width:100%;" /></div>
-                </div>
-                <div class="form-row" style="margin-top:8px;">
-                  <div><label class="muted">Google Search Console Verification</label><input id="sf-seo-gsv" type="text" placeholder="verification code" style="width:100%;" /></div>
-                  <div><label class="muted">Meta Domain Verification</label><input id="sf-seo-mdv" type="text" placeholder="facebook-domain-verification code" style="width:100%;" /></div>
-                </div>
-                <div class="form-row" style="margin-top:8px;">
-                  <div><label class="muted">Google Analytics 4 ID</label><input id="sf-seo-ga4" type="text" placeholder="G-XXXXXXXXXX" style="width:100%;" /></div>
-                  <div><label class="muted">Meta Pixel ID</label><input id="sf-seo-meta-px" type="text" placeholder="123456789012345" style="width:100%;" /></div>
-                  <div><label class="muted">TikTok Pixel ID</label><input id="sf-seo-tt-px" type="text" placeholder="CXXXXXXXXXXXX" style="width:100%;" /></div>
+
+                <div class="card" id="seo-tracking-card">
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+                    <div>
+                      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <strong>SEO Health, Feeds &amp; Update Tracking</strong>
+                        <span id="seo-score-badge" class="badge b-packed">Loading…</span>
+                      </div>
+                      <div class="muted" style="font-size:12px; margin-top:3px;">Live D1 audit across products, pages, Journal, rich schema, sitemaps &amp; search engine update pings.</div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button type="button" class="btn btn-ghost btn-sm" id="seo-refresh-btn">Refresh Audit</button>
+                      <button type="button" class="btn btn-sm" id="seo-ping-btn">Ping Search Engines (IndexNow)</button>
+                    </div>
+                  </div>
+                  <div id="seo-audit-body" class="muted" style="font-size:12.5px;">Loading live SEO telemetry…</div>
                 </div>
               </div>
               <div class="card" data-sf-opt="whatsapp">
@@ -7525,6 +7563,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       document.getElementById('sf-seo-ga4').value = sfConfig.seo?.ga4_id || '';
       document.getElementById('sf-seo-meta-px').value = sfConfig.seo?.meta_pixel_id || '';
       document.getElementById('sf-seo-tt-px').value = sfConfig.seo?.tiktok_pixel_id || '';
+      const idxInp = document.getElementById('sf-seo-indexnow');
+      if (idxInp) idxInp.value = sfConfig.seo?.indexnow_key || '';
+      if (typeof syncSeoSerpPreview === 'function') syncSeoSerpPreview();
       const waEn = document.getElementById('sf-wa-enabled');
       if (waEn) waEn.checked = sfConfig.concierge?.whatsapp_enabled !== false;
       const waNum = document.getElementById('sf-wa-number');
@@ -7713,6 +7754,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       });
 
       renderSfBlocks();
+      if (sfSectionView === 'seo' || sfSectionView === 'settings') {
+        if (typeof loadSeoAudit === 'function') loadSeoAudit(false);
+      }
       if (shouldPushPreview && sfPreviewVisible && !isPresets) sfPushLivePreview(true);
     }
 
@@ -9361,6 +9405,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           ga4_id: document.getElementById('sf-seo-ga4').value.trim(),
           meta_pixel_id: document.getElementById('sf-seo-meta-px').value.trim(),
           tiktok_pixel_id: document.getElementById('sf-seo-tt-px').value.trim(),
+          indexnow_key: document.getElementById('sf-seo-indexnow')?.value.trim() || '',
         },
         concierge: {
           whatsapp_enabled: document.getElementById('sf-wa-enabled')?.checked !== false,
@@ -9596,9 +9641,260 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         sfActivePreset = res.active_preset || 'custom';
         sfHasDraft = false;
         showToast('Storefront layout published live (0s delay)!');
+        api('/api/admin/seo', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'record_event',
+            type: 'publish',
+            summary: `Published Storefront & SEO (${sfSectionView || 'all'})`,
+            detail: payload?.seo?.default_title ? `Title: ${payload.seo.default_title.slice(0, 60)}` : 'Live config updated',
+          }),
+        }).then((seoData) => {
+          if (seoData?.ok && typeof renderSeoAudit === 'function') renderSeoAudit(seoData);
+        }).catch(() => {});
         await loadStorefront();
       } catch (e) { showToast(e.message); }
       finally { btn.disabled = false; btn.textContent = 'Save & Publish'; }
+    });
+
+    // ---- Live SEO Audit, Google SERP Preview & Update Tracking ----
+    function syncSeoSerpPreview() {
+      const tVal = (document.getElementById('sf-seo-title')?.value || '').trim() || 'AASRA — Wear the slow made';
+      const dVal = (document.getElementById('sf-seo-desc')?.value || '').trim() || 'Handloom linen, natural dyes and small runs, made close to home in Pakistan.';
+      const tLen = (document.getElementById('sf-seo-title')?.value || '').trim().length;
+      const dLen = (document.getElementById('sf-seo-desc')?.value || '').trim().length;
+      const tCnt = document.getElementById('sf-seo-title-cnt');
+      const dCnt = document.getElementById('sf-seo-desc-cnt');
+      if (tCnt) {
+        tCnt.textContent = `${tLen} / 60`;
+        tCnt.style.color = tLen >= 25 && tLen <= 65 ? 'var(--ok-fg)' : (tLen > 65 ? 'var(--bad-fg)' : 'var(--muted)');
+      }
+      if (dCnt) {
+        dCnt.textContent = `${dLen} / 160`;
+        dCnt.style.color = dLen >= 70 && dLen <= 165 ? 'var(--ok-fg)' : (dLen > 165 ? 'var(--bad-fg)' : 'var(--muted)');
+      }
+      const st = document.getElementById('sf-seo-serp-title');
+      const sd = document.getElementById('sf-seo-serp-desc');
+      if (st) st.textContent = tVal;
+      if (sd) sd.textContent = dVal;
+    }
+    document.getElementById('sf-seo-title')?.addEventListener('input', syncSeoSerpPreview);
+    document.getElementById('sf-seo-desc')?.addEventListener('input', syncSeoSerpPreview);
+
+    let seoAuditLoading = false;
+    function renderSeoAudit(data) {
+      const badge = document.getElementById('seo-score-badge');
+      const body = document.getElementById('seo-audit-body');
+      if (!body || !data) return;
+      const score = Number(data.score || 0);
+      if (badge) {
+        badge.textContent = `Score: ${score}%`;
+        badge.className = `badge ${score >= 85 ? 'b-paid' : (score >= 55 ? 'b-packed' : 'b-warn')}`;
+      }
+      const cov = data.coverage || {};
+      const ep = data.endpoints || {};
+      const tr = data.tracking || {};
+      const checks = Array.isArray(data.checks) ? data.checks : [];
+      const missProds = cov.products?.missing_seo || [];
+      const missPages = cov.pages?.missing_seo || [];
+      const missPosts = cov.posts?.missing_seo || [];
+      const events = Array.isArray(tr.recent_events) ? tr.recent_events : [];
+
+      const fmtAt = (iso) => {
+        if (!iso) return 'Never';
+        try { return new Date(iso).toLocaleString(); } catch { return iso; }
+      };
+
+      const epRow = (label, url, extra) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; flex-wrap:wrap;">
+          <div style="min-width:0;">
+            <strong style="font-size:12px;">${esc(label)}</strong>
+            ${extra ? `<span class="muted" style="font-size:11.5px; margin-left:6px;">${esc(extra)}</span>` : ''}
+            <div class="mono muted" style="font-size:11px; overflow:hidden; text-overflow:ellipsis;">${esc(url)}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-ghost btn-sm" data-seo-copy="${esc(url)}">Copy</button>
+            <a href="${esc(url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">Open ↗</a>
+          </div>
+        </div>`;
+
+      body.innerHTML = `
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(135px, 1fr)); gap:8px; margin-bottom:14px;">
+          <div style="border:1px solid var(--line); border-radius:6px; padding:9px 11px; background:#faf9f7;">
+            <div class="muted" style="font-size:11px;">Products SEO</div>
+            <strong style="font-size:16px;">${cov.products?.with_seo_title ?? 0} / ${cov.products?.total ?? 0}</strong>
+          </div>
+          <div style="border:1px solid var(--line); border-radius:6px; padding:9px 11px; background:#faf9f7;">
+            <div class="muted" style="font-size:11px;">Pages SEO</div>
+            <strong style="font-size:16px;">${cov.pages?.with_seo_title ?? 0} / ${cov.pages?.published ?? 0}</strong>
+          </div>
+          <div style="border:1px solid var(--line); border-radius:6px; padding:9px 11px; background:#faf9f7;">
+            <div class="muted" style="font-size:11px;">Journal SEO</div>
+            <strong style="font-size:16px;">${cov.posts?.with_seo ?? 0} / ${cov.posts?.published ?? 0}</strong>
+          </div>
+          <div style="border:1px solid var(--line); border-radius:6px; padding:9px 11px; background:#faf9f7;">
+            <div class="muted" style="font-size:11px;">Sitemap URLs</div>
+            <strong style="font-size:16px;">${ep.sitemap_urls_count ?? 0}</strong>
+          </div>
+          <div style="border:1px solid var(--line); border-radius:6px; padding:9px 11px; background:#faf9f7;">
+            <div class="muted" style="font-size:11px;">Merchant Feed</div>
+            <strong style="font-size:16px;">${ep.merchant_items_count ?? 0} items</strong>
+          </div>
+          <div style="border:1px solid var(--line); border-radius:6px; padding:9px 11px; background:#faf9f7;">
+            <div class="muted" style="font-size:11px;">Approved Reviews</div>
+            <strong style="font-size:16px;">${cov.reviews_approved ?? 0}</strong>
+          </div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <strong style="display:block; margin-bottom:6px; font-size:12.5px;">Technical &amp; Configuration Checks</strong>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:7px;">
+            ${checks.map((c) => `
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 10px; border:1px solid ${c.ok ? '#cce6d4' : 'var(--line)'}; background:${c.ok ? '#f6fbf7' : '#fff'}; border-radius:6px;">
+                <div style="min-width:0;">
+                  <div style="font-size:12px; font-weight:600; color:var(--ink);">
+                    <span style="color:${c.ok ? 'var(--ok-fg)' : (c.warn ? '#a16207' : 'var(--bad-fg)')}; margin-right:5px;">${c.ok ? '✓' : (c.warn ? '!' : '×')}</span>${esc(c.label)}
+                  </div>
+                  <div class="muted" style="font-size:11px; padding-left:14px;">${esc(c.detail)}</div>
+                </div>
+                ${!c.ok && c.fix_tab ? `<button type="button" class="btn btn-ghost btn-sm" data-seo-jump-tab="${esc(c.fix_tab)}" data-seo-jump-view="${esc(c.fix_view || '')}">Fix</button>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <strong style="display:block; margin-bottom:6px; font-size:12.5px;">Live Crawler Endpoints (Submit Sitemap &amp; Merchant Feed in Google)</strong>
+          <div style="display:grid; gap:6px;">
+            ${epRow('Dynamic Sitemap + Image Sitemap', ep.sitemap_url || 'https://aasra.shop/sitemap.xml', `${ep.sitemap_urls_count ?? 0} URLs`)}
+            ${epRow('Google Merchant Center Free Listings Feed', ep.merchant_feed_url || 'https://aasra.shop/feeds/google-merchant.xml', `${ep.merchant_items_count ?? 0} products (PKR)`)}
+            ${epRow('Robots.txt (Allows /api/media/ photos)', ep.robots_url || 'https://aasra.shop/robots.txt', '')}
+            ${epRow('AI Search Guide (llms.txt)', ep.llms_url || 'https://aasra.shop/llms.txt', '')}
+          </div>
+        </div>
+
+        ${(missProds.length || missPages.length || missPosts.length) ? `
+          <div style="margin-bottom:14px;">
+            <strong style="display:block; margin-bottom:6px; font-size:12.5px;">Items Missing Custom SEO (${missProds.length} products · ${missPages.length} pages · ${missPosts.length} posts shown)</strong>
+            <div style="max-height:220px; overflow:auto; border:1px solid var(--line); border-radius:6px; background:#fff;">
+              <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                <thead>
+                  <tr style="background:#faf9f7; text-align:left;">
+                    <th style="padding:7px 10px;">Type</th>
+                    <th style="padding:7px 10px;">Item</th>
+                    <th style="padding:7px 10px;">Missing</th>
+                    <th style="padding:7px 10px; width:80px;">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${missProds.slice(0, 10).map((p) => `
+                    <tr style="border-top:1px solid var(--line);">
+                      <td style="padding:6px 10px;"><span class="badge b-packed">Product</span></td>
+                      <td style="padding:6px 10px;"><strong>${esc(p.name)}</strong> <span class="mono muted">${esc(p.id)}</span></td>
+                      <td style="padding:6px 10px;" class="muted">${esc(p.missing.join(', '))}</td>
+                      <td style="padding:6px 10px;"><button type="button" class="btn btn-ghost btn-sm" data-seo-fix-prod="${esc(p.id)}">Edit</button></td>
+                    </tr>
+                  `).join('')}
+                  ${missPages.slice(0, 8).map((pg) => `
+                    <tr style="border-top:1px solid var(--line);">
+                      <td style="padding:6px 10px;"><span class="badge">Page</span></td>
+                      <td style="padding:6px 10px;"><strong>${esc(pg.title)}</strong> <span class="mono muted">${esc(pg.path)}</span></td>
+                      <td style="padding:6px 10px;" class="muted">${esc(pg.missing.join(', '))}</td>
+                      <td style="padding:6px 10px;"><button type="button" class="btn btn-ghost btn-sm" data-seo-jump-tab="pages">Pages</button></td>
+                    </tr>
+                  `).join('')}
+                  ${missPosts.slice(0, 6).map((post) => `
+                    <tr style="border-top:1px solid var(--line);">
+                      <td style="padding:6px 10px;"><span class="badge">Journal</span></td>
+                      <td style="padding:6px 10px;"><strong>${esc(post.title)}</strong></td>
+                      <td style="padding:6px 10px;" class="muted">${esc(post.missing.join(', '))}</td>
+                      <td style="padding:6px 10px;"><button type="button" class="btn btn-ghost btn-sm" data-seo-jump-tab="posts">Posts</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : `<div class="banner" style="background:var(--ok-bg); color:var(--ok-fg); border:1px solid #b7dfc4; margin-bottom:14px;">All active products, pages, and Journal posts have custom SEO fields filled!</div>`}
+
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <strong style="font-size:12.5px;">SEO Update &amp; Indexing Log</strong>
+            <span class="muted" style="font-size:11.5px;">Last IndexNow Ping: ${esc(fmtAt(tr.last_ping_at))} ${tr.last_ping_status ? `(${esc(tr.last_ping_status)})` : ''} · Last Audit: ${esc(fmtAt(tr.last_audit_at))}</span>
+          </div>
+          ${events.length ? `
+            <div style="border:1px solid var(--line); border-radius:6px; background:#fff; max-height:170px; overflow:auto;">
+              ${events.map((ev) => `
+                <div style="display:flex; justify-content:space-between; gap:10px; padding:6px 10px; border-top:1px solid var(--line); font-size:11.5px;">
+                  <div><strong>${esc(ev.summary)}</strong>${ev.detail ? ` <span class="muted">— ${esc(ev.detail)}</span>` : ''}</div>
+                  <span class="mono muted" style="white-space:nowrap;">${esc(fmtAt(ev.at))}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<div class="muted" style="font-size:12px;">No SEO update events logged yet. Publish SEO changes or click Refresh Audit / Ping Search Engines above to start tracking.</div>`}
+        </div>
+      `;
+
+      body.querySelectorAll('[data-seo-copy]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(b.dataset.seoCopy); showToast('Copied URL'); } catch { showToast(b.dataset.seoCopy); }
+        });
+      });
+      body.querySelectorAll('[data-seo-fix-prod]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (typeof window.openProductEditor === 'function') window.openProductEditor(b.dataset.seoFixProd);
+        });
+      });
+      body.querySelectorAll('[data-seo-jump-tab]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const t = b.dataset.seoJumpTab;
+          const v = b.dataset.seoJumpView;
+          if (t === 'storefront' && v && typeof window.jumpToStorefrontView === 'function') return window.jumpToStorefrontView(v);
+          if (typeof window.jumpToTab === 'function') return window.jumpToTab(t);
+        });
+      });
+    }
+
+    async function loadSeoAudit(recordRefresh = false) {
+      if (seoAuditLoading) return;
+      seoAuditLoading = true;
+      try {
+        const data = recordRefresh
+          ? await api('/api/admin/seo', { method: 'POST', body: JSON.stringify({ action: 'refresh_audit' }) })
+          : await api('/api/admin/seo');
+        if (data?.ok) renderSeoAudit(data);
+      } catch (e) {
+        const body = document.getElementById('seo-audit-body');
+        if (body) body.innerHTML = `<span class="muted">Could not load SEO audit (${esc(e.message)}).</span>`;
+      } finally {
+        seoAuditLoading = false;
+      }
+    }
+
+    document.getElementById('seo-refresh-btn')?.addEventListener('click', () => loadSeoAudit(true));
+    document.getElementById('sf-seo-gen-idx')?.addEventListener('click', async () => {
+      const btn = document.getElementById('sf-seo-gen-idx');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await api('/api/admin/seo', { method: 'POST', body: JSON.stringify({ action: 'generate_indexnow_key' }) });
+        const inp = document.getElementById('sf-seo-indexnow');
+        if (inp && res.indexnow_key) inp.value = res.indexnow_key;
+        if (res?.ok) renderSeoAudit(res);
+        showToast('IndexNow key generated & live!');
+      } catch (e) { showToast(e.message); }
+      finally { if (btn) btn.disabled = false; }
+    });
+    document.getElementById('seo-ping-btn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('seo-ping-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Pinging…'; }
+      try {
+        const res = await api('/api/admin/seo', { method: 'POST', body: JSON.stringify({ action: 'ping_indexnow' }) });
+        const inp = document.getElementById('sf-seo-indexnow');
+        if (inp && res.endpoints?.indexnow_key) inp.value = res.endpoints.indexnow_key;
+        if (res?.ok) renderSeoAudit(res);
+        showToast(`IndexNow notified ${res.pinged_urls || 0} URLs (${res.status_text || 'done'})`);
+      } catch (e) { showToast(e.message); }
+      finally { if (btn) { btn.disabled = false; btn.textContent = 'Ping Search Engines (IndexNow)'; } }
     });
 
     document.getElementById('sf-save-preset-btn')?.addEventListener('click', async () => {

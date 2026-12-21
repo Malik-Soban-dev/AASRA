@@ -1,9 +1,14 @@
 User-agent: *
 Allow: /
+Allow: /api/media/
 Disallow: /admin
 Disallow: /api/
 Disallow: /cart
 Disallow: /checkout
 Disallow: /order-lookup
+Disallow: /order-success
+Disallow: /pay-balance
+Disallow: /payment-cancelled
+Disallow: /wishlist
 
 Sitemap: https://aasra.shop/sitemap.xml

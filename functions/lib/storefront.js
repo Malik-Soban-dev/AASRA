@@ -1099,6 +1099,7 @@ export const DEFAULT_STOREFRONT_CONFIG = {
     ga4_id: '',
     meta_pixel_id: '',
     tiktok_pixel_id: '',
+    indexnow_key: '',
   },
   concierge: {
     whatsapp_enabled: true,
@@ -1830,6 +1831,8 @@ export function normalizeStorefrontConfig(raw) {
     base.seo.meta_pixel_id = /^\d{6,24}$/.test(mp) ? mp : '';
     const tp = cleanStr(raw.seo.tiktok_pixel_id, '', 40).replace(/[^a-zA-Z0-9_-]/g, '');
     base.seo.tiktok_pixel_id = /^[A-Za-z0-9_-]{6,36}$/.test(tp) ? tp : '';
+    const idxKey = cleanStr(raw.seo.indexnow_key, '', 64).replace(/[^a-zA-Z0-9-]/g, '');
+    base.seo.indexnow_key = idxKey.length >= 8 ? idxKey : '';
   }
 
   if (raw.pages && typeof raw.pages === 'object') {

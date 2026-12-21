@@ -23,7 +23,8 @@ const {
 } = Astro.props;
 const WHATSAPP = (import.meta.env.PUBLIC_WHATSAPP_NUMBER || '').replace(/[^\d]/g, '');
 const DEFAULT_SHIP_THRESHOLD = Number(shippingRates?.default?.free_shipping_threshold_pkr ?? 20000);
-const canonicalUrl = new URL(Astro.url.pathname, 'https://aasra.shop').toString();
+const cleanCanonicalPath = Astro.url.pathname.length > 1 ? Astro.url.pathname.replace(/\/+$/, '') : '/';
+const canonicalUrl = new URL(cleanCanonicalPath, 'https://aasra.shop').toString();
 const absOgImage = ogImage.startsWith('http') ? ogImage : new URL(ogImage, 'https://aasra.shop').toString();
 const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [jsonLd] : []);
 ---
@@ -38,6 +39,8 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
     {keywords && <meta name="keywords" content={keywords} />}
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang="en-PK" href={canonicalUrl} />
+    <link rel="alternate" hreflang="x-default" href={canonicalUrl} />
     <meta property="og:site_name" content="AASRA" />
     <meta property="og:locale" content="en_PK" />
     <meta property="og:title" content={title} />
