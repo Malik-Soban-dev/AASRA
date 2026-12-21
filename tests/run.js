@@ -6301,7 +6301,7 @@ t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, 
   assert.ok(src('src/pages/gifts.astro').includes('data-sf-text="shop_copy.gifts_heading"') && !src('src/pages/gifts.astro').includes('home-textiles'));
   assert.ok(src('src/pages/cart.astro').includes('data-sf-text="commerce_copy.cart_heading"'));
   assert.ok(src('src/pages/checkout.astro').includes('data-sf-text="commerce_copy.checkout_heading"'));
-  assert.ok(adminSrc.includes('data-sf-view="copy"') && adminSrc.includes('id="sf-pdp-bullets"') && adminSrc.includes('id="sf-sc-shop-hd"') && adminSrc.includes('id="sf-cc-dr-title"'));
+  assert.ok(adminSrc.includes('data-sf-view="copy"') && adminSrc.includes('id="sf-pdp-bullets"') && adminSrc.includes('sf-sc-shop-hd') && adminSrc.includes('id="sf-cc-dr-title"'));
 
   // 9. Theme tokens, chrome copy, PLP toolbar & secondary pages
   const normTheme = normalizeStorefrontConfig({
@@ -6412,6 +6412,55 @@ t('Legacy .reveal page visibility fix + Outfitters-style interactive category Si
   assert.ok(src('src/pages/item.astro').includes('as-sg-backdrop') && src('src/pages/item.astro').includes('__aasra_renderOutfittersSizeGuide'));
   assert.ok(src('src/pages/size-guide.astro').includes('as-sg-explorer') && src('src/pages/size-guide.astro').includes('__aasra_mountSizeGuideExplorer'));
   assert.ok(src('src/pages/admin.astro').includes('sf-sg-cat-select') && src('src/pages/admin.astro').includes('pe-sg-template'));
+});
+
+t('Context-aware #as-admin-float-bar (target="_blank") + All Pages self-contained settings & deep links', async () => {
+  const { BUILTIN_SITE_PAGES, mergeSitePages } = await import('../functions/lib/pages.js');
+  const layoutSrc = src('src/components/layout/StoreLayout.astro');
+  const adminSrc = src('src/pages/admin.astro');
+
+  // 1. Commerce/utility routes exist in Built-in Pages with noindex:true & show_in_sitemap:false
+  for (const slug of ['cart', 'checkout', 'wishlist', 'order-success', '404']) {
+    const found = BUILTIN_SITE_PAGES.find((p) => p.slug === slug);
+    assert.ok(found, `Missing ${slug} in BUILTIN_SITE_PAGES`);
+    assert.strictEqual(found.noindex, true, `${slug} should default to noindex: true`);
+    assert.strictEqual(found.show_in_sitemap, false, `${slug} should default to show_in_sitemap: false`);
+  }
+  const merged = mergeSitePages([]);
+  assert.strictEqual(merged.find((p) => p.slug === 'cart')?.noindex, true);
+  assert.strictEqual(merged.find((p) => p.slug === '404')?.show_in_sitemap, false);
+
+  // 2. StoreLayout context-aware floating admin bar opens every link in a new blank tab
+  assert.ok(layoutSrc.includes('resolveAdminBarLinks') && layoutSrc.includes('target="_blank" rel="noopener"'));
+  assert.ok(layoutSrc.includes('/admin?edit_product=') && layoutSrc.includes('/admin?edit_page=') && layoutSrc.includes('/admin?edit_post='));
+  assert.ok(layoutSrc.includes('Edit Product') && layoutSrc.includes('Edit This Page') && layoutSrc.includes('Edit Post') && layoutSrc.includes('Edit Category'));
+  const barIdx = layoutSrc.indexOf('bar.innerHTML = `');
+  const barSection = layoutSrc.slice(barIdx, layoutSrc.indexOf('</button>`;', barIdx));
+  const anchorMatches = [...barSection.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]);
+  assert.strictEqual(anchorMatches.length, 4, 'Expected 4 links in #as-admin-float-bar');
+  for (const aTag of anchorMatches) {
+    assert.ok(aTag.includes('target="_blank"') && aTag.includes('rel="noopener"'), `Expected target="_blank" rel="noopener" on admin bar link: ${aTag}`);
+  }
+
+  // 3. Admin console deep-link routing & All Pages per-page settings organization
+  assert.ok(adminSrc.includes('handleAdminDeepLink') && adminSrc.includes("sp.get('edit_product')") && adminSrc.includes("sp.get('edit_page')") && adminSrc.includes("sp.get('edit_post')"));
+  assert.ok(adminSrc.includes('id="pg-page-settings-box"') && adminSrc.includes('pgRenderPageSpecificSettings'));
+  assert.ok(adminSrc.includes('Product Page &amp; Bag') && adminSrc.includes('data-jump-page="size-guide"'));
+
+  // Verify cluttered per-page / size-guide cards were moved out of Appearance -> copy panel
+  const copyStart = adminSrc.indexOf('<div data-sf-opt="copy"');
+  const copyEnd = adminSrc.indexOf('<div class="card" data-sf-opt="theme"');
+  assert.ok(copyStart > 0 && copyEnd > copyStart);
+  const copyHtml = adminSrc.slice(copyStart, copyEnd);
+  assert.ok(copyHtml.includes('id="sf-pdp-bullets"') && copyHtml.includes('id="sf-cc-dr-title"') && copyHtml.includes('id="sf-ch-qadd"'));
+  assert.ok(!copyHtml.includes('id="sf-cc-cart-hd"') && !copyHtml.includes('id="sf-cc-co-hd"') && !copyHtml.includes('id="sf-sg-cat-select"'));
+
+  // Header & Footer copy moved into their proper Appearance tabs
+  const headerStart = adminSrc.indexOf('<div class="card" data-sf-opt="header"');
+  const footerStart = adminSrc.indexOf('<div class="card" data-sf-opt="footer"');
+  const shippingStart = adminSrc.indexOf('<div class="card" data-sf-opt="shipping"');
+  assert.ok(adminSrc.slice(headerStart, footerStart).includes('id="sf-ch-srch-p"'));
+  assert.ok(adminSrc.slice(footerStart, shippingStart).includes('id="sf-ch-nl-p"'));
 });
 
 // ============================================================

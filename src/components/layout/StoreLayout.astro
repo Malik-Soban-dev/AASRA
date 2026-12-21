@@ -3039,32 +3039,111 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
       })();
 
       (() => {
+        const resolveAdminBarLinks = () => {
+          const rawPath = location.pathname || '/';
+          const normPath = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : '/';
+          const searchParams = new URLSearchParams(location.search);
+
+          const prodMatch = normPath.match(/^\/product\/([a-z0-9-]+)$/i);
+          const itemSlug = normPath === '/item' ? (searchParams.get('slug') || window.__AASRA_ITEM_SLUG__ || '') : '';
+          const prodSlug = prodMatch ? prodMatch[1] : itemSlug;
+          if (prodSlug) {
+            return {
+              primaryLabel: 'Edit Product',
+              primaryHref: `/admin?edit_product=${encodeURIComponent(prodSlug)}`,
+              secondaryLabel: 'Product Page',
+              secondaryHref: '/admin?sf=copy',
+            };
+          }
+
+          const postMatch = normPath.match(/^\/(?:journal|blog)\/([a-z0-9-]+)$/i);
+          if (postMatch && postMatch[1] !== 'post') {
+            return {
+              primaryLabel: 'Edit Post',
+              primaryHref: `/admin?edit_post=${encodeURIComponent(postMatch[1])}`,
+              secondaryLabel: 'All Posts',
+              secondaryHref: '/admin?tab=posts',
+            };
+          }
+
+          const catMatch = normPath.match(/^\/(women|men)\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/i);
+          if (catMatch || normPath === '/category') {
+            return {
+              primaryLabel: 'Edit Category',
+              primaryHref: '/admin?tab=categories',
+              secondaryLabel: 'Shop Settings',
+              secondaryHref: '/admin?edit_page=%2Fshop',
+            };
+          }
+
+          if (normPath === '/') {
+            return {
+              primaryLabel: 'Edit This Page',
+              primaryHref: '/admin?sf=home',
+              secondaryLabel: 'All Pages',
+              secondaryHref: '/admin?tab=pages',
+            };
+          }
+          if (normPath === '/women') {
+            return {
+              primaryLabel: 'Edit This Page',
+              primaryHref: '/admin?sf=women',
+              secondaryLabel: 'All Pages',
+              secondaryHref: '/admin?tab=pages',
+            };
+          }
+          if (normPath === '/men') {
+            return {
+              primaryLabel: 'Edit This Page',
+              primaryHref: '/admin?sf=men',
+              secondaryLabel: 'All Pages',
+              secondaryHref: '/admin?tab=pages',
+            };
+          }
+
+          const campMatch = normPath.match(/^\/campaign\/([a-z0-9-]+)$/i);
+          if (campMatch) {
+            return {
+              primaryLabel: 'Edit This Page',
+              primaryHref: `/admin?edit_page=${encodeURIComponent('campaign:' + campMatch[1])}`,
+              secondaryLabel: 'All Pages',
+              secondaryHref: '/admin?tab=pages',
+            };
+          }
+
+          return {
+            primaryLabel: 'Edit This Page',
+            primaryHref: `/admin?edit_page=${encodeURIComponent(normPath)}`,
+            secondaryLabel: 'All Pages',
+            secondaryHref: '/admin?tab=pages',
+          };
+        };
+
         const initAdminBar = () => {
           try {
             if (window.self !== window.top) return;
             if (localStorage.getItem('aasra_admin_bar') !== '1') return;
-            if (document.getElementById('as-admin-float-bar')) return;
-            const bar = document.createElement('div');
-            bar.id = 'as-admin-float-bar';
-            bar.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:9500;display:flex;align-items:center;gap:8px;padding:7px 12px;background:#111;color:#fff;border-radius:999px;font-family:var(--as-ui);font-size:11px;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 8px 24px rgba(0,0,0,.22);';
-            const p = location.pathname;
-            const editTarget = p === '/' ? '/admin#sf=home'
-              : p === '/women' ? '/admin#sf=women'
-              : p === '/men' ? '/admin#sf=men'
-              : (p.startsWith('/product/') || p === '/item' || p === '/shop' || p === '/cart' || p === '/checkout' || p === '/new-arrivals' || p === '/gifts') ? '/admin#sf=copy'
-              : '/admin#pages';
-            bar.innerHTML = `<span style="width:6px;height:6px;border-radius:50%;background:#4ade80;display:inline-block;"></span>
-              <a href="${editTarget}" style="color:#fff;text-decoration:none;font-weight:600;">Edit in Admin</a>
+            let bar = document.getElementById('as-admin-float-bar');
+            if (!bar) {
+              bar = document.createElement('div');
+              bar.id = 'as-admin-float-bar';
+              bar.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:9500;display:flex;align-items:center;gap:8px;padding:7px 12px;background:#111;color:#fff;border-radius:999px;font-family:var(--as-ui);font-size:11px;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 8px 24px rgba(0,0,0,.22);max-width:calc(100vw - 32px);flex-wrap:wrap;';
+              document.body.appendChild(bar);
+            }
+            const info = resolveAdminBarLinks();
+            bar.innerHTML = `<span style="width:6px;height:6px;border-radius:50%;background:#4ade80;display:inline-block;flex:0 0 auto;"></span>
+              <a href="${info.primaryHref}" target="_blank" rel="noopener" style="color:#fff;text-decoration:none;font-weight:600;">${info.primaryLabel}</a>
               <span style="opacity:.4;">·</span>
-              <a href="/admin#sf=theme" style="color:#d4d4d8;text-decoration:none;">Theme</a>
+              <a href="${info.secondaryHref}" target="_blank" rel="noopener" style="color:#d4d4d8;text-decoration:none;">${info.secondaryLabel}</a>
               <span style="opacity:.4;">·</span>
-              <a href="/admin#sf=copy" style="color:#d4d4d8;text-decoration:none;">Copy</a>
+              <a href="/admin?sf=theme" target="_blank" rel="noopener" style="color:#d4d4d8;text-decoration:none;">Theme</a>
+              <span style="opacity:.4;">·</span>
+              <a href="/admin" target="_blank" rel="noopener" style="color:#d4d4d8;text-decoration:none;">Admin</a>
               <button type="button" aria-label="Hide admin bar" style="color:#a1a1aa;background:none;border:0;cursor:pointer;font-size:13px;line-height:1;padding:0 2px;">×</button>`;
             bar.querySelector('button').addEventListener('click', () => {
               localStorage.removeItem('aasra_admin_bar');
               bar.remove();
             });
-            document.body.appendChild(bar);
           } catch {}
         };
         document.addEventListener('astro:page-load', initAdminBar);
