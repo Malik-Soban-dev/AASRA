@@ -1080,6 +1080,13 @@ export const DEFAULT_STOREFRONT_CONFIG = {
       free_shipping_threshold_pkr: Number(sd.free_shipping_threshold_pkr) || 20000,
       dispatch_time_days: Number(sd.dispatch_time_days) || 2,
       notes: sd.notes || 'All rates are per order, flat by city. Free shipping above the threshold. COD is not accepted.',
+      estimator_enabled: true,
+      estimator_title: 'Delivery Estimate',
+      courier_prefix: 'Via',
+      free_label: 'Complimentary shipping',
+      threshold_template: 'Free over PKR {threshold}',
+      arrival_template: 'Arrives in {days} business days',
+      dispatch_template: 'Dispatched within {dispatch} days',
       rates: Array.isArray(sd.rates) ? sd.rates.map((r) => ({
         city: r.city,
         fee_pkr: Number(r.fee_pkr) || 0,
@@ -1805,6 +1812,25 @@ export function normalizeStorefrontConfig(raw) {
     if (raw.shipping.notes !== undefined) {
       base.shipping.notes = cleanStr(raw.shipping.notes, base.shipping.notes, 240);
     }
+    base.shipping.estimator_enabled = raw.shipping.estimator_enabled !== false;
+    if (raw.shipping.estimator_title !== undefined) {
+      base.shipping.estimator_title = cleanStr(raw.shipping.estimator_title, base.shipping.estimator_title, 60) || base.shipping.estimator_title;
+    }
+    if (raw.shipping.courier_prefix !== undefined) {
+      base.shipping.courier_prefix = cleanStr(raw.shipping.courier_prefix, '', 30);
+    }
+    if (raw.shipping.free_label !== undefined) {
+      base.shipping.free_label = cleanStr(raw.shipping.free_label, base.shipping.free_label, 60) || base.shipping.free_label;
+    }
+    if (raw.shipping.threshold_template !== undefined) {
+      base.shipping.threshold_template = cleanStr(raw.shipping.threshold_template, base.shipping.threshold_template, 80);
+    }
+    if (raw.shipping.arrival_template !== undefined) {
+      base.shipping.arrival_template = cleanStr(raw.shipping.arrival_template, base.shipping.arrival_template, 80) || base.shipping.arrival_template;
+    }
+    if (raw.shipping.dispatch_template !== undefined) {
+      base.shipping.dispatch_template = cleanStr(raw.shipping.dispatch_template, base.shipping.dispatch_template, 80);
+    }
     if (Array.isArray(raw.shipping.rates)) {
       const seenCities = new Set();
       const rates = raw.shipping.rates
@@ -1818,7 +1844,7 @@ export function normalizeStorefrontConfig(raw) {
             city,
             fee_pkr: fee,
             estimated_days: cleanStr(r?.estimated_days, '2-3', 24) || '2-3',
-            courier: cleanStr(r?.courier, 'TCS', 40) || 'TCS',
+            courier: r?.courier !== undefined ? cleanStr(r.courier, '', 40) : 'TCS',
           };
         })
         .filter(Boolean);

@@ -15,9 +15,18 @@ const dispatchDays = Number(shippingRates.dispatch_time_days || 2);
   data-rates={JSON.stringify(rates)}
 >
   <div class="as-delivery-head">
-    <span class="as-kicker">Delivery estimate</span>
-    <span class="as-delivery-courier">Via TCS Express</span>
+    <span class="as-delivery-title-wrap">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1" y="3" width="15" height="13" rx="1"/>
+        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+        <circle cx="5.5" cy="18.5" r="2.5"/>
+        <circle cx="18.5" cy="18.5" r="2.5"/>
+      </svg>
+      <span class="as-delivery-title" data-delivery-title>Delivery Estimate</span>
+    </span>
+    <span class="as-delivery-courier" data-delivery-courier hidden></span>
   </div>
+
   <div class="as-delivery-row">
     <label for={`${idPrefix}-city-select`} class="as-visually-hidden">Choose delivery city</label>
     <select id={`${idPrefix}-city-select`} class="as-delivery-select" data-delivery-city>
@@ -25,39 +34,156 @@ const dispatchDays = Number(shippingRates.dispatch_time_days || 2);
         <option value={r.city}>{r.city}</option>
       ))}
     </select>
-    <div class="as-delivery-result" data-delivery-result aria-live="polite">
-      Checking delivery…
-    </div>
+    <div class="as-delivery-price" data-delivery-price aria-live="polite">—</div>
   </div>
+
+  <div class="as-delivery-meta" data-delivery-meta aria-live="polite"></div>
 </div>
 
 <script>
   (() => {
+    const syncThresholdBullets = (shipCfg) => {
+      const th = Number(shipCfg?.free_shipping_threshold_pkr ?? 20000);
+      const freeLbl = String(shipCfg?.free_label || 'Complimentary shipping');
+      document.querySelectorAll('[data-shipping-threshold-line]').forEach((el) => {
+        if (th <= 0) {
+          el.textContent = `${freeLbl} across Pakistan on all orders`;
+        } else {
+          el.textContent = `Complimentary shipping on orders above PKR ${th.toLocaleString('en-PK')}`;
+        }
+      });
+    };
+
     const initEstimators = () => {
       document.querySelectorAll('[data-delivery-estimator]').forEach((box) => {
         if (box.dataset.bound === '1') return;
         box.dataset.bound = '1';
         const sel = box.querySelector('[data-delivery-city]');
-        const out = box.querySelector('[data-delivery-result]');
-        if (!sel || !out) return;
+        const titleEl = box.querySelector('[data-delivery-title]');
+        const courierEl = box.querySelector('[data-delivery-courier]');
+        const priceEl = box.querySelector('[data-delivery-price]');
+        const metaEl = box.querySelector('[data-delivery-meta]');
+        if (!sel || !priceEl || !metaEl) return;
 
-        let rates = [];
-        try { rates = JSON.parse(box.dataset.rates || '[]'); } catch {}
+        let fallbackRates = [];
+        try { fallbackRates = JSON.parse(box.dataset.rates || '[]'); } catch {}
 
-        const savedCity = (() => { try { return localStorage.getItem('aasra_city') || ''; } catch { return ''; } })();
-        if (savedCity && rates.some((r) => r.city === savedCity)) sel.value = savedCity;
+        let liveCfg = (window.__aasraShipping && typeof window.__aasraShipping === 'object')
+          ? window.__aasraShipping
+          : null;
+
+        const getEffectiveCfg = () => {
+          const rates = Array.isArray(liveCfg?.rates) && liveCfg.rates.length
+            ? liveCfg.rates
+            : fallbackRates;
+          return {
+            estimator_enabled: liveCfg?.estimator_enabled !== false,
+            estimator_title: String(liveCfg?.estimator_title || 'Delivery Estimate'),
+            courier_prefix: liveCfg?.courier_prefix !== undefined ? String(liveCfg.courier_prefix) : 'Via',
+            free_label: String(liveCfg?.free_label || 'Complimentary shipping'),
+            threshold_template: liveCfg?.threshold_template !== undefined ? String(liveCfg.threshold_template) : 'Free over PKR {threshold}',
+            arrival_template: String(liveCfg?.arrival_template || 'Arrives in {days} business days'),
+            dispatch_template: liveCfg?.dispatch_template !== undefined ? String(liveCfg.dispatch_template) : 'Dispatched within {dispatch} days',
+            free_shipping_threshold_pkr: liveCfg?.free_shipping_threshold_pkr !== undefined
+              ? Number(liveCfg.free_shipping_threshold_pkr)
+              : Number(box.dataset.threshold ?? 20000),
+            dispatch_time_days: liveCfg?.dispatch_time_days !== undefined
+              ? Number(liveCfg.dispatch_time_days)
+              : Number(box.dataset.dispatch ?? 2),
+            rates,
+          };
+        };
+
+        const rebuildCityOptions = (rates) => {
+          if (!Array.isArray(rates) || !rates.length) return;
+          const savedCity = (() => { try { return localStorage.getItem('aasra_city') || ''; } catch { return ''; } })();
+          const prevVal = sel.value || savedCity;
+          sel.innerHTML = '';
+          rates.forEach((r) => {
+            if (!r?.city) return;
+            const opt = document.createElement('option');
+            opt.value = r.city;
+            opt.textContent = r.city;
+            sel.appendChild(opt);
+          });
+          if (prevVal && rates.some((r) => r.city === prevVal)) {
+            sel.value = prevVal;
+          } else if (savedCity && rates.some((r) => r.city === savedCity)) {
+            sel.value = savedCity;
+          }
+        };
 
         const render = () => {
-          const city = sel.value || 'Karachi';
-          const rate = rates.find((r) => r.city === city) || rates[0] || { city, fee_pkr: 250, estimated_days: '2-3', courier: 'TCS' };
+          const cfg = getEffectiveCfg();
+          box.hidden = !cfg.estimator_enabled;
+          if (!cfg.estimator_enabled) return;
+
+          if (titleEl) titleEl.textContent = cfg.estimator_title || 'Delivery Estimate';
+          const city = sel.value || cfg.rates[0]?.city || 'Karachi';
+          const rate = cfg.rates.find((r) => r.city === city) || cfg.rates[0] || { city, fee_pkr: 250, estimated_days: '2-3', courier: '' };
+
+          if (courierEl) {
+            const cName = String(rate.courier || '').trim();
+            const cPref = String(cfg.courier_prefix || '').trim();
+            if (cName && cPref) {
+              courierEl.textContent = `${cPref} ${cName}`;
+              courierEl.hidden = false;
+            } else if (cName && cfg.courier_prefix !== '' && cPref === '') {
+              courierEl.textContent = cName;
+              courierEl.hidden = false;
+            } else {
+              courierEl.textContent = '';
+              courierEl.hidden = true;
+            }
+          }
+
           const price = Number(box.dataset.price || 0);
-          const threshold = Number(box.dataset.threshold || 20000);
-          const dispatch = Number(box.dataset.dispatch || 2);
-          const isFree = price > 0 && price >= threshold;
-          const feeHtml = isFree
-            ? '<strong class="as-delivery-free">FREE shipping</strong>'
-            : `<strong>Rs ${Number(rate.fee_pkr).toLocaleString('en-PK')}</strong> <span class="as-muted">(Free over Rs ${threshold.toLocaleString('en-PK')})</span>`;
-          out.innerHTML = `${feeHtml} · Arrives in <strong>${rate.estimated_days} days</strong> <span class="as-muted">(dispatched in ${dispatch}d)</span>`;
+          const threshold = Math.max(0, Number(cfg.free_shipping_threshold_pkr) || 0);
+          const dispatch = Math.max(1, Number(cfg.dispatch_time_days) || 2);
+          const fee = Math.max(0, Number(rate.fee_pkr) || 0);
+          const isFree = threshold === 0 || fee === 0 || (price > 0 && price >= threshold);
+
+          if (isFree) {
+            priceEl.innerHTML = `<span class="as-delivery-free"></span>`;
+            priceEl.querySelector('.as-delivery-free').textContent = cfg.free_label;
+          } else {
+            priceEl.textContent = `PKR ${fee.toLocaleString('en-PK')}`;
+          }
+
+          metaEl.innerHTML = '';
+          const parts = [];
+          if (!isFree && threshold > 0 && cfg.threshold_template) {
+            parts.push({
+              text: cfg.threshold_template.replace(/\{threshold\}/g, threshold.toLocaleString('en-PK')),
+              cls: 'as-delivery-chip',
+            });
+          }
+          if (cfg.arrival_template) {
+            parts.push({
+              text: cfg.arrival_template.replace(/\{days\}/g, String(rate.estimated_days || '2-3')),
+              cls: 'as-delivery-detail',
+            });
+          }
+          if (cfg.dispatch_template) {
+            parts.push({
+              text: cfg.dispatch_template.replace(/\{dispatch\}/g, String(dispatch)),
+              cls: 'as-delivery-detail is-muted',
+            });
+          }
+          parts.forEach((p) => {
+            const span = document.createElement('span');
+            span.className = p.cls;
+            span.textContent = p.text;
+            metaEl.appendChild(span);
+          });
+        };
+
+        const applyShipping = (shipCfg) => {
+          if (!shipCfg || typeof shipCfg !== 'object') return;
+          liveCfg = shipCfg;
+          rebuildCityOptions(shipCfg.rates);
+          syncThresholdBullets(shipCfg);
+          render();
         };
 
         sel.addEventListener('change', () => {
@@ -65,7 +191,25 @@ const dispatchDays = Number(shippingRates.dispatch_time_days || 2);
           render();
         });
         box.addEventListener('aasra:price-updated', render);
-        render();
+        window.addEventListener('aasra:layout', (e) => {
+          if (e?.detail?.shipping) applyShipping(e.detail.shipping);
+        });
+
+        if (liveCfg) {
+          applyShipping(liveCfg);
+        } else {
+          rebuildCityOptions(fallbackRates);
+          render();
+          fetch('/api/catalog', { cache: 'no-store' })
+            .then((r) => r.json())
+            .then((d) => {
+              if (d?.layout?.shipping) {
+                window.__aasraShipping = d.layout.shipping;
+                applyShipping(d.layout.shipping);
+              }
+            })
+            .catch(() => {});
+        }
       });
     };
     initEstimators();

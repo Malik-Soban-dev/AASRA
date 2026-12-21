@@ -6249,6 +6249,31 @@ t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, 
   assert.ok(layoutSrc.includes('id="as-sales-toast"') && layoutSrc.includes('/api/recent-sales'));
   assert.ok(cssSrc.includes('.as-sales-toast') && cssSrc.includes('body:has(.as-stickybar.is-on) .as-sales-toast'));
   assert.ok(adminSrc.includes('id="sf-st-enabled"') && adminSrc.includes('id="sf-st-mode"') && adminSrc.includes('id="sf-st-sim-min"') && adminSrc.includes('id="sf-st-sim-max"') && adminSrc.includes('sales_toast'));
+
+  // 7. Dynamic Delivery Estimator config normalization & component/admin wiring
+  const normShip = normalizeStorefrontConfig({
+    shipping: {
+      free_shipping_threshold_pkr: 15000,
+      dispatch_time_days: 1,
+      estimator_enabled: true,
+      estimator_title: 'Courier & Dispatch',
+      courier_prefix: 'Shipped via',
+      free_label: 'Free Delivery',
+      threshold_template: 'Free over PKR {threshold}',
+      arrival_template: 'Delivers in {days} days',
+      dispatch_template: 'Dispatched in {dispatch}d',
+      rates: [{ city: 'Lahore', fee_pkr: 300, estimated_days: '1-2', courier: 'Leopards' }],
+    },
+  });
+  assert.strictEqual(normShip.shipping.estimator_title, 'Courier & Dispatch');
+  assert.strictEqual(normShip.shipping.courier_prefix, 'Shipped via');
+  assert.strictEqual(normShip.shipping.free_label, 'Free Delivery');
+  assert.strictEqual(normShip.shipping.rates[0].courier, 'Leopards');
+
+  const estSrc = src('src/components/store/DeliveryEstimator.astro');
+  assert.ok(!estSrc.includes('Via TCS Express'));
+  assert.ok(estSrc.includes('window.__aasraShipping') && estSrc.includes('aasra:layout') && estSrc.includes('data-shipping-threshold-line'));
+  assert.ok(adminSrc.includes('id="sf-ship-est-title"') && adminSrc.includes('id="sf-ship-courier-prefix"') && adminSrc.includes('id="sf-ship-arrival-tpl"'));
 });
 
 // ============================================================
