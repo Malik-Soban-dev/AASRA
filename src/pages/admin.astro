@@ -1101,6 +1101,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="clear" data-sg-prefix="np">Clear</button>
               </div>
               <input type="hidden" id="np-sg-preset" value="" />
+              <div style="margin-bottom:8px;">
+                <label class="muted">Category Diagram Template (Outfitters Interactive Drawer)</label>
+                <select id="np-sg-template" style="width:100%;">
+                  <option value="">Auto-detect from product category</option>
+                  <option value="denim">Denim &amp; Bottoms (Waist / Hip / Thigh / Inseam)</option>
+                  <option value="tops">Shirts, Kurtas &amp; Knitwear (Body / Chest / Shoulder / Sleeve)</option>
+                  <option value="dresses">Dresses &amp; Tunics (Length / Chest / Waist / Hip / Shoulder)</option>
+                  <option value="footwear">Footwear (Foot Length / Insole Width / UK)</option>
+                </select>
+              </div>
               <div class="form-row">
                 <div><label class="muted">Fit Note (shown in modal)</label><input id="np-sg-note" type="text" placeholder="Relaxed silhouette — take your usual size" style="width:100%;" /></div>
                 <div>
@@ -1811,6 +1821,66 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                     <div><label class="muted">Newsletter Placeholder</label><input id="sf-ch-nl-p" type="text" placeholder="Email address" style="width:100%;" /></div>
                     <div><label class="muted">Newsletter Join Button</label><input id="sf-ch-nl-b" type="text" placeholder="Join" style="width:100%;" /></div>
                     <div><label class="muted">Newsletter Success Text</label><input id="sf-ch-nl-ok" type="text" style="width:100%;" /></div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                    <div>
+                      <strong>Interactive Size Guides (Category Templates &amp; Garment Diagrams)</strong>
+                      <div class="muted">Configure the interactive size selector pills, CM / INCH measurements, diagram image, and A/B/C/D guide points shown in PDP Size Guide drawers and /size-guide/.</div>
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div>
+                      <label class="muted">Category Size Guide Template</label>
+                      <select id="sf-sg-cat-select" style="width:100%;">
+                        <option value="denim">Denim &amp; Bottoms</option>
+                        <option value="tops">Shirts, Kurtas &amp; Knitwear</option>
+                        <option value="dresses">Dresses &amp; Tunics</option>
+                        <option value="footwear">Footwear</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="muted">Template Display Label</label>
+                      <input id="sf-sg-tpl-label" type="text" style="width:100%;" />
+                    </div>
+                    <div>
+                      <label class="muted">Sizes (comma-separated)</label>
+                      <input id="sf-sg-tpl-sizes" type="text" placeholder="30, 32, 34, 36, 38" style="width:100%;" />
+                    </div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div>
+                      <label class="muted">Garment Diagram Image URL (SVG / PNG / JPG)</label>
+                      <div style="display:flex; gap:6px;">
+                        <input id="sf-sg-tpl-diagram" type="text" style="flex:1;" />
+                        <button type="button" class="btn btn-ghost btn-sm" id="sf-sg-diagram-pick">Browse</button>
+                      </div>
+                    </div>
+                    <div>
+                      <label class="muted">Global Bottom Note</label>
+                      <input id="sf-sg-note" type="text" placeholder="Note: The size guide refers to product measurements which may slightly vary according to design." style="width:100%;" />
+                    </div>
+                  </div>
+                  <div style="margin-top:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                      <strong style="font-size:12.5px;">Measurements Matrix (CM / INCH per Size)</strong>
+                      <button type="button" class="btn btn-ghost btn-sm" id="sf-sg-add-row">+ Add Measurement Row</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                      <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                        <thead id="sf-sg-rows-thead"></thead>
+                        <tbody id="sf-sg-rows-tbody"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div style="margin-top:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                      <strong style="font-size:12.5px;">Diagram Measurement Labels (A, B, C, D…)</strong>
+                      <button type="button" class="btn btn-ghost btn-sm" id="sf-sg-add-point">+ Add Point</button>
+                    </div>
+                    <div id="sf-sg-points-list" style="display:grid; gap:8px;"></div>
                   </div>
                 </div>
               </div>
@@ -3877,6 +3947,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="clear" data-sg-prefix="pe">Clear</button>
           </div>
           <input type="hidden" id="pe-sg-preset" value="" />
+          <div style="margin-bottom:8px;">
+            <label class="muted">Category Diagram Template (Outfitters Interactive Drawer)</label>
+            <select id="pe-sg-template" style="width:100%;">
+              <option value="">Auto-detect from product category</option>
+              <option value="denim">Denim &amp; Bottoms (Waist / Hip / Thigh / Inseam)</option>
+              <option value="tops">Shirts, Kurtas &amp; Knitwear (Body / Chest / Shoulder / Sleeve)</option>
+              <option value="dresses">Dresses &amp; Tunics (Length / Chest / Waist / Hip / Shoulder)</option>
+              <option value="footwear">Footwear (Foot Length / Insole Width / UK)</option>
+            </select>
+          </div>
           <div class="form-row">
             <div><label class="muted">Fit Note</label><input id="pe-sg-note" type="text" placeholder="Relaxed silhouette — take your usual size" style="width:100%;" /></div>
             <div>
@@ -6622,19 +6702,22 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
     function readSizeGuideFields(prefix) {
       const preset = (document.getElementById(`${prefix}-sg-preset`)?.value || '').trim();
+      const template = (document.getElementById(`${prefix}-sg-template`)?.value || '').trim();
       const note = (document.getElementById(`${prefix}-sg-note`)?.value || '').trim();
       const image = (document.getElementById(`${prefix}-sg-image`)?.value || '').trim();
       const table = (document.getElementById(`${prefix}-sg-table`)?.value || '').trim();
-      if (!preset && !note && !image && !table) return null;
-      return { preset, note, image, table };
+      if (!preset && !template && !note && !image && !table) return null;
+      return { preset, template, note, image, table };
     }
 
     function fillSizeGuideFields(prefix, sg) {
       const presetEl = document.getElementById(`${prefix}-sg-preset`);
+      const tplEl = document.getElementById(`${prefix}-sg-template`);
       const noteEl = document.getElementById(`${prefix}-sg-note`);
       const imgEl = document.getElementById(`${prefix}-sg-image`);
       const tblEl = document.getElementById(`${prefix}-sg-table`);
       if (presetEl) presetEl.value = sg?.preset || '';
+      if (tplEl) tplEl.value = sg?.template || '';
       if (noteEl) noteEl.value = sg?.note || '';
       if (imgEl) imgEl.value = sg?.image || '';
       if (tblEl) tblEl.value = sg?.table || '';
@@ -8062,6 +8145,162 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       setVal('sf-ch-nl-p', ch.newsletter_placeholder || 'Email address');
       setVal('sf-ch-nl-b', ch.newsletter_button_label || 'Join');
       setVal('sf-ch-nl-ok', ch.newsletter_success || '');
+
+      // Interactive Size Guides (Category Templates)
+      if (!sfConfig.size_guides || typeof sfConfig.size_guides !== 'object') {
+        sfConfig.size_guides = { note: '', templates: {} };
+      }
+      if (!sfConfig.size_guides.templates || typeof sfConfig.size_guides.templates !== 'object') {
+        sfConfig.size_guides.templates = {};
+      }
+      setVal('sf-sg-note', sfConfig.size_guides.note || 'Note: The size guide refers to product measurements which may slightly vary according to design.');
+      const sgCatSelect = document.getElementById('sf-sg-cat-select');
+      const renderSgTemplateEditor = () => {
+        const key = sgCatSelect?.value || 'denim';
+        const tpl = sfConfig.size_guides.templates[key];
+        if (!tpl) return;
+        setVal('sf-sg-tpl-label', tpl.label || key);
+        setVal('sf-sg-tpl-sizes', (tpl.sizes || []).join(', '));
+        setVal('sf-sg-tpl-diagram', tpl.diagram || '');
+
+        const thead = document.getElementById('sf-sg-rows-thead');
+        const tbody = document.getElementById('sf-sg-rows-tbody');
+        const sizes = Array.isArray(tpl.sizes) && tpl.sizes.length ? tpl.sizes : ['S', 'M', 'L'];
+        if (thead) {
+          thead.innerHTML = `<tr style="border-bottom:1px solid var(--line);text-align:left;"><th style="padding:6px 4px;min-width:130px;">Measurement</th>${sizes.map((s) => `<th style="padding:6px 4px;min-width:110px;">${esc(s)} (CM / IN)</th>`).join('')}<th></th></tr>`;
+        }
+        if (tbody) {
+          tbody.innerHTML = '';
+          (tpl.rows || []).forEach((row, ri) => {
+            const tr = document.createElement('tr');
+            tr.style.borderBottom = '1px solid var(--line)';
+            tr.innerHTML = `
+              <td style="padding:5px 4px;"><input type="text" class="sf-sgr-lbl" value="${esc(row.label || '')}" style="width:100%;" /></td>
+              ${sizes.map((sz) => {
+                const v = (row.values && row.values[sz]) || { cm: '', inch: '' };
+                return `<td style="padding:5px 4px;"><div style="display:flex;gap:3px;"><input type="text" class="sf-sgr-cm" data-sz="${esc(sz)}" value="${esc(v.cm ?? '')}" placeholder="cm" style="width:50px;" /><input type="text" class="sf-sgr-in" data-sz="${esc(sz)}" value="${esc(v.inch ?? '')}" placeholder="in" style="width:50px;" /></div></td>`;
+              }).join('')}
+              <td style="padding:5px 4px;"><button type="button" class="btn btn-ghost btn-sm sf-sgr-del" style="color:var(--bad-fg);">×</button></td>`;
+            tr.querySelector('.sf-sgr-lbl')?.addEventListener('input', (e) => { row.label = e.target.value; sfPushLivePreview(); });
+            tr.querySelectorAll('.sf-sgr-cm').forEach((inp) => inp.addEventListener('input', (e) => {
+              const sz = e.target.dataset.sz;
+              row.values = row.values || {};
+              row.values[sz] = row.values[sz] || { cm: '', inch: '' };
+              row.values[sz].cm = e.target.value;
+              sfPushLivePreview();
+            }));
+            tr.querySelectorAll('.sf-sgr-in').forEach((inp) => inp.addEventListener('input', (e) => {
+              const sz = e.target.dataset.sz;
+              row.values = row.values || {};
+              row.values[sz] = row.values[sz] || { cm: '', inch: '' };
+              row.values[sz].inch = e.target.value;
+              sfPushLivePreview();
+            }));
+            tr.querySelector('.sf-sgr-del')?.addEventListener('click', () => {
+              tpl.rows.splice(ri, 1);
+              renderSgTemplateEditor();
+              sfPushLivePreview();
+            });
+            tbody.appendChild(tr);
+          });
+        }
+
+        const ptsList = document.getElementById('sf-sg-points-list');
+        if (ptsList) {
+          ptsList.innerHTML = '';
+          (tpl.points || []).forEach((pt, pi) => {
+            const box = document.createElement('div');
+            box.style.cssText = 'display:grid;grid-template-columns:56px 190px 1fr auto;gap:6px;align-items:center;';
+            box.innerHTML = `
+              <input type="text" class="sf-sgp-code" value="${esc(pt.code || '')}" placeholder="A" maxlength="4" />
+              <input type="text" class="sf-sgp-title" value="${esc(pt.title || '')}" placeholder="WAIST WIDTH" />
+              <input type="text" class="sf-sgp-desc" value="${esc(pt.desc || '')}" placeholder="How to measure..." />
+              <button type="button" class="btn btn-ghost btn-sm sf-sgp-del" style="color:var(--bad-fg);">×</button>`;
+            box.querySelector('.sf-sgp-code')?.addEventListener('input', (e) => { pt.code = e.target.value; sfPushLivePreview(); });
+            box.querySelector('.sf-sgp-title')?.addEventListener('input', (e) => { pt.title = e.target.value; sfPushLivePreview(); });
+            box.querySelector('.sf-sgp-desc')?.addEventListener('input', (e) => { pt.desc = e.target.value; sfPushLivePreview(); });
+            box.querySelector('.sf-sgp-del')?.addEventListener('click', () => {
+              tpl.points.splice(pi, 1);
+              renderSgTemplateEditor();
+              sfPushLivePreview();
+            });
+            ptsList.appendChild(box);
+          });
+        }
+      };
+      renderSgTemplateEditor();
+
+      if (sgCatSelect && !sgCatSelect.dataset.bound) {
+        sgCatSelect.dataset.bound = '1';
+        sgCatSelect.addEventListener('change', renderSgTemplateEditor);
+      }
+      const sgLabelEl = document.getElementById('sf-sg-tpl-label');
+      if (sgLabelEl && !sgLabelEl.dataset.bound) {
+        sgLabelEl.dataset.bound = '1';
+        sgLabelEl.addEventListener('input', () => {
+          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+          if (tpl) { tpl.label = sgLabelEl.value; sfPushLivePreview(); }
+        });
+      }
+      const sgSizesEl = document.getElementById('sf-sg-tpl-sizes');
+      if (sgSizesEl && !sgSizesEl.dataset.bound) {
+        sgSizesEl.dataset.bound = '1';
+        sgSizesEl.addEventListener('change', () => {
+          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+          const parsed = sgSizesEl.value.split(',').map((s) => s.trim()).filter(Boolean);
+          if (tpl && parsed.length) {
+            tpl.sizes = parsed;
+            renderSgTemplateEditor();
+            sfPushLivePreview();
+          }
+        });
+      }
+      const sgDiagEl = document.getElementById('sf-sg-tpl-diagram');
+      if (sgDiagEl && !sgDiagEl.dataset.bound) {
+        sgDiagEl.dataset.bound = '1';
+        sgDiagEl.addEventListener('input', () => {
+          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+          if (tpl) { tpl.diagram = sgDiagEl.value.trim(); sfPushLivePreview(); }
+        });
+      }
+      const sgDiagPickBtn = document.getElementById('sf-sg-diagram-pick');
+      if (sgDiagPickBtn && !sgDiagPickBtn.dataset.bound) {
+        sgDiagPickBtn.dataset.bound = '1';
+        sgDiagPickBtn.addEventListener('click', () => {
+          openSfMediaPicker((url) => {
+            const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+            if (sgDiagEl) sgDiagEl.value = url;
+            if (tpl) { tpl.diagram = url; sfPushLivePreview(); }
+          }, { type: 'image' });
+        });
+      }
+      const sgAddRowBtn = document.getElementById('sf-sg-add-row');
+      if (sgAddRowBtn && !sgAddRowBtn.dataset.bound) {
+        sgAddRowBtn.dataset.bound = '1';
+        sgAddRowBtn.addEventListener('click', () => {
+          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+          if (!tpl) return;
+          const values = {};
+          (tpl.sizes || []).forEach((s) => { values[s] = { cm: '0', inch: '0' }; });
+          tpl.rows = tpl.rows || [];
+          tpl.rows.push({ label: 'New Measurement', values });
+          renderSgTemplateEditor();
+          sfPushLivePreview();
+        });
+      }
+      const sgAddPtBtn = document.getElementById('sf-sg-add-point');
+      if (sgAddPtBtn && !sgAddPtBtn.dataset.bound) {
+        sgAddPtBtn.dataset.bound = '1';
+        sgAddPtBtn.addEventListener('click', () => {
+          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+          if (!tpl) return;
+          tpl.points = tpl.points || [];
+          const code = String.fromCharCode(65 + tpl.points.length);
+          tpl.points.push({ code, title: 'MEASUREMENT', desc: 'Measure flat across garment.' });
+          renderSgTemplateEditor();
+          sfPushLivePreview();
+        });
+      }
 
       const th = sfConfig.theme || {};
       const bindColorPair = (pickerId, hexId, val, fb) => {
@@ -10075,6 +10314,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         },
         pages: cleanPages,
         custom_pages: cleanCustomPages,
+        size_guides: {
+          note: document.getElementById('sf-sg-note')?.value.trim() || cur.size_guides?.note || '',
+          templates: cur.size_guides?.templates || {},
+        },
       };
     }
 

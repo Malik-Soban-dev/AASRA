@@ -11,6 +11,7 @@
 import { sanitizeString } from './validation.js';
 import siteDefaults from '../../data/catalog/site.json' with { type: 'json' };
 import shippingDefaults from '../../data/shipping-rates.json' with { type: 'json' };
+import { DEFAULT_SIZE_GUIDES } from '../../src/data/size-guides.js';
 
 export const STOREFRONT_BLOCK_TYPES = [
   'hero',
@@ -1312,6 +1313,7 @@ export const DEFAULT_STOREFRONT_CONFIG = {
     men: DEFAULT_MEN_BLOCKS,
   },
   custom_pages: [],
+  size_guides: DEFAULT_SIZE_GUIDES,
 };
 
 export function cloneDefaultStorefrontConfig() {
@@ -2331,6 +2333,57 @@ export function normalizeStorefrontConfig(raw) {
       body_font: ['inter', 'dm-sans', 'lato', 'system'].includes(th.body_font) ? th.body_font : bth.body_font,
       header_transparent_hero: th.header_transparent_hero !== false,
     };
+  }
+
+  if (raw.size_guides && typeof raw.size_guides === 'object') {
+    const sg = raw.size_guides;
+    if (sg.note !== undefined) {
+      base.size_guides.note = cleanStr(sg.note, base.size_guides.note, 260) || base.size_guides.note;
+    }
+    if (sg.templates && typeof sg.templates === 'object') {
+      ['denim', 'tops', 'dresses', 'footwear'].forEach((tk) => {
+        const src = sg.templates[tk];
+        const def = base.size_guides.templates[tk];
+        if (!src || typeof src !== 'object' || !def) return;
+        const sizes = Array.isArray(src.sizes)
+          ? src.sizes.map((s) => cleanStr(s, '', 16)).filter(Boolean).slice(0, 14)
+          : def.sizes;
+        const finalSizes = sizes.length ? sizes : def.sizes;
+        const rows = Array.isArray(src.rows)
+          ? src.rows.slice(0, 10).map((r) => {
+              if (!r || typeof r !== 'object') return null;
+              const label = cleanStr(r.label, '', 60);
+              if (!label) return null;
+              const values = {};
+              finalSizes.forEach((sz) => {
+                const v = r.values && r.values[sz];
+                values[sz] = {
+                  cm: cleanStr(v?.cm ?? '', '—', 24) || '—',
+                  inch: cleanStr(v?.inch ?? '', '—', 24) || '—',
+                };
+              });
+              return { label, values };
+            }).filter(Boolean)
+          : def.rows;
+        const points = Array.isArray(src.points)
+          ? src.points.slice(0, 8).map((pt, pi) => {
+              if (!pt || typeof pt !== 'object') return null;
+              const code = cleanStr(pt.code, String.fromCharCode(65 + pi), 4) || String.fromCharCode(65 + pi);
+              const title = cleanStr(pt.title, '', 60);
+              const desc = cleanStr(pt.desc, '', 360);
+              return (title || desc) ? { code, title, desc } : null;
+            }).filter(Boolean)
+          : def.points;
+        base.size_guides.templates[tk] = {
+          key: tk,
+          label: cleanStr(src.label, def.label, 60) || def.label,
+          sizes: finalSizes,
+          diagram: safeUrlOrData(src.diagram, def.diagram),
+          rows: rows.length ? rows : def.rows,
+          points: points.length ? points : def.points,
+        };
+      });
+    }
   }
 
   return base;

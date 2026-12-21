@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 420" width="520" height="420" role="img" aria-label="Footwear measurement diagram showing A Foot Length and B Insole Width">
+  <defs>
+    <linearGradient id="shoeSole" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4a3f37"/>
+      <stop offset="100%" stop-color="#2c241f"/>
+    </linearGradient>
+    <marker id="arrDf" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 2 L 8 5 L 1 8 z" fill="#181615"/>
+    </marker>
+    <marker id="arrWf" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 2 L 8 5 L 1 8 z" fill="#ffffff"/>
+    </marker>
+  </defs>
+
+  <rect width="520" height="420" fill="#ffffff"/>
+
+  <!-- Top-down leather sole / foot silhouette -->
+  <path d="M 244 58 C 282 58 310 92 312 138 C 314 180 296 228 294 278 C 292 326 286 364 246 364 C 208 364 198 326 198 282 C 198 232 184 186 186 138 C 188 92 212 58 244 58 Z"
+        fill="url(#shoeSole)" stroke="#181615" stroke-width="2"/>
+  <path d="M 244 68 C 276 68 300 98 302 140 C 304 178 287 226 285 276 C 283 320 278 354 246 354 C 214 354 208 320 208 278 C 208 228 194 184 196 140 C 198 98 218 68 244 68 Z"
+        fill="none" stroke="#c8bcb0" stroke-width="1.1" stroke-dasharray="3,2"/>
+
+  <!-- A: FOOT LENGTH -->
+  <line x1="360" y1="58" x2="360" y2="364" stroke="#181615" stroke-width="1.6" marker-start="url(#arrDf)" marker-end="url(#arrDf)"/>
+  <line x1="244" y1="58" x2="368" y2="58" stroke="#181615" stroke-width="1" stroke-dasharray="3,2"/>
+  <line x1="246" y1="364" x2="368" y2="364" stroke="#181615" stroke-width="1" stroke-dasharray="3,2"/>
+  <rect x="330" y="196" width="110" height="28" rx="2" fill="#ffffff"/>
+  <text x="385" y="208" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="0.05em" fill="#181615">FOOT LENGTH</text>
+  <text x="385" y="220" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="9" font-weight="500" fill="#666">(HEEL TO TOE)</text>
+  <circle cx="360" cy="242" r="10" fill="#181615"/>
+  <text x="360" y="246" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff">A</text>
+
+  <!-- B: INSOLE WIDTH -->
+  <line x1="186" y1="146" x2="312" y2="146" stroke="#ffffff" stroke-width="1.8" marker-start="url(#arrWf)" marker-end="url(#arrWf)"/>
+  <rect x="200" y="120" width="98" height="17" rx="2" fill="rgba(24,22,21,0.72)"/>
+  <text x="249" y="132" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="0.06em" fill="#ffffff">INSOLE WIDTH</text>
+  <circle cx="249" cy="158" r="10" fill="#ffffff"/>
+  <text x="249" y="162" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" fill="#181615">B</text>
+</svg>

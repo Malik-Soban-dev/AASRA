@@ -252,37 +252,10 @@ const jsonLd = [
     <div class="as-lightbox-cap" id="as-lb-cap"></div>
   </div>
 
-  <div id="as-size-modal" hidden style="position:fixed;inset:0;z-index:1200;background:rgba(17,17,17,0.48);display:flex;align-items:center;justify-content:center;padding:1rem;" role="dialog" aria-modal="true" aria-labelledby="as-size-modal-title">
-    <div style="background:#fff;color:var(--as-ink);max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:1.5rem;border:1px solid var(--as-line);">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;">
-        <h2 id="as-size-modal-title" style="margin:0;font-family:var(--as-display);font-size:1.35rem;font-weight:450;">Size &amp; Fit Guide</h2>
-        <button type="button" id="as-close-size-guide" aria-label="Close size guide" style="background:none;border:0;font-size:1.35rem;cursor:pointer;min-width:40px;min-height:40px;">&times;</button>
-      </div>
-      <div id="as-size-modal-body">
-        <p style="font-size:0.875rem;color:var(--as-graphite);margin-bottom:1rem;">
-          Handloom natural fibres relax slightly after the first wear. Measurements below are garment-fit guidelines in inches.
-        </p>
-        <table style="width:100%;border-collapse:collapse;font-size:0.85rem;margin-bottom:1rem;">
-          <thead>
-            <tr style="border-bottom:1px solid var(--as-ink);text-align:left;">
-              <th style="padding:0.5rem 0.4rem;">Size</th>
-              <th style="padding:0.5rem 0.4rem;">Chest</th>
-              <th style="padding:0.5rem 0.4rem;">Waist</th>
-              <th style="padding:0.5rem 0.4rem;">Hip</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">XS</td><td>34–35"</td><td>27–28"</td><td>36–37"</td></tr>
-            <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">S</td><td>36–37"</td><td>29–30"</td><td>38–39"</td></tr>
-            <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">M</td><td>38–40"</td><td>31–33"</td><td>40–42"</td></tr>
-            <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">L</td><td>41–43"</td><td>34–36"</td><td>43–45"</td></tr>
-            <tr style="border-bottom:1px solid var(--as-line);"><td style="padding:0.45rem 0.4rem;">XL</td><td>44–46"</td><td>37–39"</td><td>46–48"</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p style="font-size:0.82rem;color:var(--as-graphite);margin:0;">
-        Need help choosing? <a href="/appointment" style="text-decoration:underline;">Book a quick video fit check</a> or see the <a href="/size-guide" style="text-decoration:underline;">full size &amp; care guide</a>.
-      </p>
+  <div id="as-size-modal" class="as-sg-backdrop" hidden role="dialog" aria-modal="true" aria-label="Size Guide">
+    <div class="as-sg-drawer">
+      <button type="button" id="as-close-size-guide" class="as-sg-close" aria-label="Close size guide">&times;</button>
+      <div id="as-size-modal-body"></div>
     </div>
   </div>
 
@@ -555,21 +528,30 @@ const jsonLd = [
       }
     };
 
-    // Size Guide Modal
+    // Size Guide Drawer (Outfitters-style interactive CM/INCH + garment diagram)
     const sizeModal = document.getElementById('as-size-modal');
+    const sgBody = document.getElementById('as-size-modal-body');
     const openSizeBtn = document.getElementById('as-open-size-guide');
     const closeSizeBtn = document.getElementById('as-close-size-guide');
-    if (sizeModal) sizeModal.style.display = 'none';
+    const renderSizeGuideDrawer = () => {
+      if (!sgBody) return;
+      window.__aasra_renderOutfittersSizeGuide?.(sgBody, productData, {
+        activeSize: size || undefined,
+        title: window.__aasraLayout?.pdp?.size_guide_modal_title || 'Size Guide',
+      });
+    };
     const setModal = (open) => {
       if (!sizeModal) return;
+      if (open) renderSizeGuideDrawer();
       sizeModal.hidden = !open;
-      sizeModal.style.display = open ? 'flex' : 'none';
     };
     openSizeBtn?.addEventListener('click', () => setModal(true));
     closeSizeBtn?.addEventListener('click', () => setModal(false));
     sizeModal?.addEventListener('click', (e) => { if (e.target === sizeModal) setModal(false); });
     const onModalKey = (e) => { if (e.key === 'Escape' && sizeModal && !sizeModal.hidden) setModal(false); };
     document.addEventListener('keydown', onModalKey);
+    const onSgLayout = () => { if (sizeModal && !sizeModal.hidden) renderSizeGuideDrawer(); };
+    window.addEventListener('aasra:layout', onSgLayout);
 
     // Recently Viewed tracker + rail renderer
     const RECENT_KEY = 'aasra_recent_v1';
@@ -711,55 +693,9 @@ const jsonLd = [
         modelEl.textContent = `Model Details: ${ovModelInfo}`;
         modelEl.hidden = false;
       }
-      if (ovSizeGuide && (ovSizeGuide.note || ovSizeGuide.image || ovSizeGuide.table)) {
-        const sgBody = document.getElementById('as-size-modal-body');
-        if (sgBody) {
-          sgBody.innerHTML = '';
-          if (ovSizeGuide.note) {
-            const p = document.createElement('p');
-            p.style.cssText = 'font-size:0.875rem;color:var(--as-graphite);margin-bottom:1rem;';
-            p.textContent = ovSizeGuide.note;
-            sgBody.appendChild(p);
-          }
-          if (ovSizeGuide.image) {
-            const im = document.createElement('img');
-            im.src = ovSizeGuide.image;
-            im.alt = `${ov.name || productData.name} size chart`;
-            im.style.cssText = 'width:100%;height:auto;border:1px solid var(--as-line);margin-bottom:1rem;display:block;';
-            sgBody.appendChild(im);
-          }
-          const lines = String(ovSizeGuide.table || '').split('\n').map((l) => l.trim()).filter(Boolean);
-          if (lines.length) {
-            const rows = lines.map((l) => l.split('|').map((c) => c.trim()));
-            const tbl = document.createElement('table');
-            tbl.style.cssText = 'width:100%;border-collapse:collapse;font-size:0.85rem;margin-bottom:1rem;';
-            const thead = document.createElement('thead');
-            const htr = document.createElement('tr');
-            htr.style.cssText = 'border-bottom:1px solid var(--as-ink);text-align:left;';
-            rows[0].forEach((c) => {
-              const th = document.createElement('th');
-              th.style.padding = '0.5rem 0.4rem';
-              th.textContent = c;
-              htr.appendChild(th);
-            });
-            thead.appendChild(htr);
-            tbl.appendChild(thead);
-            const tbody = document.createElement('tbody');
-            rows.slice(1).forEach((rc) => {
-              const tr = document.createElement('tr');
-              tr.style.borderBottom = '1px solid var(--as-line)';
-              rc.forEach((c) => {
-                const td = document.createElement('td');
-                td.style.padding = '0.45rem 0.4rem';
-                td.textContent = c;
-                tr.appendChild(td);
-              });
-              tbody.appendChild(tr);
-            });
-            tbl.appendChild(tbody);
-            sgBody.appendChild(tbl);
-          }
-        }
+      if (ovSizeGuide && (ovSizeGuide.note || ovSizeGuide.image || ovSizeGuide.table || ovSizeGuide.template)) {
+        productData.size_guide = ovSizeGuide;
+        if (sizeModal && !sizeModal.hidden) renderSizeGuideDrawer();
       }
 
       if (ovSeo?.title) document.title = ovSeo.title;
@@ -985,6 +921,7 @@ const jsonLd = [
     window.__pdpCleanup = () => {
       document.removeEventListener('keydown', onModalKey);
       document.removeEventListener('keydown', onLbKey);
+      window.removeEventListener('aasra:layout', onSgLayout);
       gallery.removeEventListener('click', onGalClick);
       window.removeEventListener('storage', refresh);
       window.removeEventListener('aasra:cart', refresh);

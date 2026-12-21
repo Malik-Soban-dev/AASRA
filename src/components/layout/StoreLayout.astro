@@ -319,6 +319,138 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
       })();
     </script>
     <script>
+      import {
+        DEFAULT_SIZE_GUIDES,
+        buildInteractiveSizeGuideModel,
+        resolveSizeGuideKeyForProduct,
+      } from '../../data/size-guides.js';
+
+      // Shared Outfitters-style interactive size guide renderer (PDP modal + /size-guide explorer)
+      const renderOutfittersSizeGuide = (container, product = {}, opts = {}) => {
+        if (!container) return;
+        const cfg = window.__aasraLayout?.size_guides || DEFAULT_SIZE_GUIDES;
+        const forcedKey = opts.forcedKey || null;
+        const model = buildInteractiveSizeGuideModel(product || {}, cfg, forcedKey);
+        const sizes = Array.isArray(model.sizes) && model.sizes.length ? model.sizes : ['S', 'M', 'L', 'XL'];
+        let activeSize = (opts.activeSize && sizes.includes(opts.activeSize)) ? opts.activeSize : sizes[0];
+
+        const esc = (v) => String(v ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+        const titleText = opts.title || window.__aasraLayout?.pdp?.size_guide_modal_title || 'Size Guide';
+        const showCategoryLabel = opts.showCategoryLabel !== false && model.label;
+
+        container.innerHTML = `
+          <div class="as-sg-grid">
+            <div class="as-sg-left">
+              <h2 class="as-sg-title" data-sg-title>${esc(titleText)}</h2>
+              ${showCategoryLabel ? `<p class="as-sg-catlabel">${esc(model.label)}</p>` : ''}
+              <p class="as-sg-sublabel">Select size</p>
+              <div class="as-sg-pills" role="tablist" aria-label="Select garment size">
+                ${sizes.map((sz) => `<button type="button" class="as-sg-pill${sz === activeSize ? ' is-active' : ''}" role="tab" aria-selected="${sz === activeSize ? 'true' : 'false'}" data-sg-size="${esc(sz)}">${esc(sz)}</button>`).join('')}
+              </div>
+              <hr class="as-sg-divider" />
+              <table class="as-sg-table" aria-label="Garment measurements in centimetres and inches">
+                <thead>
+                  <tr>
+                    <th scope="col">MEASUREMENTS</th>
+                    <th scope="col">CM</th>
+                    <th scope="col">INCH</th>
+                  </tr>
+                </thead>
+                <tbody data-sg-tbody></tbody>
+              </table>
+            </div>
+            <div class="as-sg-right">
+              ${model.diagram ? `
+                <div class="as-sg-diagram-wrap">
+                  <img src="${esc(model.diagram)}" alt="${esc(model.label || 'Garment')} measurement diagram" loading="eager" />
+                </div>` : ''}
+              ${Array.isArray(model.points) && model.points.length ? `
+                <ul class="as-sg-points">
+                  ${model.points.map((pt) => `
+                    <li><strong>${esc(pt.code)}-${esc(pt.title)}:</strong> <span>${esc(pt.desc)}</span></li>
+                  `).join('')}
+                </ul>` : ''}
+            </div>
+          </div>
+          <div class="as-sg-footer">
+            <p>${esc(model.note || DEFAULT_SIZE_GUIDES.note)}</p>
+            <div class="as-sg-footer-links">
+              <a href="/appointment">Video fit check</a>
+              ${opts.hideFullGuideLink ? '' : '<a href="/size-guide">All category guides</a>'}
+            </div>
+          </div>
+        `;
+
+        const tbody = container.querySelector('[data-sg-tbody]');
+        const renderRowsForSize = (sz) => {
+          if (!tbody) return;
+          tbody.innerHTML = (model.rows || []).map((row) => {
+            const pair = row.values && row.values[sz] ? row.values[sz] : { cm: '—', inch: '—' };
+            return `<tr>
+              <td>${esc(row.label)}</td>
+              <td>${esc(pair.cm)}</td>
+              <td>${esc(pair.inch)}</td>
+            </tr>`;
+          }).join('');
+        };
+
+        renderRowsForSize(activeSize);
+
+        container.querySelectorAll('[data-sg-size]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeSize = btn.dataset.sgSize || activeSize;
+            container.querySelectorAll('[data-sg-size]').forEach((b) => {
+              const on = b === btn;
+              b.classList.toggle('is-active', on);
+              b.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            renderRowsForSize(activeSize);
+          });
+        });
+      };
+
+      const mountSizeGuideExplorer = (container, initialKey = 'denim') => {
+        if (!container) return;
+        const cfg = window.__aasraLayout?.size_guides || DEFAULT_SIZE_GUIDES;
+        const templates = cfg.templates || DEFAULT_SIZE_GUIDES.templates;
+        const keys = ['denim', 'tops', 'dresses', 'footwear'].filter((k) => templates[k]);
+        let activeKey = keys.includes(initialKey) ? initialKey : (keys[0] || 'denim');
+
+        const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        container.innerHTML = `
+          <div class="as-sg-inline">
+            <div class="as-sg-tabs" role="tablist" aria-label="Size guide categories">
+              ${keys.map((k) => `<button type="button" class="as-sg-tab${k === activeKey ? ' is-active' : ''}" role="tab" aria-selected="${k === activeKey ? 'true' : 'false'}" data-sg-cat="${esc(k)}">${esc(templates[k].label || k)}</button>`).join('')}
+            </div>
+            <div data-sg-stage></div>
+          </div>
+        `;
+        const stage = container.querySelector('[data-sg-stage]');
+        const draw = () => renderOutfittersSizeGuide(stage, {}, { forcedKey: activeKey, hideFullGuideLink: true, showCategoryLabel: false });
+        draw();
+        container.querySelectorAll('[data-sg-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeKey = btn.dataset.sgCat || activeKey;
+            container.querySelectorAll('[data-sg-cat]').forEach((b) => {
+              const on = b === btn;
+              b.classList.toggle('is-active', on);
+              b.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            draw();
+          });
+        });
+      };
+
+      window.__aasra_renderOutfittersSizeGuide = renderOutfittersSizeGuide;
+      window.__aasra_mountSizeGuideExplorer = mountSizeGuideExplorer;
+      window.__aasra_resolveSizeGuideKey = resolveSizeGuideKeyForProduct;
+      window.__aasra_DEFAULT_SIZE_GUIDES = DEFAULT_SIZE_GUIDES;
+
       // Colour dots & per-colour photo switching (chevron buttons, dots & grid-card swipe)
       const getCardImages = (media) => {
         if (!media) return [];
@@ -2064,6 +2196,7 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           proseEl.innerHTML = pg.content_html ? `<section class="as-dyn-prose"><div class="container">${pg.content_html}</div></section>` : '';
           proseEl.hidden = !pg.content_html;
           renderBlocksIntoRoot(campaignRoot, blocks, pg.slug || 'campaign', allProducts, categoriesObj);
+          window.__aasra_initReveal?.();
           return;
         }
 
@@ -2072,14 +2205,21 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
         if (pg.page_type === 'editorial') {
           const factsEl = pageShell.querySelector('.as-home-facts');
           const factsHtml = factsEl ? factsEl.outerHTML : '';
+          const isSizeGuidePage = pg.slug === 'size-guide' || String(pg.path || '').replace(/\/+$/, '') === '/size-guide';
           pageShell.innerHTML = `
             ${hasHeroBlockFirst ? '' : renderDynamicPageHeaderHtml(pg)}
+            ${isSizeGuidePage ? '<section class="section-tight" style="padding-bottom:0"><div class="container" style="max-width:1040px"><div data-size-guide-explorer></div></div></section>' : ''}
             ${pg.content_html ? `<section class="as-dyn-prose"><div class="container">${pg.content_html}</div></section>` : ''}
             <div data-dyn-page-blocks></div>
             ${factsHtml}
           `;
+          if (isSizeGuidePage) {
+            const sgHost = pageShell.querySelector('[data-size-guide-explorer]');
+            if (sgHost) window.__aasra_mountSizeGuideExplorer?.(sgHost, 'denim');
+          }
           const bRoot = pageShell.querySelector('[data-dyn-page-blocks]');
           if (bRoot && blocks.length) renderBlocksIntoRoot(bRoot, blocks, pg.slug || 'page', allProducts, categoriesObj);
+          window.__aasra_initReveal?.();
           return;
         }
 
@@ -2122,6 +2262,7 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
             }
             renderBlocksIntoRoot(bRoot, blocks, pg.slug || 'page', allProducts, categoriesObj);
           }
+          window.__aasra_initReveal?.();
         }
       };
 
@@ -2642,27 +2783,49 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
         };
       })();
 
-      // Reveal on scroll (design system §6), staggered via [data-stagger]. Runs on each page, including after client-side navigation.
+      // Reveal on scroll (design system §6), staggered via [data-stagger]. Handles both .as-reveal (is-in) and legacy .reveal (in-view).
+      const revealNode = (el) => {
+        if (!el) return;
+        el.classList.add('is-in', 'in-view');
+        el.querySelectorAll('.reveal-child').forEach((ch) => ch.classList.add('is-in', 'in-view'));
+      };
+      const sweepVisibleReveals = () => {
+        const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+        document.querySelectorAll('.as-reveal:not(.is-in), .reveal:not(.in-view)').forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= vh + 120) revealNode(el);
+        });
+      };
       const initReveal = () => {
-        const targets = document.querySelectorAll('.as-reveal:not(.is-in)');
-        if (!('IntersectionObserver' in window)) {
-          targets.forEach((t) => t.classList.add('is-in'));
-          return;
-        }
-        const io = new IntersectionObserver((entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('is-in');
-              io.unobserve(entry.target);
-            }
-          });
-        }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-        targets.forEach((t) => io.observe(t));
+        const targets = document.querySelectorAll('.as-reveal:not(.is-in), .reveal:not(.in-view)');
         document.querySelectorAll('[data-stagger]').forEach((group) => {
           [...group.children].forEach((child, i) => child.style.setProperty('--i', i));
         });
+        if (!targets.length) return;
+        if (!('IntersectionObserver' in window)) {
+          targets.forEach(revealNode);
+          return;
+        }
+        sweepVisibleReveals();
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting || entry.boundingClientRect.top <= (window.innerHeight || 800) + 120) {
+              revealNode(entry.target);
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.01, rootMargin: '80px 0px 80px 0px' });
+        targets.forEach((t) => {
+          if (!t.classList.contains('is-in') || !t.classList.contains('in-view')) io.observe(t);
+        });
+        setTimeout(() => {
+          document.querySelectorAll('.reveal:not(.in-view)').forEach(revealNode);
+          sweepVisibleReveals();
+        }, 700);
       };
+      window.__aasra_initReveal = initReveal;
       initReveal();
+      window.addEventListener('scroll', sweepVisibleReveals, { passive: true });
       document.addEventListener('astro:page-load', initReveal);
 
       // Scroll parallax for campaign banners. One page-level listener that finds the banners on each scroll.

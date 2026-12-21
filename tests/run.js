@@ -6338,6 +6338,82 @@ t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, 
   assert.ok(adminSrc.includes('data-sf-view="theme"') && adminSrc.includes('id="sf-th-paper"') && adminSrc.includes('id="sf-ch-qadd"'));
 });
 
+t('Legacy .reveal page visibility fix + Outfitters-style interactive category Size Guides', async () => {
+  const layoutSrc = src('src/components/layout/StoreLayout.astro');
+  const globalCss = src('src/styles/global.css');
+  const storeCss = src('src/styles/store.css');
+
+  // 1. Legacy .reveal / .reveal-child visibility fix
+  assert.ok(layoutSrc.includes(".reveal:not(.in-view)") && layoutSrc.includes("classList.add('is-in', 'in-view')"));
+  assert.ok(layoutSrc.includes('window.__aasra_initReveal?.()'));
+  assert.ok(globalCss.includes('.reveal.in-view,') && globalCss.includes('.reveal.is-in'));
+  assert.ok(storeCss.includes('.as-dyn-hero') && storeCss.includes('[data-dyn-custom-prose]'));
+
+  // 2. Shared interactive size guide data & resolver
+  const {
+    DEFAULT_SIZE_GUIDES,
+    resolveSizeGuideKeyForProduct,
+    buildInteractiveSizeGuideModel,
+  } = await import('../src/data/size-guides.js');
+  const { normalizeStorefrontConfig } = await import('../functions/lib/storefront.js');
+
+  assert.ok(DEFAULT_SIZE_GUIDES.templates.denim);
+  assert.ok(DEFAULT_SIZE_GUIDES.templates.tops);
+  assert.ok(DEFAULT_SIZE_GUIDES.templates.dresses);
+  assert.ok(DEFAULT_SIZE_GUIDES.templates.footwear);
+
+  assert.strictEqual(resolveSizeGuideKeyForProduct({ category: 'denim', gender: 'men' }), 'denim');
+  assert.strictEqual(resolveSizeGuideKeyForProduct({ category: 'footwear', gender: 'women' }), 'footwear');
+  assert.strictEqual(resolveSizeGuideKeyForProduct({ category: 'dresses', gender: 'women' }), 'dresses');
+  assert.strictEqual(resolveSizeGuideKeyForProduct({ category: 'shirts', gender: 'men' }), 'tops');
+
+  const denimModel = buildInteractiveSizeGuideModel({ category: 'denim', variants: [{ size: '30' }, { size: '32' }, { size: '34' }] });
+  assert.deepStrictEqual(denimModel.sizes, ['30', '32', '34']);
+  assert.strictEqual(denimModel.rows[0].label, 'Inseam Length');
+  assert.strictEqual(denimModel.rows[0].values['30'].cm, '74');
+  assert.strictEqual(denimModel.rows[0].values['30'].inch, '30');
+
+  const customModel = buildInteractiveSizeGuideModel({
+    category: 'shirts',
+    size_guide: {
+      template: 'tops',
+      note: 'Custom cut note',
+      table: 'Size | Chest | Length\nS | 38" | 28"\nM | 40" | 29"',
+    },
+  });
+  assert.strictEqual(customModel.isCustom, true);
+  assert.deepStrictEqual(customModel.sizes, ['S', 'M']);
+  assert.strictEqual(customModel.rows[0].values.S.inch, '38');
+  assert.strictEqual(customModel.note, 'Custom cut note');
+
+  const normSg = normalizeStorefrontConfig({
+    size_guides: {
+      note: 'Custom global note',
+      templates: {
+        denim: {
+          label: 'Jeans',
+          sizes: ['30', '32'],
+          diagram: '/images/size-guides/bottoms.svg',
+          rows: [{ label: 'Inseam Length', values: { '30': { cm: '74', inch: '30' }, '32': { cm: '75', inch: '30' } } }],
+          points: [{ code: 'A', title: 'WAIST', desc: 'Measure flat.' }],
+        },
+      },
+    },
+  });
+  assert.strictEqual(normSg.size_guides.note, 'Custom global note');
+  assert.strictEqual(normSg.size_guides.templates.denim.label, 'Jeans');
+  assert.deepStrictEqual(normSg.size_guides.templates.denim.sizes, ['30', '32']);
+
+  // 3. Diagram assets & storefront/admin wiring
+  for (const svg of ['bottoms.svg', 'tops.svg', 'dresses.svg', 'footwear.svg']) {
+    assert.ok(src(`public/images/size-guides/${svg}`).includes('<svg'), `Missing ${svg}`);
+  }
+  assert.ok(src('src/pages/product/[slug].astro').includes('as-sg-backdrop') && src('src/pages/product/[slug].astro').includes('__aasra_renderOutfittersSizeGuide'));
+  assert.ok(src('src/pages/item.astro').includes('as-sg-backdrop') && src('src/pages/item.astro').includes('__aasra_renderOutfittersSizeGuide'));
+  assert.ok(src('src/pages/size-guide.astro').includes('as-sg-explorer') && src('src/pages/size-guide.astro').includes('__aasra_mountSizeGuideExplorer'));
+  assert.ok(src('src/pages/admin.astro').includes('sf-sg-cat-select') && src('src/pages/admin.astro').includes('pe-sg-template'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================
