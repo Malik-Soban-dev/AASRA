@@ -2606,7 +2606,7 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
         const BLOCKED_PATHS = /^\/(cart|checkout|admin|order-lookup|order-success|pay-balance|payment-cancelled)(\/|$)/i;
         let salesQueue = [];
         let salesIdx = 0;
-        let cfgState = { enabled: true, interval_sec: 22, duration_sec: 6, label: '{buyer} from {city} purchased' };
+        let cfgState = { enabled: true, interval_sec: 22, duration_sec: 6, sim_min_mins: 0, sim_max_mins: 3, label: '{buyer} from {city} purchased' };
         let showTimer = null;
         let hideTimer = null;
         let hovered = false;
@@ -2641,6 +2641,8 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
               enabled: d.enabled !== false,
               interval_sec: Math.max(8, Number(d.interval_sec) || 22),
               duration_sec: Math.max(3, Number(d.duration_sec) || 6),
+              sim_min_mins: Math.max(0, Number(d.sim_min_mins ?? 0)),
+              sim_max_mins: Math.max(0, Number(d.sim_max_mins ?? 3)),
               label: d.label || '{buyer} from {city} purchased',
             };
             if (!cfgState.enabled || !Array.isArray(d.sales) || !d.sales.length) {
@@ -2695,7 +2697,16 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           }
           if (metaEl) {
             const priceStr = item.price_pkr ? `PKR ${Number(item.price_pkr).toLocaleString('en-PK')} · ` : '';
-            metaEl.textContent = `${priceStr}${item.time_ago || 'Recently'}`;
+            let timeStr = item.time_ago || 'Just now';
+            if (item.source === 'live') {
+              timeStr = 'Just now';
+            } else if (item.source === 'simulated') {
+              const lo = Math.max(0, Number(cfgState.sim_min_mins) || 0);
+              const hi = Math.max(lo, Number.isFinite(Number(cfgState.sim_max_mins)) ? Number(cfgState.sim_max_mins) : 3);
+              const m = lo + Math.floor(Math.random() * (hi - lo + 1));
+              timeStr = m < 1 ? 'Just now' : (m < 60 ? `${m} min${m === 1 ? '' : 's'} ago` : `${Math.round(m / 60)} hour${Math.round(m / 60) === 1 ? '' : 's'} ago`);
+            }
+            metaEl.textContent = `${priceStr}${timeStr}`;
           }
 
           el.hidden = false;
