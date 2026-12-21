@@ -13,9 +13,11 @@ import {
   slugifyCampaignSlug,
 } from '../functions/lib/storefront.js';
 import { generateCspNonce, buildStrictCsp } from '../functions/lib/security.js';
-import { mergeCatalogCategories } from '../functions/lib/pricing.js';
+import { mergeCatalogCategories, syncCatalogFromDb } from '../functions/lib/pricing.js';
 import {
   buildDynamicSitemapXml,
+  buildGoogleMerchantFeedXml,
+  buildLlmsTxt,
   resolveEdgePageSeo,
   buildVerificationAndAnalyticsHtml,
 } from '../functions/lib/seo.js';
@@ -30,14 +32,22 @@ import defaultProductsData from '../data/products.json' with { type: 'json' };
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Canonical host redirect: www.aasra.shop -> https://aasra.shop (301)
+    if ((request.method === 'GET' || request.method === 'HEAD') && url.hostname.toLowerCase() === 'www.aasra.shop') {
+      const target = new URL(url.toString());
+      target.hostname = 'aasra.shop';
+      return Response.redirect(target.toString(), 301);
+    }
+
     let campaignSlug = null;
     let dynamicCategoryCtx = null;
     let dynamicPost = null;
     let dynamicSitePage = null;
+    let dynamicItemSlug = null;
     let isCustomRootPage = false;
     let fetchReq = request;
 
-    // Live dynamic /sitemap.xml from D1 (products, categories/subcategories, published campaigns)
+    // Live dynamic /sitemap.xml from D1 (products + images, categories/subcategories, published campaigns/pages/posts)
     if ((request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/sitemap.xml') {
       try {
         const xml = await buildDynamicSitemapXml(env, defaultProductsData);
@@ -48,6 +58,60 @@ export default {
             'Cache-Control': 'public, max-age=300',
           },
         });
+      } catch {}
+    }
+
+    // Live Google Merchant Center product feed (/feeds/google-merchant.xml)
+    if ((request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/feeds/google-merchant.xml') {
+      try {
+        const xml = await buildGoogleMerchantFeedXml(env, defaultProductsData);
+        return new Response(request.method === 'HEAD' ? null : xml, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/xml; charset=utf-8',
+            'Cache-Control': 'public, max-age=300',
+          },
+        });
+      } catch {}
+    }
+
+    // AI search readiness (/llms.txt)
+    if ((request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/llms.txt') {
+      try {
+        let cfg = cloneDefaultStorefrontConfig();
+        if (env?.DB) {
+          const lres = await env.DB.prepare("SELECT id, name, config_json, active_preset, updated_at FROM storefront_layout WHERE id IN ('active', 'draft') OR id LIKE 'preset:%'").all().catch(() => null);
+          if (lres?.results?.length) cfg = resolveEffectiveStorefrontConfig(lres.results, { previewDraft: false }).config;
+        }
+        const txt = await buildLlmsTxt(env, cfg, defaultProductsData);
+        return new Response(request.method === 'HEAD' ? null : txt, {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'public, max-age=300',
+          },
+        });
+      } catch {}
+    }
+
+    // Dynamic IndexNow verification file (/<key>.txt)
+    const idxMatch = (request.method === 'GET' || request.method === 'HEAD')
+      ? url.pathname.match(/^\/([a-zA-Z0-9-]{8,64})\.txt$/)
+      : null;
+    if (idxMatch && env?.DB) {
+      try {
+        const lres = await env.DB.prepare("SELECT id, name, config_json, active_preset, updated_at FROM storefront_layout WHERE id IN ('active', 'draft') OR id LIKE 'preset:%'").all().catch(() => null);
+        const cfg = lres?.results?.length ? resolveEffectiveStorefrontConfig(lres.results, { previewDraft: false }).config : cloneDefaultStorefrontConfig();
+        const savedKey = cfg?.seo?.indexnow_key || '';
+        if (savedKey && idxMatch[1] === savedKey) {
+          return new Response(request.method === 'HEAD' ? null : savedKey, {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/plain; charset=utf-8',
+              'Cache-Control': 'public, max-age=300',
+            },
+          });
+        }
       } catch {}
     }
 
@@ -88,7 +152,28 @@ export default {
     }
 
     // Route dynamic D1 categories/subcategories (/<gender>/<category> or /<gender>/<category>/<sub>) when static asset returns 404
-    const catMatch = !campaignSlug && (request.method === 'GET' || request.method === 'HEAD') && response && response.status === 404
+    const prodDynMatch = !campaignSlug && (request.method === 'GET' || request.method === 'HEAD') && response && response.status === 404
+      ? url.pathname.match(/^\/product\/([a-z0-9-]+)\/?$/i)
+      : null;
+    if (prodDynMatch && env?.DB) {
+      try {
+        const dynSlug = prodDynMatch[1].toLowerCase();
+        const catalog = await syncCatalogFromDb(env.DB);
+        const matchProd = (catalog.products || []).find((p) => p && p.slug === dynSlug && !p.deleted_at && p.visible !== false);
+        if (matchProd) {
+          dynamicItemSlug = dynSlug;
+          const itemShellUrl = new URL(url.toString());
+          itemShellUrl.pathname = '/item/';
+          const itemReq = new Request(itemShellUrl.toString(), request);
+          const shellRes = functionsRouter && typeof functionsRouter.fetch === 'function'
+            ? await functionsRouter.fetch(itemReq, env, ctx)
+            : await env.ASSETS.fetch(itemReq);
+          if (shellRes && shellRes.ok) response = shellRes;
+        }
+      } catch {}
+    }
+
+    const catMatch = !campaignSlug && !dynamicItemSlug && (request.method === 'GET' || request.method === 'HEAD') && response && response.status === 404
       ? url.pathname.match(/^\/(women|men)\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?\/?$/i)
       : null;
     if (catMatch) {
@@ -248,7 +333,8 @@ export default {
             const safeCatCtx = dynamicCategoryCtx ? JSON.stringify(dynamicCategoryCtx).replace(/</g, '\\u003c') : 'null';
             const safePost = dynamicPost ? JSON.stringify(dynamicPost).replace(/</g, '\\u003c') : 'null';
             const safePage = dynamicSitePage ? JSON.stringify(dynamicSitePage).replace(/</g, '\\u003c') : 'null';
-            liveScriptHtml = `<script id="as-live-layout" nonce="${nonce}">window.__AASRA_LAYOUT__=${safeJson};window.__AASRA_CAMPAIGN_SLUG__=${safeSlug};window.__AASRA_CATEGORY_CTX__=${safeCatCtx};window.__AASRA_POST__=${safePost};window.__AASRA_PAGE__=${safePage};window.__AASRA_IS_CUSTOM_PAGE__=${isCustomRootPage ? 'true' : 'false'};window.__AASRA_PREVIEW_DRAFT__=${previewDraft ? 'true' : 'false'};</script>`;
+            const safeItemSlug = dynamicItemSlug ? JSON.stringify(dynamicItemSlug) : 'null';
+            liveScriptHtml = `<script id="as-live-layout" nonce="${nonce}">window.__AASRA_LAYOUT__=${safeJson};window.__AASRA_CAMPAIGN_SLUG__=${safeSlug};window.__AASRA_CATEGORY_CTX__=${safeCatCtx};window.__AASRA_POST__=${safePost};window.__AASRA_PAGE__=${safePage};window.__AASRA_ITEM_SLUG__=${safeItemSlug};window.__AASRA_IS_CUSTOM_PAGE__=${isCustomRootPage ? 'true' : 'false'};window.__AASRA_PREVIEW_DRAFT__=${previewDraft ? 'true' : 'false'};</script>`;
           }
 
           edgeSeo = await resolveEdgePageSeo({
@@ -259,6 +345,7 @@ export default {
             dynamicCategoryCtx,
             dynamicPost,
             dynamicSitePage,
+            dynamicItemSlug,
           }).catch(() => null);
 
           const jsonLdTags = (edgeSeo?.jsonLd || []).map(
@@ -276,6 +363,12 @@ export default {
             },
           });
 
+        if (edgeSeo?.replaceJsonLd) {
+          rewriter.on('script[type="application/ld+json"]', {
+            element(el) { el.remove(); },
+          });
+        }
+
         if (edgeSeo?.overrideMeta) {
           rewriter
             .on('title', {
@@ -285,6 +378,9 @@ export default {
               element(el) { el.setAttribute('content', edgeSeo.description || ''); },
             })
             .on('link[rel="canonical"]', {
+              element(el) { el.setAttribute('href', edgeSeo.canonical || ''); },
+            })
+            .on('link[rel="alternate"][hreflang]', {
               element(el) { el.setAttribute('href', edgeSeo.canonical || ''); },
             })
             .on('meta[property="og:title"]', {

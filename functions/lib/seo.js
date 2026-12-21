@@ -1,5 +1,6 @@
 /**
- * Edge SEO, Dynamic Sitemap, Social Previews (OG/Twitter), JSON-LD & Analytics helpers.
+ * Edge SEO, Dynamic Sitemap (with Image Sitemap), Google Merchant Feed,
+ * llms.txt, Social Previews (OG/Twitter), JSON-LD & Analytics helpers.
  */
 
 import { syncCatalogFromDb, mergeCatalogCategories } from './pricing.js';
@@ -29,6 +30,12 @@ export function escapeXml(str) {
     .replace(/'/g, '&apos;');
 }
 
+export function canonicalPath(path) {
+  const s = String(path || '/').trim();
+  if (!s || s === '/') return '/';
+  return s.replace(/\/+$/, '') || '/';
+}
+
 export function toAbsoluteSiteUrl(pathOrUrl, base = BASE_URL) {
   const s = String(pathOrUrl || '').trim();
   if (!s) return `${base}/images/look/banner-runway.jpg`;
@@ -44,6 +51,144 @@ export function pickFirstImageSrc(list = [], fallback = '/images/look/banner-run
     return src;
   }
   return fallback;
+}
+
+function collectProductImageUrls(product) {
+  const allMedia = [
+    ...(product?.images || []),
+    ...((product?.colors || []).flatMap((c) => c?.images || (c?.image ? [c.image] : []))),
+  ];
+  const seen = new Set();
+  const out = [];
+  for (const m of allMedia) {
+    if (!m || typeof m !== 'string') continue;
+    if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(m)) continue;
+    const abs = toAbsoluteSiteUrl(m);
+    if (seen.has(abs)) continue;
+    seen.add(abs);
+    out.push(abs);
+  }
+  return out;
+}
+
+async function loadProductStockMap(db, skus = []) {
+  const map = new Map();
+  if (!db || !skus.length) return map;
+  try {
+    const res = await db.prepare('SELECT sku, quantity_available FROM product_stock').all();
+    for (const row of (res?.results || [])) {
+      if (row?.sku) map.set(row.sku, Number(row.quantity_available) || 0);
+    }
+  } catch {}
+  return map;
+}
+
+function resolveProductAvailability(product, stockMap) {
+  const variants = Array.isArray(product?.variants) ? product.variants : [];
+  if (!variants.length || !stockMap || stockMap.size === 0) {
+    return { schema: 'https://schema.org/InStock', merchant: 'in_stock' };
+  }
+  let matchedAny = false;
+  let totalAvail = 0;
+  for (const v of variants) {
+    if (v?.sku && stockMap.has(v.sku)) {
+      matchedAny = true;
+      totalAvail += Math.max(0, stockMap.get(v.sku) || 0);
+    }
+  }
+  if (!matchedAny) return { schema: 'https://schema.org/InStock', merchant: 'in_stock' };
+  return totalAvail > 0
+    ? { schema: 'https://schema.org/InStock', merchant: 'in_stock' }
+    : { schema: 'https://schema.org/OutOfStock', merchant: 'out_of_stock' };
+}
+
+function buildRichProductSchema({
+  product,
+  canonical,
+  siteName = 'AASRA',
+  seoCfg = {},
+  shippingCfg = {},
+  availabilitySchema = 'https://schema.org/InStock',
+  revSummary = null,
+}) {
+  const imgs = collectProductImageUrls(product);
+  const firstSku = product?.variants?.[0]?.sku || product?.id || product?.slug;
+  const colorNames = [...new Set((product?.colors || []).map((c) => c?.name).filter(Boolean))];
+  const freeThresh = Math.max(0, Number(shippingCfg?.free_shipping_threshold_pkr ?? 20000));
+  const defaultFee = Number(product?.price_pkr) >= freeThresh ? 0 : 250;
+  const dispatchDays = Math.max(1, Number(shippingCfg?.dispatch_time_days ?? 2));
+  const description = product?.seo?.description || product?.description || `${product?.name} — handloom clothing made slowly in Pakistan.`;
+
+  const productLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    sku: firstSku,
+    url: canonical,
+    image: imgs.length ? imgs : [toAbsoluteSiteUrl(seoCfg.og_image || '/images/look/banner-runway.jpg')],
+    description,
+    category: [product.gender === 'women' ? 'Women' : 'Men', product.category, product.subcategory].filter(Boolean).join(' > '),
+    material: product.fabric || undefined,
+    color: colorNames.length ? colorNames.join(', ') : undefined,
+    brand: { '@type': 'Brand', name: siteName },
+    offers: {
+      '@type': 'Offer',
+      priceCurrency: 'PKR',
+      price: Number(product.price_pkr) || 0,
+      availability: availabilitySchema,
+      itemCondition: 'https://schema.org/NewCondition',
+      url: canonical,
+      seller: { '@type': 'Organization', name: siteName, url: BASE_URL },
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingRate: {
+          '@type': 'MonetaryAmount',
+          value: defaultFee,
+          currency: 'PKR',
+        },
+        shippingDestination: {
+          '@type': 'DefinedRegion',
+          addressCountry: 'PK',
+        },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: dispatchDays, unitCode: 'DAY' },
+          transitTime: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 5, unitCode: 'DAY' },
+        },
+      },
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'PK',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: 7,
+        returnMethod: 'https://schema.org/ReturnByMail',
+      },
+    },
+  };
+
+  if (revSummary && revSummary.stats?.count > 0) {
+    productLd.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: revSummary.stats.average,
+      reviewCount: revSummary.stats.count,
+    };
+    const reviewItems = (revSummary.reviews || []).slice(0, 5).map((r) => ({
+      '@type': 'Review',
+      author: { '@type': 'Person', name: r.author_name || 'Verified Customer' },
+      datePublished: r.created_at ? String(r.created_at).slice(0, 10) : undefined,
+      name: r.title || undefined,
+      reviewBody: r.body || undefined,
+      reviewRating: {
+        '@type': 'Rating',
+        ratingValue: r.rating,
+        bestRating: 5,
+        worstRating: 1,
+      },
+    }));
+    if (reviewItems.length) productLd.review = reviewItems;
+  }
+
+  return productLd;
 }
 
 export async function buildDynamicSitemapXml(env, baseProductsData) {
@@ -74,13 +219,17 @@ export async function buildDynamicSitemapXml(env, baseProductsData) {
     '/journal/the-winter-table',
   ];
 
-  const entries = staticPaths.map((p) => ({ loc: `${BASE_URL}${p}`, lastmod: '' }));
+  const entries = staticPaths.map((p) => ({ loc: `${BASE_URL}${canonicalPath(p)}`, lastmod: '', images: [] }));
   const seen = new Set(entries.map((e) => e.loc));
-  const addEntry = (path, lastmod = '') => {
-    const loc = `${BASE_URL}${path}`;
+  const addEntry = (path, lastmod = '', images = []) => {
+    const loc = path.includes('?') ? `${BASE_URL}${path}` : `${BASE_URL}${canonicalPath(path)}`;
     if (seen.has(loc)) return;
     seen.add(loc);
-    entries.push({ loc, lastmod: lastmod ? String(lastmod).slice(0, 10) : '' });
+    entries.push({
+      loc,
+      lastmod: lastmod ? String(lastmod).slice(0, 10) : '',
+      images: Array.isArray(images) ? images.slice(0, 5) : [],
+    });
   };
 
   // Categories (static + D1)
@@ -104,14 +253,18 @@ export async function buildDynamicSitemapXml(env, baseProductsData) {
     }
   }
 
-  // Products (static + D1 overrides + newly added products)
+  // Products (static + D1 overrides + newly added products) with Image Sitemap entries
   const catalog = await syncCatalogFromDb(env?.DB);
   for (const p of (catalog.products || [])) {
     if (!p || p.visible === false || p.deleted_at) continue;
+    const imgObjs = collectProductImageUrls(p).slice(0, 5).map((url) => ({
+      loc: url,
+      title: p.name || '',
+    }));
     if (baseSlugs.has(p.slug)) {
-      addEntry(`/product/${p.slug}`, p.updated_at || '');
+      addEntry(`/product/${p.slug}`, p.updated_at || '', imgObjs);
     } else {
-      addEntry(`/item?slug=${encodeURIComponent(p.slug)}`, p.updated_at || '');
+      addEntry(`/item?slug=${encodeURIComponent(p.slug)}`, p.updated_at || '', imgObjs);
     }
   }
 
@@ -134,11 +287,12 @@ export async function buildDynamicSitemapXml(env, baseProductsData) {
     // Published Blog / Journal posts
     try {
       const pres = await env.DB.prepare(
-        "SELECT slug, updated_at, published_at FROM blog_posts WHERE status = 'published' ORDER BY COALESCE(NULLIF(published_at, ''), created_at) DESC LIMIT 500"
+        "SELECT slug, title, featured_image, updated_at, published_at FROM blog_posts WHERE status = 'published' ORDER BY COALESCE(NULLIF(published_at, ''), created_at) DESC LIMIT 500"
       ).all();
       for (const row of (pres?.results || [])) {
         if (!row?.slug) continue;
-        addEntry(`/journal/${row.slug}`, row.updated_at || row.published_at || '');
+        const postImgs = row.featured_image ? [{ loc: toAbsoluteSiteUrl(row.featured_image), title: row.title || '' }] : [];
+        addEntry(`/journal/${row.slug}`, row.updated_at || row.published_at || '', postImgs);
       }
     } catch {}
 
@@ -155,12 +309,117 @@ export async function buildDynamicSitemapXml(env, baseProductsData) {
   }
 
   const body = entries
-    .map((e) => e.lastmod
-      ? `  <url><loc>${escapeXml(e.loc)}</loc><lastmod>${escapeXml(e.lastmod)}</lastmod></url>`
-      : `  <url><loc>${escapeXml(e.loc)}</loc></url>`)
+    .map((e) => {
+      const parts = [`<loc>${escapeXml(e.loc)}</loc>`];
+      if (e.lastmod) parts.push(`<lastmod>${escapeXml(e.lastmod)}</lastmod>`);
+      for (const im of (e.images || [])) {
+        if (!im?.loc) continue;
+        parts.push(`<image:image><image:loc>${escapeXml(im.loc)}</image:loc>${im.title ? `<image:title>${escapeXml(im.title)}</image:title>` : ''}</image:image>`);
+      }
+      return `  <url>${parts.join('')}</url>`;
+    })
     .join('\n');
 
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body}\n</urlset>`;
+}
+
+export async function buildGoogleMerchantFeedXml(env, baseProductsData) {
+  const baseData = (baseProductsData && baseProductsData.default) || baseProductsData || { products: [] };
+  const baseSlugs = new Set((baseData.products || []).map((p) => p.slug));
+  const catalog = await syncCatalogFromDb(env?.DB);
+  const stockMap = await loadProductStockMap(env?.DB, (catalog.products || []).flatMap((p) => (p.variants || []).map((v) => v.sku)));
+
+  let shippingCfg = { free_shipping_threshold_pkr: 20000 };
+  if (env?.DB) {
+    try {
+      const lres = await env.DB.prepare("SELECT id, config_json FROM storefront_layout WHERE id IN ('active', 'draft') OR id LIKE 'preset:%'").all();
+      const resolved = lres?.results?.length ? resolveEffectiveStorefrontConfig(lres.results, { previewDraft: false }) : null;
+      if (resolved?.config?.shipping) shippingCfg = resolved.config.shipping;
+    } catch {}
+  }
+  const freeThresh = Math.max(0, Number(shippingCfg?.free_shipping_threshold_pkr ?? 20000));
+
+  const itemsXml = (catalog.products || [])
+    .filter((p) => p && p.visible !== false && !p.deleted_at)
+    .map((p) => {
+      const imgs = collectProductImageUrls(p);
+      const link = baseSlugs.has(p.slug)
+        ? `${BASE_URL}/product/${p.slug}`
+        : `${BASE_URL}/item?slug=${encodeURIComponent(p.slug)}`;
+      const avail = resolveProductAvailability(p, stockMap).merchant;
+      const price = Math.max(0, Number(p.price_pkr) || 0);
+      const compareAt = Number(p.compare_at_pkr) > price ? Number(p.compare_at_pkr) : 0;
+      const shipFee = price >= freeThresh ? 0 : 250;
+      const desc = (p.seo?.description || p.description || `${p.name} — Handloom clothing made in Pakistan.`).slice(0, 4000);
+      const lines = [
+        `      <g:id>${escapeXml(p.id || p.slug)}</g:id>`,
+        `      <g:title>${escapeXml((p.seo?.title || p.name || '').slice(0, 150))}</g:title>`,
+        `      <g:description>${escapeXml(desc)}</g:description>`,
+        `      <g:link>${escapeXml(link)}</g:link>`,
+        `      <g:image_link>${escapeXml(imgs[0] || `${BASE_URL}/images/look/banner-runway.jpg`)}</g:image_link>`,
+        ...imgs.slice(1, 5).map((u) => `      <g:additional_image_link>${escapeXml(u)}</g:additional_image_link>`),
+        `      <g:condition>new</g:condition>`,
+        `      <g:availability>${avail}</g:availability>`,
+        compareAt
+          ? `      <g:price>${compareAt} PKR</g:price>\n      <g:sale_price>${price} PKR</g:sale_price>`
+          : `      <g:price>${price} PKR</g:price>`,
+        `      <g:brand>AASRA</g:brand>`,
+        `      <g:google_product_category>${escapeXml('Apparel & Accessories > Clothing')}</g:google_product_category>`,
+        `      <g:product_type>${escapeXml(`${p.gender === 'women' ? 'Women' : 'Men'} > ${p.category || 'Apparel'}`)}</g:product_type>`,
+        `      <g:gender>${p.gender === 'women' ? 'female' : 'male'}</g:gender>`,
+        p.fabric ? `      <g:material>${escapeXml(p.fabric)}</g:material>` : '',
+        `      <g:shipping><g:country>PK</g:country><g:service>TCS Standard</g:service><g:price>${shipFee} PKR</g:price></g:shipping>`,
+      ].filter(Boolean);
+      return `    <item>\n${lines.join('\n')}\n    </item>`;
+    })
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n  <channel>\n    <title>AASRA — Product Feed</title>\n    <link>${BASE_URL}</link>\n    <description>AASRA handloom apparel catalog for Google Merchant Center (PKR).</description>\n${itemsXml}\n  </channel>\n</rss>`;
+}
+
+export async function buildLlmsTxt(env, cfg, baseProductsData) {
+  const baseData = (baseProductsData && baseProductsData.default) || baseProductsData || { products: [] };
+  const baseSlugs = new Set((baseData.products || []).map((p) => p.slug));
+  const catalog = await syncCatalogFromDb(env?.DB);
+  const seoCfg = cfg?.seo || {};
+  const shipCfg = cfg?.shipping || {};
+  const contactCfg = cfg?.contact || {};
+  const freeThresh = Number(shipCfg.free_shipping_threshold_pkr ?? 20000).toLocaleString('en-PK');
+  const visibleProducts = (catalog.products || []).filter((p) => p && p.visible !== false && !p.deleted_at);
+
+  const lines = [
+    `# ${seoCfg.og_site_name || 'AASRA'}`,
+    '',
+    `> ${seoCfg.default_description || 'Handloom linen, natural dyes and small-batch clothing for women and men, made slowly in Pakistan.'}`,
+    '',
+    '## Store Summary',
+    `- Website: ${BASE_URL}`,
+    '- Model: Online-only atelier delivering across Pakistan (TCS & courier nationwide)',
+    '- Payment: Prepaid online in PKR (Amanah policy — no Cash on Delivery)',
+    `- Free Shipping: Complimentary shipping on orders over PKR ${freeThresh}`,
+    '- Returns: 7-day return & exchange window on unworn pieces',
+    `- Concierge Email: ${contactCfg.email || 'orders@aasra.shop'}`,
+    '',
+    '## Main Collections',
+    `- [All Products](${BASE_URL}/shop)`,
+    `- [Women](${BASE_URL}/women)`,
+    `- [Men](${BASE_URL}/men)`,
+    `- [New Arrivals](${BASE_URL}/new-arrivals)`,
+    `- [Size & Care Guide](${BASE_URL}/size-guide)`,
+    `- [Shipping & Returns](${BASE_URL}/shipping)`,
+    `- [Journal](${BASE_URL}/journal)`,
+    '',
+    '## Active Catalog Highlights',
+    ...visibleProducts.slice(0, 24).map((p) => {
+      const link = baseSlugs.has(p.slug) ? `${BASE_URL}/product/${p.slug}` : `${BASE_URL}/item?slug=${encodeURIComponent(p.slug)}`;
+      return `- [${p.name}](${link}) — PKR ${Number(p.price_pkr).toLocaleString('en-PK')} (${p.gender === 'women' ? 'Women' : 'Men'} · ${p.category})`;
+    }),
+    '',
+    '## Crawlers & Feeds',
+    `- Sitemap: ${BASE_URL}/sitemap.xml`,
+    `- Product Feed: ${BASE_URL}/feeds/google-merchant.xml`,
+  ];
+  return lines.join('\n');
 }
 
 export async function resolveEdgePageSeo({
@@ -171,17 +430,20 @@ export async function resolveEdgePageSeo({
   dynamicCategoryCtx = null,
   dynamicPost = null,
   dynamicSitePage = null,
+  dynamicItemSlug = null,
 }) {
-  const path = url.pathname;
+  const path = canonicalPath(url.pathname);
   const seoCfg = cfg?.seo || {};
+  const contactCfg = cfg?.contact || {};
+  const shippingCfg = cfg?.shipping || {};
   const siteName = seoCfg.og_site_name || 'AASRA';
 
   // -1. Dynamic Site Page override / custom page (from D1 site_pages)
   if (dynamicSitePage && (dynamicSitePage.seo_title || dynamicSitePage.seo_description || dynamicSitePage.og_image || !dynamicSitePage.is_builtin)) {
     const title = dynamicSitePage.seo_title || `${dynamicSitePage.title} — ${siteName}`;
     const description = dynamicSitePage.seo_description || dynamicSitePage.subtitle || seoCfg.default_description || 'Handloom clothing made slowly in Pakistan.';
-    const pagePath = dynamicSitePage.path || path;
-    const canonical = `${BASE_URL}${pagePath === '/' ? '/' : pagePath}`;
+    const pagePath = canonicalPath(dynamicSitePage.path || path);
+    const canonical = `${BASE_URL}${pagePath}`;
     const ogImg = toAbsoluteSiteUrl(dynamicSitePage.og_image || dynamicSitePage.hero_img || seoCfg.og_image || '/images/look/banner-runway.jpg');
     return {
       overrideMeta: true,
@@ -245,96 +507,79 @@ export async function resolveEdgePageSeo({
     };
   }
 
-  // 1. Dynamic product shell (/item?slug=...)
-  if (path === '/item' || path === '/item/') {
-    const slug = (url.searchParams.get('slug') || '').trim();
-    if (slug) {
-      try {
-        const catalog = await syncCatalogFromDb(env?.DB);
-        const product = (catalog.products || []).find((p) => p.slug === slug && !p.deleted_at && p.visible !== false);
-        if (product) {
-          const allMedia = [
-            ...(product.images || []),
-            ...((product.colors || []).flatMap((c) => c.images || (c.image ? [c.image] : []))),
-          ];
-          const firstImg = pickFirstImageSrc(allMedia, seoCfg.og_image || '/images/look/banner-runway.jpg');
-          const title = product.seo?.title || `${product.name} — ${siteName}`;
-          const description = product.seo?.description || product.description || `${product.name} — handloom clothing made slowly in Pakistan.`;
-          const canonical = `${BASE_URL}/item?slug=${encodeURIComponent(product.slug)}`;
-          const revSummary = await getProductReviewsSummary(env?.DB, product.slug);
-          const productLd = {
-            '@context': 'https://schema.org',
-            '@type': 'Product',
-            name: product.name,
-            image: allMedia.filter((m) => !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(m)).map((m) => toAbsoluteSiteUrl(m)),
-            description,
-            brand: { '@type': 'Brand', name: siteName },
-            offers: {
-              '@type': 'Offer',
-              priceCurrency: 'PKR',
-              price: product.price_pkr,
-              availability: 'https://schema.org/InStock',
-              url: canonical,
-            },
-          };
-          if (revSummary.stats.count > 0) {
-            productLd.aggregateRating = {
-              '@type': 'AggregateRating',
-              ratingValue: revSummary.stats.average,
-              reviewCount: revSummary.stats.count,
-            };
-          }
-          const breadcrumbLd = {
-            '@context': 'https://schema.org',
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Home', item: BASE_URL },
-              { '@type': 'ListItem', position: 2, name: product.gender === 'women' ? 'Women' : 'Men', item: `${BASE_URL}/${product.gender}` },
-              { '@type': 'ListItem', position: 3, name: product.name, item: canonical },
-            ],
-          };
-          return {
-            overrideMeta: true,
-            removeNoindex: true,
-            title,
-            description,
-            canonical,
-            ogTitle: title,
-            ogDescription: description,
-            ogImage: toAbsoluteSiteUrl(firstImg),
-            ogType: 'product',
-            jsonLd: [productLd, breadcrumbLd],
-          };
-        }
-      } catch {}
-    }
-  }
-
-  // 2. Static product page (/product/<slug>) — attach live AggregateRating if approved reviews exist
-  const prodMatch = path.match(/^\/product\/([a-z0-9-]+)\/?$/i);
-  if (prodMatch && env?.DB) {
+  // 1. Product Page — unified live D1 SEO + Rich Product Schema for BOTH /item?slug=... AND /product/<slug>
+  const prodMatch = path.match(/^\/product\/([a-z0-9-]+)$/i);
+  const requestedSlug = (path === '/item' ? (url.searchParams.get('slug') || '') : (dynamicItemSlug || prodMatch?.[1] || '')).trim();
+  if ((path === '/item' || prodMatch) && requestedSlug) {
     try {
-      const slug = prodMatch[1].toLowerCase();
-      const revSummary = await getProductReviewsSummary(env.DB, slug);
-      if (revSummary.stats.count > 0) {
+      const catalog = await syncCatalogFromDb(env?.DB);
+      const anyMatch = (catalog.products || []).find((p) => p.slug === requestedSlug);
+      if (anyMatch && (anyMatch.deleted_at || anyMatch.visible === false)) {
         return {
-          overrideMeta: false,
-          jsonLd: [{
-            '@context': 'https://schema.org',
-            '@type': 'Product',
-            name: slug.replace(/-/g, ' '),
-            aggregateRating: {
-              '@type': 'AggregateRating',
-              ratingValue: revSummary.stats.average,
-              reviewCount: revSummary.stats.count,
-            },
-          }],
+          overrideMeta: true,
+          forceNoindex: true,
+          removeNoindex: false,
+          replaceJsonLd: true,
+          title: `Product unavailable — ${siteName}`,
+          description: 'This product is currently unavailable.',
+          canonical: `${BASE_URL}${path === '/item' ? `/item?slug=${encodeURIComponent(requestedSlug)}` : `/product/${requestedSlug}`}`,
+          ogTitle: `Product unavailable — ${siteName}`,
+          ogDescription: 'This product is currently unavailable.',
+          ogImage: toAbsoluteSiteUrl(seoCfg.og_image || '/images/look/banner-runway.jpg'),
+          ogType: 'website',
+          jsonLd: [],
+        };
+      }
+      const product = anyMatch;
+      if (product) {
+        const imgs = collectProductImageUrls(product);
+        const firstImg = imgs[0] || toAbsoluteSiteUrl(seoCfg.og_image || '/images/look/banner-runway.jpg');
+        const title = product.seo?.title || `${product.name} — ${siteName}`;
+        const description = product.seo?.description || product.description || `${product.name} — handloom clothing made slowly in Pakistan.`;
+        const canonical = path === '/item'
+          ? `${BASE_URL}/item?slug=${encodeURIComponent(product.slug)}`
+          : `${BASE_URL}/product/${product.slug}`;
+        const [revSummary, stockMap] = await Promise.all([
+          getProductReviewsSummary(env?.DB, product.slug),
+          loadProductStockMap(env?.DB, (product.variants || []).map((v) => v.sku)),
+        ]);
+        const avail = resolveProductAvailability(product, stockMap);
+        const productLd = buildRichProductSchema({
+          product,
+          canonical,
+          siteName,
+          seoCfg,
+          shippingCfg,
+          availabilitySchema: avail.schema,
+          revSummary,
+        });
+        const breadcrumbLd = {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: BASE_URL },
+            { '@type': 'ListItem', position: 2, name: product.gender === 'women' ? 'Women' : 'Men', item: `${BASE_URL}/${product.gender}` },
+            { '@type': 'ListItem', position: 3, name: product.name, item: canonical },
+          ],
+        };
+        return {
+          overrideMeta: true,
+          removeNoindex: true,
+          replaceJsonLd: true,
+          title,
+          description,
+          canonical,
+          ogTitle: title,
+          ogDescription: description,
+          ogImage: firstImg,
+          ogType: 'product',
+          jsonLd: [productLd, breadcrumbLd],
         };
       }
     } catch {}
   }
 
-  // 3. Dynamic category route (/<gender>/<category>(/<sub>))
+  // 2. Dynamic category route (/<gender>/<category>(/<sub>)) with CollectionPage + ItemList
   if (dynamicCategoryCtx) {
     const gLabel = dynamicCategoryCtx.gender === 'women' ? 'Women' : 'Men';
     const catTitle = dynamicCategoryCtx.label || dynamicCategoryCtx.category;
@@ -342,6 +587,11 @@ export async function resolveEdgePageSeo({
     const title = `${catTitle}${subPart} — ${gLabel} — ${siteName}`;
     const description = `Explore ${catTitle} for ${gLabel.toLowerCase()} at ${siteName} — small-batch handloom clothing made in Pakistan.`;
     const canonical = `${BASE_URL}${path}`;
+    const catalog = await syncCatalogFromDb(env?.DB).catch(() => ({ products: [] }));
+    const matching = (catalog.products || []).filter(
+      (p) => p && p.visible !== false && !p.deleted_at && p.gender === dynamicCategoryCtx.gender && p.category === dynamicCategoryCtx.category
+        && (!dynamicCategoryCtx.sub || p.subcategory === dynamicCategoryCtx.sub)
+    );
     const breadcrumbLd = {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
@@ -350,6 +600,23 @@ export async function resolveEdgePageSeo({
         { '@type': 'ListItem', position: 2, name: gLabel, item: `${BASE_URL}/${dynamicCategoryCtx.gender}` },
         { '@type': 'ListItem', position: 3, name: catTitle, item: canonical },
       ],
+    };
+    const collectionLd = {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: `${catTitle} — ${gLabel}`,
+      description,
+      url: canonical,
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: matching.length,
+        itemListElement: matching.slice(0, 12).map((p, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          name: p.name,
+          url: `${BASE_URL}/product/${p.slug}`,
+        })),
+      },
     };
     return {
       overrideMeta: true,
@@ -360,8 +627,58 @@ export async function resolveEdgePageSeo({
       ogDescription: description,
       ogImage: toAbsoluteSiteUrl(seoCfg.og_image || '/images/look/banner-runway.jpg'),
       ogType: 'website',
-      jsonLd: [breadcrumbLd],
+      jsonLd: [collectionLd, breadcrumbLd],
     };
+  }
+
+  // 3. Built-in Collection pages (/shop, /women, /men, /new-arrivals, /gifts) -> CollectionPage + ItemList
+  if (['/shop', '/women', '/men', '/new-arrivals', '/gifts'].includes(path)) {
+    try {
+      const catalog = await syncCatalogFromDb(env?.DB);
+      const list = (catalog.products || []).filter((p) => {
+        if (!p || p.visible === false || p.deleted_at) return false;
+        if (path === '/women') return p.gender === 'women';
+        if (path === '/men') return p.gender === 'men';
+        return true;
+      });
+      const labelMap = {
+        '/shop': 'Shop All',
+        '/women': 'Women',
+        '/men': 'Men',
+        '/new-arrivals': 'New Arrivals',
+        '/gifts': 'Gift Selection',
+      };
+      const colName = labelMap[path] || 'Collection';
+      const canonical = `${BASE_URL}${path}`;
+      const collectionLd = {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: `${colName} — ${siteName}`,
+        url: canonical,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: list.length,
+          itemListElement: list.slice(0, 12).map((p, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: p.name,
+            url: `${BASE_URL}/product/${p.slug}`,
+          })),
+        },
+      };
+      const breadcrumbLd = {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: BASE_URL },
+          { '@type': 'ListItem', position: 2, name: colName, item: canonical },
+        ],
+      };
+      return {
+        overrideMeta: false,
+        jsonLd: [collectionLd, breadcrumbLd],
+      };
+    } catch {}
   }
 
   // 4. Custom campaign page (/campaign/<slug>)
@@ -398,18 +715,56 @@ export async function resolveEdgePageSeo({
     }
   }
 
-  // 5. Homepage overrides from Storefront Studio Global SEO
-  if (path === '/' && (seoCfg.default_title || seoCfg.default_description || seoCfg.og_image)) {
+  // 5. Homepage overrides from Storefront Studio Global SEO + upgraded Organization/WebSite JSON-LD
+  if (path === '/') {
+    const title = seoCfg.default_title || 'AASRA — Wear the slow made';
+    const description = seoCfg.default_description || 'Handloom linen, natural dyes and small runs, made close to home in Pakistan.';
+    const ogImg = toAbsoluteSiteUrl(seoCfg.og_image || '/images/look/banner-runway.jpg');
+    const sameAs = [
+      contactCfg.instagram_url,
+      contactCfg.facebook_url,
+      contactCfg.tiktok_url,
+      contactCfg.youtube_url,
+    ].filter((u) => /^https?:\/\//i.test(String(u || '').trim()));
+
+    const orgLd = {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: siteName,
+      url: BASE_URL,
+      logo: ogImg,
+      description,
+      ...(sameAs.length ? { sameAs } : {}),
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'customer service',
+        email: contactCfg.email || 'orders@aasra.shop',
+        areaServed: 'PK',
+        availableLanguage: ['English', 'Urdu'],
+      },
+    };
+    const webSiteLd = {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: siteName,
+      url: BASE_URL,
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${BASE_URL}/shop?q={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    };
     return {
-      overrideMeta: true,
-      title: seoCfg.default_title || 'AASRA — Wear the slow made',
-      description: seoCfg.default_description || 'Handloom linen, natural dyes and small runs, made close to home in Pakistan.',
+      overrideMeta: Boolean(seoCfg.default_title || seoCfg.default_description || seoCfg.og_image),
+      replaceJsonLd: true,
+      title,
+      description,
       canonical: `${BASE_URL}/`,
-      ogTitle: seoCfg.default_title || 'AASRA — Wear the slow made',
-      ogDescription: seoCfg.default_description || 'Handloom linen, natural dyes and small runs, made close to home in Pakistan.',
-      ogImage: toAbsoluteSiteUrl(seoCfg.og_image || '/images/look/banner-runway.jpg'),
+      ogTitle: title,
+      ogDescription: description,
+      ogImage: ogImg,
       ogType: 'website',
-      jsonLd: [],
+      jsonLd: [orgLd, webSiteLd],
     };
   }
 

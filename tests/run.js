@@ -5937,6 +5937,214 @@ t('Storefront UX enhancements: /item cross-sell + sticky bar + lightbox, Fit fil
   assert.ok(cssSrc.includes('.as-added-upsell'));
 });
 
+t('Full SEO Upgrade: robots media allow, Image Sitemap, Google Merchant Feed, llms.txt, rich PDP/Collection/Org JSON-LD & Admin SEO Tracking', async () => {
+  const {
+    buildDynamicSitemapXml,
+    buildGoogleMerchantFeedXml,
+    buildLlmsTxt,
+    resolveEdgePageSeo,
+  } = await import('../functions/lib/seo.js');
+  const { normalizeStorefrontConfig } = await import('../functions/lib/storefront.js');
+  const adminSeoApi = await import('../functions/api/admin/seo.js');
+
+  // 1. robots.txt allows /api/media/ before Disallow: /api/
+  const robots = src('public/robots.txt');
+  assert.ok(robots.includes('Allow: /api/media/'));
+  assert.ok(robots.indexOf('Allow: /api/media/') < robots.indexOf('Disallow: /api/'));
+
+  // 2. size-guide & gender pages have clean apparel meta
+  const sg = src('src/pages/size-guide.astro');
+  assert.ok(!/curtain|rug sizes|dhurries/i.test(sg), 'size-guide should have apparel copy, not leftover home textiles');
+  assert.ok(src('src/pages/[gender]/index.astro').includes('pageDesc'));
+
+  // 3. Mock D1 with built-in product override, hidden built-in product, approved review, stock, layout & tracking
+  const storeRows = new Map([
+    ['active', {
+      id: 'active',
+      name: 'Active',
+      active_preset: 'custom',
+      updated_at: '2026-12-01T00:00:00Z',
+      config_json: JSON.stringify(normalizeStorefrontConfig({
+        seo: {
+          default_title: 'AASRA — Slow Made Apparel Pakistan',
+          default_description: 'Handloom linen, cotton & raw silk clothing made slowly in Pakistan with nationwide TCS delivery.',
+          og_image: '/api/media/hero-1.jpg',
+          google_site_verification: 'gsc_token_123',
+        },
+        contact: {
+          email: 'orders@aasra.shop',
+          instagram_url: 'https://instagram.com/aasra.shop',
+        },
+        shipping: { free_shipping_threshold_pkr: 20000, dispatch_time_days: 2 },
+      })),
+    }],
+  ]);
+
+  const builtinSlug = productsData.products[0].slug;
+  const builtinId = productsData.products[0].id;
+  const hiddenSlug = productsData.products[1].slug;
+  const hiddenId = productsData.products[1].id;
+  const firstSku = productsData.products[0].variants[0].sku;
+
+  const db = {
+    prepare(sql) {
+      let args = [];
+      const exec = {
+        bind(...a) { args = a; return exec; },
+        async run() {
+          if (sql.includes('INSERT INTO storefront_layout')) {
+            const id = sql.includes("'active'") ? 'active' : args[0];
+            if (id === 'seo:tracking' || args[0] === 'seo:tracking') {
+              storeRows.set('seo:tracking', { id: 'seo:tracking', config_json: args[1] || args[0], updated_at: new Date().toISOString() });
+            } else {
+              storeRows.set('active', { id: 'active', config_json: args[0], active_preset: args[1] || 'custom', updated_at: args[2] || new Date().toISOString() });
+            }
+          }
+          return { success: true };
+        },
+        async first() {
+          if (sql.includes('FROM storefront_layout WHERE id = ?')) {
+            return storeRows.get(args[0]) || null;
+          }
+          if (sql.includes("FROM storefront_layout WHERE id = 'active'")) {
+            return storeRows.get('active') || null;
+          }
+          if (sql.includes('COUNT(*) AS cnt FROM product_reviews')) {
+            return { cnt: 1 };
+          }
+          return null;
+        },
+        async all() {
+          if (sql.includes('FROM storefront_layout')) {
+            return { results: [...storeRows.values()].filter((r) => r.id === 'active') };
+          }
+          if (sql.includes('FROM catalog_products')) {
+            return {
+              results: [
+                {
+                  id: builtinId,
+                  slug: builtinSlug,
+                  name: productsData.products[0].name,
+                  category: productsData.products[0].category,
+                  subcategory: productsData.products[0].subcategory || '',
+                  gender: productsData.products[0].gender,
+                  fabric: 'Handloom Silk',
+                  price_pkr: 17500,
+                  description: 'Live D1 product description',
+                  images_json: JSON.stringify({
+                    gallery: ['/api/media/kurta-front.jpg'],
+                    compare_at_pkr: 21000,
+                    seo: { title: 'Custom Builtin SEO Title — AASRA', description: 'Live D1 SEO description for Google.', keywords: 'kurta, silk' },
+                  }),
+                  variants_json: JSON.stringify(productsData.products[0].variants),
+                  visible: 1,
+                  deleted_at: null,
+                  updated_at: '2026-12-01T12:00:00Z',
+                },
+                {
+                  id: hiddenId,
+                  slug: hiddenSlug,
+                  name: productsData.products[1].name,
+                  category: productsData.products[1].category,
+                  gender: productsData.products[1].gender,
+                  price_pkr: 12000,
+                  images_json: '[]',
+                  variants_json: '[]',
+                  visible: 0,
+                  deleted_at: null,
+                },
+              ],
+            };
+          }
+          if (sql.includes('FROM product_stock')) {
+            return { results: [{ sku: firstSku, quantity_available: 6 }] };
+          }
+          if (sql.includes('FROM product_reviews')) {
+            return {
+              results: [{
+                id: 'rev1',
+                product_slug: builtinSlug,
+                author_name: 'Ayesha K.',
+                verified_purchase: 1,
+                rating: 5,
+                fit: 'true',
+                title: 'Beautiful drape',
+                body: 'Fabric feels breathable and well stitched.',
+                created_at: '2026-12-01T10:00:00Z',
+              }],
+            };
+          }
+          return { results: [] };
+        },
+      };
+      return exec;
+    },
+  };
+
+  // 4. Sitemap includes <image:image>, Merchant feed includes sale_price & in_stock, llms.txt works
+  const sitemapXml = await buildDynamicSitemapXml({ DB: db }, productsData);
+  assert.ok(sitemapXml.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'));
+  assert.ok(sitemapXml.includes('<image:image><image:loc>https://aasra.shop/api/media/kurta-front.jpg</image:loc>'));
+  assert.ok(!sitemapXml.includes(`/product/${hiddenSlug}`), 'hidden product excluded from sitemap');
+
+  const feedXml = await buildGoogleMerchantFeedXml({ DB: db }, productsData);
+  assert.ok(feedXml.includes('xmlns:g="http://base.google.com/ns/1.0"'));
+  assert.ok(feedXml.includes('<g:price>21000 PKR</g:price>') && feedXml.includes('<g:sale_price>17500 PKR</g:sale_price>'));
+  assert.ok(feedXml.includes('<g:availability>in_stock</g:availability>'));
+
+  const activeCfg = JSON.parse(storeRows.get('active').config_json);
+  const llms = await buildLlmsTxt({ DB: db }, activeCfg, productsData);
+  assert.ok(llms.includes('https://aasra.shop/feeds/google-merchant.xml') && llms.includes('PKR 20,000'));
+
+  // 5. Built-in /product/<slug> gets full live D1 SEO + single rich Product schema; hidden product gets forceNoindex
+  const prodSeo = await resolveEdgePageSeo({ url: new URL(`https://aasra.shop/product/${builtinSlug}`), cfg: activeCfg, env: { DB: db } });
+  assert.strictEqual(prodSeo.overrideMeta, true);
+  assert.strictEqual(prodSeo.replaceJsonLd, true);
+  assert.strictEqual(prodSeo.title, 'Custom Builtin SEO Title — AASRA');
+  const pSchema = prodSeo.jsonLd.find((ld) => ld['@type'] === 'Product');
+  assert.ok(pSchema && pSchema.offers.price === 17500 && pSchema.offers.shippingDetails && pSchema.offers.hasMerchantReturnPolicy);
+  assert.ok(pSchema.aggregateRating?.ratingValue === 5 && Array.isArray(pSchema.review) && pSchema.review.length === 1);
+
+  const hiddenSeo = await resolveEdgePageSeo({ url: new URL(`https://aasra.shop/product/${hiddenSlug}`), cfg: activeCfg, env: { DB: db } });
+  assert.strictEqual(hiddenSeo.forceNoindex, true);
+
+  // 6. CollectionPage + ItemList on /shop and Organization sameAs on /
+  const shopSeo = await resolveEdgePageSeo({ url: new URL('https://aasra.shop/shop'), cfg: activeCfg, env: { DB: db } });
+  assert.ok(shopSeo.jsonLd.some((ld) => ld['@type'] === 'CollectionPage' && ld.mainEntity?.['@type'] === 'ItemList'));
+
+  const homeSeo = await resolveEdgePageSeo({ url: new URL('https://aasra.shop/'), cfg: activeCfg, env: { DB: db } });
+  const orgSchema = homeSeo.jsonLd.find((ld) => ld['@type'] === 'Organization');
+  assert.ok(orgSchema && Array.isArray(orgSchema.sameAs) && orgSchema.sameAs.includes('https://instagram.com/aasra.shop'));
+
+  // 7. Admin SEO Audit & Update Tracking API enforces auth, computes score, generates IndexNow key, and logs events
+  const env = { DB: db, ADMIN_API_KEY: 'seo-admin-key', ALLOWED_ORIGIN: 'https://aasra.shop' };
+  const unauth = await adminSeoApi.onRequestGet({ request: new Request('https://aasra.shop/api/admin/seo'), env });
+  assert.strictEqual(unauth.status, 401);
+
+  const authHeaders = { Authorization: 'Bearer seo-admin-key', Origin: 'https://aasra.shop' };
+  const auditRes = await (await adminSeoApi.onRequestGet({ request: new Request('https://aasra.shop/api/admin/seo', { headers: authHeaders }), env })).json();
+  assert.strictEqual(auditRes.ok, true);
+  assert.ok(auditRes.score > 0 && auditRes.endpoints.merchant_feed_url.endsWith('/feeds/google-merchant.xml'));
+
+  const genRes = await (await adminSeoApi.onRequestPost({
+    request: new Request('https://aasra.shop/api/admin/seo', {
+      method: 'POST',
+      headers: { ...authHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'generate_indexnow_key' }),
+    }),
+    env,
+  })).json();
+  assert.strictEqual(genRes.ok, true);
+  assert.ok(genRes.indexnow_key && genRes.indexnow_key.length >= 16);
+  assert.ok(genRes.tracking.recent_events.some((e) => e.type === 'indexnow_key'));
+
+  // 8. Worker entrypoint + Admin UI checks
+  const workerSrc = src('src/index.js');
+  assert.ok(workerSrc.includes('www.aasra.shop') && workerSrc.includes('/feeds/google-merchant.xml') && workerSrc.includes('/llms.txt') && workerSrc.includes('replaceJsonLd'));
+  const adminSrc = src('src/pages/admin.astro');
+  assert.ok(adminSrc.includes('seo-tracking-card') && adminSrc.includes('/api/admin/seo') && adminSrc.includes('sf-seo-serp-title'));
+});
+
 // ============================================================
 // Run all tests
 // ============================================================

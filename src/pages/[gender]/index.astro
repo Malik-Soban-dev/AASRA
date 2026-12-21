@@ -17,6 +17,9 @@ export function getStaticPaths() {
 const { gender } = Astro.params;
 const isWomen = gender === 'women';
 const title = isWomen ? 'Women' : 'Men';
+const pageDesc = isWomen
+  ? "Shop AASRA Women — handloom kurtas, linen dresses, natural-dyed denim, and handcrafted footwear made slowly in Pakistan."
+  : "Shop AASRA Men — handwoven kurtas, breathable linen shirts, selvedge denim, and leather footwear made in Pakistan.";
 const newIn = newArrivals(gender).slice(0, 6);
 const denim = categoryProducts(gender, 'denim');
 const tiles = collectionsList.filter((c) => c.kicker === title);
@@ -32,7 +35,7 @@ const stripItems = (categories[gender] || []).map((c) => {
 const footwear = categoryProducts(gender, 'footwear');
 ---
 
-<StoreLayout spa title={`${title} — AASRA`}>
+<StoreLayout spa title={`${title} — AASRA`} description={pageDesc}>
   <div data-page-sections={gender}>
     <section class="as-home-hero" data-block-id={`${gender}_hero`} data-block-type="hero" aria-labelledby={`${gender}-hero-title`}>
       <div class="as-home-hero-media">
@@ -70,7 +73,7 @@ const footwear = categoryProducts(gender, 'footwear');
               <a class="as-tile" href={c.href}>
                 <span class="as-tile-pair">
                   <img src={c.imgs[0]} alt={c.alt} loading="lazy" width="600" height="800" />
-                  <img src={c.imgs[1]} alt="" loading="lazy" width="600" height="800" />
+                  <img src={c.imgs[1]} alt={`${c.title} — detail view`} loading="lazy" width="600" height="800" />
                 </span>
                 <span class="as-tile-meta">
                   <span class="as-tile-kicker">{c.kicker}</span>
