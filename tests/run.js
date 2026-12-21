@@ -6155,13 +6155,16 @@ t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, 
 
   assert.strictEqual(formatBuyerInitials('Ayesha Khan'), 'Ayesha K.');
   assert.strictEqual(formatBuyerInitials('zainab'), 'Zainab');
+  assert.strictEqual(formatTimeAgo(Date.now(), Date.now()), 'Just now');
   assert.ok(formatTimeAgo(Date.now() - 5 * 60000).includes('5 mins ago'));
 
   const normCfg = normalizeStorefrontConfig({
-    sales_toast: { enabled: true, mode: 'both', interval_sec: 15, duration_sec: 5, window_hours: 48, label: '{buyer} from {city} got' },
+    sales_toast: { enabled: true, mode: 'both', interval_sec: 15, duration_sec: 5, window_hours: 48, sim_min_mins: 0, sim_max_mins: 30, label: '{buyer} from {city} got' },
   });
   assert.strictEqual(normCfg.sales_toast.mode, 'both');
   assert.strictEqual(normCfg.sales_toast.interval_sec, 15);
+  assert.strictEqual(normCfg.sales_toast.sim_min_mins, 0);
+  assert.strictEqual(normCfg.sales_toast.sim_max_mins, 30);
 
   const productsJson = JSON.parse(src('data/products.json'));
   const sampleProd = productsJson.products[0];
@@ -6222,11 +6225,14 @@ t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, 
   assert.strictEqual(liveOnlyRes.sales.length, 1);
   assert.strictEqual(liveOnlyRes.sales[0].source, 'live');
 
-  // 4. Dummy / Simulated Only ('simulated') ignores real orders
+  // 4. Dummy / Simulated Only ('simulated') ignores real orders and stays in [sim_min_mins, sim_max_mins]
   toastCfg.mode = 'simulated';
+  toastCfg.sim_min_mins = 0;
+  toastCfg.sim_max_mins = 30;
   const simModeRes = await (await recentSalesGet({ env: { DB: db } })).json();
   assert.strictEqual(simModeRes.live_count, 0);
   assert.ok(simModeRes.sales.length > 0 && simModeRes.sales.every((s) => s.source === 'simulated'));
+  assert.ok(simModeRes.sales.every((s) => Number(s.mins_ago) >= 0 && Number(s.mins_ago) <= 30));
 
   // 5. Disabled returns empty list
   toastCfg.enabled = false;
@@ -6240,7 +6246,7 @@ t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, 
   const adminSrc = src('src/pages/admin.astro');
   assert.ok(layoutSrc.includes('id="as-sales-toast"') && layoutSrc.includes('/api/recent-sales'));
   assert.ok(cssSrc.includes('.as-sales-toast') && cssSrc.includes('body:has(.as-stickybar.is-on) .as-sales-toast'));
-  assert.ok(adminSrc.includes('id="sf-st-enabled"') && adminSrc.includes('id="sf-st-mode"') && adminSrc.includes('sales_toast'));
+  assert.ok(adminSrc.includes('id="sf-st-enabled"') && adminSrc.includes('id="sf-st-mode"') && adminSrc.includes('id="sf-st-sim-min"') && adminSrc.includes('id="sf-st-sim-max"') && adminSrc.includes('sales_toast'));
 });
 
 // ============================================================
