@@ -6193,7 +6193,8 @@ t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, 
   assert.strictEqual(simOnlyFallback.live_count, 0);
   assert.ok(simOnlyFallback.simulated_count > 0 && simOnlyFallback.sales.length > 0);
   assert.strictEqual(simOnlyFallback.sales[0].source, 'simulated');
-  assert.ok(simOnlyFallback.sales[0].url.includes('/item?slug='));
+  assert.ok(simOnlyFallback.sales[0].url.startsWith('/product/') || simOnlyFallback.sales[0].url.includes('/item?slug='));
+  assert.ok(src('src/pages/item.astro').includes('/data/products.json'));
 
   // 2. Real D1 order appears first with privacy-masked buyer initials + dummy fallback
   orderRows = [

@@ -11,6 +11,19 @@
  */
 import { normalizeStorefrontConfig, resolveEffectiveStorefrontConfig } from '../lib/storefront.js';
 import { syncCatalogFromDb } from '../lib/pricing.js';
+import defaultProductsData from '../../data/products.json' with { type: 'json' };
+
+const BASE_PRODUCT_SLUGS = new Set(
+  (((defaultProductsData && defaultProductsData.default) || defaultProductsData)?.products || [])
+    .map((p) => p?.slug)
+    .filter(Boolean)
+);
+
+function resolveProductUrl(slug) {
+  return BASE_PRODUCT_SLUGS.has(slug)
+    ? `/product/${encodeURIComponent(slug)}`
+    : `/item?slug=${encodeURIComponent(slug)}`;
+}
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -120,7 +133,7 @@ export function buildSimulatedSales(products, nowMs = Date.now(), count = 6) {
       city: buyer.city,
       product_name: p.name,
       product_slug: p.slug,
-      url: `/item?slug=${encodeURIComponent(p.slug)}`,
+      url: resolveProductUrl(p.slug),
       image: resolveProductImage(p),
       price_pkr: Number(p.price_pkr) || 0,
       time_ago: formatTimeAgo(nowMs - minsAgo * 60000, nowMs),
@@ -217,7 +230,7 @@ async function loadLiveOrders(db, activeProducts, windowHours, nowMs) {
       city: cityClean,
       product_name: matchedProd.name || matchedItem?.name || 'AASRA Piece',
       product_slug: matchedProd.slug,
-      url: `/item?slug=${encodeURIComponent(matchedProd.slug)}`,
+      url: resolveProductUrl(matchedProd.slug),
       image: resolveProductImage(matchedProd),
       price_pkr: Number(matchedProd.price_pkr || matchedItem?.unit_price_pkr) || 0,
       time_ago: formatTimeAgo(row.created_at, nowMs),

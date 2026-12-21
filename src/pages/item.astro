@@ -173,7 +173,53 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
       try {
         const res = await fetch('/api/catalog');
         const data = await res.json();
-        const ov = (data?.overrides || []).find((p) => p.slug === slug && p.visible !== 0);
+        const overrides = data?.overrides || [];
+        let ov = overrides.find((p) => p.slug === slug);
+        if (ov && (ov.visible === 0 || String(ov.badge || '') === '__deleted__')) {
+          ov = null;
+        } else if (!ov) {
+          // Built-in catalog products aren't in `catalog_products` until edited in /admin;
+          // fall back to /data/products.json so /item?slug=<built-in> never 404s.
+          try {
+            const pRes = await fetch('/data/products.json');
+            const pData = await pRes.json();
+            const base = (pData?.products || []).find((p) => p.slug === slug && p.visible !== false);
+            const isDeletedOrHidden = base && overrides.some(
+              (r) => r.id === base.id && (r.visible === 0 || String(r.badge || '') === '__deleted__')
+            );
+            if (base && !isDeletedOrHidden) {
+              const colorLookup = new Map((base.colors || []).map((c) => [c.name, c]));
+              const mappedVariants = (base.variants || []).map((v) => {
+                const c = colorLookup.get(v.color || v.colour) || {};
+                return { ...v, hex: v.hex || c.hex || '#d8d0c4', image: v.image || c.image || '', images: v.images || c.images || [] };
+              });
+              ov = {
+                id: base.id,
+                slug: base.slug,
+                name: base.name,
+                gender: base.gender,
+                category: base.category,
+                subcategory: base.subcategory || '',
+                price_pkr: base.price_pkr,
+                description: base.description || '',
+                fabric: base.fabric || '',
+                care: base.care || '',
+                badge: base.badge || null,
+                visible: 1,
+                images_json: JSON.stringify({
+                  gallery: base.images || [],
+                  details: base.details || [],
+                  compare_at_pkr: base.compare_at_pkr || null,
+                  seo: base.seo || null,
+                  fit: base.fit || '',
+                  model_info: base.model_info || '',
+                  size_guide: base.size_guide || null,
+                }),
+                variants_json: JSON.stringify(mappedVariants),
+              };
+            }
+          } catch {}
+        }
         loadingEl.hidden = true;
         if (!ov) { nfEl.hidden = false; return; }
 
