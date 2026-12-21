@@ -51,7 +51,7 @@ const catBreadcrumb = {
     <header class="as-plp-head">
       <p class="as-kicker">{isWomen ? 'Women' : 'Men'} · {items.length} {items.length === 1 ? 'piece' : 'pieces'}</p>
       <h1 class="as-display-l">{label}</h1>
-      <p class="as-muted" style="max-width:52ch">
+      <p class="as-muted" style="max-width:52ch" data-sf-text={category === 'new-in' ? 'shop_copy.plp_new_in_sub' : 'shop_copy.plp_default_sub'}>
         {category === 'new-in'
           ? 'The latest pieces off the loom and out of the dye vats.'
           : 'Natural fibres, small runs, made close to home.'}
@@ -77,23 +77,23 @@ const catBreadcrumb = {
       <div class="as-plp-toolbar">
         <button type="button" class="as-filter-toggle" aria-expanded="false" aria-controls="as-filter-panel" data-filter-toggle>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
-          <span>Filter</span>
+          <span data-sf-text="shop_copy.filter_button_label">Filter</span>
           <span class="as-filter-count" data-filter-count hidden>0</span>
         </button>
         <p class="as-plp-count" id="as-count" aria-live="polite">{items.length} {items.length === 1 ? 'item' : 'items'}</p>
         <div class="as-sort-wrap">
-          <label class="as-filter-legend" for="as-sort">Sort</label>
+          <label class="as-filter-legend" for="as-sort" data-sf-text="shop_copy.sort_label">Sort</label>
           <select class="as-sort" id="as-sort">
-            <option value="featured">Featured</option>
-            <option value="price-asc">Price: low to high</option>
-            <option value="price-desc">Price: high to low</option>
-            <option value="name">Name</option>
+            <option value="featured" data-sf-text="shop_copy.sort_featured">Featured</option>
+            <option value="price-asc" data-sf-text="shop_copy.sort_price_asc">Price: low to high</option>
+            <option value="price-desc" data-sf-text="shop_copy.sort_price_desc">Price: high to low</option>
+            <option value="name" data-sf-text="shop_copy.sort_name">Name</option>
           </select>
         </div>
       <div class="as-filter-backdrop" data-filter-backdrop hidden></div>
       <div class="as-filter-panel" id="as-filter-panel" data-filter-panel hidden>
         <div class="as-facet">
-          <p class="as-facet-legend">{subcats.length > 0 ? 'Category / Type' : 'Category'}</p>
+          <p class="as-facet-legend" data-sf-text="shop_copy.facet_category_label">{subcats.length > 0 ? 'Category / Type' : 'Category'}</p>
           <div class="as-facet-opts" id="as-facet-categories">
             {subcats.length > 0 ? (
               subcats.map((s) => (
@@ -107,7 +107,7 @@ const catBreadcrumb = {
           </div>
         </div>
         <div class="as-facet">
-          <p class="as-facet-legend">Colour</p>
+          <p class="as-facet-legend" data-sf-text="shop_copy.facet_color_label">Colour</p>
           <div class="as-facet-opts">
             {allColors.map((c) => (
               <button type="button" class="as-opt as-opt--colour" aria-pressed="false" data-filter-color={c.name}>
@@ -117,7 +117,7 @@ const catBreadcrumb = {
           </div>
         </div>
         <div class="as-facet">
-          <p class="as-facet-legend">Size</p>
+          <p class="as-facet-legend" data-sf-text="shop_copy.facet_size_label">Size</p>
           <div class="as-facet-opts">
             {allSizes.map((s) => (
               <button type="button" class="as-opt as-opt--size" aria-pressed="false" data-filter-size={s}>{s}</button>
@@ -125,26 +125,26 @@ const catBreadcrumb = {
           </div>
         </div>
         <div class="as-facet" id="as-facet-fits-wrap" hidden>
-          <p class="as-facet-legend">Fit</p>
+          <p class="as-facet-legend" data-sf-text="shop_copy.facet_fit_label">Fit</p>
           <div class="as-facet-opts" id="as-facet-fits"></div>
         </div>
         <div class="as-facet">
-          <p class="as-facet-legend">Availability</p>
+          <p class="as-facet-legend" data-sf-text="shop_copy.facet_availability_label">Availability</p>
           <div class="as-facet-opts">
-            <button type="button" class="as-opt" aria-pressed="false" data-filter-instock>In stock only</button>
+            <button type="button" class="as-opt" aria-pressed="false" data-filter-instock data-sf-text="shop_copy.in_stock_label">In stock only</button>
           </div>
         </div>
         <div class="as-facet-foot">
-          <button type="button" class="as-filter-clear" data-filter-clear disabled>Clear all</button>
-          <button type="button" class="as-btn as-btn--solid as-filter-done" data-filter-done>Done</button>
+          <button type="button" class="as-filter-clear" data-filter-clear disabled data-sf-text="shop_copy.clear_all_label">Clear all</button>
+          <button type="button" class="as-btn as-btn--solid as-filter-done" data-filter-done data-sf-text="shop_copy.done_label">Done</button>
         </div>
       </div>
 
       </div>
 
       <div class="as-plp-empty" id="as-nomatch" hidden>
-        <p>Nothing matches these filters.</p>
-        <button type="button" class="as-btn as-btn--outline" data-filter-clear-inline>Clear filters</button>
+        <p data-sf-text="shop_copy.shop_empty">Nothing matches these filters.</p>
+        <button type="button" class="as-btn as-btn--outline" data-filter-clear-inline data-sf-text="shop_copy.clear_filters_label">Clear filters</button>
       </div>
 
     <div class="as-grid" id="as-grid" data-stagger>
@@ -166,9 +166,9 @@ const catBreadcrumb = {
       ))}
       {items.length === 0 && (
         <div class="as-empty">
-          <h2 class="as-h2">The next drop is on the loom</h2>
-          <p class="as-muted">This category is being woven. Meanwhile, see what just landed.</p>
-          <p style="margin-top:var(--as-s5)"><a class="as-btn as-btn--outline" href={`/${gender}/new-in`}>New in</a></p>
+          <h2 class="as-h2" data-sf-text="shop_copy.plp_empty_drop_title">The next drop is on the loom</h2>
+          <p class="as-muted" data-sf-text="shop_copy.plp_empty_drop_sub">This category is being woven. Meanwhile, see what just landed.</p>
+          <p style="margin-top:var(--as-s5)"><a class="as-btn as-btn--outline" href={`/${gender}/new-in`} data-sf-text="shop_copy.plp_empty_drop_cta">New in</a></p>
         </div>
       )}
     </div>

@@ -40,11 +40,11 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
     </header>
 
     <nav class="as-subcats" aria-label="Categories">
-      <a class="as-chip is-active" href="/shop" data-cat="" aria-current="page">All</a>
+      <a class="as-chip is-active" href="/shop" data-cat="" aria-current="page" data-sf-text="shop_copy.gender_all_label">All</a>
       {categories.map((cat) => (
         <a class="as-chip" href={`/shop?category=${cat}`} data-cat={cat}>{label(cat)}</a>
       ))}
-      <a class="as-chip" href="/gifts">Gifts</a>
+      <a class="as-chip" href="/gifts" data-sf-text="shop_copy.gifts_heading">Gifts</a>
     </nav>
 
     {categories.filter((cat) => subsByCategory[cat]?.length).map((cat) => (
@@ -60,17 +60,17 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
       <div class="as-plp-toolbar">
         <button type="button" class="as-filter-toggle" aria-expanded="false" aria-controls="as-filter-panel" data-filter-toggle>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
-          <span>Filter</span>
+          <span data-sf-text="shop_copy.filter_button_label">Filter</span>
           <span class="as-filter-count" data-filter-count hidden>0</span>
         </button>
         <p class="as-plp-count" id="as-count-items" aria-live="polite">{visible.length} {visible.length === 1 ? 'item' : 'items'}</p>
         <div class="as-sort-wrap">
-          <label class="as-filter-legend" for="sort-select">Sort</label>
+          <label class="as-filter-legend" for="sort-select" data-sf-text="shop_copy.sort_label">Sort</label>
           <select class="as-sort" id="sort-select" aria-label="Sort products">
-            <option value="" selected>Featured</option>
-            <option value="price-asc">Price: low to high</option>
-            <option value="price-desc">Price: high to low</option>
-            <option value="name">Name A–Z</option>
+            <option value="" selected data-sf-text="shop_copy.sort_featured">Featured</option>
+            <option value="price-asc" data-sf-text="shop_copy.sort_price_asc">Price: low to high</option>
+            <option value="price-desc" data-sf-text="shop_copy.sort_price_desc">Price: high to low</option>
+            <option value="name" data-sf-text="shop_copy.sort_name">Name A–Z</option>
           </select>
         </div>
 
@@ -79,12 +79,12 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
           <div class="as-facet">
             <p class="as-facet-legend">Gender</p>
             <div class="as-facet-opts">
-              <button type="button" class="as-opt" aria-pressed="false" data-filter-gender="women">Women</button>
-              <button type="button" class="as-opt" aria-pressed="false" data-filter-gender="men">Men</button>
+              <button type="button" class="as-opt" aria-pressed="false" data-filter-gender="women" data-sf-text="shop_copy.gender_women_label">Women</button>
+              <button type="button" class="as-opt" aria-pressed="false" data-filter-gender="men" data-sf-text="shop_copy.gender_men_label">Men</button>
             </div>
           </div>
           <div class="as-facet">
-            <p class="as-facet-legend">Category</p>
+            <p class="as-facet-legend" data-sf-text="shop_copy.facet_category_label">Category</p>
             <div class="as-facet-opts" id="as-facet-categories">
               {categories.map((cat) => (
                 <button type="button" class="as-opt" aria-pressed="false" data-filter-cat={cat}>{label(cat)}</button>
@@ -92,7 +92,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
             </div>
           </div>
           <div class="as-facet">
-            <p class="as-facet-legend">Colour</p>
+            <p class="as-facet-legend" data-sf-text="shop_copy.facet_color_label">Colour</p>
             <div class="as-facet-opts">
               {allColors.map((c) => (
                 <button type="button" class="as-opt as-opt--colour" aria-pressed="false" data-filter-color={c.name}>
@@ -102,7 +102,7 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
             </div>
           </div>
           <div class="as-facet">
-            <p class="as-facet-legend">Size</p>
+            <p class="as-facet-legend" data-sf-text="shop_copy.facet_size_label">Size</p>
             <div class="as-facet-opts">
               {allSizes.map((sz) => (
                 <button type="button" class="as-opt as-opt--size" aria-pressed="false" data-filter-size={sz}>{sz}</button>
@@ -110,18 +110,18 @@ const label = (cat) => cat.charAt(0).toUpperCase() + cat.slice(1).replace('-', '
             </div>
           </div>
           <div class="as-facet" id="as-facet-fits-wrap" hidden>
-            <p class="as-facet-legend">Fit</p>
+            <p class="as-facet-legend" data-sf-text="shop_copy.facet_fit_label">Fit</p>
             <div class="as-facet-opts" id="as-facet-fits"></div>
           </div>
           <div class="as-facet">
-            <p class="as-facet-legend">Availability</p>
+            <p class="as-facet-legend" data-sf-text="shop_copy.facet_availability_label">Availability</p>
             <div class="as-facet-opts">
-              <button type="button" class="as-opt" aria-pressed="false" data-filter-instock>In stock only</button>
+              <button type="button" class="as-opt" aria-pressed="false" data-filter-instock data-sf-text="shop_copy.in_stock_label">In stock only</button>
             </div>
           </div>
           <div class="as-facet-foot">
-            <button type="button" class="as-filter-clear" data-filter-clear disabled>Clear all</button>
-            <button type="button" class="as-btn as-btn--solid as-filter-done" data-filter-done>Done</button>
+            <button type="button" class="as-filter-clear" data-filter-clear disabled data-sf-text="shop_copy.clear_all_label">Clear all</button>
+            <button type="button" class="as-btn as-btn--solid as-filter-done" data-filter-done data-sf-text="shop_copy.done_label">Done</button>
           </div>
         </div>
       </div>

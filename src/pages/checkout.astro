@@ -25,7 +25,7 @@ const cities = shipping.rates.map((r) => r.city);
 
           <form id="checkout-form" class="as-form" autocomplete="on">
             <fieldset class="as-fieldset">
-              <legend>Contact</legend>
+              <legend data-sf-text="commerce_copy.checkout_details_heading">Contact</legend>
               <div class="as-fields">
                 <div class="as-field">
                   <label class="as-label" for="f-name">Full name</label>
@@ -44,7 +44,7 @@ const cities = shipping.rates.map((r) => r.city);
             </fieldset>
 
             <fieldset class="as-fieldset">
-              <legend>Delivery</legend>
+              <legend data-sf-text="commerce_copy.checkout_address_heading">Delivery</legend>
               <div class="as-fields">
                 <div class="as-field">
                   <label class="as-label" for="f-city">City</label>
@@ -65,21 +65,21 @@ const cities = shipping.rates.map((r) => r.city);
             </fieldset>
 
             <fieldset class="as-fieldset">
-              <legend>Payment</legend>
+              <legend data-sf-text="commerce_copy.checkout_payment_heading">Payment</legend>
               <input type="hidden" name="payment_type" value="full" />
               <div style="border:1px solid var(--as-line); background:#fff; padding:1rem 1.15rem; border-radius:2px;">
-                <p style="margin:0; font-size:0.9rem; font-weight:600; color:var(--as-ink);">Prepaid Online Only — No Cash on Delivery (COD)</p>
+                <p style="margin:0; font-size:0.9rem; font-weight:600; color:var(--as-ink);" data-sf-text="commerce_copy.checkout_payment_note">Prepaid Online Only — No Cash on Delivery (COD)</p>
                 <p class="as-hint" style="margin:0.35rem 0 0; line-height:1.6;">
-                  Pay safely via Debit/Credit Card, Raast, or Mobile Wallet on Safepay. <strong>Your money is our amanah</strong> — backed by tracked TCS shipping and our <a href="/return-policy" style="text-decoration:underline;">7-day return &amp; full refund guarantee</a>.
+                  Pay safely via Debit/Credit Card, Raast, or Mobile Wallet on Safepay. <strong>Your money is our amanah</strong> — backed by tracked shipping and our <a href="/return-policy" style="text-decoration:underline;">7-day return &amp; full refund guarantee</a>.
                 </p>
               </div>
             </fieldset>
 
             <div class="as-field">
-              <label class="as-label" for="f-coupon">Coupon code <span class="as-hint">(optional)</span></label>
+              <label class="as-label" for="f-coupon"><span data-sf-text="commerce_copy.checkout_coupon_label">Coupon code</span> <span class="as-hint">(optional)</span></label>
               <div style="display:flex; gap:8px; align-items:stretch;">
                 <input class="as-input" id="f-coupon" type="text" name="coupon" autocomplete="off" placeholder="SAVE10" style="flex:1; min-width:0; text-transform:uppercase;" />
-                <button type="button" class="as-btn as-btn--outline" id="apply-coupon-btn" style="white-space:nowrap; min-height:48px;">Apply</button>
+                <button type="button" class="as-btn as-btn--outline" id="apply-coupon-btn" data-sf-text="commerce_copy.checkout_coupon_apply" style="white-space:nowrap; min-height:48px;">Apply</button>
               </div>
               <p class="as-hint" id="coupon-status" aria-live="polite" style="margin-top:4px;"></p>
             </div>
@@ -97,13 +97,13 @@ const cities = shipping.rates.map((r) => r.city);
               )}
             </div>
 
-            <button type="submit" class="as-btn as-btn--solid as-submit" id="checkout-btn">Continue to secure payment</button>
-            <p class="as-hint">Prices and stock are confirmed before payment.</p>
+            <button type="submit" class="as-btn as-btn--solid as-submit" id="checkout-btn" data-sf-text="commerce_copy.checkout_submit_label">Continue to secure payment</button>
+            <p class="as-hint" data-sf-text="commerce_copy.checkout_trust_note">Prices and stock are confirmed before payment.</p>
           </form>
         </div>
 
         <aside class="as-cc-summary" aria-label="Order summary">
-          <h2>Your order</h2>
+          <h2 data-sf-text="commerce_copy.checkout_summary_heading">Your order</h2>
           <ul class="as-cc-lines-compact" id="checkout-lines"><li><span>Your bag is empty</span><span></span></li></ul>
           <dl style="margin:0">
             <div class="as-sumrow"><dt>Subtotal</dt><dd id="co-subtotal">PKR 0</dd></div>

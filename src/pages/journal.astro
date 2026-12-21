@@ -28,9 +28,9 @@ const stories = [
 
 <Layout title="Journal — AASRA" description="Stories from AASRA — handloom craft, natural fibre care, and slow dressing in Pakistan.">
   <div class="page-title-block">
-    <div class="kicker">Stories</div>
-    <h1>Journal</h1>
-    <p class="page-sub">Notes on craft, care, and the life of objects at home.</p>
+    <div class="kicker" data-sf-text="shop_copy.journal_kicker">Stories</div>
+    <h1 data-sf-text="shop_copy.journal_heading">Journal</h1>
+    <p class="page-sub" data-sf-text="shop_copy.journal_sub">Notes on craft, care, and the life of objects at home.</p>
   </div>
 
   <section class="section-tight">
@@ -44,7 +44,7 @@ const stories = [
             <span class="kicker" style="display:block; margin-top:1.1rem;">{s.kicker}</span>
             <span class="journal-title">{s.title}</span>
             <span class="journal-excerpt">{s.excerpt}</span>
-            <span class="text-link" style="margin-top:0.9rem;">Read</span>
+            <span class="text-link" style="margin-top:0.9rem;" data-sf-text="shop_copy.journal_read_label">Read</span>
           </a>
         ))}
       </div>

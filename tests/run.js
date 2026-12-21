@@ -6302,6 +6302,40 @@ t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, 
   assert.ok(src('src/pages/cart.astro').includes('data-sf-text="commerce_copy.cart_heading"'));
   assert.ok(src('src/pages/checkout.astro').includes('data-sf-text="commerce_copy.checkout_heading"'));
   assert.ok(adminSrc.includes('data-sf-view="copy"') && adminSrc.includes('id="sf-pdp-bullets"') && adminSrc.includes('id="sf-sc-shop-hd"') && adminSrc.includes('id="sf-cc-dr-title"'));
+
+  // 9. Theme tokens, chrome copy, PLP toolbar & secondary pages
+  const normTheme = normalizeStorefrontConfig({
+    theme: {
+      paper_color: '#FAF8F5',
+      ink_color: '#1E2421',
+      button_radius_px: 8,
+      container_width_px: 1320,
+      display_font: 'cormorant',
+      body_font: 'dm-sans',
+    },
+    chrome_copy: {
+      quick_add_label: 'Add quick',
+      newsletter_button_label: 'Subscribe',
+      search_placeholder: 'Find linen...',
+    },
+  });
+  assert.strictEqual(normTheme.theme.paper_color, '#faf8f5');
+  assert.strictEqual(normTheme.theme.button_radius_px, 8);
+  assert.strictEqual(normTheme.theme.display_font, 'cormorant');
+  assert.strictEqual(normTheme.chrome_copy.quick_add_label, 'Add quick');
+  assert.strictEqual(normTheme.chrome_copy.newsletter_button_label, 'Subscribe');
+
+  assert.ok(layoutSrc.includes('--as-paper') && layoutSrc.includes('data-sf-placeholder') && layoutSrc.includes('as-admin-float-bar'));
+  assert.ok(src('src/components/store/SiteHeader.astro').includes('data-sf-text="chrome_copy.nav_women_label"') && src('src/components/store/SiteHeader.astro').includes('data-sf-placeholder="chrome_copy.search_placeholder"'));
+  assert.ok(src('src/components/store/SiteFooter.astro').includes('data-sf-text="chrome_copy.newsletter_button_label"'));
+  assert.ok(src('src/components/store/ProductCard.astro').includes('data-sf-text="chrome_copy.quick_add_label"'));
+  assert.ok(src('src/components/store/CategoryPage.astro').includes('data-sf-text="shop_copy.filter_button_label"'));
+  assert.ok(src('src/pages/order-lookup.astro').includes('data-sf-text="commerce_copy.lookup_heading"'));
+  assert.ok(src('src/pages/order-success.astro').includes('data-sf-text="commerce_copy.success_heading"'));
+  assert.ok(src('src/pages/wishlist.astro').includes('data-sf-text="commerce_copy.wishlist_heading"'));
+  assert.ok(src('src/pages/journal.astro').includes('data-sf-text="shop_copy.journal_heading"'));
+  assert.ok(src('src/pages/404.astro').includes('data-sf-text="commerce_copy.not_found_body"'));
+  assert.ok(adminSrc.includes('data-sf-view="theme"') && adminSrc.includes('id="sf-th-paper"') && adminSrc.includes('id="sf-ch-qadd"'));
 });
 
 // ============================================================

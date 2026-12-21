@@ -6,9 +6,9 @@ import productsData from '../../data/products.json';
 <Layout noindex title="Wishlist — AASRA" description="Your saved items.">
   <section class="section">
     <div class="container">
-      <h1>Wishlist</h1>
+      <h1 data-sf-text="commerce_copy.wishlist_heading">Wishlist</h1>
       <div id="wishlist-content">
-        <p>Your wishlist is empty. Add items from product pages.</p>
+        <p data-sf-text="commerce_copy.wishlist_empty_text">Your wishlist is empty. Add items from product pages.</p>
       </div>
     </div>
   </section>
@@ -29,7 +29,8 @@ import productsData from '../../data/products.json';
       const items = products.filter((p) => p.variants.some((v) => skus.includes(v.sku)));
       const content = document.getElementById('wishlist-content');
       if (items.length === 0) {
-        content.innerHTML = '<p>Your wishlist is empty. Add items from product pages.</p>';
+        const emp = window.__aasraLayout?.commerce_copy?.wishlist_empty_text || 'Your wishlist is empty. Add items from product pages.';
+        content.innerHTML = `<p data-sf-text="commerce_copy.wishlist_empty_text">${emp.replace(/[<>&]/g, '')}</p>`;
         return;
       }
       content.innerHTML = items.map((p) => {

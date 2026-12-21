@@ -55,7 +55,7 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
       </>
     )}
     <div class="as-card-quick">
-      <button type="button" class="as-btn as-btn--outline" data-quick-open>Quick add</button>
+      <button type="button" class="as-btn as-btn--outline" data-quick-open data-sf-text="chrome_copy.quick_add_label">Quick add</button>
       <div class="as-sizes" data-quick-sizes hidden>
         {product.sizes.map((size) => {
           const variant = product.variants.find((v) => v.size === size && v.color === firstColor.name);
@@ -171,7 +171,7 @@ const skusByColour = Object.fromEntries(product.colors.map((c) => [c.name, Objec
       }
       if (!res || res.ok !== false) {
         const original = add.dataset.size || add.textContent;
-        add.textContent = 'Added';
+        add.textContent = window.__aasraLayout?.chrome_copy?.quick_added_label || 'Added';
         setTimeout(() => { add.textContent = original; }, 1200);
       }
     }

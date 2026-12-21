@@ -21,8 +21,8 @@ const megaFeature = {
   <div class="as-announce" data-announce role="note">Free delivery on orders over PKR {freeThreshold} &nbsp;·&nbsp; Dispatched in 2 days &nbsp;·&nbsp; Returns within 7 days</div>
   <div class="container as-header-inner">
     <nav class="as-nav-main" aria-label="Primary">
-      <button type="button" class="as-nav-btn" data-mega="women" aria-expanded="false">Women</button>
-      <button type="button" class="as-nav-btn" data-mega="men" aria-expanded="false">Men</button>
+      <button type="button" class="as-nav-btn" data-mega="women" aria-expanded="false" data-sf-text="chrome_copy.nav_women_label">Women</button>
+      <button type="button" class="as-nav-btn" data-mega="men" aria-expanded="false" data-sf-text="chrome_copy.nav_men_label">Men</button>
       <a class="as-nav-btn" href="/women/new-in" data-header-top-link>New In</a>
     </nav>
 
@@ -52,17 +52,19 @@ const megaFeature = {
     <div class="as-mega" id={`as-mega-${gender}`}>
       <div class="container as-mega-inner">
         <div class="as-mega-col">
-          <h3>{gender === 'women' ? 'Shop Women' : 'Shop Men'}</h3>
+          <h3 data-sf-text={gender === 'women' ? 'chrome_copy.mega_women_heading' : 'chrome_copy.mega_men_heading'}>{gender === 'women' ? 'Shop Women' : 'Shop Men'}</h3>
           <div data-nav-links={gender}>
             {site.nav[gender].map((l) => <a href={l.href}>{l.label}</a>)}
           </div>
         </div>
         <div class="as-mega-col">
-          <h3>Explore</h3>
-          <a href="/women">Women</a>
-          <a href="/men">Men</a>
-          <a href="/journal">The Journal</a>
-          <a href="/about">Our Story</a>
+          <h3 data-sf-text="chrome_copy.mega_explore_heading">Explore</h3>
+          <div data-mega-explore-links>
+            <a href="/women">Women</a>
+            <a href="/men">Men</a>
+            <a href="/journal">The Journal</a>
+            <a href="/about">Our Story</a>
+          </div>
         </div>
         <a class="as-mega-feature" data-mega-feature href={megaFeature.href}>
           <img src={megaFeature.img} alt="" loading="lazy" />
@@ -85,22 +87,24 @@ const megaFeature = {
   <nav aria-label="Mobile">
     <ul>
       <li>
-        <button type="button" class="as-drawer-link" data-acc>Women</button>
+        <button type="button" class="as-drawer-link" data-acc data-sf-text="chrome_copy.nav_women_label">Women</button>
         <div class="as-drawer-sub" data-drawer-nav="women" hidden>
           {site.nav.women.map((l) => <a href={l.href}>{l.label}</a>)}
         </div>
       </li>
       <li>
-        <button type="button" class="as-drawer-link" data-acc>Men</button>
+        <button type="button" class="as-drawer-link" data-acc data-sf-text="chrome_copy.nav_men_label">Men</button>
         <div class="as-drawer-sub" data-drawer-nav="men" hidden>
           {site.nav.men.map((l) => <a href={l.href}>{l.label}</a>)}
         </div>
       </li>
-      <li><a class="as-drawer-link" href="/journal">The Journal</a></li>
-      <li><a class="as-drawer-link" href="/about">Our Story</a></li>
-      <li><a class="as-drawer-link" href="/order-lookup">Order Lookup</a></li>
-      <li><a class="as-drawer-link" href="/wishlist">Wishlist</a></li>
-      <li><a class="as-drawer-link" href="/contact">Contact</a></li>
+      <li data-drawer-extra-links style="display:contents;">
+        <a class="as-drawer-link" href="/journal">The Journal</a>
+        <a class="as-drawer-link" href="/about">Our Story</a>
+        <a class="as-drawer-link" href="/order-lookup">Order Lookup</a>
+        <a class="as-drawer-link" href="/wishlist">Wishlist</a>
+        <a class="as-drawer-link" href="/contact">Contact</a>
+      </li>
     </ul>
   </nav>
 </div>
@@ -108,13 +112,13 @@ const megaFeature = {
 <!-- search overlay -->
 <div class="as-drawer" id="as-search" transition:persist aria-hidden="true" inert style="height:auto;bottom:auto">
   <div class="as-drawer-head">
-    <span class="as-kicker">Search</span>
+    <span class="as-kicker" data-sf-text="chrome_copy.search_kicker">Search</span>
     <button type="button" class="as-icon-btn" id="as-search-close" aria-label="Close search">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
     </button>
   </div>
   <label class="sr-only" for="as-search-input">Search products</label>
-  <input id="as-search-input" type="search" aria-label="Search products" placeholder="Search for shirts, dresses, knitwear…"
+  <input id="as-search-input" type="search" aria-label="Search products" data-sf-placeholder="chrome_copy.search_placeholder" placeholder="Search for shirts, dresses, knitwear…"
     style="border:none;border-bottom:1px solid var(--as-line);font-family:var(--as-display);font-size:1.6rem;padding:.6rem 0;background:transparent" />
   <ul id="as-search-results" style="padding:var(--as-s5) 0"></ul>
 </div>
@@ -208,12 +212,13 @@ const megaFeature = {
     const query = q.trim().toLowerCase();
     if (!query) { results.innerHTML = ''; return; }
     const hits = index.filter((p) => (p.name + ' ' + p.category + ' ' + p.gender).toLowerCase().includes(query)).slice(0, 6);
+    const emptyMsg = window.__aasraLayout?.chrome_copy?.search_empty_text || 'No matches — try “linen”, “kurta” or “knitwear”.';
     results.innerHTML = hits.length
       ? hits.map((p) => `<li style="padding:.55rem 0;border-bottom:1px solid var(--as-line)">
           <a href="/product/${p.slug}" class="as-serif" style="font-size:1.15rem">${p.name}</a>
           <span class="as-price" style="float:right">PKR ${p.price_pkr.toLocaleString('en-PK')}</span>
         </li>`).join('')
-      : '<li class="as-muted">No matches — try “linen”, “kurta” or “knitwear”.</li>';
+      : `<li class="as-muted">${emptyMsg.replace(/[<>&]/g, '')}</li>`;
   };
   document.getElementById('as-search-open')?.addEventListener('click', async () => {
     closeAll();

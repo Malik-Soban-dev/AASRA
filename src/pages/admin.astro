@@ -788,6 +788,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <button class="tab-btn" data-tab="storefront" data-sf-view="copy">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>Page Copy &amp; Sections</span>
               </button>
+              <button class="tab-btn" data-tab="storefront" data-sf-view="theme">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12c0 1.6.4 3.1 1.1 4.4.4.7 1.3.9 2 .5l1.6-.9c.8-.4 1.8.1 1.8 1V19c0 1.657 1.343 3 3 3z"/></svg>Theme &amp; Design</span>
+              </button>
             </div>
           </div>
 
@@ -1316,6 +1319,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="viewers">Live Viewers &amp; Sales</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="seo">SEO &amp; Pixels</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="copy">Page Copy &amp; Sections</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="theme">Theme &amp; Design</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="settings">View All</button>
               </div>
               <div class="card" data-sf-opt="header">
@@ -1626,12 +1630,19 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                   <strong style="display:block; margin-bottom:4px;">Product Page (PDP) Sections &amp; Copy</strong>
                   <div class="muted" style="margin-bottom:10px;">Toggle product page sections on/off and customize every heading, button, accordion, and reassurance bullet across all products. Supports <code>{'{threshold}'}</code> and <code>{'{dispatch}'}</code>.</div>
                   <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:12px; padding:8px 10px; background:#faf9f7; border:1px solid var(--line); border-radius:6px;">
+                    <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;"><input id="sf-pdp-show-colors" type="checkbox" checked /> Show Colour Swatches</label>
+                    <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;"><input id="sf-pdp-show-sg" type="checkbox" checked /> Show Size Guide Link</label>
                     <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;"><input id="sf-pdp-show-reassure" type="checkbox" checked /> Show Reassurance Bullets</label>
                     <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;"><input id="sf-pdp-show-notify" type="checkbox" checked /> Show Back-in-Stock Notify</label>
                     <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;"><input id="sf-pdp-show-reviews" type="checkbox" checked /> Show Customer Reviews</label>
                     <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;"><input id="sf-pdp-show-wear" type="checkbox" checked /> Show "Wear it with" Rail</label>
                   </div>
                   <div class="form-row">
+                    <div><label class="muted">Colour Label</label><input id="sf-pdp-colour-lbl" type="text" placeholder="Colour" style="width:100%;" /></div>
+                    <div><label class="muted">Size Heading</label><input id="sf-pdp-size-lbl" type="text" placeholder="Select your size" style="width:100%;" /></div>
+                    <div><label class="muted">Size Guide Modal Title</label><input id="sf-pdp-sg-title" type="text" placeholder="Size guide" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
                     <div><label class="muted">Select Size Button</label><input id="sf-pdp-sel-size" type="text" placeholder="Select a size" style="width:100%;" /></div>
                     <div><label class="muted">Add to Bag Button</label><input id="sf-pdp-add-bag" type="text" placeholder="Add to bag" style="width:100%;" /></div>
                     <div><label class="muted">Size Guide Button</label><input id="sf-pdp-size-guide" type="text" placeholder="Size guide" style="width:100%;" /></div>
@@ -1687,6 +1698,39 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                     <div><label class="muted">/gifts Heading</label><input id="sf-sc-gift-hd" type="text" placeholder="Gift Selection" style="width:100%;" /></div>
                     <div><label class="muted">/gifts Intro Copy</label><input id="sf-sc-gift-intro" type="text" style="width:100%;" /></div>
                   </div>
+                  <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--line);">
+                    <strong style="font-size:12.5px; display:block; margin-bottom:8px;">Filter Toolbar, Sort Options &amp; Category / Journal Copy</strong>
+                    <div class="form-row">
+                      <div><label class="muted">Filter Button</label><input id="sf-sc-filter-btn" type="text" placeholder="Filter" style="width:100%;" /></div>
+                      <div><label class="muted">Sort Label</label><input id="sf-sc-sort-lbl" type="text" placeholder="Sort" style="width:100%;" /></div>
+                      <div><label class="muted">Sort: Featured</label><input id="sf-sc-sort-feat" type="text" placeholder="Featured" style="width:100%;" /></div>
+                    </div>
+                    <div class="form-row" style="margin-top:8px;">
+                      <div><label class="muted">Sort: Price Low→High</label><input id="sf-sc-sort-asc" type="text" placeholder="Price: low to high" style="width:100%;" /></div>
+                      <div><label class="muted">Sort: Price High→Low</label><input id="sf-sc-sort-desc" type="text" placeholder="Price: high to low" style="width:100%;" /></div>
+                      <div><label class="muted">Sort: Name</label><input id="sf-sc-sort-name" type="text" placeholder="Name" style="width:100%;" /></div>
+                    </div>
+                    <div class="form-row" style="margin-top:8px;">
+                      <div><label class="muted">Facet: Category</label><input id="sf-sc-fac-cat" type="text" placeholder="Category" style="width:100%;" /></div>
+                      <div><label class="muted">Facet: Colour</label><input id="sf-sc-fac-col" type="text" placeholder="Colour" style="width:100%;" /></div>
+                      <div><label class="muted">Facet: Size</label><input id="sf-sc-fac-size" type="text" placeholder="Size" style="width:100%;" /></div>
+                    </div>
+                    <div class="form-row" style="margin-top:8px;">
+                      <div><label class="muted">Facet: Fit</label><input id="sf-sc-fac-fit" type="text" placeholder="Fit" style="width:100%;" /></div>
+                      <div><label class="muted">In Stock Toggle</label><input id="sf-sc-instock" type="text" placeholder="In stock only" style="width:100%;" /></div>
+                      <div><label class="muted">Clear / Done Buttons (comma-sep)</label><input id="sf-sc-clear-done" type="text" placeholder="Clear all, Done" style="width:100%;" /></div>
+                    </div>
+                    <div class="form-row" style="margin-top:8px;">
+                      <div><label class="muted">Category Page Default Subtitle</label><input id="sf-sc-plp-sub" type="text" style="width:100%;" /></div>
+                      <div><label class="muted">Category "New In" Subtitle</label><input id="sf-sc-plp-ni-sub" type="text" style="width:100%;" /></div>
+                      <div><label class="muted">Empty Category Heading</label><input id="sf-sc-plp-emp-t" type="text" style="width:100%;" /></div>
+                    </div>
+                    <div class="form-row" style="margin-top:8px;">
+                      <div><label class="muted">/journal Kicker</label><input id="sf-sc-j-kicker" type="text" placeholder="Stories" style="width:100%;" /></div>
+                      <div><label class="muted">/journal Heading</label><input id="sf-sc-j-hd" type="text" placeholder="Journal" style="width:100%;" /></div>
+                      <div><label class="muted">/journal Subtitle</label><input id="sf-sc-j-sub" type="text" style="width:100%;" /></div>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="card">
@@ -1714,6 +1758,109 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                   <div style="margin-top:8px;">
                     <label class="muted">/checkout Intro Copy</label>
                     <input id="sf-cc-co-lede" type="text" style="width:100%;" />
+                  </div>
+                  <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--line);">
+                    <strong style="font-size:12.5px; display:block; margin-bottom:8px;">Cart Summary, Checkout Sections, Order Lookup, Wishlist &amp; 404</strong>
+                    <div class="form-row">
+                      <div><label class="muted">Empty Bag Text</label><input id="sf-cc-cart-empty" type="text" placeholder="Your bag is empty." style="width:100%;" /></div>
+                      <div><label class="muted">Empty Bag CTA</label><input id="sf-cc-cart-emp-cta" type="text" placeholder="Explore the collection" style="width:100%;" /></div>
+                      <div><label class="muted">Cart Total Label</label><input id="sf-cc-cart-total" type="text" placeholder="Estimated total" style="width:100%;" /></div>
+                    </div>
+                    <div class="form-row" style="margin-top:8px;">
+                      <div><label class="muted">Checkout Contact Legend</label><input id="sf-cc-co-det" type="text" placeholder="Your details" style="width:100%;" /></div>
+                      <div><label class="muted">Checkout Delivery Legend</label><input id="sf-cc-co-addr" type="text" placeholder="Shipping address" style="width:100%;" /></div>
+                      <div><label class="muted">Checkout Pay Button</label><input id="sf-cc-co-sub" type="text" placeholder="Place order & pay" style="width:100%;" /></div>
+                    </div>
+                    <div class="form-row" style="margin-top:8px;">
+                      <div><label class="muted">Checkout Payment Banner</label><input id="sf-cc-co-paynote" type="text" style="width:100%;" /></div>
+                      <div><label class="muted">Checkout Order Summary Title</label><input id="sf-cc-co-sum" type="text" placeholder="Order summary" style="width:100%;" /></div>
+                      <div><label class="muted">Checkout Coupon Apply Button</label><input id="sf-cc-co-apply" type="text" placeholder="Apply" style="width:100%;" /></div>
+                    </div>
+                    <div class="form-row" style="margin-top:8px;">
+                      <div><label class="muted">/order-lookup Heading</label><input id="sf-cc-lk-hd" type="text" placeholder="Order lookup" style="width:100%;" /></div>
+                      <div><label class="muted">/order-lookup Subtitle</label><input id="sf-cc-lk-sub" type="text" style="width:100%;" /></div>
+                      <div><label class="muted">/order-lookup Button</label><input id="sf-cc-lk-btn" type="text" placeholder="Look up order" style="width:100%;" /></div>
+                    </div>
+                    <div class="form-row" style="margin-top:8px;">
+                      <div><label class="muted">/order-success Heading</label><input id="sf-cc-suc-hd" type="text" placeholder="Order received" style="width:100%;" /></div>
+                      <div><label class="muted">/order-success Message</label><input id="sf-cc-suc-body" type="text" style="width:100%;" /></div>
+                      <div><label class="muted">/wishlist Heading</label><input id="sf-cc-wl-hd" type="text" placeholder="Wishlist" style="width:100%;" /></div>
+                    </div>
+                    <div class="form-row" style="margin-top:8px;">
+                      <div><label class="muted">/wishlist Empty Text</label><input id="sf-cc-wl-emp" type="text" style="width:100%;" /></div>
+                      <div><label class="muted">/404 Message</label><input id="sf-cc-404-body" type="text" placeholder="We couldn’t find that page." style="width:100%;" /></div>
+                      <div><label class="muted">/404 Back CTA</label><input id="sf-cc-404-cta" type="text" placeholder="Back to shop" style="width:100%;" /></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <strong style="display:block; margin-bottom:4px;">Header Search, Product Cards &amp; Newsletter Copy</strong>
+                  <div class="muted" style="margin-bottom:10px;">Customize navigation labels, search overlay, product card Quick Add text, and footer newsletter form copy.</div>
+                  <div class="form-row">
+                    <div><label class="muted">Women Nav Label</label><input id="sf-ch-nav-w" type="text" placeholder="Women" style="width:100%;" /></div>
+                    <div><label class="muted">Men Nav Label</label><input id="sf-ch-nav-m" type="text" placeholder="Men" style="width:100%;" /></div>
+                    <div><label class="muted">Quick Add Button Label</label><input id="sf-ch-qadd" type="text" placeholder="Quick add" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Search Kicker</label><input id="sf-ch-srch-k" type="text" placeholder="Search" style="width:100%;" /></div>
+                    <div><label class="muted">Search Input Placeholder</label><input id="sf-ch-srch-p" type="text" style="width:100%;" /></div>
+                    <div><label class="muted">Search Empty Result Text</label><input id="sf-ch-srch-e" type="text" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Newsletter Placeholder</label><input id="sf-ch-nl-p" type="text" placeholder="Email address" style="width:100%;" /></div>
+                    <div><label class="muted">Newsletter Join Button</label><input id="sf-ch-nl-b" type="text" placeholder="Join" style="width:100%;" /></div>
+                    <div><label class="muted">Newsletter Success Text</label><input id="sf-ch-nl-ok" type="text" style="width:100%;" /></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card" data-sf-opt="theme">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                  <div>
+                    <strong>Theme, Colors, Typography &amp; Layout Tokens</strong>
+                    <div class="muted">Change storefront colors, fonts, button roundness, and container width — previews live in real time.</div>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm" id="sf-theme-reset">Reset to Default Palette</button>
+                </div>
+                <div class="form-row" style="grid-template-columns:repeat(auto-fit, minmax(175px, 1fr));">
+                  <div><label class="muted">Page Background</label><div style="display:flex;gap:6px;align-items:center;"><input id="sf-th-paper" type="color" value="#ffffff" style="width:42px;height:36px;padding:2px;" /><input id="sf-th-paper-hex" type="text" value="#ffffff" style="flex:1;min-width:0;" /></div></div>
+                  <div><label class="muted">Surface / Tag Fill</label><div style="display:flex;gap:6px;align-items:center;"><input id="sf-th-surface" type="color" value="#ebebeb" style="width:42px;height:36px;padding:2px;" /><input id="sf-th-surface-hex" type="text" value="#ebebeb" style="flex:1;min-width:0;" /></div></div>
+                  <div><label class="muted">Primary Ink &amp; Solid Buttons</label><div style="display:flex;gap:6px;align-items:center;"><input id="sf-th-ink" type="color" value="#111111" style="width:42px;height:36px;padding:2px;" /><input id="sf-th-ink-hex" type="text" value="#111111" style="flex:1;min-width:0;" /></div></div>
+                  <div><label class="muted">Muted / Secondary Text</label><div style="display:flex;gap:6px;align-items:center;"><input id="sf-th-muted" type="color" value="#666666" style="width:42px;height:36px;padding:2px;" /><input id="sf-th-muted-hex" type="text" value="#666666" style="flex:1;min-width:0;" /></div></div>
+                  <div><label class="muted">Accent Color</label><div style="display:flex;gap:6px;align-items:center;"><input id="sf-th-accent" type="color" value="#111111" style="width:42px;height:36px;padding:2px;" /><input id="sf-th-accent-hex" type="text" value="#111111" style="flex:1;min-width:0;" /></div></div>
+                  <div><label class="muted">Borders &amp; Dividers</label><div style="display:flex;gap:6px;align-items:center;"><input id="sf-th-line" type="color" value="#e5e5e5" style="width:42px;height:36px;padding:2px;" /><input id="sf-th-line-hex" type="text" value="#e5e5e5" style="flex:1;min-width:0;" /></div></div>
+                  <div><label class="muted">Footer Background</label><div style="display:flex;gap:6px;align-items:center;"><input id="sf-th-footer" type="color" value="#111111" style="width:42px;height:36px;padding:2px;" /><input id="sf-th-footer-hex" type="text" value="#111111" style="flex:1;min-width:0;" /></div></div>
+                  <div><label class="muted">Announcement Bar Bg</label><div style="display:flex;gap:6px;align-items:center;"><input id="sf-th-ann-bg" type="color" value="#111111" style="width:42px;height:36px;padding:2px;" /><input id="sf-th-ann-bg-hex" type="text" value="#111111" style="flex:1;min-width:0;" /></div></div>
+                  <div><label class="muted">Announcement Bar Text</label><div style="display:flex;gap:6px;align-items:center;"><input id="sf-th-ann-fg" type="color" value="#ffffff" style="width:42px;height:36px;padding:2px;" /><input id="sf-th-ann-fg-hex" type="text" value="#ffffff" style="flex:1;min-width:0;" /></div></div>
+                </div>
+                <div class="form-row" style="margin-top:12px;">
+                  <div>
+                    <label class="muted">Display / Heading Font</label>
+                    <select id="sf-th-disp-font" style="width:100%;">
+                      <option value="inter-tight">Inter Tight (Modern Editorial)</option>
+                      <option value="cormorant">Cormorant Garamond (Luxury Serif)</option>
+                      <option value="playfair">Playfair Display (Classic Serif)</option>
+                      <option value="dm-serif">DM Serif Display (Bold Editorial)</option>
+                      <option value="system">System Sans</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="muted">Body / UI Font</label>
+                    <select id="sf-th-body-font" style="width:100%;">
+                      <option value="inter">Inter</option>
+                      <option value="dm-sans">DM Sans</option>
+                      <option value="lato">Lato</option>
+                      <option value="system">System Sans</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="muted">Button Corner Radius (0–24px)</label>
+                    <input id="sf-th-radius" type="number" min="0" max="24" value="0" style="width:100%;" />
+                  </div>
+                  <div>
+                    <label class="muted">Container Max Width (px)</label>
+                    <input id="sf-th-width" type="number" min="1100" max="1680" step="20" value="1440" style="width:100%;" />
                   </div>
                 </div>
               </div>
@@ -3922,8 +4069,20 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     function showApp() {
       document.getElementById('login-view').hidden = true;
       document.getElementById('app-view').hidden = false;
+      try { localStorage.setItem('aasra_admin_bar', '1'); } catch {}
       loadOverview();
       api('/api/admin/pages').then((d) => { if (d?.pages) pagesAdminCache = d.pages; }).catch(() => {});
+      try {
+        const h = location.hash || '';
+        if (h.startsWith('#sf=')) {
+          const v = h.slice(4);
+          const btn = document.querySelector(`#nav-tabs .tab-btn[data-tab="storefront"][data-sf-view="${v}"]`);
+          if (btn) btn.click();
+        } else if (h === '#pages') {
+          const btn = document.querySelector('#nav-tabs .tab-btn[data-tab="pages"]');
+          if (btn) btn.click();
+        }
+      } catch {}
     }
 
     // ---- Auth ----
@@ -4000,6 +4159,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       viewers: ['Live Product Viewers', 'Fluctuates within your default Min–Max range and switches to real live viewers when traffic exceeds Max.'],
       seo: ['SEO & Pixels', 'Set default storefront meta tags, search verification codes, GA4, Meta, and TikTok pixels.'],
       copy: ['Page Copy & Sections', 'Edit every text, button, accordion, and section toggle on Product Pages, Shop, Bag Drawer, Cart & Checkout.'],
+      theme: ['Theme & Design', 'Customize storefront colors, fonts, button corner radius, and container width with live preview.'],
       settings: ['Appearance & Options', 'Configure header menus, footer, WhatsApp concierge, SEO, and analytics pixels.'],
     };
 
@@ -7803,10 +7963,15 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const pdp = sfConfig.pdp || {};
       const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
       const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val !== false; };
+      setChk('sf-pdp-show-colors', pdp.show_colors);
+      setChk('sf-pdp-show-sg', pdp.show_size_guide);
       setChk('sf-pdp-show-reassure', pdp.show_reassurance);
       setChk('sf-pdp-show-notify', pdp.show_back_in_stock);
       setChk('sf-pdp-show-reviews', pdp.show_reviews);
       setChk('sf-pdp-show-wear', pdp.show_wear_it_with);
+      setVal('sf-pdp-colour-lbl', pdp.colour_label || 'Colour');
+      setVal('sf-pdp-size-lbl', pdp.size_label || 'Select your size');
+      setVal('sf-pdp-sg-title', pdp.size_guide_modal_title || 'Size guide');
       setVal('sf-pdp-sel-size', pdp.select_size_label || 'Select a size');
       setVal('sf-pdp-add-bag', pdp.add_to_bag_label || 'Add to bag');
       setVal('sf-pdp-size-guide', pdp.size_guide_label || 'Size guide');
@@ -7836,6 +8001,24 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       setVal('sf-sc-gift-kicker', sc.gifts_kicker || 'Curated Gifting');
       setVal('sf-sc-gift-hd', sc.gifts_heading || 'Gift Selection');
       setVal('sf-sc-gift-intro', sc.gifts_intro || '');
+      setVal('sf-sc-filter-btn', sc.filter_button_label || 'Filter');
+      setVal('sf-sc-sort-lbl', sc.sort_label || 'Sort');
+      setVal('sf-sc-sort-feat', sc.sort_featured || 'Featured');
+      setVal('sf-sc-sort-asc', sc.sort_price_asc || 'Price: low to high');
+      setVal('sf-sc-sort-desc', sc.sort_price_desc || 'Price: high to low');
+      setVal('sf-sc-sort-name', sc.sort_name || 'Name');
+      setVal('sf-sc-fac-cat', sc.facet_category_label || 'Category');
+      setVal('sf-sc-fac-col', sc.facet_color_label || 'Colour');
+      setVal('sf-sc-fac-size', sc.facet_size_label || 'Size');
+      setVal('sf-sc-fac-fit', sc.facet_fit_label || 'Fit');
+      setVal('sf-sc-instock', sc.in_stock_label || 'In stock only');
+      setVal('sf-sc-clear-done', `${sc.clear_all_label || 'Clear all'}, ${sc.done_label || 'Done'}`);
+      setVal('sf-sc-plp-sub', sc.plp_default_sub || '');
+      setVal('sf-sc-plp-ni-sub', sc.plp_new_in_sub || '');
+      setVal('sf-sc-plp-emp-t', sc.plp_empty_drop_title || '');
+      setVal('sf-sc-j-kicker', sc.journal_kicker || 'Stories');
+      setVal('sf-sc-j-hd', sc.journal_heading || 'Journal');
+      setVal('sf-sc-j-sub', sc.journal_sub || '');
 
       const cc = sfConfig.commerce_copy || {};
       setVal('sf-cc-dr-title', cc.drawer_title || 'Item added to your cart');
@@ -7850,6 +8033,79 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       setVal('sf-cc-co-kicker', cc.checkout_kicker || 'Checkout');
       setVal('sf-cc-co-hd', cc.checkout_heading || 'Checkout');
       setVal('sf-cc-co-lede', cc.checkout_lede || '');
+      setVal('sf-cc-cart-empty', cc.cart_empty_text || 'Your bag is empty.');
+      setVal('sf-cc-cart-emp-cta', cc.cart_empty_cta || 'Explore the collection');
+      setVal('sf-cc-cart-total', cc.cart_total_label || 'Estimated total');
+      setVal('sf-cc-co-det', cc.checkout_details_heading || 'Your details');
+      setVal('sf-cc-co-addr', cc.checkout_address_heading || 'Shipping address');
+      setVal('sf-cc-co-sub', cc.checkout_submit_label || 'Place order & pay');
+      setVal('sf-cc-co-paynote', cc.checkout_payment_note || 'Pay online via Safepay');
+      setVal('sf-cc-co-sum', cc.checkout_summary_heading || 'Order summary');
+      setVal('sf-cc-co-apply', cc.checkout_coupon_apply || 'Apply');
+      setVal('sf-cc-lk-hd', cc.lookup_heading || 'Order lookup');
+      setVal('sf-cc-lk-sub', cc.lookup_sub || '');
+      setVal('sf-cc-lk-btn', cc.lookup_button_label || 'Look up order');
+      setVal('sf-cc-suc-hd', cc.success_heading || 'Order received');
+      setVal('sf-cc-suc-body', cc.success_body || '');
+      setVal('sf-cc-wl-hd', cc.wishlist_heading || 'Wishlist');
+      setVal('sf-cc-wl-emp', cc.wishlist_empty_text || '');
+      setVal('sf-cc-404-body', cc.not_found_body || 'We couldn’t find that page.');
+      setVal('sf-cc-404-cta', cc.not_found_cta || 'Back to shop');
+
+      const ch = sfConfig.chrome_copy || {};
+      setVal('sf-ch-nav-w', ch.nav_women_label || 'Women');
+      setVal('sf-ch-nav-m', ch.nav_men_label || 'Men');
+      setVal('sf-ch-qadd', ch.quick_add_label || 'Quick add');
+      setVal('sf-ch-srch-k', ch.search_kicker || 'Search');
+      setVal('sf-ch-srch-p', ch.search_placeholder || '');
+      setVal('sf-ch-srch-e', ch.search_empty_text || '');
+      setVal('sf-ch-nl-p', ch.newsletter_placeholder || 'Email address');
+      setVal('sf-ch-nl-b', ch.newsletter_button_label || 'Join');
+      setVal('sf-ch-nl-ok', ch.newsletter_success || '');
+
+      const th = sfConfig.theme || {};
+      const bindColorPair = (pickerId, hexId, val, fb) => {
+        const c = /^#[0-9a-f]{6}$/i.test(val || '') ? val.toLowerCase() : fb;
+        const pEl = document.getElementById(pickerId);
+        const hEl = document.getElementById(hexId);
+        if (pEl) pEl.value = c;
+        if (hEl) hEl.value = c;
+        if (pEl && hEl && !pEl.dataset.bound) {
+          pEl.dataset.bound = '1';
+          pEl.addEventListener('input', () => { hEl.value = pEl.value; sfPushLivePreview(); });
+          hEl.addEventListener('input', () => {
+            if (/^#[0-9a-f]{6}$/i.test(hEl.value.trim())) { pEl.value = hEl.value.trim(); sfPushLivePreview(); }
+          });
+        }
+      };
+      bindColorPair('sf-th-paper', 'sf-th-paper-hex', th.paper_color, '#ffffff');
+      bindColorPair('sf-th-surface', 'sf-th-surface-hex', th.surface_color, '#ebebeb');
+      bindColorPair('sf-th-ink', 'sf-th-ink-hex', th.ink_color, '#111111');
+      bindColorPair('sf-th-muted', 'sf-th-muted-hex', th.muted_color, '#666666');
+      bindColorPair('sf-th-accent', 'sf-th-accent-hex', th.accent_color, '#111111');
+      bindColorPair('sf-th-line', 'sf-th-line-hex', th.line_color, '#e5e5e5');
+      bindColorPair('sf-th-footer', 'sf-th-footer-hex', th.footer_bg, '#111111');
+      bindColorPair('sf-th-ann-bg', 'sf-th-ann-bg-hex', th.announce_bg, '#111111');
+      bindColorPair('sf-th-ann-fg', 'sf-th-ann-fg-hex', th.announce_fg, '#ffffff');
+      setVal('sf-th-disp-font', th.display_font || 'inter-tight');
+      setVal('sf-th-body-font', th.body_font || 'inter');
+      setVal('sf-th-radius', th.button_radius_px ?? 0);
+      setVal('sf-th-width', th.container_width_px ?? 1440);
+      const resetThBtn = document.getElementById('sf-theme-reset');
+      if (resetThBtn && !resetThBtn.dataset.bound) {
+        resetThBtn.dataset.bound = '1';
+        resetThBtn.addEventListener('click', () => {
+          sfConfig.theme = {
+            paper_color: '#ffffff', surface_color: '#ebebeb', ink_color: '#111111',
+            muted_color: '#666666', accent_color: '#111111', line_color: '#e5e5e5',
+            footer_bg: '#111111', announce_bg: '#111111', announce_fg: '#ffffff',
+            button_radius_px: 0, container_width_px: 1440, display_font: 'inter-tight', body_font: 'inter',
+            header_transparent_hero: true,
+          };
+          renderSfSettingsPanel();
+          sfPushLivePreview();
+        });
+      }
       const shTbody = document.getElementById('sf-ship-rates-tbody');
       if (shTbody) {
         const renderShipRows = () => {
@@ -7968,7 +8224,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     function applySfSectionView(view, shouldPushPreview = false) {
       sfSectionView = view || 'home';
       const isPresets = sfSectionView === 'presets';
-      const isOption = ['header', 'footer', 'shipping', 'contact', 'whatsapp', 'viewers', 'seo', 'copy', 'settings'].includes(sfSectionView);
+      const isOption = ['header', 'footer', 'shipping', 'contact', 'whatsapp', 'viewers', 'seo', 'copy', 'theme', 'settings'].includes(sfSectionView);
       const isBuilder = ['home', 'women', 'men', 'campaigns'].includes(sfSectionView);
       sfPageKey = isOption ? 'settings' : (isPresets ? 'presets' : sfSectionView);
       if (sfUserPreviewPref === null) {
@@ -9693,10 +9949,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           label: document.getElementById('sf-st-label')?.value.trim() || '{buyer} from {city} purchased',
         },
         pdp: {
+          ...(cur.pdp || {}),
           show_reassurance: document.getElementById('sf-pdp-show-reassure')?.checked !== false,
           show_back_in_stock: document.getElementById('sf-pdp-show-notify')?.checked !== false,
           show_reviews: document.getElementById('sf-pdp-show-reviews')?.checked !== false,
           show_wear_it_with: document.getElementById('sf-pdp-show-wear')?.checked !== false,
+          show_colors: document.getElementById('sf-pdp-show-colors')?.checked !== false,
+          show_size_guide: document.getElementById('sf-pdp-show-sg')?.checked !== false,
+          colour_label: document.getElementById('sf-pdp-colour-lbl')?.value.trim() || 'Colour',
+          size_label: document.getElementById('sf-pdp-size-lbl')?.value.trim() || 'Select your size',
+          size_guide_modal_title: document.getElementById('sf-pdp-sg-title')?.value.trim() || 'Size guide',
           select_size_label: document.getElementById('sf-pdp-sel-size')?.value.trim() || 'Select a size',
           add_to_bag_label: document.getElementById('sf-pdp-add-bag')?.value.trim() || 'Add to bag',
           size_guide_label: document.getElementById('sf-pdp-size-guide')?.value.trim() || 'Size guide',
@@ -9715,19 +9977,43 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           notify_sub: document.getElementById('sf-pdp-not-sub')?.value.trim() || '',
           notify_button_label: document.getElementById('sf-pdp-not-btn')?.value.trim() || 'Notify me when restocked',
         },
-        shop_copy: {
-          shop_kicker: document.getElementById('sf-sc-shop-kicker')?.value.trim() || 'The collection',
-          shop_heading: document.getElementById('sf-sc-shop-hd')?.value.trim() || 'Shop',
-          shop_intro: document.getElementById('sf-sc-shop-intro')?.value.trim() || '',
-          shop_empty: document.getElementById('sf-sc-shop-empty')?.value.trim() || '',
-          new_arrivals_kicker: document.getElementById('sf-sc-na-kicker')?.value.trim() || 'Just arrived',
-          new_arrivals_heading: document.getElementById('sf-sc-na-hd')?.value.trim() || 'New Arrivals',
-          new_arrivals_sub: document.getElementById('sf-sc-na-sub')?.value.trim() || '',
-          gifts_kicker: document.getElementById('sf-sc-gift-kicker')?.value.trim() || 'Curated Gifting',
-          gifts_heading: document.getElementById('sf-sc-gift-hd')?.value.trim() || 'Gift Selection',
-          gifts_intro: document.getElementById('sf-sc-gift-intro')?.value.trim() || '',
-        },
+        shop_copy: (() => {
+          const [clrTxt, doneTxt] = (document.getElementById('sf-sc-clear-done')?.value || 'Clear all, Done').split(',').map((s) => s.trim());
+          return {
+            ...(cur.shop_copy || {}),
+            shop_kicker: document.getElementById('sf-sc-shop-kicker')?.value.trim() || 'The collection',
+            shop_heading: document.getElementById('sf-sc-shop-hd')?.value.trim() || 'Shop',
+            shop_intro: document.getElementById('sf-sc-shop-intro')?.value.trim() || '',
+            shop_empty: document.getElementById('sf-sc-shop-empty')?.value.trim() || '',
+            new_arrivals_kicker: document.getElementById('sf-sc-na-kicker')?.value.trim() || 'Just arrived',
+            new_arrivals_heading: document.getElementById('sf-sc-na-hd')?.value.trim() || 'New Arrivals',
+            new_arrivals_sub: document.getElementById('sf-sc-na-sub')?.value.trim() || '',
+            gifts_kicker: document.getElementById('sf-sc-gift-kicker')?.value.trim() || 'Curated Gifting',
+            gifts_heading: document.getElementById('sf-sc-gift-hd')?.value.trim() || 'Gift Selection',
+            gifts_intro: document.getElementById('sf-sc-gift-intro')?.value.trim() || '',
+            filter_button_label: document.getElementById('sf-sc-filter-btn')?.value.trim() || 'Filter',
+            sort_label: document.getElementById('sf-sc-sort-lbl')?.value.trim() || 'Sort',
+            sort_featured: document.getElementById('sf-sc-sort-feat')?.value.trim() || 'Featured',
+            sort_price_asc: document.getElementById('sf-sc-sort-asc')?.value.trim() || 'Price: low to high',
+            sort_price_desc: document.getElementById('sf-sc-sort-desc')?.value.trim() || 'Price: high to low',
+            sort_name: document.getElementById('sf-sc-sort-name')?.value.trim() || 'Name',
+            facet_category_label: document.getElementById('sf-sc-fac-cat')?.value.trim() || 'Category',
+            facet_color_label: document.getElementById('sf-sc-fac-col')?.value.trim() || 'Colour',
+            facet_size_label: document.getElementById('sf-sc-fac-size')?.value.trim() || 'Size',
+            facet_fit_label: document.getElementById('sf-sc-fac-fit')?.value.trim() || 'Fit',
+            in_stock_label: document.getElementById('sf-sc-instock')?.value.trim() || 'In stock only',
+            clear_all_label: clrTxt || 'Clear all',
+            done_label: doneTxt || 'Done',
+            plp_default_sub: document.getElementById('sf-sc-plp-sub')?.value.trim() || '',
+            plp_new_in_sub: document.getElementById('sf-sc-plp-ni-sub')?.value.trim() || '',
+            plp_empty_drop_title: document.getElementById('sf-sc-plp-emp-t')?.value.trim() || '',
+            journal_kicker: document.getElementById('sf-sc-j-kicker')?.value.trim() || 'Stories',
+            journal_heading: document.getElementById('sf-sc-j-hd')?.value.trim() || 'Journal',
+            journal_sub: document.getElementById('sf-sc-j-sub')?.value.trim() || '',
+          };
+        })(),
         commerce_copy: {
+          ...(cur.commerce_copy || {}),
           drawer_title: document.getElementById('sf-cc-dr-title')?.value.trim() || 'Item added to your cart',
           drawer_view_cart_label: document.getElementById('sf-cc-dr-cart')?.value.trim() || 'View cart',
           drawer_checkout_label: document.getElementById('sf-cc-dr-co')?.value.trim() || 'Check out',
@@ -9737,9 +10023,55 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           cart_heading: document.getElementById('sf-cc-cart-hd')?.value.trim() || 'Bag',
           cart_checkout_label: document.getElementById('sf-cc-cart-co')?.value.trim() || 'Checkout',
           cart_save_label: document.getElementById('sf-cc-cart-save')?.value.trim() || '',
+          cart_empty_text: document.getElementById('sf-cc-cart-empty')?.value.trim() || 'Your bag is empty.',
+          cart_empty_cta: document.getElementById('sf-cc-cart-emp-cta')?.value.trim() || 'Explore the collection',
+          cart_total_label: document.getElementById('sf-cc-cart-total')?.value.trim() || 'Estimated total',
           checkout_kicker: document.getElementById('sf-cc-co-kicker')?.value.trim() || 'Checkout',
           checkout_heading: document.getElementById('sf-cc-co-hd')?.value.trim() || 'Checkout',
           checkout_lede: document.getElementById('sf-cc-co-lede')?.value.trim() || '',
+          checkout_details_heading: document.getElementById('sf-cc-co-det')?.value.trim() || 'Your details',
+          checkout_address_heading: document.getElementById('sf-cc-co-addr')?.value.trim() || 'Shipping address',
+          checkout_submit_label: document.getElementById('sf-cc-co-sub')?.value.trim() || 'Place order & pay',
+          checkout_payment_note: document.getElementById('sf-cc-co-paynote')?.value.trim() || '',
+          checkout_summary_heading: document.getElementById('sf-cc-co-sum')?.value.trim() || 'Order summary',
+          checkout_coupon_apply: document.getElementById('sf-cc-co-apply')?.value.trim() || 'Apply',
+          lookup_heading: document.getElementById('sf-cc-lk-hd')?.value.trim() || 'Order lookup',
+          lookup_sub: document.getElementById('sf-cc-lk-sub')?.value.trim() || '',
+          lookup_button_label: document.getElementById('sf-cc-lk-btn')?.value.trim() || 'Look up order',
+          success_heading: document.getElementById('sf-cc-suc-hd')?.value.trim() || 'Order received',
+          success_body: document.getElementById('sf-cc-suc-body')?.value.trim() || '',
+          wishlist_heading: document.getElementById('sf-cc-wl-hd')?.value.trim() || 'Wishlist',
+          wishlist_empty_text: document.getElementById('sf-cc-wl-emp')?.value.trim() || '',
+          not_found_body: document.getElementById('sf-cc-404-body')?.value.trim() || 'We couldn’t find that page.',
+          not_found_cta: document.getElementById('sf-cc-404-cta')?.value.trim() || 'Back to shop',
+        },
+        chrome_copy: {
+          ...(cur.chrome_copy || {}),
+          nav_women_label: document.getElementById('sf-ch-nav-w')?.value.trim() || 'Women',
+          nav_men_label: document.getElementById('sf-ch-nav-m')?.value.trim() || 'Men',
+          quick_add_label: document.getElementById('sf-ch-qadd')?.value.trim() || 'Quick add',
+          search_kicker: document.getElementById('sf-ch-srch-k')?.value.trim() || 'Search',
+          search_placeholder: document.getElementById('sf-ch-srch-p')?.value.trim() || '',
+          search_empty_text: document.getElementById('sf-ch-srch-e')?.value.trim() || '',
+          newsletter_placeholder: document.getElementById('sf-ch-nl-p')?.value.trim() || 'Email address',
+          newsletter_button_label: document.getElementById('sf-ch-nl-b')?.value.trim() || 'Join',
+          newsletter_success: document.getElementById('sf-ch-nl-ok')?.value.trim() || '',
+        },
+        theme: {
+          ...(cur.theme || {}),
+          paper_color: document.getElementById('sf-th-paper-hex')?.value.trim() || '#ffffff',
+          surface_color: document.getElementById('sf-th-surface-hex')?.value.trim() || '#ebebeb',
+          ink_color: document.getElementById('sf-th-ink-hex')?.value.trim() || '#111111',
+          muted_color: document.getElementById('sf-th-muted-hex')?.value.trim() || '#666666',
+          accent_color: document.getElementById('sf-th-accent-hex')?.value.trim() || '#111111',
+          line_color: document.getElementById('sf-th-line-hex')?.value.trim() || '#e5e5e5',
+          footer_bg: document.getElementById('sf-th-footer-hex')?.value.trim() || '#111111',
+          announce_bg: document.getElementById('sf-th-ann-bg-hex')?.value.trim() || '#111111',
+          announce_fg: document.getElementById('sf-th-ann-fg-hex')?.value.trim() || '#ffffff',
+          display_font: document.getElementById('sf-th-disp-font')?.value || 'inter-tight',
+          body_font: document.getElementById('sf-th-body-font')?.value || 'inter',
+          button_radius_px: Math.max(0, Math.min(24, Number(document.getElementById('sf-th-radius')?.value ?? 0))),
+          container_width_px: Math.max(1100, Math.min(1680, Number(document.getElementById('sf-th-width')?.value ?? 1440))),
         },
         pages: cleanPages,
         custom_pages: cleanCustomPages,
