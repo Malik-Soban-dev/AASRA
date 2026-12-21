@@ -1413,6 +1413,27 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                   <div><label class="muted">Dispatch Lead Time (business days)</label><input id="sf-ship-days" type="number" min="1" max="30" style="width:100%;" /></div>
                   <div><label class="muted">Checkout Shipping Note</label><input id="sf-ship-notes" type="text" style="width:100%;" /></div>
                 </div>
+                <div style="margin:12px 0 10px; padding:10px 12px; border:1px solid var(--line); border-radius:6px; background:#faf9f7;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+                    <div>
+                      <strong style="font-size:12.5px;">Product Page Delivery Estimate Box</strong>
+                      <div class="muted" style="font-size:11.5px;">Every price and label shown inside the product page delivery box comes live from these fields and the city table below. Clear Courier or Courier Prefix to hide the courier badge.</div>
+                    </div>
+                    <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;">
+                      <input id="sf-ship-est-enabled" type="checkbox" checked /> Show Box
+                    </label>
+                  </div>
+                  <div class="form-row">
+                    <div><label class="muted">Box Heading</label><input id="sf-ship-est-title" type="text" placeholder="Delivery Estimate" style="width:100%;" /></div>
+                    <div><label class="muted">Courier Prefix (blank hides badge)</label><input id="sf-ship-courier-prefix" type="text" placeholder="Via" style="width:100%;" /></div>
+                    <div><label class="muted">Free Shipping Label</label><input id="sf-ship-free-label" type="text" placeholder="Complimentary shipping" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Threshold Hint (<code>{'{threshold}'}</code>)</label><input id="sf-ship-thresh-tpl" type="text" placeholder="Free over PKR {threshold}" style="width:100%;" /></div>
+                    <div><label class="muted">Arrival Text (<code>{'{days}'}</code>)</label><input id="sf-ship-arrival-tpl" type="text" placeholder="Arrives in {days} business days" style="width:100%;" /></div>
+                    <div><label class="muted">Dispatch Text (<code>{'{dispatch}'}</code>, blank hides)</label><input id="sf-ship-dispatch-tpl" type="text" placeholder="Dispatched within {dispatch} days" style="width:100%;" /></div>
+                  </div>
+                </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin:8px 0 6px;">
                   <strong>City-by-City Flat Rates</strong>
                   <button type="button" class="btn btn-ghost btn-sm" id="sf-ship-add-city">+ Add City</button>
@@ -7662,6 +7683,20 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (shDays) shDays.value = sfConfig.shipping.dispatch_time_days ?? 2;
       const shNotes = document.getElementById('sf-ship-notes');
       if (shNotes) shNotes.value = sfConfig.shipping.notes || '';
+      const shEstEn = document.getElementById('sf-ship-est-enabled');
+      if (shEstEn) shEstEn.checked = sfConfig.shipping.estimator_enabled !== false;
+      const shEstTitle = document.getElementById('sf-ship-est-title');
+      if (shEstTitle) shEstTitle.value = sfConfig.shipping.estimator_title || 'Delivery Estimate';
+      const shCourPref = document.getElementById('sf-ship-courier-prefix');
+      if (shCourPref) shCourPref.value = sfConfig.shipping.courier_prefix !== undefined ? sfConfig.shipping.courier_prefix : 'Via';
+      const shFreeLbl = document.getElementById('sf-ship-free-label');
+      if (shFreeLbl) shFreeLbl.value = sfConfig.shipping.free_label || 'Complimentary shipping';
+      const shThreshTpl = document.getElementById('sf-ship-thresh-tpl');
+      if (shThreshTpl) shThreshTpl.value = sfConfig.shipping.threshold_template !== undefined ? sfConfig.shipping.threshold_template : 'Free over PKR {threshold}';
+      const shArrTpl = document.getElementById('sf-ship-arrival-tpl');
+      if (shArrTpl) shArrTpl.value = sfConfig.shipping.arrival_template || 'Arrives in {days} business days';
+      const shDispTpl = document.getElementById('sf-ship-dispatch-tpl');
+      if (shDispTpl) shDispTpl.value = sfConfig.shipping.dispatch_template !== undefined ? sfConfig.shipping.dispatch_template : 'Dispatched within {dispatch} days';
       const shTbody = document.getElementById('sf-ship-rates-tbody');
       if (shTbody) {
         const renderShipRows = () => {
@@ -7672,7 +7707,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <td><input type="text" class="sfsr-city" value="${esc(r.city || '')}" style="width:100%; min-width:110px;" /></td>
               <td><input type="number" class="sfsr-fee" min="0" value="${Number(r.fee_pkr) || 0}" style="width:95px;" /></td>
               <td><input type="text" class="sfsr-days" value="${esc(r.estimated_days || '2-3')}" style="width:80px;" /></td>
-              <td><input type="text" class="sfsr-cour" value="${esc(r.courier || 'TCS')}" style="width:110px;" /></td>
+              <td><input type="text" class="sfsr-cour" value="${esc(r.courier ?? '')}" placeholder="Optional" style="width:110px;" /></td>
               <td><button type="button" class="btn btn-ghost btn-sm sfsr-del" style="color:var(--bad-fg);">×</button></td>`;
             tr.querySelector('.sfsr-city').addEventListener('input', (e) => { r.city = e.target.value; });
             tr.querySelector('.sfsr-fee').addEventListener('input', (e) => { r.fee_pkr = Math.max(0, Number(e.target.value) || 0); });
@@ -9458,6 +9493,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           free_shipping_threshold_pkr: Math.max(0, Number(document.getElementById('sf-ship-threshold')?.value) || 0),
           dispatch_time_days: Math.max(1, Number(document.getElementById('sf-ship-days')?.value) || 2),
           notes: document.getElementById('sf-ship-notes')?.value.trim() || '',
+          estimator_enabled: document.getElementById('sf-ship-est-enabled')?.checked !== false,
+          estimator_title: document.getElementById('sf-ship-est-title')?.value.trim() || 'Delivery Estimate',
+          courier_prefix: document.getElementById('sf-ship-courier-prefix')?.value.trim() ?? '',
+          free_label: document.getElementById('sf-ship-free-label')?.value.trim() || 'Complimentary shipping',
+          threshold_template: document.getElementById('sf-ship-thresh-tpl')?.value.trim() ?? '',
+          arrival_template: document.getElementById('sf-ship-arrival-tpl')?.value.trim() || 'Arrives in {days} business days',
+          dispatch_template: document.getElementById('sf-ship-dispatch-tpl')?.value.trim() ?? '',
           rates: cur.shipping?.rates || [],
         },
         seo: {
