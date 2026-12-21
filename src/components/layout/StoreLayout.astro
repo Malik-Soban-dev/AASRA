@@ -227,6 +227,18 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
       <span class="as-wa-tooltip" data-wa-label>WhatsApp Help</span>
     </a>
 
+    <!-- Live & simulated recent purchase notification -->
+    <aside class="as-sales-toast" id="as-sales-toast" transition:persist role="status" aria-live="polite" hidden>
+      <img class="as-sales-toast-img" id="as-sales-toast-img" src="/images/placeholder.svg" alt="" width="44" height="56" loading="lazy" />
+      <div class="as-sales-toast-body">
+        <span class="as-sales-toast-kicker"><span class="as-live-dot" aria-hidden="true"></span><span id="as-sales-toast-kicker">Recent Order</span></span>
+        <span class="as-sales-toast-buyer" id="as-sales-toast-buyer"></span>
+        <a class="as-sales-toast-product" id="as-sales-toast-product" href="/shop"></a>
+        <span class="as-sales-toast-meta" id="as-sales-toast-meta"></span>
+      </div>
+      <button type="button" class="as-sales-toast-close" id="as-sales-toast-close" aria-label="Dismiss purchase notification">×</button>
+    </aside>
+
     <!-- Added-to-bag confirmation: slides in after an add, like the reference's cart drawer -->
     <aside class="as-added" id="as-added" transition:persist role="dialog" aria-modal="false" aria-labelledby="as-added-title" aria-hidden="true" inert>
       <div class="as-added-head">
@@ -2585,6 +2597,159 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           }
         } catch {}
       };
+
+      // Live + dummy recent purchase notifications (configurable from /admin -> Storefront Options -> Live Viewers & Sales)
+      (() => {
+        if (window.__aasraSalesToastBooted) return;
+        window.__aasraSalesToastBooted = true;
+        const DISMISS_KEY = 'aasra_sales_toast_dismissed';
+        const BLOCKED_PATHS = /^\/(cart|checkout|admin|order-lookup|order-success|pay-balance|payment-cancelled)(\/|$)/i;
+        let salesQueue = [];
+        let salesIdx = 0;
+        let cfgState = { enabled: true, interval_sec: 22, duration_sec: 6, label: '{buyer} from {city} purchased' };
+        let showTimer = null;
+        let hideTimer = null;
+        let hovered = false;
+        let lastFetchMs = 0;
+
+        const isDismissed = () => {
+          try { return sessionStorage.getItem(DISMISS_KEY) === '1'; } catch { return false; }
+        };
+        const isPageEligible = () => !BLOCKED_PATHS.test(window.location.pathname || '/');
+
+        const hideToast = () => {
+          const el = document.getElementById('as-sales-toast');
+          if (!el) return;
+          el.classList.remove('is-visible');
+          if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        };
+
+        const scheduleNext = (delayMs) => {
+          if (showTimer) clearTimeout(showTimer);
+          showTimer = setTimeout(tickToast, Math.max(4000, delayMs));
+        };
+
+        const fetchSales = async (force = false) => {
+          const now = Date.now();
+          if (!force && salesQueue.length && now - lastFetchMs < 120000) return;
+          try {
+            const r = await fetch('/api/recent-sales', { cache: 'no-store' });
+            const d = await r.json();
+            if (!d?.ok) return;
+            lastFetchMs = Date.now();
+            cfgState = {
+              enabled: d.enabled !== false,
+              interval_sec: Math.max(8, Number(d.interval_sec) || 22),
+              duration_sec: Math.max(3, Number(d.duration_sec) || 6),
+              label: d.label || '{buyer} from {city} purchased',
+            };
+            if (!cfgState.enabled || !Array.isArray(d.sales) || !d.sales.length) {
+              salesQueue = [];
+              hideToast();
+              const el = document.getElementById('as-sales-toast');
+              if (el) el.hidden = true;
+              return;
+            }
+            salesQueue = d.sales;
+            if (salesIdx >= salesQueue.length) salesIdx = 0;
+          } catch {}
+        };
+
+        const tickToast = async () => {
+          if (isDismissed() || !isPageEligible()) {
+            hideToast();
+            return;
+          }
+          if (document.visibilityState === 'hidden') {
+            scheduleNext(8000);
+            return;
+          }
+          await fetchSales(false);
+          const el = document.getElementById('as-sales-toast');
+          if (!el || !cfgState.enabled || !salesQueue.length) {
+            scheduleNext(20000);
+            return;
+          }
+          const item = salesQueue[salesIdx % salesQueue.length];
+          salesIdx = (salesIdx + 1) % salesQueue.length;
+
+          const img = document.getElementById('as-sales-toast-img');
+          const kicker = document.getElementById('as-sales-toast-kicker');
+          const buyerEl = document.getElementById('as-sales-toast-buyer');
+          const prodEl = document.getElementById('as-sales-toast-product');
+          const metaEl = document.getElementById('as-sales-toast-meta');
+
+          if (img) {
+            img.src = item.image || '/images/placeholder.svg';
+            img.alt = item.product_name || '';
+          }
+          if (kicker) kicker.textContent = item.source === 'live' ? 'Verified Order' : 'Recent Order';
+          if (buyerEl) {
+            buyerEl.textContent = String(cfgState.label || '{buyer} from {city} purchased')
+              .replace(/\{buyer\}/g, item.buyer || 'A shopper')
+              .replace(/\{city\}/g, item.city || 'Pakistan');
+          }
+          if (prodEl) {
+            prodEl.textContent = item.product_name || 'AASRA Piece';
+            prodEl.href = item.url || '/shop';
+          }
+          if (metaEl) {
+            const priceStr = item.price_pkr ? `PKR ${Number(item.price_pkr).toLocaleString('en-PK')} · ` : '';
+            metaEl.textContent = `${priceStr}${item.time_ago || 'Recently'}`;
+          }
+
+          el.hidden = false;
+          requestAnimationFrame(() => el.classList.add('is-visible'));
+
+          const durMs = Math.max(3000, (Number(cfgState.duration_sec) || 6) * 1000);
+          if (hideTimer) clearTimeout(hideTimer);
+          const scheduleHide = () => {
+            hideTimer = setTimeout(() => {
+              if (hovered) return scheduleHide();
+              hideToast();
+              scheduleNext(Math.max(8000, (Number(cfgState.interval_sec) || 22) * 1000));
+            }, durMs);
+          };
+          scheduleHide();
+        };
+
+        const bindToastControls = () => {
+          const el = document.getElementById('as-sales-toast');
+          const closeBtn = document.getElementById('as-sales-toast-close');
+          if (el && !el.dataset.bound) {
+            el.dataset.bound = '1';
+            el.addEventListener('mouseenter', () => { hovered = true; });
+            el.addEventListener('mouseleave', () => { hovered = false; });
+          }
+          if (closeBtn && !closeBtn.dataset.bound) {
+            closeBtn.dataset.bound = '1';
+            closeBtn.addEventListener('click', () => {
+              try { sessionStorage.setItem(DISMISS_KEY, '1'); } catch {}
+              hideToast();
+              if (el) el.hidden = true;
+              if (showTimer) clearTimeout(showTimer);
+            });
+          }
+        };
+
+        const bootToast = () => {
+          bindToastControls();
+          if (isDismissed() || !isPageEligible()) {
+            hideToast();
+            const el = document.getElementById('as-sales-toast');
+            if (el) el.hidden = true;
+            return;
+          }
+          scheduleNext(4500);
+        };
+
+        window.addEventListener('aasra:layout', () => {
+          lastFetchMs = 0;
+          fetchSales(true);
+        });
+        document.addEventListener('astro:page-load', bootToast);
+        bootToast();
+      })();
     </script>
   </body>
 </html>
