@@ -153,16 +153,16 @@ const jsonLd = [
           <p class="as-stock-note" id="as-stock-note" aria-live="polite" hidden></p>
           <p class="as-muted" style="margin-top:var(--as-s3);font-size:.8rem">
             True to size. Between sizes? Take the larger.
-            <button type="button" id="as-open-size-guide" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;margin-left:4px;">Size guide</button>
+            <button type="button" id="as-open-size-guide" data-sf-text="pdp.size_guide_label" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;margin-left:4px;">Size guide</button>
           </p>
         </div>
 
         <div class="as-pdp-actions">
-          <button type="button" class="as-btn as-btn--solid as-btn--block" id="as-add-btn" disabled>Select a size</button>
+          <button type="button" class="as-btn as-btn--solid as-btn--block" id="as-add-btn" disabled data-sf-text="pdp.select_size_label">Select a size</button>
           <BackInStockBox slug={product.slug} productName={product.name} />
           <DeliveryEstimator pricePkr={product.price_pkr} idPrefix="pdp" />
-          <a class="as-link" href="/shipping" style="justify-self:center">Shipping & returns</a>
-          <ul class="as-pdp-reassure" aria-label="Shipping and returns at a glance">
+          <a class="as-link" href="/shipping" style="justify-self:center" data-sf-text="pdp.shipping_heading">Shipping & returns</a>
+          <ul class="as-pdp-reassure" aria-label="Shipping and returns at a glance" data-sf-section="pdp.show_reassurance" data-sf-bullets="pdp.reassurance_bullets">
             <li>Prepaid online only (no COD) — your money is our amanah</li>
             <li data-shipping-threshold-line>Complimentary shipping on orders above PKR {shippingRates.free_shipping_threshold_pkr.toLocaleString()}</li>
             <li>Returns accepted within 7 days of delivery</li>
@@ -173,24 +173,25 @@ const jsonLd = [
         <div class="as-accordion">
           {product.details?.length > 0 && (
             <details class="as-accordion-item" open>
-              <summary>Details</summary>
+              <summary data-sf-text="pdp.details_heading">Details</summary>
               <ul class="as-accordion-body">
                 {product.details.map((d) => <li>{d}</li>)}
               </ul>
             </details>
           )}
           <details class="as-accordion-item">
-            <summary>Fabric & care</summary>
+            <summary data-sf-text="pdp.fabric_heading">Fabric & care</summary>
             <div class="as-accordion-body">
               <p>{product.fabric}</p>
               <p style="margin-top:.5rem">{product.care}</p>
             </div>
           </details>
           <details class="as-accordion-item">
-            <summary>Shipping & returns</summary>
+            <summary data-sf-text="pdp.shipping_heading">Shipping & returns</summary>
             <div class="as-accordion-body">
-              <p>Dispatched within 2 business days across Pakistan via TCS. Complimentary shipping over PKR {shippingRates.free_shipping_threshold_pkr.toLocaleString()}.</p>
-              <p style="margin-top:.5rem">Prepaid online only (no Cash on Delivery) — your money is our amanah. Returns accepted within 7 days of delivery. See <a href="/return-policy" style="text-decoration:underline">returns policy</a>.</p>
+              <p data-sf-text="pdp.shipping_body_top">Dispatched within {shippingRates.dispatch_time_days || 2} business days across Pakistan. Complimentary shipping over PKR {shippingRates.free_shipping_threshold_pkr.toLocaleString()}.</p>
+              <p style="margin-top:.5rem" data-sf-text="pdp.shipping_body_bottom">Prepaid online only (no Cash on Delivery) — your money is our amanah. Returns accepted within 7 days of delivery.</p>
+              <p style="margin-top:.4rem"><a href="/return-policy" style="text-decoration:underline">View full returns policy</a></p>
             </div>
           </details>
         </div>
@@ -205,6 +206,9 @@ const jsonLd = [
     title="Wear it with"
     products={related}
     link={{ label: 'Shop all', href: `/${product.gender}` }}
+    sectionSfKey="pdp.show_wear_it_with"
+    kickerSfKey="pdp.wear_with_kicker"
+    titleSfKey="pdp.wear_with_heading"
   />
 
   <section class="as-sec" id="as-recently-viewed" hidden aria-label="Recently viewed products">
@@ -448,9 +452,12 @@ const jsonLd = [
         return;
       }
 
+      const pdpCopy = window.__aasraLayout?.pdp || {};
+      const selLbl = pdpCopy.select_size_label || 'Select a size';
+      const addLbl = pdpCopy.add_to_bag_label || 'Add to bag';
       const isInBag = !!sku && inBag(sku);
-      addBtn.textContent = !size ? 'Select a size' : isInBag ? 'Already in your bag — view bag' : `Add to bag — ${size}`;
-      stickyAdd.textContent = !size ? 'Select a size' : isInBag ? 'In your bag' : 'Add to bag';
+      addBtn.textContent = !size ? selLbl : isInBag ? 'Already in your bag — view bag' : `${addLbl} — ${size}`;
+      stickyAdd.textContent = !size ? selLbl : isInBag ? 'In your bag' : addLbl;
       addBtn.disabled = !size;
       stickyAdd.disabled = !size;
 

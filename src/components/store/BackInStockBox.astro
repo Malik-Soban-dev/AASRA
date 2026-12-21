@@ -6,15 +6,16 @@ const { slug = '', productName = '' } = Astro.props;
 <div
   class="as-notify-box"
   id="as-notify-box"
+  data-sf-section="pdp.show_back_in_stock"
   data-notify-slug={slug}
   data-notify-name={productName}
   hidden
 >
   <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-    <p class="as-kicker" style="margin:0;">Notify me when restocked</p>
+    <p class="as-kicker" style="margin:0;" data-sf-text="pdp.notify_kicker">Notify me when restocked</p>
     <span class="as-muted" id="as-notify-variant-lbl" style="font-size:0.78rem;"></span>
   </div>
-  <p class="as-muted" style="font-size:0.84rem; margin:4px 0 10px;">
+  <p class="as-muted" style="font-size:0.84rem; margin:4px 0 10px;" data-sf-text="pdp.notify_sub">
     Select your sold-out size and we’ll email you the moment it’s back.
   </p>
   <form id="as-notify-form" class="as-notify-form">
@@ -22,7 +23,7 @@ const { slug = '', productName = '' } = Astro.props;
     <input type="email" id="as-notify-email" required placeholder="you@example.com" aria-label="Email for restock notification" />
     <input type="tel" id="as-notify-phone" placeholder="WhatsApp (optional, 03XX…)" aria-label="Optional WhatsApp phone" />
     {TURNSTILE_SITEKEY && <div class="cf-turnstile" id="as-notify-turnstile" data-sitekey={TURNSTILE_SITEKEY}></div>}
-    <button type="submit" class="as-btn as-btn--outline as-btn--block" id="as-notify-submit">Notify me when restocked</button>
+    <button type="submit" class="as-btn as-btn--outline as-btn--block" id="as-notify-submit" data-sf-text="pdp.notify_button_label">Notify me when restocked</button>
     <p class="as-muted" id="as-notify-msg" aria-live="polite" style="font-size:0.82rem; margin:0;"></p>
   </form>
 </div>
@@ -61,6 +62,10 @@ const { slug = '', productName = '' } = Astro.props;
       window.aasraSyncNotifyVariants = function ({ slug, productName, outVariants } = {}) {
         if (slug) box.dataset.notifySlug = slug;
         if (productName) box.dataset.notifyName = productName;
+        if (window.__aasraLayout?.pdp?.show_back_in_stock === false) {
+          box.hidden = true;
+          return;
+        }
         outItems = Array.isArray(outVariants) ? outVariants.filter((v) => v && v.sku) : [];
         if (!outItems.length) {
           box.hidden = true;

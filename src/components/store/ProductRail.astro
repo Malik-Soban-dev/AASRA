@@ -4,14 +4,14 @@
  * Usage: <ProductRail title="New in" products={...} link={{label, href}} />
  */
 import ProductCard from './ProductCard.astro';
-const { title, kicker, products = [], link, class: cls } = Astro.props;
+const { title, kicker, products = [], link, class: cls, sectionSfKey, kickerSfKey, titleSfKey } = Astro.props;
 ---
 
-<section class:list={['as-section container', cls]}>
+<section class:list={['as-section container', cls]} data-sf-section={sectionSfKey || undefined}>
   <div class="as-section-head as-reveal">
     <div>
-      {kicker && <p class="as-kicker">{kicker}</p>}
-      <h2 class="as-h2">{title}</h2>
+      {kicker && <p class="as-kicker" data-sf-text={kickerSfKey || undefined}>{kicker}</p>}
+      <h2 class="as-h2" data-sf-text={titleSfKey || undefined}>{title}</h2>
     </div>
     <div class="as-rail-nav">
       {link && <a class="as-link" href={link.href}>{link.label}</a>}

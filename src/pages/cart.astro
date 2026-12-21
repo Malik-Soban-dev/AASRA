@@ -12,8 +12,8 @@ const maxFee = Math.max(...fees);
 <StoreLayout noindex title="Your bag — AASRA" description="Review your bag before checkout. Free shipping above PKR 20,000.">
   <section class="as-cc">
     <div class="as-cc-wrap">
-      <p class="as-kicker">Your bag</p>
-      <h1 class="as-display-l as-cc-title">Bag</h1>
+      <p class="as-kicker" data-sf-text="commerce_copy.cart_kicker">Your bag</p>
+      <h1 class="as-display-l as-cc-title" data-sf-text="commerce_copy.cart_heading">Bag</h1>
 
       <div class="as-cc-grid">
         <div class="as-cc-main">
@@ -34,11 +34,11 @@ const maxFee = Math.max(...fees);
             <div class="as-sumrow as-sumrow--total"><dt>Estimated total</dt><dd id="summary-total">PKR 0</dd></div>
           </dl>
 
-          <a class="as-btn as-btn--solid" id="checkout-link" href="/checkout">Checkout</a>
+          <a class="as-btn as-btn--solid" id="checkout-link" href="/checkout" data-sf-text="commerce_copy.cart_checkout_label">Checkout</a>
           <p class="as-line-note is-error" id="cart-block-note" hidden>Please resolve the stock notices before checking out.</p>
 
           <form id="save-bag-form" style="margin-top:var(--as-s5); padding-top:var(--as-s4); border-top:1px solid var(--as-line);">
-            <label class="as-label" for="save-bag-contact" style="font-size:0.78rem; margin-bottom:6px; display:block;">Save bag / remind me later (Email or WhatsApp)</label>
+            <label class="as-label" for="save-bag-contact" data-sf-text="commerce_copy.cart_save_label" style="font-size:0.78rem; margin-bottom:6px; display:block;">Save bag / remind me later (Email or WhatsApp)</label>
             <div style="display:flex; gap:6px; align-items:stretch;">
               <input class="as-input" id="save-bag-contact" type="text" placeholder="you@example.com or 03001234567" style="flex:1; min-width:0; min-height:42px; font-size:0.85rem;" />
               <button type="submit" class="as-btn as-btn--outline" id="save-bag-btn" style="min-height:42px; padding:0.5rem 0.9rem; font-size:0.72rem;">Save</button>
