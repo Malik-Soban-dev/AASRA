@@ -1122,7 +1122,7 @@ export const DEFAULT_STOREFRONT_CONFIG = {
     duration_sec: 6,
     window_hours: 72,
     sim_min_mins: 0,
-    sim_max_mins: 30,
+    sim_max_mins: 3,
     label: '{buyer} from {city} purchased',
   },
   pages: {

@@ -100,13 +100,13 @@ function resolveProductImage(p) {
   return '/images/placeholder.svg';
 }
 
-export function buildSimulatedSales(products, nowMs = Date.now(), count = 6, minMins = 0, maxMins = 30) {
+export function buildSimulatedSales(products, nowMs = Date.now(), count = 6, minMins = 0, maxMins = 3) {
   const list = (Array.isArray(products) ? products : []).filter(
     (p) => p && p.visible !== false && !p.deleted_at && p.slug && p.name
   );
   if (!list.length) return [];
   const lo = Math.max(0, Math.min(1440, Math.round(Number(minMins) || 0)));
-  const hi = Math.max(lo, Math.min(1440, Math.round(Number.isFinite(Number(maxMins)) ? Number(maxMins) : 30)));
+  const hi = Math.max(lo, Math.min(1440, Math.round(Number.isFinite(Number(maxMins)) ? Number(maxMins) : 3)));
   const span = hi - lo + 1;
   const bucket = Math.floor(nowMs / 180000); // rotates every 3 mins
   const total = Math.min(count, Math.max(1, list.length), 8);
@@ -127,7 +127,7 @@ export function buildSimulatedSales(products, nowMs = Date.now(), count = 6, min
     }
     usedSlugs.add(p.slug);
     const buyer = SIM_BUYERS[hashSeed(`b:${bucket}:${i}`) % SIM_BUYERS.length];
-    const minsAgo = lo + (hashSeed(`t:${bucket}:${i}`) % span);
+    const minsAgo = lo + Math.floor(Math.random() * span);
     out.push({
       id: `sim-${bucket}-${i}`,
       source: 'simulated',
@@ -236,7 +236,7 @@ async function loadLiveOrders(db, activeProducts, windowHours, nowMs) {
       url: resolveProductUrl(matchedProd.slug),
       image: resolveProductImage(matchedProd),
       price_pkr: Number(matchedProd.price_pkr || matchedItem?.unit_price_pkr) || 0,
-      time_ago: formatTimeAgo(row.created_at, nowMs),
+      time_ago: 'Just now',
     });
     if (out.length >= 10) break;
   }

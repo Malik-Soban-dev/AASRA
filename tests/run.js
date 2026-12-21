@@ -6159,12 +6159,12 @@ t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, 
   assert.ok(formatTimeAgo(Date.now() - 5 * 60000).includes('5 mins ago'));
 
   const normCfg = normalizeStorefrontConfig({
-    sales_toast: { enabled: true, mode: 'both', interval_sec: 15, duration_sec: 5, window_hours: 48, sim_min_mins: 0, sim_max_mins: 30, label: '{buyer} from {city} got' },
+    sales_toast: { enabled: true, mode: 'both', interval_sec: 15, duration_sec: 5, window_hours: 48, sim_min_mins: 0, sim_max_mins: 3, label: '{buyer} from {city} got' },
   });
   assert.strictEqual(normCfg.sales_toast.mode, 'both');
   assert.strictEqual(normCfg.sales_toast.interval_sec, 15);
   assert.strictEqual(normCfg.sales_toast.sim_min_mins, 0);
-  assert.strictEqual(normCfg.sales_toast.sim_max_mins, 30);
+  assert.strictEqual(normCfg.sales_toast.sim_max_mins, 3);
 
   const productsJson = JSON.parse(src('data/products.json'));
   const sampleProd = productsJson.products[0];
@@ -6212,6 +6212,7 @@ t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, 
   const hybridRes = await (await recentSalesGet({ env: { DB: db } })).json();
   assert.strictEqual(hybridRes.live_count, 1);
   assert.strictEqual(hybridRes.sales[0].source, 'live');
+  assert.strictEqual(hybridRes.sales[0].time_ago, 'Just now');
   assert.strictEqual(hybridRes.sales[0].buyer, 'Maryam T.');
   assert.strictEqual(hybridRes.sales[0].city, 'Lahore');
   assert.strictEqual(hybridRes.sales[0].product_slug, sampleProd.slug);
@@ -6224,15 +6225,16 @@ t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, 
   assert.strictEqual(liveOnlyRes.simulated_count, 0);
   assert.strictEqual(liveOnlyRes.sales.length, 1);
   assert.strictEqual(liveOnlyRes.sales[0].source, 'live');
+  assert.strictEqual(liveOnlyRes.sales[0].time_ago, 'Just now');
 
-  // 4. Dummy / Simulated Only ('simulated') ignores real orders and stays in [sim_min_mins, sim_max_mins]
+  // 4. Dummy / Simulated Only ('simulated') ignores real orders and stays in [sim_min_mins, sim_max_mins] (default 0..3 mins)
   toastCfg.mode = 'simulated';
   toastCfg.sim_min_mins = 0;
-  toastCfg.sim_max_mins = 30;
+  toastCfg.sim_max_mins = 3;
   const simModeRes = await (await recentSalesGet({ env: { DB: db } })).json();
   assert.strictEqual(simModeRes.live_count, 0);
   assert.ok(simModeRes.sales.length > 0 && simModeRes.sales.every((s) => s.source === 'simulated'));
-  assert.ok(simModeRes.sales.every((s) => Number(s.mins_ago) >= 0 && Number(s.mins_ago) <= 30));
+  assert.ok(simModeRes.sales.every((s) => Number(s.mins_ago) >= 0 && Number(s.mins_ago) <= 3));
 
   // 5. Disabled returns empty list
   toastCfg.enabled = false;

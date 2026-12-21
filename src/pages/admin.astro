@@ -1588,7 +1588,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 </div>
                 <div class="form-row" style="margin-top:8px;">
                   <div><label class="muted">Dummy Time Min (mins ago, 0 = "Just now")</label><input id="sf-st-sim-min" type="number" min="0" max="1440" value="0" style="width:100%;" /></div>
-                  <div><label class="muted">Dummy Time Max (mins ago)</label><input id="sf-st-sim-max" type="number" min="0" max="1440" value="30" style="width:100%;" /></div>
+                  <div><label class="muted">Dummy Time Max (mins ago)</label><input id="sf-st-sim-max" type="number" min="0" max="1440" value="3" style="width:100%;" /></div>
                 </div>
                 <div style="margin-top:8px;">
                   <label class="muted">Message Template (use <code>{'{buyer}'}</code> and <code>{'{city}'}</code>)</label>
@@ -7636,7 +7636,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (vwWin) vwWin.value = vw.window_sec ?? 180;
       const vwLbl = document.getElementById('sf-vw-label');
       if (vwLbl) vwLbl.value = vw.label || '{count} people are viewing this right now';
-      const st = sfConfig.sales_toast || { enabled: true, mode: 'both', window_hours: 72, interval_sec: 22, duration_sec: 6, sim_min_mins: 0, sim_max_mins: 30, label: '{buyer} from {city} purchased' };
+      const st = sfConfig.sales_toast || { enabled: true, mode: 'both', window_hours: 72, interval_sec: 22, duration_sec: 6, sim_min_mins: 0, sim_max_mins: 3, label: '{buyer} from {city} purchased' };
       const stEn = document.getElementById('sf-st-enabled');
       if (stEn) stEn.checked = st.enabled !== false;
       const stMode = document.getElementById('sf-st-mode');
@@ -7650,7 +7650,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const stSimMin = document.getElementById('sf-st-sim-min');
       if (stSimMin) stSimMin.value = st.sim_min_mins ?? 0;
       const stSimMax = document.getElementById('sf-st-sim-max');
-      if (stSimMax) stSimMax.value = st.sim_max_mins ?? 30;
+      if (stSimMax) stSimMax.value = st.sim_max_mins ?? 3;
       const stLbl = document.getElementById('sf-st-label');
       if (stLbl) stLbl.value = st.label || '{buyer} from {city} purchased';
 
@@ -9494,7 +9494,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           interval_sec: Math.max(8, Number(document.getElementById('sf-st-interval')?.value ?? 22)),
           duration_sec: Math.max(3, Number(document.getElementById('sf-st-duration')?.value ?? 6)),
           sim_min_mins: Math.max(0, Number(document.getElementById('sf-st-sim-min')?.value ?? 0)),
-          sim_max_mins: Math.max(0, Number(document.getElementById('sf-st-sim-max')?.value ?? 30)),
+          sim_max_mins: Math.max(0, Number(document.getElementById('sf-st-sim-max')?.value ?? 3)),
           label: document.getElementById('sf-st-label')?.value.trim() || '{buyer} from {city} purchased',
         },
         pages: cleanPages,
