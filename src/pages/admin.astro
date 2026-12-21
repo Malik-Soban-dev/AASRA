@@ -6414,9 +6414,12 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     document.getElementById('pdrw-close').addEventListener('click', () => { document.getElementById('prod-drawer-bg').hidden = true; });
     document.getElementById('prod-drawer-bg').addEventListener('click', (e) => { if (e.target.id === 'prod-drawer-bg') document.getElementById('prod-drawer-bg').hidden = true; });
 
-    window.openProductEditor = (pid) => {
+    window.openProductEditor = async (pid, opts = {}) => {
+      if (!Array.isArray(productsList) || !productsList.length) {
+        try { await loadProducts(); } catch {}
+      }
       const p = productsList.find((x) => x.id === pid);
-      if (!p) return;
+      if (!p) { showToast('Product not found in catalog list'); return; }
       document.getElementById('pdrw-id').textContent = `${p.id} — ${p.name}`;
       document.getElementById('pdrw-slug').textContent = `/${p.gender}/${p.category} · slug: ${p.slug}`;
       document.getElementById('pe-id').value = p.id;
@@ -6452,6 +6455,15 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         .forEach((im) => addGalleryRow(peGalleryList, im));
 
       document.getElementById('prod-drawer-bg').hidden = false;
+      if (opts && opts.focusSeo) {
+        setTimeout(() => {
+          const el = document.getElementById('pe-seo-title');
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.focus();
+          }
+        }, 80);
+      }
     };
 
     document.getElementById('prod-edit-form').addEventListener('submit', async (e) => {
@@ -9757,24 +9769,35 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                   </div>
                   <div class="muted" style="font-size:11px; padding-left:14px;">${esc(c.detail)}</div>
                 </div>
-                ${!c.ok && c.fix_tab ? `<button type="button" class="btn btn-ghost btn-sm" data-seo-jump-tab="${esc(c.fix_tab)}" data-seo-jump-view="${esc(c.fix_view || '')}">Fix</button>` : ''}
+                ${!c.ok && c.fix_tab ? `<button type="button" class="btn btn-ghost btn-sm" data-seo-jump-tab="${esc(c.fix_tab)}" data-seo-jump-view="${esc(c.fix_view || '')}" data-seo-fix-id="${esc(c.id)}">Fix</button>` : ''}
               </div>
             `).join('')}
           </div>
         </div>
 
         <div style="margin-bottom:14px;">
-          <strong style="display:block; margin-bottom:6px; font-size:12.5px;">Live Crawler Endpoints (Submit Sitemap &amp; Merchant Feed in Google)</strong>
-          <div style="display:grid; gap:6px;">
+          <strong style="display:block; margin-bottom:6px; font-size:12.5px;">Live Crawler Endpoints &amp; Google Setup (External Consoles)</strong>
+          <div style="display:grid; gap:6px; margin-bottom:8px;">
             ${epRow('Dynamic Sitemap + Image Sitemap', ep.sitemap_url || 'https://aasra.shop/sitemap.xml', `${ep.sitemap_urls_count ?? 0} URLs`)}
             ${epRow('Google Merchant Center Free Listings Feed', ep.merchant_feed_url || 'https://aasra.shop/feeds/google-merchant.xml', `${ep.merchant_items_count ?? 0} products (PKR)`)}
             ${epRow('Robots.txt (Allows /api/media/ photos)', ep.robots_url || 'https://aasra.shop/robots.txt', '')}
             ${epRow('AI Search Guide (llms.txt)', ep.llms_url || 'https://aasra.shop/llms.txt', '')}
           </div>
+          <div style="padding:10px 12px; border:1px solid var(--line); border-radius:6px; background:#faf9f7; font-size:12px; line-height:1.55;">
+            <strong>Where to submit your feeds in Google:</strong>
+            <div style="margin-top:4px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <span>1. <strong>Google Search Console:</strong> Paste your HTML verification tag above → <em>Save &amp; Publish</em> → submit <code class="mono">/sitemap.xml</code>.</span>
+              <a href="https://search.google.com/search-console" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">Open Search Console ↗</a>
+            </div>
+            <div style="margin-top:4px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <span>2. <strong>Google Merchant Center:</strong> In Products → Feeds → Add from URL, paste <code class="mono">https://aasra.shop/feeds/google-merchant.xml</code> for Free Shopping Listings.</span>
+              <a href="https://merchants.google.com" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="text-decoration:none;">Open Merchant Center ↗</a>
+            </div>
+          </div>
         </div>
 
         ${(missProds.length || missPages.length || missPosts.length) ? `
-          <div style="margin-bottom:14px;">
+          <div id="seo-missing-table" style="margin-bottom:14px;">
             <strong style="display:block; margin-bottom:6px; font-size:12.5px;">Items Missing Custom SEO (${missProds.length} products · ${missPages.length} pages · ${missPosts.length} posts shown)</strong>
             <div style="max-height:220px; overflow:auto; border:1px solid var(--line); border-radius:6px; background:#fff;">
               <table style="width:100%; border-collapse:collapse; font-size:12px;">
@@ -9842,15 +9865,57 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       });
       body.querySelectorAll('[data-seo-fix-prod]').forEach((b) => {
         b.addEventListener('click', () => {
-          if (typeof window.openProductEditor === 'function') window.openProductEditor(b.dataset.seoFixProd);
+          if (typeof window.openProductEditor === 'function') window.openProductEditor(b.dataset.seoFixProd, { focusSeo: true });
         });
       });
+      const focusSeoField = (fieldId) => {
+        if (!fieldId) return;
+        setTimeout(() => {
+          const el = document.getElementById(fieldId);
+          if (!el) return;
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (typeof el.focus === 'function') el.focus();
+          const prevOutline = el.style.outline;
+          el.style.outline = '2px solid #111';
+          setTimeout(() => { el.style.outline = prevOutline; }, 1600);
+        }, 90);
+      };
       body.querySelectorAll('[data-seo-jump-tab]').forEach((b) => {
         b.addEventListener('click', () => {
           const t = b.dataset.seoJumpTab;
           const v = b.dataset.seoJumpView;
-          if (t === 'storefront' && v && typeof window.jumpToStorefrontView === 'function') return window.jumpToStorefrontView(v);
-          if (typeof window.jumpToTab === 'function') return window.jumpToTab(t);
+          const fid = b.dataset.seoFixId || '';
+          if (fid === 'indexnow_key') {
+            document.getElementById('sf-seo-gen-idx')?.click();
+            focusSeoField('sf-seo-indexnow');
+            return;
+          }
+          if (fid === 'product_seo') {
+            const tbl = document.getElementById('seo-missing-table');
+            if (tbl) {
+              tbl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              const firstEdit = tbl.querySelector('[data-seo-fix-prod]');
+              if (firstEdit) firstEdit.focus();
+              return;
+            }
+          }
+          if (t === 'storefront' && v && typeof window.jumpToStorefrontView === 'function') {
+            window.jumpToStorefrontView(v);
+            const fieldMap = {
+              home_title: 'sf-seo-title',
+              home_desc: 'sf-seo-desc',
+              og_image: 'sf-seo-og',
+              gsc_verify: 'sf-seo-gsv',
+              analytics: 'sf-seo-ga4',
+              social_sameas: 'sf-ct-ig',
+            };
+            focusSeoField(fieldMap[fid] || '');
+            return;
+          }
+          if (typeof window.jumpToTab === 'function') {
+            window.jumpToTab(t);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
         });
       });
     }
