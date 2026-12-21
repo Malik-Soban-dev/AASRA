@@ -74,6 +74,21 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
       (() => {
         const l = window.__AASRA_LAYOUT__;
         if (!l || typeof l !== 'object') return;
+        const th = l.theme;
+        if (th && typeof th === 'object') {
+          const rs = document.documentElement.style;
+          if (th.paper_color) { rs.setProperty('--as-paper', th.paper_color); rs.setProperty('--as-canvas', th.paper_color); }
+          if (th.surface_color) rs.setProperty('--as-sand', th.surface_color);
+          if (th.ink_color) rs.setProperty('--as-ink', th.ink_color);
+          if (th.muted_color) rs.setProperty('--as-graphite', th.muted_color);
+          if (th.accent_color) rs.setProperty('--as-clay', th.accent_color);
+          if (th.line_color) rs.setProperty('--as-line', th.line_color);
+          if (th.footer_bg) rs.setProperty('--as-olive', th.footer_bg);
+          if (th.announce_bg) rs.setProperty('--as-announce-bg', th.announce_bg);
+          if (th.announce_fg) rs.setProperty('--as-announce-fg', th.announce_fg);
+          if (Number.isFinite(Number(th.button_radius_px))) rs.setProperty('--as-radius', `${Number(th.button_radius_px)}px`);
+          if (Number.isFinite(Number(th.container_width_px))) rs.setProperty('--as-container', `${Number(th.container_width_px)}px`);
+        }
         const isLiveNow = (it) => {
           if (!it || it.enabled === false) return false;
           const now = Date.now();
@@ -501,7 +516,8 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           openBtn.type = 'button';
           openBtn.className = 'as-btn as-btn--outline';
           openBtn.dataset.quickOpen = '';
-          openBtn.textContent = 'Quick add';
+          openBtn.dataset.sfText = 'chrome_copy.quick_add_label';
+          openBtn.textContent = window.__aasraLayout?.chrome_copy?.quick_add_label || 'Quick add';
           q.appendChild(openBtn);
           const szRow = document.createElement('div');
           szRow.className = 'as-sizes';
@@ -1731,6 +1747,67 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           }
         }
         window.__aasraLayout = layout;
+        if (layout.theme && typeof layout.theme === 'object') {
+          const th = layout.theme;
+          const rs = document.documentElement.style;
+          if (th.paper_color) { rs.setProperty('--as-paper', th.paper_color); rs.setProperty('--as-canvas', th.paper_color); }
+          if (th.surface_color) rs.setProperty('--as-sand', th.surface_color);
+          if (th.ink_color) rs.setProperty('--as-ink', th.ink_color);
+          if (th.muted_color) rs.setProperty('--as-graphite', th.muted_color);
+          if (th.accent_color) rs.setProperty('--as-clay', th.accent_color);
+          if (th.line_color) rs.setProperty('--as-line', th.line_color);
+          if (th.footer_bg) rs.setProperty('--as-olive', th.footer_bg);
+          if (th.announce_bg) rs.setProperty('--as-announce-bg', th.announce_bg);
+          if (th.announce_fg) rs.setProperty('--as-announce-fg', th.announce_fg);
+          if (Number.isFinite(Number(th.button_radius_px))) rs.setProperty('--as-radius', `${Number(th.button_radius_px)}px`);
+          if (Number.isFinite(Number(th.container_width_px))) rs.setProperty('--as-container', `${Number(th.container_width_px)}px`);
+          const dispMap = {
+            'inter-tight': "'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+            'cormorant': "'Cormorant Garamond', Georgia, serif",
+            'playfair': "'Playfair Display', Georgia, serif",
+            'dm-serif': "'DM Serif Display', Georgia, serif",
+            'system': "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+          };
+          const bodyMap = {
+            'inter': "'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+            'dm-sans': "'DM Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+            'lato': "'Lato', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+            'system': "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+          };
+          if (th.display_font && dispMap[th.display_font]) rs.setProperty('--as-display', dispMap[th.display_font]);
+          if (th.body_font && bodyMap[th.body_font]) rs.setProperty('--as-ui', bodyMap[th.body_font]);
+          const fontFamilies = [];
+          if (th.display_font === 'cormorant') fontFamilies.push('Cormorant+Garamond:wght@400;500;600');
+          if (th.display_font === 'playfair') fontFamilies.push('Playfair+Display:wght@400;500;600');
+          if (th.display_font === 'dm-serif') fontFamilies.push('DM+Serif+Display');
+          if (th.body_font === 'dm-sans') fontFamilies.push('DM+Sans:wght@400;500;600');
+          if (th.body_font === 'lato') fontFamilies.push('Lato:wght@400;700');
+          if (fontFamilies.length) {
+            const href = `https://fonts.googleapis.com/css2?${fontFamilies.map((f) => `family=${f}`).join('&')}&display=swap`;
+            let fl = document.getElementById('as-dyn-fonts');
+            if (!fl) {
+              fl = document.createElement('link');
+              fl.id = 'as-dyn-fonts';
+              fl.rel = 'stylesheet';
+              document.head.appendChild(fl);
+            }
+            if (fl.href !== href) fl.href = href;
+          }
+        }
+        if (layout.chrome_copy && typeof layout.chrome_copy === 'object') {
+          if (Array.isArray(layout.chrome_copy.explore_links) && layout.chrome_copy.explore_links.length) {
+            const expHtml = layout.chrome_copy.explore_links
+              .map((l) => `<a href="${escapeHtml(l.href || '/')}">${escapeHtml(l.label || '')}</a>`)
+              .join('');
+            document.querySelectorAll('[data-mega-explore-links]').forEach((el) => { el.innerHTML = expHtml; });
+          }
+          if (Array.isArray(layout.chrome_copy.drawer_extra_links) && layout.chrome_copy.drawer_extra_links.length) {
+            const drHtml = layout.chrome_copy.drawer_extra_links
+              .map((l) => `<a class="as-drawer-link" href="${escapeHtml(l.href || '/')}">${escapeHtml(l.label || '')}</a>`)
+              .join('');
+            document.querySelectorAll('[data-drawer-extra-links]').forEach((el) => { el.innerHTML = drHtml; });
+          }
+        }
         const sfLookup = (path) => String(path || '').split('.').reduce((acc, k) => (acc && acc[k] !== undefined ? acc[k] : undefined), layout);
         const sfThresh = Number(layout?.shipping?.free_shipping_threshold_pkr ?? 20000).toLocaleString('en-PK');
         const sfDispatch = String(layout?.shipping?.dispatch_time_days ?? 2);
@@ -1738,6 +1815,14 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
         document.querySelectorAll('[data-sf-text]').forEach((el) => {
           const val = sfLookup(el.dataset.sfText);
           if (typeof val === 'string' && val.trim()) el.textContent = sfInterp(val);
+        });
+        document.querySelectorAll('[data-sf-placeholder]').forEach((el) => {
+          const val = sfLookup(el.dataset.sfPlaceholder);
+          if (typeof val === 'string' && val.trim()) el.setAttribute('placeholder', sfInterp(val));
+        });
+        document.querySelectorAll('[data-quick-open]').forEach((btn) => {
+          const ql = layout?.chrome_copy?.quick_add_label;
+          if (typeof ql === 'string' && ql.trim()) btn.textContent = ql;
         });
         document.querySelectorAll('[data-sf-bullets]').forEach((ul) => {
           const arr = sfLookup(ul.dataset.sfBullets);
@@ -2788,6 +2873,39 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
         });
         document.addEventListener('astro:page-load', bootToast);
         bootToast();
+      })();
+
+      (() => {
+        const initAdminBar = () => {
+          try {
+            if (window.self !== window.top) return;
+            if (localStorage.getItem('aasra_admin_bar') !== '1') return;
+            if (document.getElementById('as-admin-float-bar')) return;
+            const bar = document.createElement('div');
+            bar.id = 'as-admin-float-bar';
+            bar.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:9500;display:flex;align-items:center;gap:8px;padding:7px 12px;background:#111;color:#fff;border-radius:999px;font-family:var(--as-ui);font-size:11px;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 8px 24px rgba(0,0,0,.22);';
+            const p = location.pathname;
+            const editTarget = p === '/' ? '/admin#sf=home'
+              : p === '/women' ? '/admin#sf=women'
+              : p === '/men' ? '/admin#sf=men'
+              : (p.startsWith('/product/') || p === '/item' || p === '/shop' || p === '/cart' || p === '/checkout' || p === '/new-arrivals' || p === '/gifts') ? '/admin#sf=copy'
+              : '/admin#pages';
+            bar.innerHTML = `<span style="width:6px;height:6px;border-radius:50%;background:#4ade80;display:inline-block;"></span>
+              <a href="${editTarget}" style="color:#fff;text-decoration:none;font-weight:600;">Edit in Admin</a>
+              <span style="opacity:.4;">·</span>
+              <a href="/admin#sf=theme" style="color:#d4d4d8;text-decoration:none;">Theme</a>
+              <span style="opacity:.4;">·</span>
+              <a href="/admin#sf=copy" style="color:#d4d4d8;text-decoration:none;">Copy</a>
+              <button type="button" aria-label="Hide admin bar" style="color:#a1a1aa;background:none;border:0;cursor:pointer;font-size:13px;line-height:1;padding:0 2px;">×</button>`;
+            bar.querySelector('button').addEventListener('click', () => {
+              localStorage.removeItem('aasra_admin_bar');
+              bar.remove();
+            });
+            document.body.appendChild(bar);
+          } catch {}
+        };
+        document.addEventListener('astro:page-load', initAdminBar);
+        initAdminBar();
       })();
     </script>
   </body>

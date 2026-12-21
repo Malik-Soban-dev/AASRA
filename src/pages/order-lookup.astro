@@ -8,8 +8,8 @@ import { formatPKR } from '../lib/products.js';
 
   <section class="section">
     <div class="container" style="max-width:560px;">
-      <h1>Order lookup</h1>
-      <p>Enter your order ID and phone number to check your order status and pay any amount still due.</p>
+      <h1 data-sf-text="commerce_copy.lookup_heading">Order lookup</h1>
+      <p data-sf-text="commerce_copy.lookup_sub">Enter your order ID and phone number to check your order status and pay any amount still due.</p>
 
       <form id="lookup-form" style="max-width:400px; margin-bottom:2rem;">
         <div class="form-group">
@@ -20,7 +20,7 @@ import { formatPKR } from '../lib/products.js';
           <label class="form-label">Phone number</label>
           <input type="tel" name="phone" class="form-input" required placeholder="03001234567" />
         </div>
-        <button type="submit" class="btn btn-primary">Look up order</button>
+        <button type="submit" class="btn btn-primary" data-sf-text="commerce_copy.lookup_button_label">Look up order</button>
       </form>
 
       <div id="lookup-error" class="alert alert-error" style="display:none;"></div>
@@ -42,7 +42,7 @@ import { formatPKR } from '../lib/products.js';
         </div>
 
         <div id="res-progress-wrap" style="margin:1.5rem 0; padding:1rem; border:1px solid var(--border); background:var(--surface);">
-          <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); margin-bottom:0.75rem;">Order Progress</div>
+          <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); margin-bottom:0.75rem;" data-sf-text="commerce_copy.lookup_progress_heading">Order Progress</div>
           <ol id="res-stepper" style="list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(85px, 1fr)); gap:0.5rem; font-size:0.78rem; text-align:center;">
             <li data-step="placed">1. Placed</li>
             <li data-step="paid">2. Paid</li>
@@ -54,7 +54,7 @@ import { formatPKR } from '../lib/products.js';
         </div>
 
         <div id="res-tracking-box" style="display:none; margin:1.25rem 0; padding:1rem; border:1px solid var(--border); background:#fff;">
-          <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); margin-bottom:0.35rem;">Shipment Tracking</div>
+          <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); margin-bottom:0.35rem;" data-sf-text="commerce_copy.lookup_tracking_heading">Shipment Tracking</div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
             <div>
               <strong id="res-courier">TCS</strong> · <code id="res-tracking" style="font-size:0.95rem;"></code>
@@ -71,7 +71,7 @@ import { formatPKR } from '../lib/products.js';
           {TURNSTILE_SITEKEY ? (
             <div id="pay-now-turnstile" data-sitekey={TURNSTILE_SITEKEY} style="margin-bottom:0.75rem;"></div>
           ) : null}
-          <button type="button" class="btn btn-primary btn-full" id="pay-now-btn">Pay now</button>
+          <button type="button" class="btn btn-primary btn-full" id="pay-now-btn" data-sf-text="commerce_copy.lookup_pay_now_label">Pay now</button>
           <p id="pay-now-error" class="form-error" style="display:none; margin-top:0.75rem;"></p>
         </div>
         <div id="res-invoice-box" style="display:none; margin-top:1rem;">

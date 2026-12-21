@@ -130,8 +130,8 @@ const jsonLd = [
         <p class="as-muted" id="as-pdp-desc" style="margin-top:var(--as-s4);max-width:44ch">{product.description}</p>
         <p class="as-muted" id="as-pdp-model" hidden={!product.model_info} style="margin-top:6px;font-size:.82rem;font-style:italic;">{product.model_info ? `Model Details: ${product.model_info}` : ''}</p>
 
-        <div class="as-pdp-attr">
-          <span class="as-kicker">Colour — <span id="as-color-name">{firstColor.name}</span></span>
+        <div class="as-pdp-attr" data-sf-section="pdp.show_colors">
+          <span class="as-kicker"><span data-sf-text="pdp.colour_label">Colour</span> — <span id="as-color-name">{firstColor.name}</span></span>
           <div class="as-swatches">
             {product.colors.map((c, i) => (
               <button type="button" class:list={['as-swatch', { 'is-active': i === 0 }]}
@@ -141,7 +141,7 @@ const jsonLd = [
         </div>
 
         <div class="as-pdp-attr">
-          <span class="as-kicker">Select your size</span>
+          <span class="as-kicker" data-sf-text="pdp.size_label">Select your size</span>
           <div class="as-sizes" id="as-size-row">
             {product.sizes.map((size) => {
               const variant = product.variants.find((v) => v.size === size && v.color === firstColor.name);
@@ -151,7 +151,7 @@ const jsonLd = [
             })}
           </div>
           <p class="as-stock-note" id="as-stock-note" aria-live="polite" hidden></p>
-          <p class="as-muted" style="margin-top:var(--as-s3);font-size:.8rem">
+          <p class="as-muted" style="margin-top:var(--as-s3);font-size:.8rem" data-sf-section="pdp.show_size_guide">
             True to size. Between sizes? Take the larger.
             <button type="button" id="as-open-size-guide" data-sf-text="pdp.size_guide_label" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;margin-left:4px;">Size guide</button>
           </p>

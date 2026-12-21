@@ -21,8 +21,8 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         <p data-footer-nl-copy style="opacity:.85;font-size:.9rem">New work and small drops, a few times a year.</p>
         <form class="as-newsletter" id="as-newsletter">
           <label class="sr-only" for="as-newsletter-email">Email address</label>
-          <input id="as-newsletter-email" type="email" name="email" placeholder="Email address" required autocomplete="email" />
-          <button type="submit">Join</button>
+          <input id="as-newsletter-email" type="email" name="email" data-sf-placeholder="chrome_copy.newsletter_placeholder" placeholder="Email address" required autocomplete="email" />
+          <button type="submit" data-sf-text="chrome_copy.newsletter_button_label">Join</button>
         </form>
         {TURNSTILE_SITEKEY ? (
           <div id="as-newsletter-turnstile" data-sitekey={TURNSTILE_SITEKEY} style="margin-top:10px;"></div>
@@ -102,7 +102,8 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         body: JSON.stringify({ email: form.elements.email.value, consent: true, turnstile_token: tsToken }),
       });
       const data = await res.json();
-      msg.textContent = data.ok ? 'Thank you — you are on the list.' : (data.error || 'Something went wrong.');
+      const okMsg = window.__aasraLayout?.chrome_copy?.newsletter_success || 'Thank you — you are on the list.';
+      msg.textContent = data.ok ? okMsg : (data.error || 'Something went wrong.');
       if (data.ok) form.reset();
       if (window.turnstile && nlWidgetId !== null) {
         try { window.turnstile.reset(nlWidgetId); } catch {}

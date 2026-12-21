@@ -1111,7 +1111,7 @@ main table { display: block; max-width: 100%; overflow-x: auto; }
 
 /* ---- Announcement bar (reference: top strip above the header) ---- */
 .as-announce {
-  background: var(--as-ink); color: var(--as-paper);
+  background: var(--as-announce-bg, var(--as-ink)); color: var(--as-announce-fg, var(--as-paper));
   font-family: var(--as-ui); font-size: 11px; font-weight: 500;
   letter-spacing: 0.14em; text-transform: uppercase;
   text-align: center; padding: 8px 16px; line-height: 1.4;

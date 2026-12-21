@@ -29,9 +29,9 @@ const maxFee = Math.max(...fees);
           </div>
 
           <dl class="as-sumrow-list" style="margin:0">
-            <div class="as-sumrow"><dt>Subtotal</dt><dd id="summary-subtotal">PKR 0</dd></div>
-            <div class="as-sumrow"><dt>Shipping</dt><dd id="summary-shipping">Calculated at checkout</dd></div>
-            <div class="as-sumrow as-sumrow--total"><dt>Estimated total</dt><dd id="summary-total">PKR 0</dd></div>
+            <div class="as-sumrow"><dt data-sf-text="commerce_copy.cart_subtotal_label">Subtotal</dt><dd id="summary-subtotal">PKR 0</dd></div>
+            <div class="as-sumrow"><dt data-sf-text="commerce_copy.cart_shipping_label">Shipping</dt><dd id="summary-shipping" data-sf-text="commerce_copy.cart_shipping_note">Calculated at checkout</dd></div>
+            <div class="as-sumrow as-sumrow--total"><dt data-sf-text="commerce_copy.cart_total_label">Estimated total</dt><dd id="summary-total">PKR 0</dd></div>
           </dl>
 
           <a class="as-btn as-btn--solid" id="checkout-link" href="/checkout" data-sf-text="commerce_copy.cart_checkout_label">Checkout</a>
@@ -156,8 +156,9 @@ const maxFee = Math.max(...fees);
 
     function render() {
       const cart = read();
+      const cc = window.__aasraLayout?.commerce_copy || {};
       if (cart.length === 0) {
-        content.innerHTML = '<p class="as-cc-empty">Your bag is empty. <a href="/shop">Continue shopping</a></p>';
+        content.innerHTML = `<p class="as-cc-empty"><span data-sf-text="commerce_copy.cart_empty_text">${esc(cc.cart_empty_text || 'Your bag is empty.')}</span> <a href="/shop" data-sf-text="commerce_copy.cart_empty_cta">${esc(cc.cart_empty_cta || 'Continue shopping')}</a></p>`;
         summary.hidden = true;
         return;
       }
@@ -186,7 +187,7 @@ const maxFee = Math.max(...fees);
                 <span class="as-line-total">${fmt(line)}</span>
               </div>
               ${notice.text ? `<p class="as-line-note${notice.isError ? ' is-error' : ''}" role="status">${esc(notice.text)}</p>` : ''}
-              <button type="button" class="as-linkbtn" data-act="rm" data-i="${i}">Remove ${esc(item.name)}</button>
+              <button type="button" class="as-linkbtn" data-act="rm" data-i="${i}">${esc(cc.cart_remove_label || 'Remove')} ${esc(item.name)}</button>
             </div>
           </article>`;
       }).join('');
