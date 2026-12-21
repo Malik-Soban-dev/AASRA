@@ -1121,6 +1121,8 @@ export const DEFAULT_STOREFRONT_CONFIG = {
     interval_sec: 22,
     duration_sec: 6,
     window_hours: 72,
+    sim_min_mins: 0,
+    sim_max_mins: 30,
     label: '{buyer} from {city} purchased',
   },
   pages: {
@@ -1917,12 +1919,18 @@ export function normalizeStorefrontConfig(raw) {
     const iv = Number(raw.sales_toast.interval_sec);
     const dur = Number(raw.sales_toast.duration_sec);
     const winH = Number(raw.sales_toast.window_hours);
+    const rawSimMin = Number(raw.sales_toast.sim_min_mins);
+    const rawSimMax = Number(raw.sales_toast.sim_max_mins);
+    const simLo = Number.isFinite(rawSimMin) ? Math.max(0, Math.min(1440, Math.round(rawSimMin))) : base.sales_toast.sim_min_mins;
+    const simHi = Number.isFinite(rawSimMax) ? Math.max(simLo, Math.min(1440, Math.round(rawSimMax))) : Math.max(simLo, base.sales_toast.sim_max_mins);
     base.sales_toast = {
       enabled: raw.sales_toast.enabled !== false,
       mode,
       interval_sec: Number.isFinite(iv) ? Math.max(8, Math.min(180, Math.round(iv))) : base.sales_toast.interval_sec,
       duration_sec: Number.isFinite(dur) ? Math.max(3, Math.min(20, Math.round(dur))) : base.sales_toast.duration_sec,
       window_hours: Number.isFinite(winH) ? Math.max(1, Math.min(720, Math.round(winH))) : base.sales_toast.window_hours,
+      sim_min_mins: simLo,
+      sim_max_mins: simHi,
       label: cleanStr(raw.sales_toast.label, base.sales_toast.label, 120) || base.sales_toast.label,
     };
   }

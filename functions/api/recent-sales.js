@@ -50,8 +50,6 @@ const SIM_BUYERS = [
   { name: 'Eman W.', city: 'Peshawar' },
 ];
 
-const SIM_OFFSETS_MIN = [3, 9, 17, 26, 38, 52, 74, 110];
-
 export function formatBuyerInitials(fullName) {
   const parts = String(fullName || '')
     .trim()
@@ -75,7 +73,8 @@ export function formatTimeAgo(isoOrSec, nowMs = Date.now()) {
     ms = Date.parse(String(isoOrSec || ''));
   }
   if (!Number.isFinite(ms) || ms <= 0) return 'Recently';
-  const diffMin = Math.max(1, Math.round((nowMs - ms) / 60000));
+  const diffMin = Math.max(0, Math.round((nowMs - ms) / 60000));
+  if (diffMin < 1) return 'Just now';
   if (diffMin < 60) return `${diffMin} min${diffMin === 1 ? '' : 's'} ago`;
   const diffHr = Math.round(diffMin / 60);
   if (diffHr < 24) return `${diffHr} hour${diffHr === 1 ? '' : 's'} ago`;
@@ -101,11 +100,14 @@ function resolveProductImage(p) {
   return '/images/placeholder.svg';
 }
 
-export function buildSimulatedSales(products, nowMs = Date.now(), count = 6) {
+export function buildSimulatedSales(products, nowMs = Date.now(), count = 6, minMins = 0, maxMins = 30) {
   const list = (Array.isArray(products) ? products : []).filter(
     (p) => p && p.visible !== false && !p.deleted_at && p.slug && p.name
   );
   if (!list.length) return [];
+  const lo = Math.max(0, Math.min(1440, Math.round(Number(minMins) || 0)));
+  const hi = Math.max(lo, Math.min(1440, Math.round(Number.isFinite(Number(maxMins)) ? Number(maxMins) : 30)));
+  const span = hi - lo + 1;
   const bucket = Math.floor(nowMs / 180000); // rotates every 3 mins
   const total = Math.min(count, Math.max(1, list.length), 8);
   const out = [];
@@ -125,7 +127,7 @@ export function buildSimulatedSales(products, nowMs = Date.now(), count = 6) {
     }
     usedSlugs.add(p.slug);
     const buyer = SIM_BUYERS[hashSeed(`b:${bucket}:${i}`) % SIM_BUYERS.length];
-    const minsAgo = SIM_OFFSETS_MIN[i % SIM_OFFSETS_MIN.length];
+    const minsAgo = lo + (hashSeed(`t:${bucket}:${i}`) % span);
     out.push({
       id: `sim-${bucket}-${i}`,
       source: 'simulated',
@@ -137,6 +139,7 @@ export function buildSimulatedSales(products, nowMs = Date.now(), count = 6) {
       image: resolveProductImage(p),
       price_pkr: Number(p.price_pkr) || 0,
       time_ago: formatTimeAgo(nowMs - minsAgo * 60000, nowMs),
+      mins_ago: minsAgo,
     });
   }
   return out;
@@ -272,11 +275,17 @@ export async function onRequestGet({ env }) {
 
   let simSales = [];
   if (cfg.mode === 'simulated') {
-    simSales = buildSimulatedSales(activeProducts, nowMs, 8);
+    simSales = buildSimulatedSales(activeProducts, nowMs, 8, cfg.sim_min_mins, cfg.sim_max_mins);
   } else if (cfg.mode === 'both' && liveSales.length < 5) {
     const liveSlugs = new Set(liveSales.map((s) => s.product_slug));
     const otherProducts = activeProducts.filter((p) => !liveSlugs.has(p.slug));
-    simSales = buildSimulatedSales(otherProducts.length ? otherProducts : activeProducts, nowMs, 6 - liveSales.length);
+    simSales = buildSimulatedSales(
+      otherProducts.length ? otherProducts : activeProducts,
+      nowMs,
+      6 - liveSales.length,
+      cfg.sim_min_mins,
+      cfg.sim_max_mins
+    );
   }
 
   const sales = cfg.mode === 'live'
@@ -292,6 +301,8 @@ export async function onRequestGet({ env }) {
     interval_sec: cfg.interval_sec,
     duration_sec: cfg.duration_sec,
     window_hours: cfg.window_hours,
+    sim_min_mins: cfg.sim_min_mins,
+    sim_max_mins: cfg.sim_max_mins,
     label: cfg.label,
     live_count: liveSales.length,
     simulated_count: simSales.length,
