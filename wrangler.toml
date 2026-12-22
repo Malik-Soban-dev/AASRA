@@ -20,6 +20,7 @@ invocation_logs = true
 [assets]
 directory = "./dist"
 binding = "ASSETS"
+html_handling = "drop-trailing-slash"
 not_found_handling = "404-page"
 # CRITICAL: /api/* must always execute the Worker script. Without this, the
 # asset layer intercepts requests before the Worker runs and serves the static

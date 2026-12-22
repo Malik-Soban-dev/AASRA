@@ -1040,6 +1040,15 @@ export const DEFAULT_STOREFRONT_CONFIG = {
     title: 'Handwoven in Pakistan',
     href: '/women/new-in',
   },
+  mega_secondary_feature: {
+    img: '/images/garments/m-kurta-indigo.jpg',
+    kicker: 'Craft Capsule',
+    title: 'Indigo & Natural Dyes',
+    href: '/men/shirts',
+  },
+  header_preset: 'atelier-center',
+  mega_preset: 'editorial-split',
+  footer_preset: 'monolith-mark',
   header_brand: 'AASRA',
   header_top_link: { label: 'New In', href: '/women/new-in' },
   header_nav: {
@@ -1889,6 +1898,21 @@ export function normalizeStorefrontConfig(raw) {
     base.mega_feature.title = cleanStr(raw.mega_feature.title, base.mega_feature.title, 80);
     base.mega_feature.href = safeHref(raw.mega_feature.href, base.mega_feature.href);
   }
+  if (raw.mega_secondary_feature && typeof raw.mega_secondary_feature === 'object') {
+    base.mega_secondary_feature.img = safeUrlOrData(raw.mega_secondary_feature.img, base.mega_secondary_feature.img);
+    base.mega_secondary_feature.kicker = cleanStr(raw.mega_secondary_feature.kicker, base.mega_secondary_feature.kicker, 60);
+    base.mega_secondary_feature.title = cleanStr(raw.mega_secondary_feature.title, base.mega_secondary_feature.title, 80);
+    base.mega_secondary_feature.href = safeHref(raw.mega_secondary_feature.href, base.mega_secondary_feature.href);
+  }
+  if (['atelier-center', 'editorial-left', 'split-search', 'double-deck', 'floating-glass'].includes(raw.header_preset)) {
+    base.header_preset = raw.header_preset;
+  }
+  if (['editorial-split', 'visual-lookbook', 'category-pills', 'sidebar-directory', 'full-bleed-showcase'].includes(raw.mega_preset)) {
+    base.mega_preset = raw.mega_preset;
+  }
+  if (['monolith-mark', 'tonal-minimal', 'atelier-split', 'centered-maison', 'architectural-grid'].includes(raw.footer_preset)) {
+    base.footer_preset = raw.footer_preset;
+  }
 
   if (raw.header_brand !== undefined) {
     base.header_brand = cleanStr(raw.header_brand, base.header_brand, 40) || base.header_brand;
@@ -2341,16 +2365,23 @@ export function normalizeStorefrontConfig(raw) {
       base.size_guides.note = cleanStr(sg.note, base.size_guides.note, 260) || base.size_guides.note;
     }
     if (sg.templates && typeof sg.templates === 'object') {
-      ['denim', 'tops', 'dresses', 'footwear'].forEach((tk) => {
-        const src = sg.templates[tk];
-        const def = base.size_guides.templates[tk];
-        if (!src || typeof src !== 'object' || !def) return;
+      Object.entries(sg.templates).slice(0, 20).forEach(([rawKey, src]) => {
+        const tk = String(rawKey || '').toLowerCase().trim().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+        if (!tk || !src || typeof src !== 'object') return;
+        const def = base.size_guides.templates[tk] || {
+          key: tk,
+          label: tk.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+          sizes: ['S', 'M', 'L', 'XL'],
+          diagram: '/images/size-guides/tops.svg',
+          rows: [],
+          points: [],
+        };
         const sizes = Array.isArray(src.sizes)
           ? src.sizes.map((s) => cleanStr(s, '', 16)).filter(Boolean).slice(0, 14)
           : def.sizes;
         const finalSizes = sizes.length ? sizes : def.sizes;
         const rows = Array.isArray(src.rows)
-          ? src.rows.slice(0, 10).map((r) => {
+          ? src.rows.slice(0, 12).map((r) => {
               if (!r || typeof r !== 'object') return null;
               const label = cleanStr(r.label, '', 60);
               if (!label) return null;
@@ -2366,7 +2397,7 @@ export function normalizeStorefrontConfig(raw) {
             }).filter(Boolean)
           : def.rows;
         const points = Array.isArray(src.points)
-          ? src.points.slice(0, 8).map((pt, pi) => {
+          ? src.points.slice(0, 10).map((pt, pi) => {
               if (!pt || typeof pt !== 'object') return null;
               const code = cleanStr(pt.code, String.fromCharCode(65 + pi), 4) || String.fromCharCode(65 + pi);
               const title = cleanStr(pt.title, '', 60);
@@ -2374,13 +2405,17 @@ export function normalizeStorefrontConfig(raw) {
               return (title || desc) ? { code, title, desc } : null;
             }).filter(Boolean)
           : def.points;
+        const categories = Array.isArray(src.categories)
+          ? src.categories.map((c) => cleanStr(c, '', 48).toLowerCase()).filter(Boolean).slice(0, 16)
+          : (Array.isArray(def.categories) ? def.categories : []);
         base.size_guides.templates[tk] = {
           key: tk,
           label: cleanStr(src.label, def.label, 60) || def.label,
           sizes: finalSizes,
           diagram: safeUrlOrData(src.diagram, def.diagram),
-          rows: rows.length ? rows : def.rows,
-          points: points.length ? points : def.points,
+          rows: rows.length || !def.rows.length ? rows : def.rows,
+          points: points.length || !def.points.length ? points : def.points,
+          ...(categories.length ? { categories } : {}),
         };
       });
     }

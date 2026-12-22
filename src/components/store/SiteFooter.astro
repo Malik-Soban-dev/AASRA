@@ -1,33 +1,29 @@
 ---
 /**
- * SiteFooter — olive footer: 4 link columns + newsletter + giant wordmark.
+ * SiteFooter — customizable editorial footer supporting 5 presets:
+ *   monolith-mark | tonal-minimal | atelier-split | centered-maison | architectural-grid
+ * Newsletter removed per store design; link columns, atelier concierge info,
+ * legal row, social links, and brand mark adapt per preset.
  */
 import site from '../../../data/catalog/site.json';
 const { columns, legal } = site.footer;
-const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 ---
 
-<footer class="as-footer" transition:persist>
+<footer class="as-footer" id="as-footer" data-footer-preset="monolith-mark" transition:persist>
   <div class="container">
-    <div class="as-footer-cols" data-footer-cols>
-      {columns.map((col, idx) => (
-        <div data-footer-col={idx}>
-          <h2>{col.title}</h2>
-          {col.links.map((l) => <a href={l.href}>{l.label}</a>)}
-        </div>
-      ))}
-      <div data-footer-newsletter>
-        <h2 data-footer-nl-title>Stay in touch</h2>
-        <p data-footer-nl-copy style="opacity:.85;font-size:.9rem">New work and small drops, a few times a year.</p>
-        <form class="as-newsletter" id="as-newsletter">
-          <label class="sr-only" for="as-newsletter-email">Email address</label>
-          <input id="as-newsletter-email" type="email" name="email" data-sf-placeholder="chrome_copy.newsletter_placeholder" placeholder="Email address" required autocomplete="email" />
-          <button type="submit" data-sf-text="chrome_copy.newsletter_button_label">Join</button>
-        </form>
-        {TURNSTILE_SITEKEY ? (
-          <div id="as-newsletter-turnstile" data-sitekey={TURNSTILE_SITEKEY} style="margin-top:10px;"></div>
-        ) : null}
-        <p id="as-newsletter-msg" class="as-kicker" style="margin-top:12px;color:rgba(255,255,255,.7)" aria-live="polite"></p>
+    <div class="as-footer-shell">
+      <div class="as-footer-atelier" data-footer-atelier>
+        <p class="as-footer-atelier-brand" data-brand-mark>AASRA</p>
+        <p class="as-footer-atelier-note" data-footer-atelier-note>AASRA Online Atelier · Slow-made handloom garments dispatched nationwide across Pakistan.</p>
+        <p class="as-footer-atelier-meta" data-footer-atelier-meta>orders@aasra.shop · Mon–Sat, 11:00–19:00 PKT</p>
+      </div>
+      <div class="as-footer-cols" data-footer-cols>
+        {columns.map((col, idx) => (
+          <div data-footer-col={idx}>
+            <h2>{col.title}</h2>
+            {col.links.map((l) => <a href={l.href}>{l.label}</a>)}
+          </div>
+        ))}
       </div>
     </div>
     <div class="as-footer-legal">
@@ -39,77 +35,3 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     <div class="as-footer-mark as-reveal" data-brand-mark>AASRA</div>
   </div>
 </footer>
-
-<script>
-  // @ts-nocheck -- browser-only DOM handlers
-  let nlWidgetId = null;
-
-  function ensureNewsletterTurnstile() {
-    const widget = document.getElementById('as-newsletter-turnstile');
-    if (!widget || !widget.dataset.sitekey) return Promise.resolve('');
-    const sitekey = widget.dataset.sitekey;
-    const render = () => {
-      if (!window.turnstile) return '';
-      if (nlWidgetId === null) {
-        try {
-          nlWidgetId = window.turnstile.render(widget, {
-            sitekey,
-            theme: 'dark',
-            appearance: 'interaction-only',
-          });
-        } catch {}
-      }
-      try { return nlWidgetId !== null ? (window.turnstile.getResponse(nlWidgetId) || '') : ''; } catch { return ''; }
-    };
-    if (window.turnstile) return Promise.resolve(render());
-    return new Promise((resolve) => {
-      const existing = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
-      if (existing) {
-        existing.addEventListener('load', () => resolve(render()), { once: true });
-        return;
-      }
-      const s = document.createElement('script');
-      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      s.async = true;
-      s.onload = () => resolve(render());
-      s.onerror = () => resolve('');
-      document.head.appendChild(s);
-    });
-  }
-
-  document.getElementById('as-newsletter-email')?.addEventListener('focus', () => {
-    ensureNewsletterTurnstile();
-  }, { once: true });
-
-  document.getElementById('as-newsletter')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const form = e.target;
-    const msg = document.getElementById('as-newsletter-msg');
-    try {
-      const widget = document.getElementById('as-newsletter-turnstile');
-      let tsToken = '';
-      if (widget && widget.dataset.sitekey) {
-        tsToken = await ensureNewsletterTurnstile();
-        if (!tsToken) {
-          msg.textContent = 'Please complete the security check and try again.';
-          return;
-        }
-      }
-      await window.__AASRA_CSRF?.ensure();
-      const res = await fetch('/api/newsletter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(window.__AASRA_CSRF?.header() || {}) },
-        body: JSON.stringify({ email: form.elements.email.value, consent: true, turnstile_token: tsToken }),
-      });
-      const data = await res.json();
-      const okMsg = window.__aasraLayout?.chrome_copy?.newsletter_success || 'Thank you — you are on the list.';
-      msg.textContent = data.ok ? okMsg : (data.error || 'Something went wrong.');
-      if (data.ok) form.reset();
-      if (window.turnstile && nlWidgetId !== null) {
-        try { window.turnstile.reset(nlWidgetId); } catch {}
-      }
-    } catch {
-      msg.textContent = 'Something went wrong. Please try again.';
-    }
-  });
-</script>

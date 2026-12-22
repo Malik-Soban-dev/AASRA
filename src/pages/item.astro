@@ -472,6 +472,7 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
               noteEl.hidden = true;
             }
           }
+          window.__aasra_syncWhatsAppProduct?.();
           if (typeof window.aasraSyncNotifyVariants === 'function' && Object.keys(stockMap).length) {
             const outForColor = variants.filter((v) => (v.color || v.colour) === activeColor && stockMap[v.sku] === 'out');
             const outAny = outForColor.length ? outForColor : variants.filter((v) => stockMap[v.sku] === 'out');

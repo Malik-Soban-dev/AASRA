@@ -433,6 +433,7 @@ const jsonLd = [
       stickyAdd.textContent = !size ? selLbl : isInBag ? 'In your bag' : addLbl;
       addBtn.disabled = !size;
       stickyAdd.disabled = !size;
+      window.__aasra_syncWhatsAppProduct?.();
 
       // Sync Back-in-Stock Notify Me options for sold-out sizes of current colour (or all sold-out variants)
       if (typeof window.aasraSyncNotifyVariants === 'function' && stockMap) {

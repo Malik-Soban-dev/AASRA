@@ -297,14 +297,26 @@ export const DEFAULT_SIZE_GUIDES = {
   },
 };
 
-export function resolveSizeGuideKeyForProduct(product = {}) {
+export function resolveSizeGuideKeyForProduct(product = {}, templates = null) {
+  const tplMap = templates && typeof templates === 'object' ? templates : DEFAULT_SIZE_GUIDES.templates;
   const sg = product?.size_guide;
-  if (sg && typeof sg === 'object' && sg.template && DEFAULT_SIZE_GUIDES.templates[sg.template]) {
-    return sg.template;
+  const requestedKey = sg && typeof sg === 'object' ? (sg.template || sg.preset || '') : '';
+  if (requestedKey && tplMap[requestedKey]) {
+    return requestedKey;
   }
-  const cat = String(product?.category || '').toLowerCase();
-  const sub = String(product?.subcategory || '').toLowerCase();
+  const cat = String(product?.category || '').toLowerCase().trim();
+  const sub = String(product?.subcategory || '').toLowerCase().trim();
   const name = String(product?.name || '').toLowerCase();
+
+  // Check custom/linked template keys and category associations first
+  for (const [key, tpl] of Object.entries(tplMap)) {
+    if (!tpl || typeof tpl !== 'object') continue;
+    const cats = Array.isArray(tpl.categories) ? tpl.categories.map((c) => String(c).toLowerCase().trim()) : [];
+    if ((cat && (key === cat || cats.includes(cat))) || (sub && (key === sub || cats.includes(sub)))) {
+      return key;
+    }
+  }
+
   const combo = `${cat} ${sub} ${name}`;
 
   if (/footwear|shoe|loafer|derby|mule|boot|sneaker|sandal|khussa/.test(combo)) return 'footwear';
@@ -353,7 +365,7 @@ export function buildInteractiveSizeGuideModel(product = {}, sizeGuidesConfig = 
   const templates = cfg.templates && typeof cfg.templates === 'object' ? cfg.templates : DEFAULT_SIZE_GUIDES.templates;
   const key = forcedTemplateKey && templates[forcedTemplateKey]
     ? forcedTemplateKey
-    : resolveSizeGuideKeyForProduct(product);
+    : resolveSizeGuideKeyForProduct(product, templates);
   const tpl = templates[key] || DEFAULT_SIZE_GUIDES.templates[key] || DEFAULT_SIZE_GUIDES.templates.tops;
   const globalNote = cfg.note || DEFAULT_SIZE_GUIDES.note;
 
