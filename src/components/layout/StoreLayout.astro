@@ -229,6 +229,7 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
 
     <a
       id="as-whatsapp-btn"
+      data-wa-num={WHATSAPP}
       href={WHATSAPP ? `https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hi AASRA, I need help with sizing or an order.')}` : '#'}
       target="_blank"
       rel="noopener"
@@ -418,7 +419,7 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
         if (!container) return;
         const cfg = window.__aasraLayout?.size_guides || DEFAULT_SIZE_GUIDES;
         const templates = cfg.templates || DEFAULT_SIZE_GUIDES.templates;
-        const keys = ['denim', 'tops', 'dresses', 'footwear'].filter((k) => templates[k]);
+        const keys = Object.keys(templates).filter((k) => templates[k] && typeof templates[k] === 'object');
         let activeKey = keys.includes(initialKey) ? initialKey : (keys[0] || 'denim');
 
         const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1476,7 +1477,7 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
               const d = await r.json().catch(() => ({}));
               if (msgEl) {
                 msgEl.hidden = false;
-                msgEl.textContent = r.ok ? 'You are on the early-access list.' : (d.error || 'Please use the footer newsletter form.');
+                msgEl.textContent = r.ok ? 'You are on the early-access list.' : (d.error || 'Could not subscribe right now.');
               }
               if (r.ok) frm.reset();
             } catch {
@@ -1805,6 +1806,15 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
 
       const applySiteChromeLayout = (layout) => {
         if (!layout) return;
+        const hdrEl = document.getElementById('as-header');
+        if (hdrEl) {
+          hdrEl.dataset.headerPreset = layout.header_preset || 'atelier-center';
+          hdrEl.dataset.megaPreset = layout.mega_preset || 'editorial-split';
+        }
+        const ftrEl = document.getElementById('as-footer') || document.querySelector('.as-footer');
+        if (ftrEl) {
+          ftrEl.dataset.footerPreset = layout.footer_preset || 'monolith-mark';
+        }
         if (layout.header_brand) {
           document.querySelectorAll('[data-brand-mark]').forEach((el) => { el.textContent = layout.header_brand; });
         }
@@ -1865,6 +1875,11 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           }
           if (layout.contact.location_note) {
             document.querySelectorAll('[data-contact-location]').forEach((el) => { el.textContent = layout.contact.location_note; });
+            document.querySelectorAll('[data-footer-atelier-note]').forEach((el) => { el.textContent = layout.contact.location_note; });
+          }
+          const metaParts = [layout.contact.email, layout.contact.hours].filter(Boolean);
+          if (metaParts.length) {
+            document.querySelectorAll('[data-footer-atelier-meta]').forEach((el) => { el.textContent = metaParts.join(' · '); });
           }
           const socWrap = document.querySelector('[data-footer-social]');
           if (socWrap) {
@@ -1976,16 +1991,63 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           const md = document.querySelector('meta[name="description"]');
           if (md && layout.seo.default_description) md.setAttribute('content', layout.seo.default_description);
         }
+        const buildProductWhatsAppHref = (rawNum, basePrefill) => {
+          if (!rawNum) return '';
+          const normPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+          const isPdp = /^\/product\/[^/]+$/i.test(normPath) || normPath === '/item';
+          let text = basePrefill;
+          if (isPdp) {
+            const titleEl = document.querySelector('[data-pdp-title], .as-pdp-title, .as-pdp-info h1, #dyn-title, main h1');
+            const title = (titleEl?.textContent || '').trim();
+            if (title) {
+              const priceEl = document.querySelector('[data-pdp-price], .as-pdp-price, #dyn-price');
+              const rawPrice = priceEl?.childNodes?.[0]?.nodeType === 3
+                ? priceEl.childNodes[0].textContent
+                : priceEl?.textContent;
+              const price = (rawPrice || '').replace(/\s+/g, ' ').trim();
+              const colorEl = document.querySelector('.as-swatch.is-active, [data-color].is-active, [data-color][aria-pressed="true"], [data-color-btn].is-active');
+              const color = (colorEl?.dataset?.color || colorEl?.getAttribute('aria-label')?.replace(/^Colour:\s*/i, '') || colorEl?.textContent || '').trim();
+              const sizeEl = document.querySelector('.as-sizes .as-size.is-active, .as-sizes .is-active, [data-size].is-active, [data-size][aria-pressed="true"], [data-size-btn].is-active');
+              const size = (sizeEl?.dataset?.size || sizeEl?.textContent || '').trim();
+              const parts = [];
+              if (price) parts.push(price);
+              if (color) parts.push(`Colour: ${color}`);
+              if (size) parts.push(`Size: ${size}`);
+              const cleanUrl = window.location.origin + normPath + (normPath === '/item' ? window.location.search : '');
+              text = `Hi AASRA, I want to know more about this product: ${title}${parts.length ? ` (${parts.join(', ')})` : ''} — ${cleanUrl}`;
+            }
+          }
+          return `https://wa.me/${rawNum}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+        };
+        window.__aasra_syncWhatsAppProduct = () => {
+          const waBtn = document.getElementById('as-whatsapp-btn');
+          if (!waBtn) return;
+          const cfg = window.__aasraLayout?.concierge || {};
+          const rawNum = String(cfg.whatsapp_number || waBtn.dataset.waNum || '').replace(/[^\d]/g, '');
+          if (!rawNum) return;
+          const basePrefill = String(cfg.whatsapp_prefill || 'Hi AASRA, I need help with sizing or an order.').trim();
+          const href = buildProductWhatsAppHref(rawNum, basePrefill);
+          if (href) waBtn.href = href;
+        };
+
         if (layout.concierge && typeof layout.concierge === 'object') {
           const waBtn = document.getElementById('as-whatsapp-btn');
           const rawNum = String(layout.concierge.whatsapp_number || '').replace(/[^\d]/g, '');
           const waEnabled = layout.concierge.whatsapp_enabled !== false && rawNum.length >= 7;
           const prefill = String(layout.concierge.whatsapp_prefill || '').trim();
-          const waHref = rawNum ? `https://wa.me/${rawNum}${prefill ? `?text=${encodeURIComponent(prefill)}` : ''}` : '';
+          const waHref = buildProductWhatsAppHref(rawNum, prefill);
           if (waBtn) {
+            if (rawNum) waBtn.dataset.waNum = rawNum;
+            if (!waBtn.dataset.waClickBound) {
+              waBtn.dataset.waClickBound = '1';
+              waBtn.addEventListener('click', () => {
+                window.__aasra_syncWhatsAppProduct?.();
+              });
+            }
             if (waEnabled && waHref) {
               waBtn.href = waHref;
-              const waText = layout.concierge.whatsapp_label || 'WhatsApp Help';
+              const isPdp = /^\/product\/[^/]+$/i.test((window.location.pathname || '/').replace(/\/+$/, '')) || window.location.pathname === '/item';
+              const waText = isPdp ? 'Ask about this product' : (layout.concierge.whatsapp_label || 'WhatsApp Help');
               const lbl = waBtn.querySelector('[data-wa-label]');
               if (lbl) lbl.textContent = waText;
               waBtn.setAttribute('aria-label', waText);
@@ -2272,6 +2334,15 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
           window.__aasraShipping = layout.shipping;
         }
         applySiteChromeLayout(layout);
+        const sgExplorerHost = document.querySelector('[data-size-guide-explorer]');
+        if (sgExplorerHost && layout.size_guides) {
+          const sgSig = JSON.stringify(layout.size_guides);
+          if (sgExplorerHost.dataset.sgSig !== sgSig) {
+            sgExplorerHost.dataset.sgSig = sgSig;
+            const qpCat = new URLSearchParams(window.location.search).get('category') || 'denim';
+            window.__aasra_mountSizeGuideExplorer?.(sgExplorerHost, qpCat);
+          }
+        }
         const annEl = document.querySelector('[data-announce]');
         if (annEl && layout.announcement) {
           const annLive = isWithinScheduleClient(layout.announcement) && !!layout.announcement.text;
@@ -2297,6 +2368,17 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
             if (fK && layout.mega_feature.kicker !== undefined) fK.textContent = layout.mega_feature.kicker;
             const fT = feat.querySelector('[data-mega-title]');
             if (fT && layout.mega_feature.title !== undefined) fT.textContent = layout.mega_feature.title;
+          });
+        }
+        if (layout.mega_secondary_feature) {
+          document.querySelectorAll('[data-mega-feature-2]').forEach((feat) => {
+            if (layout.mega_secondary_feature.href) feat.setAttribute('href', layout.mega_secondary_feature.href);
+            const fImg = feat.querySelector('img');
+            if (fImg && layout.mega_secondary_feature.img) fImg.src = layout.mega_secondary_feature.img;
+            const fK = feat.querySelector('[data-mega-kicker-2]');
+            if (fK && layout.mega_secondary_feature.kicker !== undefined) fK.textContent = layout.mega_secondary_feature.kicker;
+            const fT = feat.querySelector('[data-mega-title-2]');
+            if (fT && layout.mega_secondary_feature.title !== undefined) fT.textContent = layout.mega_secondary_feature.title;
           });
         }
 
@@ -2334,6 +2416,8 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
       window.__aasra_applyPage = applySitePageOverride;
       if (window.__AASRA_LAYOUT__) applyStorefrontLayout(window.__AASRA_LAYOUT__);
       else if (window.__AASRA_PAGE__) applySitePageOverride(window.__AASRA_PAGE__);
+      window.__aasra_syncWhatsAppProduct?.();
+      document.addEventListener('astro:page-load', () => { window.__aasra_syncWhatsAppProduct?.(); });
 
       if (!window.__aasra_previewListener) {
         window.__aasra_previewListener = true;
@@ -3051,8 +3135,8 @@ const jsonLdList = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : (jsonLd ? [j
             return {
               primaryLabel: 'Edit Product',
               primaryHref: `/admin?edit_product=${encodeURIComponent(prodSlug)}`,
-              secondaryLabel: 'Product Page',
-              secondaryHref: '/admin?sf=copy',
+              secondaryLabel: 'Product Builder',
+              secondaryHref: '/admin?sf=pdp',
             };
           }
 

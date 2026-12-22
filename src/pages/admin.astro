@@ -352,9 +352,37 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     /* WordPress-style Posts / Blog Editor & SEO Meta Box */
     .wp-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }
     @media (max-width: 980px) { .wp-layout { grid-template-columns: 1fr; } }
-    .wp-main { display: grid; gap: 18px; }
-    .wp-side { display: grid; gap: 18px; }
-    .wp-box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .wp-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
+    .wp-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
+    .wp-box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-width: 0; }
+    .sf-preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .sf-preset-card {
+      border: 1.5px solid var(--line); border-radius: 9px; padding: 10px; background: #fff;
+      cursor: pointer; text-align: left; display: grid; gap: 6px; transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+    }
+    .sf-preset-card:hover { border-color: var(--ink); transform: translateY(-1px); }
+    .sf-preset-card.is-active { border-color: var(--ink); box-shadow: 0 0 0 2px rgba(24,22,21,0.14); background: #faf8f4; }
+    .sf-preset-wire { width: 100%; height: 46px; border-radius: 5px; background: #f4f1ea; border: 1px solid #e7e2d8; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .sf-preset-title { font-size: 12.5px; font-weight: 700; color: var(--ink); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .sf-preset-desc { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .sg-tabs-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .sg-tab-btn {
+      padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff;
+      font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    .sg-tab-btn:hover { border-color: var(--ink); color: var(--ink); }
+    .sg-tab-btn.is-active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .sg-matrix-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 6px; }
+    .sg-matrix-wrap table { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 12px; }
+    .sg-point-row {
+      display: grid; grid-template-columns: 52px minmax(140px, 210px) minmax(0, 1fr) 38px;
+      gap: 8px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 7px; background: #faf8f4;
+    }
+    .sg-point-row input { width: 100%; min-width: 0; box-sizing: border-box; }
+    @media (max-width: 720px) {
+      .sg-point-row { grid-template-columns: 56px minmax(0, 1fr) 38px; }
+      .sg-point-row .sf-sgp-desc { grid-column: 1 / -1; }
+    }
     .wp-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; font-size: 12px; color: var(--muted); }
     .wp-row-actions button, .wp-row-actions a { background: none; border: none; padding: 0 3px; font: inherit; font-size: 12px; font-weight: 500; color: #2271b1; cursor: pointer; text-decoration: none; }
     .wp-row-actions button:hover, .wp-row-actions a:hover { text-decoration: underline; }
@@ -369,7 +397,8 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
       font-weight: 700; font-size: 13.5px;
     }
-    .wp-box-body { padding: 18px; display: grid; gap: 14px; }
+    .wp-box-body { padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+    .wp-box-body > * { min-width: 0; max-width: 100%; }
     .wp-box-body label:not(.btn),
     #med-attach-form label:not(.btn) {
       display: grid;
@@ -749,6 +778,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <button class="tab-btn" data-tab="storefront" data-sf-view="men">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>Men Page</span>
               </button>
+              <button class="tab-btn" data-tab="storefront" data-sf-view="pdp">
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>Product Page</span>
+              </button>
               <button class="tab-btn" data-tab="storefront" data-sf-view="campaigns">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Campaign Pages</span>
               </button>
@@ -786,7 +818,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>SEO &amp; Pixels</span>
               </button>
               <button class="tab-btn" data-tab="storefront" data-sf-view="copy">
-                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>Product Page &amp; Bag</span>
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>Bag &amp; Archive Copy</span>
               </button>
               <button class="tab-btn" data-tab="storefront" data-sf-view="theme">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12c0 1.6.4 3.1 1.1 4.4.4.7 1.3.9 2 .5l1.6-.9c.8-.4 1.8.1 1.8 1V19c0 1.657 1.343 3 3 3z"/></svg>Theme &amp; Design</span>
@@ -1115,8 +1147,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <div><label class="muted">Fit Note (shown in modal)</label><input id="np-sg-note" type="text" placeholder="Relaxed silhouette — take your usual size" style="width:100%;" /></div>
                 <div>
                   <label class="muted">Size Chart Image URL (optional)</label>
-                  <div style="display:flex; gap:6px;">
-                    <input id="np-sg-image" type="text" placeholder="/api/media/... or https://..." style="flex:1;" />
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <input id="np-sg-image" type="text" placeholder="/api/media/... or https://..." style="flex:1; min-width:160px;" />
+                    <button type="button" class="btn btn-ghost btn-sm" id="np-sg-browse" style="white-space:nowrap;">Choose from Gallery</button>
                     <label class="btn btn-ghost btn-sm" style="cursor:pointer; white-space:nowrap;">Upload<input type="file" accept="image/*" id="np-sg-file" hidden /></label>
                   </div>
                 </div>
@@ -1269,6 +1302,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               <button type="button" class="btn btn-sm" data-sf-page="home">Homepage (/)</button>
               <button type="button" class="btn btn-ghost btn-sm" data-sf-page="women">Women (/women)</button>
               <button type="button" class="btn btn-ghost btn-sm" data-sf-page="men">Men (/men)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-sf-page="pdp">Product Page</button>
               <button type="button" class="btn btn-ghost btn-sm" data-sf-page="campaigns">Campaign Pages</button>
               <button type="button" class="btn btn-ghost btn-sm" data-sf-page="settings">Options</button>
             </div>
@@ -1328,9 +1362,17 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="whatsapp">WhatsApp Concierge</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="viewers">Live Viewers &amp; Sales</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="seo">SEO &amp; Pixels</button>
-                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="copy">Product Page &amp; Bag</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="copy">Bag &amp; Archive Copy</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="theme">Theme &amp; Design</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="settings">View All</button>
+              </div>
+              <div class="card" data-sf-opt="header">
+                <strong style="display:block; margin-bottom:4px;">Header Layout Template (5 Modern Presets)</strong>
+                <div class="muted" style="margin-bottom:10px;">Choose how the navigation bar, logo, and search/utility icons are arranged across desktop and mobile.</div>
+                <div id="sf-header-preset-grid" class="sf-preset-grid"></div>
+                <strong style="display:block; margin:14px 0 4px;">Mega Menu Dropdown Template (5 Modern Presets)</strong>
+                <div class="muted" style="margin-bottom:10px;">Choose how the Women &amp; Men dropdown menu presents categories and seasonal lookbooks.</div>
+                <div id="sf-mega-preset-grid" class="sf-preset-grid"></div>
               </div>
               <div class="card" data-sf-opt="header">
                 <strong style="display:block; margin-bottom:8px;">Store Brand &amp; Top Navigation</strong>
@@ -1366,8 +1408,26 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                       </div>
                       <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                         <input id="sf-mega-img" type="text" placeholder="/images/look/banner-runway.jpg" style="flex:1; min-width:200px;" />
-                        <button type="button" class="btn btn-ghost btn-sm" id="sf-mega-browse">Browse</button>
+                        <button type="button" class="btn btn-ghost btn-sm" id="sf-mega-browse">Choose from Gallery</button>
                         <label class="btn btn-ghost btn-sm" style="cursor:pointer;">+ Upload<input id="sf-mega-file" type="file" accept="image/*" hidden /></label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="action-box">
+                  <strong style="display:block; margin-bottom:4px;">Secondary Featured Card (for Visual Lookbook &amp; Showcase Mega Menus)</strong>
+                  <div class="muted" style="margin-bottom:8px;">Shown alongside the primary feature card when using the <em>Visual Lookbook</em> or <em>Full-Bleed Showcase</em> mega menu presets.</div>
+                  <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                    <img id="sf-mega2-preview" src="/images/garments/m-kurta-indigo.jpg" alt="" style="width:74px; height:94px; object-fit:cover; border-radius:6px; border:1px solid var(--line); background:#f5f2ec;" />
+                    <div style="flex:1; min-width:240px;">
+                      <div class="form-row">
+                        <div><label class="muted">Kicker</label><input id="sf-mega2-kicker" type="text" style="width:100%;" /></div>
+                        <div><label class="muted">Title</label><input id="sf-mega2-title" type="text" style="width:100%;" /></div>
+                        <div><label class="muted">Destination URL</label><input id="sf-mega2-href" type="text" style="width:100%;" /></div>
+                      </div>
+                      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                        <input id="sf-mega2-img" type="text" placeholder="/images/garments/m-kurta-indigo.jpg" style="flex:1; min-width:200px;" />
+                        <button type="button" class="btn btn-ghost btn-sm" id="sf-mega2-browse">Choose from Gallery</button>
                       </div>
                     </div>
                   </div>
@@ -1414,22 +1474,22 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               </div>
 
               <div class="card" data-sf-opt="footer">
+                <strong style="display:block; margin-bottom:4px;">Footer Layout Template (5 Modern Presets)</strong>
+                <div class="muted" style="margin-bottom:10px;">Clean editorial footers with newsletter clutter removed. Pick a preset and preview live on the right.</div>
+                <div id="sf-footer-preset-grid" class="sf-preset-grid"></div>
+              </div>
+
+              <div class="card" data-sf-opt="footer">
                 <strong style="display:block; margin-bottom:8px;">Delivery &amp; Returns Facts Strip (3 Items)</strong>
                 <div id="sf-facts-editor" style="display:grid; gap:8px;"></div>
               </div>
 
               <div class="card" data-sf-opt="footer">
-                <strong style="display:block; margin-bottom:8px;">Global Footer Columns, Newsletter &amp; Legal</strong>
+                <strong style="display:block; margin-bottom:6px;">Global Footer Columns, Region &amp; Legal</strong>
+                <div class="muted" style="margin-bottom:10px; padding:8px 10px; background:#faf8f4; border:1px solid var(--line); border-radius:6px;">The newsletter signup form has been removed from the footer. To collect email signups on a landing page, add a <strong>Newsletter Waitlist</strong> block in Page Builder.</div>
                 <div class="form-row">
-                  <div><label class="muted">Newsletter Heading</label><input id="sf-ft-nl-title" type="text" style="width:100%;" /></div>
-                  <div><label class="muted">Newsletter Copy</label><input id="sf-ft-nl-copy" type="text" style="width:100%;" /></div>
                   <div><label class="muted">Copyright / Legal Line</label><input id="sf-ft-legal" type="text" style="width:100%;" /></div>
                   <div><label class="muted">Region / Currency Label</label><input id="sf-ft-region" type="text" placeholder="Pakistan · PKR" style="width:100%;" /></div>
-                </div>
-                <div class="form-row" style="margin-top:8px;">
-                  <div><label class="muted">Newsletter Email Placeholder</label><input id="sf-ch-nl-p" type="text" placeholder="Email address" style="width:100%;" /></div>
-                  <div><label class="muted">Newsletter Join Button</label><input id="sf-ch-nl-b" type="text" placeholder="Join" style="width:100%;" /></div>
-                  <div><label class="muted">Newsletter Success Text</label><input id="sf-ch-nl-ok" type="text" style="width:100%;" /></div>
                 </div>
                 <div class="action-box" style="margin-bottom:10px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
@@ -1653,11 +1713,20 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 </div>
               </div>
 
-              <div data-sf-opt="copy" style="display:grid; gap:14px;">
+              <div data-sf-opt="pdp" style="display:grid; gap:14px;">
                 <div class="card">
-                  <strong style="display:block; margin-bottom:4px;">Product Page (PDP) Sections &amp; Copy</strong>
-                  <div class="muted" style="margin-bottom:10px;">Toggle product page sections on/off and customize every heading, button, accordion, and reassurance bullet across all products. Supports <code>{'{threshold}'}</code> and <code>{'{dispatch}'}</code>.</div>
-                  <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:12px; padding:8px 10px; background:#faf9f7; border:1px solid var(--line); border-radius:6px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                    <div>
+                      <strong style="display:block; font-size:15px;">Product Page (PDP) Visual Builder</strong>
+                      <div class="muted">Toggle sections on/off and customize headings, buttons, accordions, and reassurance bullets — updates live on the right.</div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <label class="muted" style="margin:0;">Preview Product:</label>
+                      <select id="sf-pdp-preview-prod" style="min-width:210px;"></select>
+                      <button type="button" class="btn btn-ghost btn-sm" data-jump-page="size-guide">Edit Size Guides ↗</button>
+                    </div>
+                  </div>
+                  <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:12px; padding:10px 12px; background:#faf9f7; border:1px solid var(--line); border-radius:6px;">
                     <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;"><input id="sf-pdp-show-colors" type="checkbox" checked /> Show Colour Swatches</label>
                     <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;"><input id="sf-pdp-show-sg" type="checkbox" checked /> Show Size Guide Link</label>
                     <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;"><input id="sf-pdp-show-reassure" type="checkbox" checked /> Show Reassurance Bullets</label>
@@ -1685,7 +1754,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                     <div><label class="muted">Shipping Accordion Bottom Paragraph</label><textarea id="sf-pdp-ship-bot" rows="2" style="width:100%;"></textarea></div>
                   </div>
                   <div style="margin-top:8px;">
-                    <label class="muted">Reassurance Bullets (one per line)</label>
+                    <label class="muted">Reassurance Bullets (one per line · supports <code>{'{threshold}'}</code> and <code>{'{dispatch}'}</code>)</label>
                     <textarea id="sf-pdp-bullets" rows="4" style="width:100%; line-height:1.5;"></textarea>
                   </div>
                   <div class="form-row" style="margin-top:8px;">
@@ -1702,14 +1771,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                     <div><label class="muted">Restock Alert Helper Text</label><input id="sf-pdp-not-sub" type="text" style="width:100%;" /></div>
                     <div><label class="muted">Restock Alert Button</label><input id="sf-pdp-not-btn" type="text" placeholder="Notify me when restocked" style="width:100%;" /></div>
                   </div>
-                  <div class="form-row" style="margin-top:8px;">
-                    <div><label class="muted">Product Card Quick-Add Button</label><input id="sf-ch-qadd" type="text" placeholder="Quick add" style="width:100%;" /></div>
-                  </div>
                 </div>
+              </div>
 
+              <div data-sf-opt="copy" style="display:grid; gap:14px;">
                 <div class="card">
-                  <strong style="display:block; margin-bottom:4px;">Slide-Over Bag Drawer Copy</strong>
-                  <div class="muted" style="margin-bottom:10px;">Control text inside the slide-over bag drawer shown when a shopper clicks Add to Bag anywhere on the site.</div>
+                  <strong style="display:block; margin-bottom:4px;">Slide-Over Bag Drawer &amp; Product Card Copy</strong>
+                  <div class="muted" style="margin-bottom:10px;">Control text inside the slide-over bag drawer and product card Quick Add buttons across the store.</div>
                   <div class="form-row">
                     <div><label class="muted">Bag Drawer Title</label><input id="sf-cc-dr-title" type="text" placeholder="Item added to your cart" style="width:100%;" /></div>
                     <div><label class="muted">Drawer View Cart Button</label><input id="sf-cc-dr-cart" type="text" placeholder="View cart" style="width:100%;" /></div>
@@ -1718,6 +1786,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                   <div class="form-row" style="margin-top:8px;">
                     <div><label class="muted">Drawer Continue Link</label><input id="sf-cc-dr-cont" type="text" placeholder="Continue shopping" style="width:100%;" /></div>
                     <div><label class="muted">Drawer Upsell Heading</label><input id="sf-cc-dr-up" type="text" placeholder="Complete the look" style="width:100%;" /></div>
+                    <div><label class="muted">Product Card Quick-Add Button</label><input id="sf-ch-qadd" type="text" placeholder="Quick add" style="width:100%;" /></div>
                   </div>
                 </div>
 
@@ -3849,8 +3918,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <div><label class="muted">Fit Note</label><input id="pe-sg-note" type="text" placeholder="Relaxed silhouette — take your usual size" style="width:100%;" /></div>
             <div>
               <label class="muted">Size Chart Image URL</label>
-              <div style="display:flex; gap:6px;">
-                <input id="pe-sg-image" type="text" placeholder="/api/media/... or https://..." style="flex:1;" />
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <input id="pe-sg-image" type="text" placeholder="/api/media/... or https://..." style="flex:1; min-width:160px;" />
+                <button type="button" class="btn btn-ghost btn-sm" id="pe-sg-browse" style="white-space:nowrap;">Choose from Gallery</button>
                 <label class="btn btn-ghost btn-sm" style="cursor:pointer; white-space:nowrap;">Upload<input type="file" accept="image/*" id="pe-sg-file" hidden /></label>
               </div>
             </div>
@@ -4158,16 +4228,17 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       home: ['Homepage Builder', 'Edit homepage sections, hero slides, product rails, and editorial blocks with live preview.'],
       women: ['Women Page Builder', 'Customize /women layout blocks, hero banners, and featured collections.'],
       men: ['Men Page Builder', 'Customize /men layout blocks, hero banners, and featured collections.'],
+      pdp: ['Product Page Visual Builder', 'Toggle sections, edit labels, accordions, and reassurance bullets with live Product Page preview.'],
       campaigns: ['Campaign Pages', 'Create standalone /campaign/<slug> landing pages with schedules and custom blocks.'],
       presets: ['Presets & Version History', 'Save seasonal presets, schedule automatic dates, or roll back published snapshots.'],
-      header: ['Header & Menus', 'Edit brand wordmark, top links, announcement bar, dropdown card, and Women/Men navigation.'],
-      footer: ['Footer & Facts', 'Edit the 3-item delivery facts strip, footer link columns, bottom legal links, and copyright.'],
+      header: ['Header & Menus', 'Choose from 5 modern Header & Mega Menu templates, brand wordmark, announcement bar, and navigation links.'],
+      footer: ['Footer & Facts', 'Choose from 5 modern Footer templates, delivery facts strip, footer link columns, and legal links.'],
       shipping: ['Shipping & Delivery', 'Control free-shipping threshold, dispatch days, and city-by-city flat rates across Pakistan.'],
       contact: ['Contact & Social', 'Edit support email, business hours, atelier note, and Instagram / Facebook / TikTok / YouTube links.'],
       whatsapp: ['WhatsApp Concierge', 'Configure the floating WhatsApp Help button number, label, and pre-filled message.'],
       viewers: ['Live Product Viewers', 'Fluctuates within your default Min–Max range and switches to real live viewers when traffic exceeds Max.'],
       seo: ['SEO & Pixels', 'Set default storefront meta tags, search verification codes, GA4, Meta, and TikTok pixels.'],
-      copy: ['Product Page & Bag', 'Customize Product Page (PDP) sections, Quick Add labels, Slide-Over Bag Drawer copy, and Category Archive defaults.'],
+      copy: ['Bag & Archive Copy', 'Customize Slide-Over Bag Drawer copy, Product Card Quick Add, and Category Archive filter labels.'],
       theme: ['Theme & Design', 'Customize storefront colors, fonts, button corner radius, and container width with live preview.'],
       settings: ['Appearance & Options', 'Configure header menus, footer, WhatsApp concierge, SEO, and analytics pixels.'],
     };
@@ -6639,7 +6710,21 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       return { preset, template, note, image, table };
     }
 
+    function syncSizeGuideTemplateSelects() {
+      const tpls = sfConfig?.size_guides?.templates;
+      if (!tpls || typeof tpls !== 'object') return;
+      ['np-sg-template', 'pe-sg-template'].forEach((id) => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const curVal = sel.value;
+        sel.innerHTML = '<option value="">Auto-detect from product category</option>' +
+          Object.entries(tpls).map(([k, t]) => `<option value="${esc(k)}">${esc(t?.label || k)}</option>`).join('');
+        if (curVal && tpls[curVal]) sel.value = curVal;
+      });
+    }
+
     function fillSizeGuideFields(prefix, sg) {
+      syncSizeGuideTemplateSelects();
       const presetEl = document.getElementById(`${prefix}-sg-preset`);
       const tplEl = document.getElementById(`${prefix}-sg-template`);
       const noteEl = document.getElementById(`${prefix}-sg-note`);
@@ -6651,6 +6736,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (imgEl) imgEl.value = sg?.image || '';
       if (tblEl) tblEl.value = sg?.table || '';
     }
+
+    ['np', 'pe'].forEach((prefix) => {
+      document.getElementById(`${prefix}-sg-browse`)?.addEventListener('click', () => {
+        openSfMediaPicker((url) => {
+          const inp = document.getElementById(`${prefix}-sg-image`);
+          if (inp && url) inp.value = url;
+          showToast('Size chart image picked from Media Gallery');
+        }, { type: 'image' });
+      });
+    });
 
     document.querySelectorAll('[data-sg-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -7155,9 +7250,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       return sfConfig.pages?.[sfPageKey] || [];
     }
 
+    let sfPdpPreviewSlug = '';
+    function getDefaultPdpPreviewSlug() {
+      if (sfPdpPreviewSlug) return sfPdpPreviewSlug;
+      const first = (productsList || []).find((p) => p.visible && p.status !== 'trash') || (productsList || [])[0];
+      return first?.slug || 'raw-silk-wrap-dress';
+    }
     function sfGetPreviewPath() {
       if (sfPageKey === 'women') return '/women?preview=draft';
       if (sfPageKey === 'men') return '/men?preview=draft';
+      if (sfSectionView === 'pdp') return `/product/${encodeURIComponent(getDefaultPdpPreviewSlug())}?preview=draft`;
       if (sfPageKey === 'campaigns' && sfActiveCampSlug) return `/campaign/${encodeURIComponent(sfActiveCampSlug)}?preview=draft`;
       return '/?preview=draft';
     }
@@ -7701,6 +7803,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         } catch (err) { showToast(err.message); }
         e.target.value = '';
       });
+      const mega2Inp = document.getElementById('sf-mega2-img');
+      const mega2Prev = document.getElementById('sf-mega2-preview');
+      mega2Inp?.addEventListener('input', () => { if (mega2Prev) mega2Prev.src = mega2Inp.value.trim() || '/images/garments/m-kurta-indigo.jpg'; sfPushLivePreview(); });
+      document.getElementById('sf-mega2-browse')?.addEventListener('click', () => {
+        openSfMediaPicker((url) => { if (mega2Inp) mega2Inp.value = url; if (mega2Prev) mega2Prev.src = url; sfPushLivePreview(); });
+      });
+      document.getElementById('sf-pdp-preview-prod')?.addEventListener('change', (e) => {
+        sfPdpPreviewSlug = e.target.value || '';
+        sfPushLivePreview(true);
+      });
       document.getElementById('sf-seo-og-browse')?.addEventListener('click', () => {
         openSfMediaPicker((url) => {
           const inp = document.getElementById('sf-seo-og');
@@ -7783,8 +7895,61 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       return '';
     }
 
+    const HEADER_PRESET_CARDS = [
+      { id: 'atelier-center', title: 'Atelier Center', desc: 'Left nav · centered wordmark · right utility icons (Totême / The Row)', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="4" y="14" width="24" height="3" rx="1" fill="#888"/><rect x="46" y="12" width="28" height="6" rx="1" fill="#181615"/><circle cx="96" cy="15" r="2.5" fill="#888"/><circle cx="105" cy="15" r="2.5" fill="#888"/><circle cx="114" cy="15" r="2.5" fill="#888"/></svg>' },
+      { id: 'editorial-left', title: 'Editorial Left', desc: 'Wordmark left · adjacent category nav · airy center whitespace (COS / Khaite)', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="4" y="12" width="24" height="6" rx="1" fill="#181615"/><rect x="34" y="14" width="26" height="3" rx="1" fill="#888"/><circle cx="98" cy="15" r="2.5" fill="#888"/><circle cx="107" cy="15" r="2.5" fill="#888"/><circle cx="115" cy="15" r="2.5" fill="#888"/></svg>' },
+      { id: 'split-search', title: 'Split Search Pill', desc: 'Wordmark left · inline rounded search pill · utility icons right', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="4" y="12" width="22" height="6" rx="1" fill="#181615"/><rect x="30" y="14" width="20" height="3" rx="1" fill="#888"/><rect x="64" y="11" width="32" height="9" rx="4.5" fill="#fff" stroke="#bbb"/><circle cx="104" cy="15" r="2.5" fill="#888"/><circle cx="113" cy="15" r="2.5" fill="#888"/></svg>' },
+      { id: 'double-deck', title: 'Double Deck Maison', desc: 'Top region & centered wordmark deck + hairline lower nav row (Dior / Celine)', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="4" y="6" width="18" height="2.5" rx="1" fill="#aaa"/><rect x="47" y="4" width="26" height="5" rx="1" fill="#181615"/><circle cx="106" cy="6.5" r="2" fill="#888"/><circle cx="114" cy="6.5" r="2" fill="#888"/><line x1="4" y1="15" x2="116" y2="15" stroke="#ccc"/><rect x="34" y="21" width="52" height="3" rx="1" fill="#666"/></svg>' },
+      { id: 'floating-glass', title: 'Floating Glass Pill', desc: 'Translucent frosted pill header inset from edges over full-bleed hero', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="6" y="6" width="108" height="22" rx="11" fill="rgba(24,22,21,0.12)" stroke="#999"/><rect x="14" y="15" width="18" height="3" rx="1" fill="#666"/><rect x="48" y="14" width="24" height="5" rx="1" fill="#181615"/><circle cx="96" cy="17" r="2" fill="#666"/><circle cx="104" cy="17" r="2" fill="#666"/></svg>' },
+    ];
+    const MEGA_PRESET_CARDS = [
+      { id: 'editorial-split', title: 'Editorial Split', desc: '2 clean link columns + 1 tall portrait campaign card on the right', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="6" y="6" width="20" height="22" rx="1" fill="#e5e1d8"/><rect x="32" y="6" width="20" height="22" rx="1" fill="#e5e1d8"/><rect x="68" y="6" width="46" height="22" rx="2" fill="#2c2926"/></svg>' },
+      { id: 'visual-lookbook', title: 'Visual Lookbook (Dual)', desc: 'Link columns + 2 side-by-side editorial feature cards', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="6" y="6" width="16" height="22" rx="1" fill="#e5e1d8"/><rect x="26" y="6" width="16" height="22" rx="1" fill="#e5e1d8"/><rect x="48" y="6" width="31" height="22" rx="2" fill="#2c2926"/><rect x="83" y="6" width="31" height="22" rx="2" fill="#5e574d"/></svg>' },
+      { id: 'category-pills', title: 'Category Pills', desc: 'Tactile rounded category pills + spotlight editorial card', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="6" y="7" width="22" height="7" rx="3.5" fill="#fff" stroke="#bbb"/><rect x="31" y="7" width="24" height="7" rx="3.5" fill="#fff" stroke="#bbb"/><rect x="6" y="18" width="26" height="7" rx="3.5" fill="#181615"/><rect x="74" y="6" width="40" height="22" rx="2" fill="#2c2926"/></svg>' },
+      { id: 'sidebar-directory', title: 'Sidebar Directory', desc: 'Architectural hairline-divided columns + framed feature card', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="6" y="6" width="26" height="22" fill="#fff" stroke="#ddd"/><rect x="36" y="6" width="26" height="22" fill="#fff" stroke="#ddd"/><rect x="68" y="6" width="46" height="22" fill="#ebe7de" stroke="#ccc"/></svg>' },
+      { id: 'full-bleed-showcase', title: 'Full-Bleed Showcase', desc: '2-row link grid above a wide dual campaign showcase strip', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="6" y="5" width="50" height="10" rx="1" fill="#e5e1d8"/><rect x="64" y="5" width="50" height="10" rx="1" fill="#e5e1d8"/><rect x="6" y="19" width="52" height="10" rx="2" fill="#2c2926"/><rect x="62" y="19" width="52" height="10" rx="2" fill="#5e574d"/></svg>' },
+    ];
+    const FOOTER_PRESET_CARDS = [
+      { id: 'monolith-mark', title: 'Monolith Wordmark', desc: 'Signature olive canvas, 4 clean columns, legal bar & giant AASRA mark', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="2" y="2" width="116" height="30" rx="2" fill="#2c332b"/><rect x="8" y="6" width="20" height="8" rx="1" fill="rgba(255,255,255,0.4)"/><rect x="34" y="6" width="20" height="8" rx="1" fill="rgba(255,255,255,0.4)"/><rect x="60" y="6" width="20" height="8" rx="1" fill="rgba(255,255,255,0.4)"/><rect x="86" y="6" width="24" height="8" rx="1" fill="rgba(255,255,255,0.4)"/><rect x="16" y="20" width="88" height="8" rx="1" fill="rgba(255,255,255,0.85)"/></svg>' },
+      { id: 'tonal-minimal', title: 'Tonal Minimal', desc: 'Paper backdrop with hairline top border, 4 columns & quiet legal row', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="2" y="2" width="116" height="30" rx="2" fill="#fff" stroke="#ddd"/><rect x="8" y="8" width="20" height="12" rx="1" fill="#e5e1d8"/><rect x="34" y="8" width="20" height="12" rx="1" fill="#e5e1d8"/><rect x="60" y="8" width="20" height="12" rx="1" fill="#e5e1d8"/><rect x="86" y="8" width="24" height="12" rx="1" fill="#e5e1d8"/><line x1="8" y1="25" x2="112" y2="25" stroke="#ddd"/></svg>' },
+      { id: 'atelier-split', title: 'Atelier Split', desc: 'Dark ink canvas · left brand manifesto & hours + 4 directory columns', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="2" y="2" width="116" height="30" rx="2" fill="#141413"/><rect x="8" y="7" width="32" height="14" rx="1" fill="rgba(255,255,255,0.75)"/><rect x="48" y="7" width="14" height="14" rx="1" fill="rgba(255,255,255,0.35)"/><rect x="65" y="7" width="14" height="14" rx="1" fill="rgba(255,255,255,0.35)"/><rect x="82" y="7" width="14" height="14" rx="1" fill="rgba(255,255,255,0.35)"/><rect x="99" y="7" width="14" height="14" rx="1" fill="rgba(255,255,255,0.35)"/></svg>' },
+      { id: 'centered-maison', title: 'Centered Maison', desc: 'Centered brand ethos, centered columns, social links & medium mark', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="2" y="2" width="116" height="30" rx="2" fill="#2c332b"/><rect x="44" y="5" width="32" height="4" rx="1" fill="rgba(255,255,255,0.85)"/><rect x="22" y="13" width="76" height="8" rx="1" fill="rgba(255,255,255,0.4)"/><rect x="38" y="24" width="44" height="5" rx="1" fill="rgba(255,255,255,0.7)"/></svg>' },
+      { id: 'architectural-grid', title: 'Architectural Grid', desc: 'Warm stone bento cells with hairline dividers for atelier & directory', wire: '<svg viewBox="0 0 120 34" width="110" height="32"><rect x="2" y="2" width="116" height="30" rx="2" fill="#f5f2eb" stroke="#ccc"/><line x1="2" y1="11" x2="118" y2="11" stroke="#ccc"/><line x1="31" y1="11" x2="31" y2="26" stroke="#ccc"/><line x1="60" y1="11" x2="60" y2="26" stroke="#ccc"/><line x1="89" y1="11" x2="89" y2="26" stroke="#ccc"/><line x1="2" y1="26" x2="118" y2="26" stroke="#ccc"/></svg>' },
+    ];
+
+    function renderSfPresetCards(hostId, items, activeId, onPick) {
+      const host = document.getElementById(hostId);
+      if (!host) return;
+      host.innerHTML = items.map((it) => `
+        <button type="button" class="sf-preset-card ${activeId === it.id ? 'is-active' : ''}" data-preset-pick="${esc(it.id)}">
+          <div class="sf-preset-wire">${it.wire}</div>
+          <div class="sf-preset-title"><span>${esc(it.title)}</span>${activeId === it.id ? '<span class="badge b-paid" style="font-size:9px;">Active</span>' : ''}</div>
+          <div class="sf-preset-desc">${esc(it.desc)}</div>
+        </button>`).join('');
+      host.querySelectorAll('[data-preset-pick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          onPick(btn.dataset.presetPick);
+          renderSfPresetCards(hostId, items, btn.dataset.presetPick, onPick);
+          sfPushLivePreview();
+        });
+      });
+    }
+
     function renderSfSettingsPanel() {
       if (!sfConfig) return;
+      syncSizeGuideTemplateSelects();
+      renderSfPresetCards('sf-header-preset-grid', HEADER_PRESET_CARDS, sfConfig.header_preset || 'atelier-center', (id) => { sfConfig.header_preset = id; });
+      renderSfPresetCards('sf-mega-preset-grid', MEGA_PRESET_CARDS, sfConfig.mega_preset || 'editorial-split', (id) => { sfConfig.mega_preset = id; });
+      renderSfPresetCards('sf-footer-preset-grid', FOOTER_PRESET_CARDS, sfConfig.footer_preset || 'monolith-mark', (id) => { sfConfig.footer_preset = id; });
+
+      const pdpProdSel = document.getElementById('sf-pdp-preview-prod');
+      if (pdpProdSel && Array.isArray(productsList) && productsList.length) {
+        const curSel = getDefaultPdpPreviewSlug();
+        pdpProdSel.innerHTML = productsList.filter((p) => p.status !== 'trash').slice(0, 80).map((p) =>
+          `<option value="${esc(p.slug)}" ${p.slug === curSel ? 'selected' : ''}>${esc(p.name)} (${esc(p.gender)}/${esc(p.category)})</option>`
+        ).join('');
+      }
+
       document.getElementById('sf-header-brand').value = sfConfig.header_brand || 'AASRA';
       document.getElementById('sf-top-link-label').value = sfConfig.header_top_link?.label ?? 'New In';
       document.getElementById('sf-top-link-href').value = sfConfig.header_top_link?.href || '/women/new-in';
@@ -7799,6 +7964,13 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       document.getElementById('sf-mega-href').value = sfConfig.mega_feature?.href || '';
       document.getElementById('sf-mega-img').value = sfConfig.mega_feature?.img || '';
       document.getElementById('sf-mega-preview').src = sfConfig.mega_feature?.img || '/images/look/banner-runway.jpg';
+      if (document.getElementById('sf-mega2-kicker')) {
+        document.getElementById('sf-mega2-kicker').value = sfConfig.mega_secondary_feature?.kicker || '';
+        document.getElementById('sf-mega2-title').value = sfConfig.mega_secondary_feature?.title || '';
+        document.getElementById('sf-mega2-href').value = sfConfig.mega_secondary_feature?.href || '';
+        document.getElementById('sf-mega2-img').value = sfConfig.mega_secondary_feature?.img || '';
+        document.getElementById('sf-mega2-preview').src = sfConfig.mega_secondary_feature?.img || '/images/garments/m-kurta-indigo.jpg';
+      }
 
       ['women', 'men'].forEach((g) => {
         const host = document.getElementById(`sf-nav-${g}`);
@@ -7829,10 +8001,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         });
       }
 
-      document.getElementById('sf-ft-nl-title').value = sfConfig.footer?.newsletter_title || '';
-      document.getElementById('sf-ft-nl-copy').value = sfConfig.footer?.newsletter_copy || '';
-      document.getElementById('sf-ft-legal').value = sfConfig.footer?.legal || '';
-      document.getElementById('sf-ft-region').value = sfConfig.footer?.region_label || 'Pakistan · PKR';
+      const ftLegEl = document.getElementById('sf-ft-legal');
+      if (ftLegEl) ftLegEl.value = sfConfig.footer?.legal || '';
+      const ftRegEl = document.getElementById('sf-ft-region');
+      if (ftRegEl) ftRegEl.value = sfConfig.footer?.region_label || 'Pakistan · PKR';
 
       const blHost = document.getElementById('sf-ft-bottom-links-editor');
       if (blHost) {
@@ -8071,9 +8243,6 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       setVal('sf-ch-srch-k', ch.search_kicker || 'Search');
       setVal('sf-ch-srch-p', ch.search_placeholder || '');
       setVal('sf-ch-srch-e', ch.search_empty_text || '');
-      setVal('sf-ch-nl-p', ch.newsletter_placeholder || 'Email address');
-      setVal('sf-ch-nl-b', ch.newsletter_button_label || 'Join');
-      setVal('sf-ch-nl-ok', ch.newsletter_success || '');
 
       const th = sfConfig.theme || {};
       const bindColorPair = (pickerId, hexId, val, fb) => {
@@ -8236,11 +8405,12 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     function applySfSectionView(view, shouldPushPreview = false) {
       sfSectionView = view || 'home';
       const isPresets = sfSectionView === 'presets';
-      const isOption = ['header', 'footer', 'shipping', 'contact', 'whatsapp', 'viewers', 'seo', 'copy', 'theme', 'settings'].includes(sfSectionView);
+      const isOption = ['header', 'footer', 'shipping', 'contact', 'whatsapp', 'viewers', 'seo', 'pdp', 'copy', 'theme', 'settings'].includes(sfSectionView);
       const isBuilder = ['home', 'women', 'men', 'campaigns'].includes(sfSectionView);
+      const showLivePreview = isBuilder || ['pdp', 'header', 'footer', 'theme'].includes(sfSectionView);
       sfPageKey = isOption ? 'settings' : (isPresets ? 'presets' : sfSectionView);
       if (sfUserPreviewPref === null) {
-        syncSfPreviewVisibility(isBuilder);
+        syncSfPreviewVisibility(showLivePreview);
       }
 
       const meta = SF_VIEW_META[sfSectionView] || SF_VIEW_META.home;
@@ -8263,13 +8433,19 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const pageTabsRow = document.getElementById('sf-page-tabs-row');
       const studioGrid = document.getElementById('sf-studio-grid');
       const togglePrevBtn = document.getElementById('sf-toggle-preview-btn');
+      const optSubtabs = document.getElementById('sf-options-subtabs');
       if (presetsPanel) presetsPanel.hidden = !isPresets;
-      if (pageTabsRow) pageTabsRow.hidden = !isBuilder;
+      if (pageTabsRow) pageTabsRow.hidden = !(isBuilder || sfSectionView === 'pdp');
       if (studioGrid) studioGrid.hidden = isPresets;
       if (togglePrevBtn) togglePrevBtn.hidden = isPresets;
+      if (optSubtabs) optSubtabs.hidden = sfSectionView === 'pdp';
 
       document.querySelectorAll('#sf-settings-panel [data-sf-opt]').forEach((card) => {
-        card.hidden = sfSectionView !== 'settings' && card.dataset.sfOpt !== sfSectionView;
+        if (sfSectionView === 'settings') {
+          card.hidden = card.dataset.sfOpt === 'pdp';
+        } else {
+          card.hidden = card.dataset.sfOpt !== sfSectionView;
+        }
       });
       document.querySelectorAll('#sf-options-subtabs [data-sf-opt-tab]').forEach((btn) => {
         btn.className = btn.dataset.sfOptTab === sfSectionView ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
@@ -8283,8 +8459,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     }
 
     function renderSfBlocks() {
+      const activeTabKey = sfSectionView === 'pdp' ? 'pdp' : sfPageKey;
       document.querySelectorAll('#sf-page-tabs [data-sf-page]').forEach((btn) => {
-        btn.className = btn.dataset.sfPage === sfPageKey ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
+        btn.className = btn.dataset.sfPage === activeTabKey ? 'btn btn-sm' : 'btn btn-ghost btn-sm';
       });
       const isPresets = sfPageKey === 'presets';
       const isSettings = sfPageKey === 'settings';
@@ -9887,6 +10064,15 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           href: document.getElementById('sf-mega-href').value.trim(),
           img: document.getElementById('sf-mega-img').value.trim(),
         },
+        mega_secondary_feature: {
+          kicker: document.getElementById('sf-mega2-kicker')?.value.trim() || cur.mega_secondary_feature?.kicker || 'Craft Capsule',
+          title: document.getElementById('sf-mega2-title')?.value.trim() || cur.mega_secondary_feature?.title || 'Indigo & Natural Dyes',
+          href: document.getElementById('sf-mega2-href')?.value.trim() || cur.mega_secondary_feature?.href || '/men/shirts',
+          img: document.getElementById('sf-mega2-img')?.value.trim() || cur.mega_secondary_feature?.img || '/images/garments/m-kurta-indigo.jpg',
+        },
+        header_preset: cur.header_preset || 'atelier-center',
+        mega_preset: cur.mega_preset || 'editorial-split',
+        footer_preset: cur.footer_preset || 'monolith-mark',
         header_brand: document.getElementById('sf-header-brand')?.value.trim() || 'AASRA',
         header_top_link: {
           label: document.getElementById('sf-top-link-label')?.value.trim() || '',
@@ -9896,9 +10082,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         facts: cur.facts,
         footer: {
           ...(cur.footer || {}),
-          newsletter_title: document.getElementById('sf-ft-nl-title').value.trim(),
-          newsletter_copy: document.getElementById('sf-ft-nl-copy').value.trim(),
-          legal: document.getElementById('sf-ft-legal').value.trim(),
+          legal: document.getElementById('sf-ft-legal')?.value.trim() || cur.footer?.legal || '',
           region_label: document.getElementById('sf-ft-region')?.value.trim() || 'Pakistan · PKR',
         },
         contact: {
@@ -10074,9 +10258,6 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           search_kicker: document.getElementById('sf-ch-srch-k')?.value.trim() || 'Search',
           search_placeholder: document.getElementById('sf-ch-srch-p')?.value.trim() || '',
           search_empty_text: document.getElementById('sf-ch-srch-e')?.value.trim() || '',
-          newsletter_placeholder: document.getElementById('sf-ch-nl-p')?.value.trim() || 'Email address',
-          newsletter_button_label: document.getElementById('sf-ch-nl-b')?.value.trim() || 'Join',
-          newsletter_success: document.getElementById('sf-ch-nl-ok')?.value.trim() || '',
         },
         theme: {
           ...(cur.theme || {}),
@@ -12080,7 +12261,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const draft = pgCollectDraftPayload();
       const targetUrl = pgEditingPage?.is_builtin
         ? (pgEditingPage.path + '?preview=draft')
-        : '/campaign/?preview=draft';
+        : '/campaign?preview=draft';
       const pathEl = document.getElementById('pg-preview-path');
       if (pathEl) pathEl.textContent = draft.path || '/';
 
@@ -12395,44 +12576,43 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       } else if (slug === 'size-guide') {
         headTitle = 'Interactive Size Guides (Category Templates & Garment Diagrams)';
         bodyHtml = `
-          <div class="muted">Configure the interactive size selector pills, CM / INCH measurements, garment diagram image, and A/B/C/D guide points displayed on /size-guide and inside product Size Guide drawers.</div>
+          <div class="muted">Configure the interactive size selector pills, CM / INCH measurements, garment diagram image, and A/B/C/D guide points displayed on <code>/size-guide</code> and inside product Size Guide drawers. Add new templates anytime when you introduce new product categories.</div>
+          <div id="sf-sg-tabs" class="sg-tabs-bar"></div>
           <div class="form-row">
-            <div>
-              <label class="muted">Category Size Guide Template</label>
-              <select id="sf-sg-cat-select" style="width:100%;">
-                <option value="denim">Denim &amp; Bottoms</option>
-                <option value="tops">Shirts, Kurtas &amp; Knitwear</option>
-                <option value="dresses">Dresses &amp; Tunics</option>
-                <option value="footwear">Footwear</option>
-              </select>
-            </div>
             <div><label class="muted">Template Display Label</label><input id="sf-sg-tpl-label" type="text" style="width:100%;" /></div>
             <div><label class="muted">Sizes (comma-separated)</label><input id="sf-sg-tpl-sizes" type="text" placeholder="30, 32, 34, 36, 38" style="width:100%;" /></div>
+            <div><label class="muted">Auto-Match Category Keys (comma-sep, optional)</label><input id="sf-sg-tpl-cats" type="text" placeholder="e.g. shawls, scarves, dupattas" style="width:100%;" /></div>
           </div>
-          <div class="form-row">
-            <div>
-              <label class="muted">Garment Diagram Image URL (SVG / PNG / JPG)</label>
-              <div style="display:flex; gap:6px;">
-                <input id="sf-sg-tpl-diagram" type="text" style="flex:1;" />
-                <button type="button" class="btn btn-ghost btn-sm" id="sf-sg-diagram-pick">Browse</button>
+          <div class="action-box" style="margin-top:0;">
+            <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+              <img id="sf-sg-diagram-preview" src="/images/size-guides/denim.svg" alt="Garment diagram preview" style="width:82px; height:82px; object-fit:contain; border-radius:8px; border:1px solid var(--line); background:#fff; padding:4px; flex:none;" />
+              <div style="flex:1; min-width:220px; display:grid; gap:8px;">
+                <div>
+                  <label class="muted">Garment Diagram Image URL (SVG / PNG / JPG)</label>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <input id="sf-sg-tpl-diagram" type="text" style="flex:1; min-width:170px;" />
+                    <button type="button" class="btn btn-ghost btn-sm" id="sf-sg-diagram-pick">Choose from Gallery</button>
+                    <label class="btn btn-ghost btn-sm" style="cursor:pointer; white-space:nowrap;">Upload<input type="file" accept="image/*" id="sf-sg-diagram-file" hidden /></label>
+                  </div>
+                </div>
+                <div><label class="muted">Global Bottom Note</label><input id="sf-sg-note" type="text" value="${esc(sfConfig.size_guides.note || '')}" placeholder="Note: The size guide refers to product measurements..." style="width:100%;" /></div>
               </div>
             </div>
-            <div><label class="muted">Global Bottom Note</label><input id="sf-sg-note" type="text" value="${esc(sfConfig.size_guides.note || '')}" placeholder="Note: The size guide refers to product measurements..." style="width:100%;" /></div>
           </div>
           <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
               <strong style="font-size:12.5px;">Measurements Matrix (CM / INCH per Size)</strong>
               <button type="button" class="btn btn-ghost btn-sm" id="sf-sg-add-row">+ Add Measurement Row</button>
             </div>
-            <div style="overflow-x:auto;">
-              <table style="width:100%; border-collapse:collapse; font-size:12px;">
+            <div class="sg-matrix-wrap">
+              <table>
                 <thead id="sf-sg-rows-thead"></thead>
                 <tbody id="sf-sg-rows-tbody"></tbody>
               </table>
             </div>
           </div>
           <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
               <strong style="font-size:12.5px;">Diagram Measurement Labels (A, B, C, D…)</strong>
               <button type="button" class="btn btn-ghost btn-sm" id="sf-sg-add-point">+ Add Point</button>
             </div>
@@ -12502,7 +12682,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         bindField('sf-cc-404-body', cc, 'not_found_body');
         bindField('sf-cc-404-cta', cc, 'not_found_cta');
       } else if (slug === 'size-guide') {
-        const sgCatSelect = document.getElementById('sf-sg-cat-select');
+        const BUILTIN_SG_KEYS = new Set(['denim', 'tops', 'dresses', 'footwear']);
+        const tplKeys = () => Object.keys(sfConfig.size_guides.templates || {});
+        let activeSgKey = tplKeys().includes('denim') ? 'denim' : (tplKeys()[0] || 'denim');
         const sgNoteEl = document.getElementById('sf-sg-note');
         if (sgNoteEl) {
           sgNoteEl.addEventListener('input', () => {
@@ -12511,20 +12693,73 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             pgPushLivePreview(false);
           });
         }
+        const renderSgTabs = () => {
+          const tabsHost = document.getElementById('sf-sg-tabs');
+          if (!tabsHost) return;
+          const keys = tplKeys();
+          if (!keys.includes(activeSgKey)) activeSgKey = keys[0] || 'denim';
+          tabsHost.innerHTML = keys.map((k) => {
+            const lbl = sfConfig.size_guides.templates[k]?.label || k;
+            return `<button type="button" class="sg-tab-btn ${k === activeSgKey ? 'is-active' : ''}" data-sg-tab="${esc(k)}">${esc(lbl)}</button>`;
+          }).join('') +
+            `<button type="button" class="btn btn-ghost btn-sm" id="sf-sg-new-tpl" style="margin-left:auto;">+ New Category Template</button>` +
+            (!BUILTIN_SG_KEYS.has(activeSgKey) ? `<button type="button" class="btn btn-ghost btn-sm" id="sf-sg-del-tpl" style="color:var(--bad-fg);">Delete Template</button>` : '');
+          tabsHost.querySelectorAll('[data-sg-tab]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              activeSgKey = btn.dataset.sgTab;
+              renderSgTemplateEditor();
+            });
+          });
+          document.getElementById('sf-sg-new-tpl')?.addEventListener('click', () => {
+            const rawName = prompt('New category template name (e.g. Shawls & Dupattas, Bags, Kids):');
+            if (!rawName || !rawName.trim()) return;
+            const label = rawName.trim();
+            const key = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || ('cat-' + Date.now().toString(36));
+            if (!sfConfig.size_guides.templates[key]) {
+              sfConfig.size_guides.templates[key] = {
+                key,
+                label,
+                sizes: ['One Size'],
+                diagram: '/images/size-guides/tops.svg',
+                categories: [key],
+                rows: [{ label: 'Length', values: { 'One Size': { cm: '220', inch: '86.5' } } }],
+                points: [{ code: 'A', title: 'LENGTH', desc: 'Measured edge to edge flat.' }],
+              };
+            }
+            activeSgKey = key;
+            syncSizeGuideTemplateSelects();
+            renderSgTemplateEditor();
+            pgLayoutDirty = true; pgPushLivePreview(false);
+            showToast(`Added "${label}" size guide template`);
+          });
+          document.getElementById('sf-sg-del-tpl')?.addEventListener('click', () => {
+            if (BUILTIN_SG_KEYS.has(activeSgKey)) return;
+            if (!confirm(`Delete custom size guide template "${sfConfig.size_guides.templates[activeSgKey]?.label || activeSgKey}"?`)) return;
+            delete sfConfig.size_guides.templates[activeSgKey];
+            activeSgKey = tplKeys()[0] || 'denim';
+            syncSizeGuideTemplateSelects();
+            renderSgTemplateEditor();
+            pgLayoutDirty = true; pgPushLivePreview(false);
+          });
+        };
+
         const renderSgTemplateEditor = () => {
-          const key = sgCatSelect?.value || 'denim';
-          const tpl = sfConfig.size_guides.templates[key];
+          renderSgTabs();
+          const tpl = sfConfig.size_guides.templates[activeSgKey];
           if (!tpl) return;
           const setEl = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
-          setEl('sf-sg-tpl-label', tpl.label || key);
+          setEl('sf-sg-tpl-label', tpl.label || activeSgKey);
           setEl('sf-sg-tpl-sizes', (tpl.sizes || []).join(', '));
+          setEl('sf-sg-tpl-cats', (tpl.categories || []).join(', '));
           setEl('sf-sg-tpl-diagram', tpl.diagram || '');
+          const dPrev = document.getElementById('sf-sg-diagram-preview');
+          if (dPrev) dPrev.src = tpl.diagram || '/images/size-guides/tops.svg';
 
           const thead = document.getElementById('sf-sg-rows-thead');
           const tbody = document.getElementById('sf-sg-rows-tbody');
           const sizes = Array.isArray(tpl.sizes) && tpl.sizes.length ? tpl.sizes : ['S', 'M', 'L'];
           if (thead) {
-            thead.innerHTML = `<tr style="border-bottom:1px solid var(--line);text-align:left;"><th style="padding:6px 4px;min-width:130px;">Measurement</th>${sizes.map((s) => `<th style="padding:6px 4px;min-width:110px;">${esc(s)} (CM / IN)</th>`).join('')}<th></th></tr>`;
+            thead.innerHTML = `<tr style="border-bottom:1px solid var(--line);text-align:left;"><th style="padding:6px 4px;min-width:135px;">Measurement</th>${sizes.map((s) => `<th style="padding:6px 4px;min-width:108px;">${esc(s)} (CM / IN)</th>`).join('')}<th style="width:36px;"></th></tr>`;
           }
           if (tbody) {
             tbody.innerHTML = '';
@@ -12532,10 +12767,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
               const tr = document.createElement('tr');
               tr.style.borderBottom = '1px solid var(--line)';
               tr.innerHTML = `
-                <td style="padding:5px 4px;"><input type="text" class="sf-sgr-lbl" value="${esc(row.label || '')}" style="width:100%;" /></td>
+                <td style="padding:5px 4px;"><input type="text" class="sf-sgr-lbl" value="${esc(row.label || '')}" style="width:100%; min-width:125px;" /></td>
                 ${sizes.map((sz) => {
                   const v = (row.values && row.values[sz]) || { cm: '', inch: '' };
-                  return `<td style="padding:5px 4px;"><div style="display:flex;gap:3px;"><input type="text" class="sf-sgr-cm" data-sz="${esc(sz)}" value="${esc(v.cm ?? '')}" placeholder="cm" style="width:50px;" /><input type="text" class="sf-sgr-in" data-sz="${esc(sz)}" value="${esc(v.inch ?? '')}" placeholder="in" style="width:50px;" /></div></td>`;
+                  return `<td style="padding:5px 4px;"><div style="display:flex;gap:4px;"><input type="text" class="sf-sgr-cm" data-sz="${esc(sz)}" value="${esc(v.cm ?? '')}" placeholder="cm" style="width:50px;" /><input type="text" class="sf-sgr-in" data-sz="${esc(sz)}" value="${esc(v.inch ?? '')}" placeholder="in" style="width:50px;" /></div></td>`;
                 }).join('')}
                 <td style="padding:5px 4px;"><button type="button" class="btn btn-ghost btn-sm sf-sgr-del" style="color:var(--bad-fg);">×</button></td>`;
               tr.querySelector('.sf-sgr-lbl')?.addEventListener('input', (e) => { row.label = e.target.value; pgLayoutDirty = true; pgPushLivePreview(false); });
@@ -12567,7 +12802,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             ptsList.innerHTML = '';
             (tpl.points || []).forEach((pt, pi) => {
               const box = document.createElement('div');
-              box.style.cssText = 'display:grid;grid-template-columns:56px 190px 1fr auto;gap:6px;align-items:center;';
+              box.className = 'sg-point-row';
               box.innerHTML = `
                 <input type="text" class="sf-sgp-code" value="${esc(pt.code || '')}" placeholder="A" maxlength="4" />
                 <input type="text" class="sf-sgp-title" value="${esc(pt.title || '')}" placeholder="WAIST WIDTH" />
@@ -12586,30 +12821,65 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           }
         };
         renderSgTemplateEditor();
-        sgCatSelect?.addEventListener('change', renderSgTemplateEditor);
         document.getElementById('sf-sg-tpl-label')?.addEventListener('input', (e) => {
-          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
-          if (tpl) { tpl.label = e.target.value; pgLayoutDirty = true; pgPushLivePreview(false); }
+          const tpl = sfConfig.size_guides?.templates?.[activeSgKey];
+          if (tpl) {
+            tpl.label = e.target.value;
+            const activeTab = document.querySelector(`#sf-sg-tabs [data-sg-tab="${CSS.escape(activeSgKey)}"]`);
+            if (activeTab) activeTab.textContent = tpl.label || activeSgKey;
+            syncSizeGuideTemplateSelects();
+            pgLayoutDirty = true; pgPushLivePreview(false);
+          }
         });
         document.getElementById('sf-sg-tpl-sizes')?.addEventListener('change', (e) => {
-          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+          const tpl = sfConfig.size_guides?.templates?.[activeSgKey];
           const parsed = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
           if (tpl && parsed.length) { tpl.sizes = parsed; renderSgTemplateEditor(); pgLayoutDirty = true; pgPushLivePreview(false); }
         });
+        document.getElementById('sf-sg-tpl-cats')?.addEventListener('change', (e) => {
+          const tpl = sfConfig.size_guides?.templates?.[activeSgKey];
+          if (tpl) {
+            tpl.categories = e.target.value.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+            pgLayoutDirty = true; pgPushLivePreview(false);
+          }
+        });
         document.getElementById('sf-sg-tpl-diagram')?.addEventListener('input', (e) => {
-          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
-          if (tpl) { tpl.diagram = e.target.value.trim(); pgLayoutDirty = true; pgPushLivePreview(false); }
+          const tpl = sfConfig.size_guides?.templates?.[activeSgKey];
+          if (tpl) {
+            tpl.diagram = e.target.value.trim();
+            const dPrev = document.getElementById('sf-sg-diagram-preview');
+            if (dPrev && tpl.diagram) dPrev.src = tpl.diagram;
+            pgLayoutDirty = true; pgPushLivePreview(false);
+          }
         });
         document.getElementById('sf-sg-diagram-pick')?.addEventListener('click', () => {
           openSfMediaPicker((url) => {
-            const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+            const tpl = sfConfig.size_guides?.templates?.[activeSgKey];
             const el = document.getElementById('sf-sg-tpl-diagram');
+            const dPrev = document.getElementById('sf-sg-diagram-preview');
             if (el) el.value = url;
+            if (dPrev) dPrev.src = url;
             if (tpl) { tpl.diagram = url; pgLayoutDirty = true; pgPushLivePreview(false); }
           }, { type: 'image' });
         });
+        document.getElementById('sf-sg-diagram-file')?.addEventListener('change', async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          try {
+            const item = await uploadMediaToLibrary(f, { folder: 'size-guides' });
+            const url = item?.url || await compressImageFile(f);
+            const tpl = sfConfig.size_guides?.templates?.[activeSgKey];
+            const el = document.getElementById('sf-sg-tpl-diagram');
+            const dPrev = document.getElementById('sf-sg-diagram-preview');
+            if (el && url) el.value = url;
+            if (dPrev && url) dPrev.src = url;
+            if (tpl && url) { tpl.diagram = url; pgLayoutDirty = true; pgPushLivePreview(false); }
+            showToast('Size guide diagram uploaded');
+          } catch (err) { showToast(err.message); }
+          e.target.value = '';
+        });
         document.getElementById('sf-sg-add-row')?.addEventListener('click', () => {
-          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+          const tpl = sfConfig.size_guides?.templates?.[activeSgKey];
           if (!tpl) return;
           const values = {};
           (tpl.sizes || []).forEach((s) => { values[s] = { cm: '0', inch: '0' }; });
@@ -12619,7 +12889,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           pgLayoutDirty = true; pgPushLivePreview(false);
         });
         document.getElementById('sf-sg-add-point')?.addEventListener('click', () => {
-          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+          const tpl = sfConfig.size_guides?.templates?.[activeSgKey];
           if (!tpl) return;
           tpl.points = tpl.points || [];
           const code = String.fromCharCode(65 + tpl.points.length);

@@ -15,11 +15,18 @@ const megaFeature = {
   title: 'Spring / Summer, slowly made',
   href: '/women/new-in',
 };
+const megaSecondaryFeature = {
+  img: '/images/garments/m-kurta-indigo.jpg',
+  kicker: 'Craft Capsule',
+  title: 'Indigo & Natural Dyes',
+  href: '/men/shirts',
+};
 ---
 
-<header class="as-header" id="as-header" transition:persist>
+<header class="as-header" id="as-header" data-header-preset="atelier-center" data-mega-preset="editorial-split" transition:persist>
   <div class="as-announce" data-announce role="note">Free delivery on orders over PKR {freeThreshold} &nbsp;·&nbsp; Dispatched in 2 days &nbsp;·&nbsp; Returns within 7 days</div>
   <div class="container as-header-inner">
+    <span class="as-header-region" data-footer-region>Pakistan · PKR</span>
     <nav class="as-nav-main" aria-label="Primary">
       <button type="button" class="as-nav-btn" data-mega="women" aria-expanded="false" data-sf-text="chrome_copy.nav_women_label">Women</button>
       <button type="button" class="as-nav-btn" data-mega="men" aria-expanded="false" data-sf-text="chrome_copy.nav_men_label">Men</button>
@@ -29,6 +36,10 @@ const megaFeature = {
     <a class="as-logo" href="/" data-brand-mark>AASRA</a>
 
     <div class="as-nav-utils">
+      <button type="button" class="as-header-search-pill" id="as-header-search-pill" aria-label="Search store">
+        <svg viewBox="0 0 24 24" width="15" height="15"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+        <span data-sf-text="chrome_copy.search_placeholder">Search garments…</span>
+      </button>
       <button type="button" class="as-icon-btn" id="as-search-open" aria-label="Search">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
       </button>
@@ -66,11 +77,18 @@ const megaFeature = {
             <a href="/about">Our Story</a>
           </div>
         </div>
-        <a class="as-mega-feature" data-mega-feature href={megaFeature.href}>
-          <img src={megaFeature.img} alt="" loading="lazy" />
-          <p class="as-kicker" data-mega-kicker>{megaFeature.kicker}</p>
-          <p class="as-serif" data-mega-title style="font-size:1.25rem">{megaFeature.title}</p>
-        </a>
+        <div class="as-mega-features">
+          <a class="as-mega-feature" data-mega-feature href={megaFeature.href}>
+            <img src={megaFeature.img} alt="" loading="lazy" />
+            <p class="as-kicker" data-mega-kicker>{megaFeature.kicker}</p>
+            <p class="as-serif" data-mega-title style="font-size:1.25rem">{megaFeature.title}</p>
+          </a>
+          <a class="as-mega-feature as-mega-feature--secondary" data-mega-feature-2 href={megaSecondaryFeature.href}>
+            <img src={megaSecondaryFeature.img} alt="" loading="lazy" />
+            <p class="as-kicker" data-mega-kicker-2>{megaSecondaryFeature.kicker}</p>
+            <p class="as-serif" data-mega-title-2 style="font-size:1.15rem">{megaSecondaryFeature.title}</p>
+          </a>
+        </div>
       </div>
     </div>
   ))}
@@ -220,12 +238,14 @@ const megaFeature = {
         </li>`).join('')
       : `<li class="as-muted">${emptyMsg.replace(/[<>&]/g, '')}</li>`;
   };
-  document.getElementById('as-search-open')?.addEventListener('click', async () => {
+  const openSearchOverlay = async () => {
     closeAll();
     search.classList.add('is-open'); search.setAttribute('aria-hidden', 'false'); search.inert = false;
     await loadIndex();
     input.focus();
-  });
+  };
+  document.getElementById('as-search-open')?.addEventListener('click', openSearchOverlay);
+  document.getElementById('as-header-search-pill')?.addEventListener('click', openSearchOverlay);
   document.getElementById('as-search-close')?.addEventListener('click', closeAll);
   input?.addEventListener('input', () => renderResults(input.value));
 

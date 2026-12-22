@@ -115,17 +115,28 @@ export default {
       } catch {}
     }
 
+    // Canonicalize trailing slashes away on all GET/HEAD non-API routes (e.g. /responsibility/ -> /responsibility)
+    if (
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      url.pathname.length > 1 &&
+      url.pathname.endsWith('/') &&
+      !url.pathname.startsWith('/api/')
+    ) {
+      const cleanPath = url.pathname.replace(/\/+$/, '') || '/';
+      return Response.redirect(`${url.origin}${cleanPath}${url.search}`, 301);
+    }
+
     // Route /blog -> /journal cleanly
     if ((request.method === 'GET' || request.method === 'HEAD') && /^\/blog\/?$/i.test(url.pathname)) {
       return Response.redirect(`${url.origin}/journal`, 301);
     }
 
-    // Route /campaign/<slug> to the static /campaign/ shell so custom D1 campaign pages work with 0 rebuild
-    const campMatch = url.pathname.match(/^\/campaign\/([a-z0-9-]+)\/?$/i);
+    // Route /campaign/<slug> to the static /campaign shell so custom D1 campaign pages work with 0 rebuild
+    const campMatch = url.pathname.match(/^\/campaign\/([a-z0-9-]+)$/i);
     if ((request.method === 'GET' || request.method === 'HEAD') && campMatch) {
       campaignSlug = slugifyCampaignSlug(campMatch[1]);
       const shellUrl = new URL(url.toString());
-      shellUrl.pathname = '/campaign/';
+      shellUrl.pathname = '/campaign';
       fetchReq = new Request(shellUrl.toString(), request);
     }
 
@@ -153,7 +164,7 @@ export default {
 
     // Route dynamic D1 categories/subcategories (/<gender>/<category> or /<gender>/<category>/<sub>) when static asset returns 404
     const prodDynMatch = !campaignSlug && (request.method === 'GET' || request.method === 'HEAD') && response && response.status === 404
-      ? url.pathname.match(/^\/product\/([a-z0-9-]+)\/?$/i)
+      ? url.pathname.match(/^\/product\/([a-z0-9-]+)$/i)
       : null;
     if (prodDynMatch && env?.DB) {
       try {
@@ -163,7 +174,7 @@ export default {
         if (matchProd) {
           dynamicItemSlug = dynSlug;
           const itemShellUrl = new URL(url.toString());
-          itemShellUrl.pathname = '/item/';
+          itemShellUrl.pathname = '/item';
           const itemReq = new Request(itemShellUrl.toString(), request);
           const shellRes = functionsRouter && typeof functionsRouter.fetch === 'function'
             ? await functionsRouter.fetch(itemReq, env, ctx)
@@ -174,7 +185,7 @@ export default {
     }
 
     const catMatch = !campaignSlug && !dynamicItemSlug && (request.method === 'GET' || request.method === 'HEAD') && response && response.status === 404
-      ? url.pathname.match(/^\/(women|men)\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?\/?$/i)
+      ? url.pathname.match(/^\/(women|men)\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/i)
       : null;
     if (catMatch) {
       try {
@@ -200,7 +211,7 @@ export default {
             label: catObj.label || catSlug,
           };
           const catShellUrl = new URL(url.toString());
-          catShellUrl.pathname = '/category/';
+          catShellUrl.pathname = '/category';
           const catReq = new Request(catShellUrl.toString(), request);
           const shellRes = functionsRouter && typeof functionsRouter.fetch === 'function'
             ? await functionsRouter.fetch(catReq, env, ctx)
@@ -212,7 +223,7 @@ export default {
 
     // Route dynamic D1 blog posts (/journal/<slug> or /blog/<slug>) when static asset returns 404
     const postMatch = !campaignSlug && !dynamicCategoryCtx && (request.method === 'GET' || request.method === 'HEAD') && response && response.status === 404
-      ? url.pathname.match(/^\/(?:journal|blog)\/([a-z0-9-]+)\/?$/i)
+      ? url.pathname.match(/^\/(?:journal|blog)\/([a-z0-9-]+)$/i)
       : null;
     if (postMatch && env?.DB) {
       try {
@@ -233,7 +244,7 @@ export default {
         if (row) {
           dynamicPost = formatPostRow(row);
           const postShellUrl = new URL(url.toString());
-          postShellUrl.pathname = '/journal/post/';
+          postShellUrl.pathname = '/journal/post';
           const postReq = new Request(postShellUrl.toString(), request);
           const shellRes = functionsRouter && typeof functionsRouter.fetch === 'function'
             ? await functionsRouter.fetch(postReq, env, ctx)
@@ -245,7 +256,7 @@ export default {
 
     // Route custom D1 pages (/<slug>) when static asset returns 404
     const rootPageMatch = !campaignSlug && !dynamicCategoryCtx && !dynamicPost && (request.method === 'GET' || request.method === 'HEAD') && response && response.status === 404
-      ? url.pathname.match(/^\/([a-z0-9-]+)\/?$/i)
+      ? url.pathname.match(/^\/([a-z0-9-]+)$/i)
       : null;
     if (rootPageMatch && env?.DB) {
       try {
@@ -265,7 +276,7 @@ export default {
           dynamicSitePage = formatSitePageRow(pRow);
           isCustomRootPage = true;
           const campShellUrl = new URL(url.toString());
-          campShellUrl.pathname = '/campaign/';
+          campShellUrl.pathname = '/campaign';
           const campReq = new Request(campShellUrl.toString(), request);
           const shellRes = functionsRouter && typeof functionsRouter.fetch === 'function'
             ? await functionsRouter.fetch(campReq, env, ctx)

@@ -2876,3 +2876,446 @@ main#main > .hero:first-child .hero-content {
     padding: 1.35rem 1.15rem 2rem;
   }
 }
+
+/* ==========================================================================
+   HEADER, MEGA MENU & FOOTER PRESETS (5 each)
+   ========================================================================== */
+.as-header-region {
+  display: none;
+  font-size: var(--as-t-micro);
+  letter-spacing: var(--as-track-micro);
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+.as-header-search-pill {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  height: 36px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  color: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.as-header-search-pill svg { stroke: currentColor; fill: none; stroke-width: 1.6; flex: none; }
+.as-mega-features { display: contents; }
+.as-mega-feature--secondary { display: none; }
+
+/* Header Preset 2: Editorial Left (Toteme / COS inspired) */
+.as-header[data-header-preset="editorial-left"] .as-header-inner {
+  grid-template-columns: auto 1fr auto;
+  gap: var(--as-s7);
+}
+.as-header[data-header-preset="editorial-left"] .as-logo {
+  order: -1;
+  padding-left: 0;
+  font-size: 1.48rem;
+  letter-spacing: 0.24em;
+}
+.as-header[data-header-preset="editorial-left"] .as-nav-main {
+  justify-self: start;
+}
+
+/* Header Preset 3: Split Search Pill */
+.as-header[data-header-preset="split-search"] .as-header-inner {
+  grid-template-columns: auto 1fr auto;
+  gap: var(--as-s6);
+}
+.as-header[data-header-preset="split-search"] .as-logo {
+  order: -1;
+  padding-left: 0;
+  font-size: 1.45rem;
+}
+.as-header[data-header-preset="split-search"] .as-header-search-pill {
+  display: inline-flex;
+}
+.as-header[data-header-preset="split-search"] #as-search-open {
+  display: none;
+}
+
+/* Header Preset 4: Double Deck (Luxury Editorial Maison) */
+.as-header[data-header-preset="double-deck"] .as-header-inner {
+  height: auto;
+  padding: 0.6rem 0 0;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-rows: auto auto;
+  row-gap: 0.25rem;
+}
+.as-header[data-header-preset="double-deck"] .as-header-region {
+  display: inline-flex;
+  grid-column: 1;
+  grid-row: 1;
+  align-items: center;
+}
+.as-header[data-header-preset="double-deck"] .as-logo {
+  grid-column: 2;
+  grid-row: 1;
+}
+.as-header[data-header-preset="double-deck"] .as-nav-utils {
+  grid-column: 3;
+  grid-row: 1;
+}
+.as-header[data-header-preset="double-deck"] .as-nav-main {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-content: center;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  padding: 0.15rem 0;
+}
+
+/* Header Preset 5: Floating Glass Pill */
+.as-header[data-header-preset="floating-glass"] {
+  padding-top: 10px;
+  border-bottom: none;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.as-header[data-header-preset="floating-glass"] .as-announce {
+  margin: 0 auto 8px;
+  width: min(1320px, calc(100% - 28px));
+  border-radius: 999px;
+  overflow: hidden;
+}
+.as-header[data-header-preset="floating-glass"] .as-header-inner {
+  width: min(1320px, calc(100% - 28px));
+  margin: 0 auto;
+  padding: 0 1.4rem;
+  height: 62px;
+  border-radius: 999px;
+  background: rgba(20, 20, 19, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  backdrop-filter: blur(16px) saturate(1.25);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+}
+.as-header[data-header-preset="floating-glass"].is-solid .as-header-inner,
+.as-header[data-header-preset="floating-glass"].is-open .as-header-inner {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(28, 25, 23, 0.12);
+  color: var(--as-ink);
+}
+.as-header[data-header-preset="floating-glass"] .as-mega {
+  top: calc(100% + 8px);
+  width: min(1320px, calc(100% - 28px));
+  margin: 0 auto;
+  border-radius: 18px;
+  border: 1px solid var(--as-line);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.14);
+}
+
+@media (max-width: 860px) {
+  .as-header-search-pill,
+  .as-header-region { display: none !important; }
+  .as-header[data-header-preset="editorial-left"] .as-header-inner,
+  .as-header[data-header-preset="split-search"] .as-header-inner,
+  .as-header[data-header-preset="double-deck"] .as-header-inner {
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: auto;
+    height: 64px;
+    padding: 0;
+  }
+  .as-header[data-header-preset="editorial-left"] .as-logo,
+  .as-header[data-header-preset="split-search"] .as-logo,
+  .as-header[data-header-preset="double-deck"] .as-logo {
+    order: 0;
+    grid-column: 2;
+    padding-left: 0.32em;
+  }
+  .as-header[data-header-preset="split-search"] #as-search-open { display: inline-flex; }
+  .as-header[data-header-preset="double-deck"] .as-nav-utils { grid-column: 3; }
+  .as-header[data-header-preset="floating-glass"] .as-header-inner {
+    padding: 0 0.85rem;
+    height: 58px;
+  }
+}
+
+/* Mega Menu Preset 2: Visual Lookbook (2 side-by-side campaign cards) */
+.as-header[data-mega-preset="visual-lookbook"] .as-mega-inner {
+  grid-template-columns: 190px 190px 1fr;
+}
+.as-header[data-mega-preset="visual-lookbook"] .as-mega-features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--as-s5);
+}
+.as-header[data-mega-preset="visual-lookbook"] .as-mega-feature {
+  width: 100%;
+  justify-self: stretch;
+}
+.as-header[data-mega-preset="visual-lookbook"] .as-mega-feature--secondary {
+  display: block;
+}
+
+/* Mega Menu Preset 3: Category Pills */
+.as-header[data-mega-preset="category-pills"] .as-mega-col [data-nav-links],
+.as-header[data-mega-preset="category-pills"] .as-mega-col [data-mega-explore-links] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.as-header[data-mega-preset="category-pills"] .as-mega-col a {
+  font-family: var(--as-ui);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.48rem 0.9rem;
+  min-height: 36px;
+  border: 1px solid var(--as-line);
+  border-radius: 999px;
+  background: var(--as-stone, #f6f4ef);
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+.as-header[data-mega-preset="category-pills"] .as-mega-col a:hover {
+  border-color: var(--as-ink);
+  background: var(--as-ink);
+  color: var(--as-paper);
+}
+.as-header[data-mega-preset="category-pills"] .as-mega-inner {
+  grid-template-columns: 1.25fr 1fr minmax(260px, 340px);
+}
+
+/* Mega Menu Preset 4: Sidebar Directory */
+.as-header[data-mega-preset="sidebar-directory"] .as-mega-inner {
+  grid-template-columns: 260px 260px 1fr;
+  gap: 0;
+}
+.as-header[data-mega-preset="sidebar-directory"] .as-mega-col {
+  border-right: 1px solid var(--as-line);
+  padding-right: var(--as-s6);
+  margin-right: var(--as-s6);
+}
+.as-header[data-mega-preset="sidebar-directory"] .as-mega-col a {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  padding: 0.55rem 0;
+  font-size: 1rem;
+  justify-content: space-between;
+}
+.as-header[data-mega-preset="sidebar-directory"] .as-mega-feature {
+  border: 1px solid var(--as-line);
+  padding: 0.75rem;
+  background: var(--as-stone, #f7f5f0);
+}
+
+/* Mega Menu Preset 5: Full-Bleed Showcase */
+.as-header[data-mega-preset="full-bleed-showcase"] .as-mega-inner {
+  grid-template-columns: 1fr 1fr;
+  gap: var(--as-s6);
+}
+.as-header[data-mega-preset="full-bleed-showcase"] .as-mega-col [data-nav-links],
+.as-header[data-mega-preset="full-bleed-showcase"] .as-mega-col [data-mega-explore-links] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.15rem 1.25rem;
+}
+.as-header[data-mega-preset="full-bleed-showcase"] .as-mega-features {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--as-s5);
+  border-top: 1px solid var(--as-line);
+  padding-top: var(--as-s5);
+}
+.as-header[data-mega-preset="full-bleed-showcase"] .as-mega-feature {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  align-items: center;
+  gap: 1rem;
+  justify-self: stretch;
+  background: var(--as-stone, #f7f5f0);
+  padding: 0.55rem;
+}
+.as-header[data-mega-preset="full-bleed-showcase"] .as-mega-feature img {
+  aspect-ratio: 4 / 3;
+}
+.as-header[data-mega-preset="full-bleed-showcase"] .as-mega-feature p {
+  margin-top: 0;
+}
+.as-header[data-mega-preset="full-bleed-showcase"] .as-mega-feature--secondary {
+  display: grid;
+}
+
+/* Footer Base Layout without Newsletter */
+.as-footer-shell {
+  display: block;
+  padding-bottom: var(--as-s8);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+.as-footer-cols {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--as-s7);
+  padding-bottom: 0;
+  border-bottom: none;
+}
+.as-footer-atelier {
+  display: none;
+}
+.as-footer-atelier-brand {
+  font-family: var(--as-display);
+  font-size: 1.65rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  margin: 0 0 0.75rem;
+}
+.as-footer-atelier-note {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  max-width: 34ch;
+  opacity: 0.85;
+  margin: 0 0 0.75rem;
+}
+.as-footer-atelier-meta {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.65;
+  margin: 0;
+}
+
+/* Footer Preset 2: Tonal Minimal (Quiet Paper Editorial) */
+.as-footer[data-footer-preset="tonal-minimal"] {
+  background: var(--as-paper);
+  color: var(--as-ink);
+  border-top: 1px solid var(--as-line);
+  padding: var(--as-s8) 0 var(--as-s6);
+}
+.as-footer[data-footer-preset="tonal-minimal"] h2 {
+  color: var(--as-graphite);
+}
+.as-footer[data-footer-preset="tonal-minimal"] .as-footer-cols a:hover {
+  color: var(--as-clay);
+}
+.as-footer[data-footer-preset="tonal-minimal"] .as-footer-shell {
+  border-bottom-color: var(--as-line);
+}
+.as-footer[data-footer-preset="tonal-minimal"] .as-footer-legal {
+  color: var(--as-graphite);
+}
+.as-footer[data-footer-preset="tonal-minimal"] .as-footer-mark {
+  display: none;
+}
+
+/* Footer Preset 3: Atelier Split (Left Brand Manifesto + 4 Directory Columns) */
+.as-footer[data-footer-preset="atelier-split"] {
+  background: #141413;
+  color: var(--as-paper);
+}
+.as-footer[data-footer-preset="atelier-split"] .as-footer-shell {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.15fr) 2.2fr;
+  gap: var(--as-s8);
+  align-items: start;
+}
+.as-footer[data-footer-preset="atelier-split"] .as-footer-atelier {
+  display: block;
+}
+.as-footer[data-footer-preset="atelier-split"] .as-footer-mark {
+  display: none;
+}
+
+/* Footer Preset 4: Centered Maison */
+.as-footer[data-footer-preset="centered-maison"] {
+  background: var(--as-olive);
+  text-align: center;
+}
+.as-footer[data-footer-preset="centered-maison"] .as-footer-atelier {
+  display: block;
+  margin-bottom: var(--as-s7);
+}
+.as-footer[data-footer-preset="centered-maison"] .as-footer-atelier-note,
+.as-footer[data-footer-preset="centered-maison"] .as-footer-atelier-meta {
+  margin-left: auto;
+  margin-right: auto;
+}
+.as-footer[data-footer-preset="centered-maison"] .as-footer-cols {
+  text-align: center;
+}
+.as-footer[data-footer-preset="centered-maison"] .as-footer-cols a {
+  justify-content: center;
+}
+.as-footer[data-footer-preset="centered-maison"] .as-footer-legal {
+  justify-content: center;
+  gap: 1.5rem;
+}
+.as-footer[data-footer-preset="centered-maison"] .as-footer-social {
+  justify-content: center;
+}
+.as-footer[data-footer-preset="centered-maison"] .as-footer-mark {
+  font-size: clamp(2.2rem, 6vw, 4.5rem);
+  padding-top: var(--as-s6);
+  opacity: 0.72;
+}
+
+/* Footer Preset 5: Architectural Grid */
+.as-footer[data-footer-preset="architectural-grid"] {
+  background: var(--as-stone, #f5f2eb);
+  color: var(--as-ink);
+  border-top: 1px solid var(--as-line);
+  padding: var(--as-s8) 0 var(--as-s6);
+}
+.as-footer[data-footer-preset="architectural-grid"] h2 {
+  color: var(--as-graphite);
+}
+.as-footer[data-footer-preset="architectural-grid"] .as-footer-cols a:hover {
+  color: var(--as-clay);
+}
+.as-footer[data-footer-preset="architectural-grid"] .as-footer-shell {
+  border: 1px solid var(--as-line);
+  padding: 0;
+  border-bottom: 1px solid var(--as-line);
+}
+.as-footer[data-footer-preset="architectural-grid"] .as-footer-atelier {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: var(--as-s5) var(--as-s6);
+  border-bottom: 1px solid var(--as-line);
+}
+.as-footer[data-footer-preset="architectural-grid"] .as-footer-atelier-brand {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.as-footer[data-footer-preset="architectural-grid"] .as-footer-atelier-note {
+  margin: 0;
+  max-width: none;
+}
+.as-footer[data-footer-preset="architectural-grid"] .as-footer-cols {
+  gap: 0;
+}
+.as-footer[data-footer-preset="architectural-grid"] .as-footer-cols > div {
+  padding: var(--as-s6);
+  border-right: 1px solid var(--as-line);
+}
+.as-footer[data-footer-preset="architectural-grid"] .as-footer-cols > div:last-child {
+  border-right: none;
+}
+.as-footer[data-footer-preset="architectural-grid"] .as-footer-legal {
+  color: var(--as-graphite);
+}
+.as-footer[data-footer-preset="architectural-grid"] .as-footer-mark {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .as-footer[data-footer-preset="atelier-split"] .as-footer-shell {
+    grid-template-columns: 1fr;
+    gap: var(--as-s7);
+  }
+  .as-footer-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .as-footer[data-footer-preset="architectural-grid"] .as-footer-cols > div {
+    border-bottom: 1px solid var(--as-line);
+  }
+}

@@ -1456,7 +1456,7 @@ t('pay-order and newsletter fail closed without TURNSTILE_SECRET_KEY and reject 
   const checkoutPage = src('src/pages/checkout.astro');
   const contactPage = src('src/pages/contact.astro');
   assert.ok(lookupPage.includes('pay-now-turnstile') && lookupPage.includes('getResponse(payWidgetId)'));
-  assert.ok(footer.includes('as-newsletter-turnstile') && footer.includes('getResponse(nlWidgetId)'));
+  assert.ok(!footer.includes('as-newsletter'), 'Footer newsletter removed per store layout update');
   assert.ok(checkoutPage.includes('getResponse(checkoutWidgetId)'));
   assert.ok(contactPage.includes('getResponse(contactWidgetId)'));
 });
@@ -2827,7 +2827,7 @@ t('Women/Men full-page blocks, category_strip normalization, dynamic category ro
 
   const catShell = src('src/pages/category.astro');
   assert.ok(catShell.includes('as-dyn-cat-root') && catShell.includes('/api/catalog'), 'dynamic category shell exists');
-  assert.ok(src('src/index.js').includes('dynamicCategoryCtx') && src('src/index.js').includes("'/category/'"), 'worker routes dynamic categories');
+  assert.ok(src('src/index.js').includes('dynamicCategoryCtx') && src('src/index.js').includes("'/category'"), 'worker routes dynamic categories');
 
   // Categories API auto-creates table and saves a new category cleanly
   const catSqls = [];
@@ -6327,7 +6327,7 @@ t('Live & Dummy Recent Sales Notifications (/api/recent-sales, privacy masking, 
 
   assert.ok(layoutSrc.includes('--as-paper') && layoutSrc.includes('data-sf-placeholder') && layoutSrc.includes('as-admin-float-bar'));
   assert.ok(src('src/components/store/SiteHeader.astro').includes('data-sf-text="chrome_copy.nav_women_label"') && src('src/components/store/SiteHeader.astro').includes('data-sf-placeholder="chrome_copy.search_placeholder"'));
-  assert.ok(src('src/components/store/SiteFooter.astro').includes('data-sf-text="chrome_copy.newsletter_button_label"'));
+  assert.ok(!src('src/components/store/SiteFooter.astro').includes('as-newsletter'), 'Footer newsletter removed');
   assert.ok(src('src/components/store/ProductCard.astro').includes('data-sf-text="chrome_copy.quick_add_label"'));
   assert.ok(src('src/components/store/CategoryPage.astro').includes('data-sf-text="shop_copy.filter_button_label"'));
   assert.ok(src('src/pages/order-lookup.astro').includes('data-sf-text="commerce_copy.lookup_heading"'));
@@ -6411,7 +6411,7 @@ t('Legacy .reveal page visibility fix + Outfitters-style interactive category Si
   assert.ok(src('src/pages/product/[slug].astro').includes('as-sg-backdrop') && src('src/pages/product/[slug].astro').includes('__aasra_renderOutfittersSizeGuide'));
   assert.ok(src('src/pages/item.astro').includes('as-sg-backdrop') && src('src/pages/item.astro').includes('__aasra_renderOutfittersSizeGuide'));
   assert.ok(src('src/pages/size-guide.astro').includes('as-sg-explorer') && src('src/pages/size-guide.astro').includes('__aasra_mountSizeGuideExplorer'));
-  assert.ok(src('src/pages/admin.astro').includes('sf-sg-cat-select') && src('src/pages/admin.astro').includes('pe-sg-template'));
+  assert.ok(src('src/pages/admin.astro').includes('sf-sg-tabs') && src('src/pages/admin.astro').includes('pe-sg-template'));
 });
 
 t('Context-aware #as-admin-float-bar (target="_blank") + All Pages self-contained settings & deep links', async () => {
@@ -6445,22 +6445,93 @@ t('Context-aware #as-admin-float-bar (target="_blank") + All Pages self-containe
   // 3. Admin console deep-link routing & All Pages per-page settings organization
   assert.ok(adminSrc.includes('handleAdminDeepLink') && adminSrc.includes("sp.get('edit_product')") && adminSrc.includes("sp.get('edit_page')") && adminSrc.includes("sp.get('edit_post')"));
   assert.ok(adminSrc.includes('id="pg-page-settings-box"') && adminSrc.includes('pgRenderPageSpecificSettings'));
-  assert.ok(adminSrc.includes('Product Page &amp; Bag') && adminSrc.includes('data-jump-page="size-guide"'));
+  assert.ok(adminSrc.includes('data-sf-view="pdp"') && adminSrc.includes('Product Page') && adminSrc.includes('data-jump-page="size-guide"'));
 
-  // Verify cluttered per-page / size-guide cards were moved out of Appearance -> copy panel
+  // Verify Product Page Visual Builder has its own dedicated panel and Bag/Archive Copy stays clean
+  const pdpOptStart = adminSrc.indexOf('<div data-sf-opt="pdp"');
   const copyStart = adminSrc.indexOf('<div data-sf-opt="copy"');
   const copyEnd = adminSrc.indexOf('<div class="card" data-sf-opt="theme"');
-  assert.ok(copyStart > 0 && copyEnd > copyStart);
+  assert.ok(pdpOptStart > 0 && copyStart > pdpOptStart && copyEnd > copyStart);
+  const pdpHtml = adminSrc.slice(pdpOptStart, copyStart);
   const copyHtml = adminSrc.slice(copyStart, copyEnd);
-  assert.ok(copyHtml.includes('id="sf-pdp-bullets"') && copyHtml.includes('id="sf-cc-dr-title"') && copyHtml.includes('id="sf-ch-qadd"'));
+  assert.ok(pdpHtml.includes('id="sf-pdp-bullets"') && pdpHtml.includes('id="sf-pdp-preview-prod"'));
+  assert.ok(copyHtml.includes('id="sf-cc-dr-title"') && copyHtml.includes('id="sf-ch-qadd"'));
   assert.ok(!copyHtml.includes('id="sf-cc-cart-hd"') && !copyHtml.includes('id="sf-cc-co-hd"') && !copyHtml.includes('id="sf-sg-cat-select"'));
 
-  // Header & Footer copy moved into their proper Appearance tabs
+  // Header & Footer presets + clean footer (newsletter removed)
   const headerStart = adminSrc.indexOf('<div class="card" data-sf-opt="header"');
   const footerStart = adminSrc.indexOf('<div class="card" data-sf-opt="footer"');
   const shippingStart = adminSrc.indexOf('<div class="card" data-sf-opt="shipping"');
   assert.ok(adminSrc.slice(headerStart, footerStart).includes('id="sf-ch-srch-p"'));
-  assert.ok(adminSrc.slice(footerStart, shippingStart).includes('id="sf-ch-nl-p"'));
+  assert.ok(adminSrc.slice(headerStart, footerStart).includes('id="sf-header-preset-grid"') && adminSrc.slice(headerStart, footerStart).includes('id="sf-mega-preset-grid"'));
+  assert.ok(adminSrc.slice(footerStart, shippingStart).includes('id="sf-footer-preset-grid"'));
+  assert.ok(!adminSrc.slice(footerStart, shippingStart).includes('id="sf-ch-nl-p"'));
+});
+
+t('Trailing-slash removal, 5x Header/Mega/Footer presets, PDP WhatsApp prefill, and custom Size Guide templates', async () => {
+  const astroCfg = src('astro.config.mjs');
+  const wranglerCfg = src('wrangler.toml');
+  const workerSrc = src('src/index.js');
+  const adminSrc = src('src/pages/admin.astro');
+  const layoutSrc = src('src/components/layout/StoreLayout.astro');
+  const headerSrc = src('src/components/store/SiteHeader.astro');
+  const footerSrc = src('src/components/store/SiteFooter.astro');
+  const storeCss = src('src/styles/store.css');
+  const pdpSlugSrc = src('src/pages/product/[slug].astro');
+  const itemSrc = src('src/pages/item.astro');
+
+  // 1. Trailing slash elimination
+  assert.ok(astroCfg.includes("trailingSlash: 'never'") && astroCfg.includes("format: 'file'"));
+  assert.ok(wranglerCfg.includes('html_handling = "drop-trailing-slash"'));
+  assert.ok(workerSrc.includes("url.pathname.endsWith('/')") && workerSrc.includes('url.pathname.length > 1') && workerSrc.includes('301'));
+  assert.ok(!adminSrc.includes("'/campaign/?preview=draft'"));
+
+  // 2. 5 Header, 5 Mega Menu, and 5 Footer presets + custom size guide templates in storefront.js & size-guides.js
+  const { normalizeStorefrontConfig } = await import('../functions/lib/storefront.js');
+  const { resolveSizeGuideKeyForProduct } = await import('../src/data/size-guides.js');
+
+  for (const hp of ['atelier-center', 'editorial-left', 'split-search', 'double-deck', 'floating-glass']) {
+    assert.strictEqual(normalizeStorefrontConfig({ header_preset: hp }).header_preset, hp);
+  }
+  for (const mp of ['editorial-split', 'visual-lookbook', 'category-pills', 'sidebar-directory', 'full-bleed-showcase']) {
+    assert.strictEqual(normalizeStorefrontConfig({ mega_preset: mp }).mega_preset, mp);
+  }
+  for (const fp of ['monolith-mark', 'tonal-minimal', 'atelier-split', 'centered-maison', 'architectural-grid']) {
+    assert.strictEqual(normalizeStorefrontConfig({ footer_preset: fp }).footer_preset, fp);
+  }
+
+  const customCfg = normalizeStorefrontConfig({
+    size_guides: {
+      note: 'Custom note',
+      templates: {
+        shawls: {
+          label: 'Shawls & Dupattas',
+          sizes: ['One Size'],
+          categories: ['shawls', 'dupattas'],
+          diagram: '/images/size-guides/tops.svg',
+          rows: [{ label: 'Length', values: { 'One Size': { cm: '220', inch: '86.5' } } }],
+          points: [{ code: 'A', title: 'LENGTH', desc: 'Edge to edge' }],
+        },
+      },
+    },
+  });
+  assert.ok(customCfg.size_guides.templates.shawls, 'Custom category size guide template preserved');
+  assert.strictEqual(
+    resolveSizeGuideKeyForProduct({ category: 'dupattas', name: 'Pashmina Wrap' }, customCfg.size_guides.templates),
+    'shawls'
+  );
+
+  // 3. Storefront header/footer/CSS support presets and product-aware WhatsApp prefill
+  assert.ok(headerSrc.includes('data-header-preset=') && headerSrc.includes('data-mega-preset=') && headerSrc.includes('data-mega-feature-2'));
+  assert.ok(footerSrc.includes('data-footer-preset=') && !footerSrc.includes('as-newsletter'));
+  assert.ok(storeCss.includes('data-header-preset="floating-glass"') && storeCss.includes('data-mega-preset="full-bleed-showcase"') && storeCss.includes('data-footer-preset="architectural-grid"'));
+  assert.ok(layoutSrc.includes('buildProductWhatsAppHref') && layoutSrc.includes('I want to know more about this product'));
+  assert.ok(pdpSlugSrc.includes('__aasra_syncWhatsAppProduct') && itemSrc.includes('__aasra_syncWhatsAppProduct'));
+
+  // 4. Admin Size Guide tabs, overflow-safe containers, and product modal Gallery picker
+  assert.ok(adminSrc.includes('id="sf-sg-tabs"') && adminSrc.includes('class="sg-matrix-wrap"') && adminSrc.includes('sg-point-row'));
+  assert.ok(adminSrc.includes('id="np-sg-browse"') && adminSrc.includes('id="pe-sg-browse"'));
+  assert.ok(adminSrc.includes('id="sf-sg-diagram-file"') && adminSrc.includes('id="sf-sg-diagram-preview"'));
 });
 
 // ============================================================
