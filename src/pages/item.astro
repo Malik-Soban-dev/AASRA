@@ -143,16 +143,10 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
     <div class="as-lightbox-cap" id="as-lb-cap"></div>
   </div>
 
-  <div id="dyn-size-modal" hidden style="position:fixed;inset:0;z-index:1200;background:rgba(17,17,17,0.48);display:none;align-items:center;justify-content:center;padding:1rem;" role="dialog" aria-modal="true" aria-labelledby="dyn-size-modal-title">
-    <div style="background:#fff;color:var(--as-ink);max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:1.5rem;border:1px solid var(--as-line);">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;">
-        <h2 id="dyn-size-modal-title" data-sf-text="pdp.size_guide_modal_title" style="margin:0;font-family:var(--as-display);font-size:1.35rem;font-weight:450;">Size &amp; Fit Guide</h2>
-        <button type="button" id="dyn-close-size-guide" aria-label="Close size guide" style="background:none;border:0;font-size:1.35rem;cursor:pointer;min-width:40px;min-height:40px;">&times;</button>
-      </div>
+  <div id="dyn-size-modal" class="as-sg-backdrop" hidden role="dialog" aria-modal="true" aria-label="Size Guide">
+    <div class="as-sg-drawer">
+      <button type="button" id="dyn-close-size-guide" class="as-sg-close" aria-label="Close size guide">&times;</button>
       <div id="dyn-size-modal-body"></div>
-      <p style="font-size:0.82rem;color:var(--as-graphite);margin:0;">
-        Need help choosing? <a href="/appointment" style="text-decoration:underline;">Book a quick video fit check</a> or see the <a href="/size-guide" style="text-decoration:underline;">full size &amp; care guide</a>.
-      </p>
     </div>
   </div>
 
@@ -325,72 +319,39 @@ const freeThreshold = Number(shippingRates.free_shipping_threshold_pkr || 10000)
           }
         }
 
-        // Populate Size Guide Modal (custom image / table / note, or global XS-XL fallback)
+        // Populate Outfitters-style Size Guide Drawer
         const sgBody = document.getElementById('dyn-size-modal-body');
-        if (sgBody) {
-          sgBody.innerHTML = '';
-          const noteP = document.createElement('p');
-          noteP.style.cssText = 'font-size:0.875rem;color:var(--as-graphite);margin-bottom:1rem;';
-          noteP.textContent = sizeGuide?.note || 'Handloom natural fibres relax slightly after the first wear. Measurements below are garment-fit guidelines in inches.';
-          sgBody.appendChild(noteP);
-          if (sizeGuide?.image) {
-            const img = document.createElement('img');
-            img.src = sizeGuide.image;
-            img.alt = `${ov.name} size chart`;
-            img.style.cssText = 'width:100%;height:auto;border:1px solid var(--as-line);margin-bottom:1rem;display:block;';
-            sgBody.appendChild(img);
-          }
-          const tableLines = String(sizeGuide?.table || '').split('\n').map((l) => l.trim()).filter(Boolean);
-          const parsedRows = tableLines.length
-            ? tableLines.map((line) => line.split('|').map((c) => c.trim()))
-            : [
-                ['Size', 'Chest', 'Waist', 'Hip'],
-                ['XS', '34–35"', '27–28"', '36–37"'],
-                ['S', '36–37"', '29–30"', '38–39"'],
-                ['M', '38–40"', '31–33"', '40–42"'],
-                ['L', '41–43"', '34–36"', '43–45"'],
-                ['XL', '44–46"', '37–39"', '46–48"'],
-              ];
-          if (parsedRows.length > 0) {
-            const tbl = document.createElement('table');
-            tbl.style.cssText = 'width:100%;border-collapse:collapse;font-size:0.85rem;margin-bottom:1rem;';
-            const thead = document.createElement('thead');
-            const htr = document.createElement('tr');
-            htr.style.cssText = 'border-bottom:1px solid var(--as-ink);text-align:left;';
-            parsedRows[0].forEach((cell) => {
-              const th = document.createElement('th');
-              th.style.padding = '0.5rem 0.4rem';
-              th.textContent = cell;
-              htr.appendChild(th);
-            });
-            thead.appendChild(htr);
-            tbl.appendChild(thead);
-            const tbody = document.createElement('tbody');
-            parsedRows.slice(1).forEach((rowCells) => {
-              const tr = document.createElement('tr');
-              tr.style.borderBottom = '1px solid var(--as-line)';
-              rowCells.forEach((cell) => {
-                const td = document.createElement('td');
-                td.style.padding = '0.45rem 0.4rem';
-                td.textContent = cell;
-                tr.appendChild(td);
-              });
-              tbody.appendChild(tr);
-            });
-            tbl.appendChild(tbody);
-            sgBody.appendChild(tbl);
-          }
-        }
         const sgModal = document.getElementById('dyn-size-modal');
+        const dynProductModel = {
+          id: ov.id,
+          slug: ov.slug,
+          name: ov.name,
+          gender: ov.gender,
+          category: ov.category,
+          subcategory: ov.subcategory,
+          variants,
+          size_guide: sizeGuide,
+        };
+        const renderDynSizeGuide = () => {
+          if (!sgBody) return;
+          window.__aasra_renderOutfittersSizeGuide?.(sgBody, dynProductModel, {
+            title: window.__aasraLayout?.pdp?.size_guide_modal_title || 'Size Guide',
+          });
+        };
         const setSgModal = (open) => {
           if (!sgModal) return;
+          if (open) renderDynSizeGuide();
           sgModal.hidden = !open;
-          sgModal.style.display = open ? 'flex' : 'none';
         };
         document.getElementById('dyn-open-size-guide')?.addEventListener('click', () => setSgModal(true));
         document.getElementById('dyn-close-size-guide')?.addEventListener('click', () => setSgModal(false));
         sgModal?.addEventListener('click', (e) => { if (e.target === sgModal) setSgModal(false); });
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sgModal && !sgModal.hidden) setSgModal(false); });
+        const onDynSgKey = (e) => { if (e.key === 'Escape' && sgModal && !sgModal.hidden) setSgModal(false); };
+        document.addEventListener('keydown', onDynSgKey);
+        cleanups.push(() => document.removeEventListener('keydown', onDynSgKey));
+        const onDynSgLayout = () => { if (sgModal && !sgModal.hidden) renderDynSizeGuide(); };
+        window.addEventListener('aasra:layout', onDynSgLayout);
+        cleanups.push(() => window.removeEventListener('aasra:layout', onDynSgLayout));
         document.getElementById('dyn-fabric-body').textContent = ov.fabric || 'Natural handloom weave.';
         document.getElementById('dyn-care-body').textContent = ov.care || 'Wash cold, line dry in shade.';
         if (details.length > 0) {

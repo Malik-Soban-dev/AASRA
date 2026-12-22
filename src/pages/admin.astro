@@ -786,7 +786,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>SEO &amp; Pixels</span>
               </button>
               <button class="tab-btn" data-tab="storefront" data-sf-view="copy">
-                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>Page Copy &amp; Sections</span>
+                <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>Product Page &amp; Bag</span>
               </button>
               <button class="tab-btn" data-tab="storefront" data-sf-view="theme">
                 <span class="sb-tab-left"><svg class="sb-ico" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12c0 1.6.4 3.1 1.1 4.4.4.7 1.3.9 2 .5l1.6-.9c.8-.4 1.8.1 1.8 1V19c0 1.657 1.343 3 3 3z"/></svg>Theme &amp; Design</span>
@@ -1101,6 +1101,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="clear" data-sg-prefix="np">Clear</button>
               </div>
               <input type="hidden" id="np-sg-preset" value="" />
+              <div style="margin-bottom:8px;">
+                <label class="muted">Category Diagram Template (Outfitters Interactive Drawer)</label>
+                <select id="np-sg-template" style="width:100%;">
+                  <option value="">Auto-detect from product category</option>
+                  <option value="denim">Denim &amp; Bottoms (Waist / Hip / Thigh / Inseam)</option>
+                  <option value="tops">Shirts, Kurtas &amp; Knitwear (Body / Chest / Shoulder / Sleeve)</option>
+                  <option value="dresses">Dresses &amp; Tunics (Length / Chest / Waist / Hip / Shoulder)</option>
+                  <option value="footwear">Footwear (Foot Length / Insole Width / UK)</option>
+                </select>
+              </div>
               <div class="form-row">
                 <div><label class="muted">Fit Note (shown in modal)</label><input id="np-sg-note" type="text" placeholder="Relaxed silhouette — take your usual size" style="width:100%;" /></div>
                 <div>
@@ -1318,7 +1328,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="whatsapp">WhatsApp Concierge</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="viewers">Live Viewers &amp; Sales</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="seo">SEO &amp; Pixels</button>
-                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="copy">Page Copy &amp; Sections</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="copy">Product Page &amp; Bag</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="theme">Theme &amp; Design</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-sf-opt-tab="settings">View All</button>
               </div>
@@ -1390,6 +1400,19 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                 </div>
               </div>
 
+              <div class="card" data-sf-opt="header">
+                <strong style="display:block; margin-bottom:6px;">Header Nav Labels &amp; Search Overlay Copy</strong>
+                <div class="form-row">
+                  <div><label class="muted">Women Nav Label</label><input id="sf-ch-nav-w" type="text" placeholder="Women" style="width:100%;" /></div>
+                  <div><label class="muted">Men Nav Label</label><input id="sf-ch-nav-m" type="text" placeholder="Men" style="width:100%;" /></div>
+                  <div><label class="muted">Search Kicker</label><input id="sf-ch-srch-k" type="text" placeholder="Search" style="width:100%;" /></div>
+                </div>
+                <div class="form-row" style="margin-top:8px;">
+                  <div><label class="muted">Search Input Placeholder</label><input id="sf-ch-srch-p" type="text" placeholder="Search kurtas, linen, jackets..." style="width:100%;" /></div>
+                  <div><label class="muted">Search Empty Result Text</label><input id="sf-ch-srch-e" type="text" placeholder="No pieces match that search yet." style="width:100%;" /></div>
+                </div>
+              </div>
+
               <div class="card" data-sf-opt="footer">
                 <strong style="display:block; margin-bottom:8px;">Delivery &amp; Returns Facts Strip (3 Items)</strong>
                 <div id="sf-facts-editor" style="display:grid; gap:8px;"></div>
@@ -1402,6 +1425,11 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                   <div><label class="muted">Newsletter Copy</label><input id="sf-ft-nl-copy" type="text" style="width:100%;" /></div>
                   <div><label class="muted">Copyright / Legal Line</label><input id="sf-ft-legal" type="text" style="width:100%;" /></div>
                   <div><label class="muted">Region / Currency Label</label><input id="sf-ft-region" type="text" placeholder="Pakistan · PKR" style="width:100%;" /></div>
+                </div>
+                <div class="form-row" style="margin-top:8px;">
+                  <div><label class="muted">Newsletter Email Placeholder</label><input id="sf-ch-nl-p" type="text" placeholder="Email address" style="width:100%;" /></div>
+                  <div><label class="muted">Newsletter Join Button</label><input id="sf-ch-nl-b" type="text" placeholder="Join" style="width:100%;" /></div>
+                  <div><label class="muted">Newsletter Success Text</label><input id="sf-ch-nl-ok" type="text" style="width:100%;" /></div>
                 </div>
                 <div class="action-box" style="margin-bottom:10px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
@@ -1674,68 +1702,14 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                     <div><label class="muted">Restock Alert Helper Text</label><input id="sf-pdp-not-sub" type="text" style="width:100%;" /></div>
                     <div><label class="muted">Restock Alert Button</label><input id="sf-pdp-not-btn" type="text" placeholder="Notify me when restocked" style="width:100%;" /></div>
                   </div>
-                </div>
-
-                <div class="card">
-                  <strong style="display:block; margin-bottom:4px;">Shop, New Arrivals &amp; Gifts Page Copy</strong>
-                  <div class="muted" style="margin-bottom:10px;">Customize headings, kickers, descriptions, and empty states on /shop, /new-arrivals, and /gifts.</div>
-                  <div class="form-row">
-                    <div><label class="muted">/shop Kicker</label><input id="sf-sc-shop-kicker" type="text" placeholder="The collection" style="width:100%;" /></div>
-                    <div><label class="muted">/shop Heading</label><input id="sf-sc-shop-hd" type="text" placeholder="Shop" style="width:100%;" /></div>
-                    <div><label class="muted">/shop Empty Filter Heading</label><input id="sf-sc-shop-empty" type="text" placeholder="No pieces match those filters yet." style="width:100%;" /></div>
-                  </div>
-                  <div style="margin-top:8px;">
-                    <label class="muted">/shop Intro Copy</label>
-                    <input id="sf-sc-shop-intro" type="text" style="width:100%;" />
-                  </div>
-                  <div class="form-row" style="margin-top:10px;">
-                    <div><label class="muted">/new-arrivals Kicker</label><input id="sf-sc-na-kicker" type="text" placeholder="Just arrived" style="width:100%;" /></div>
-                    <div><label class="muted">/new-arrivals Heading</label><input id="sf-sc-na-hd" type="text" placeholder="New Arrivals" style="width:100%;" /></div>
-                    <div><label class="muted">/new-arrivals Subtitle</label><input id="sf-sc-na-sub" type="text" style="width:100%;" /></div>
-                  </div>
-                  <div class="form-row" style="margin-top:10px;">
-                    <div><label class="muted">/gifts Kicker</label><input id="sf-sc-gift-kicker" type="text" placeholder="Curated Gifting" style="width:100%;" /></div>
-                    <div><label class="muted">/gifts Heading</label><input id="sf-sc-gift-hd" type="text" placeholder="Gift Selection" style="width:100%;" /></div>
-                    <div><label class="muted">/gifts Intro Copy</label><input id="sf-sc-gift-intro" type="text" style="width:100%;" /></div>
-                  </div>
-                  <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--line);">
-                    <strong style="font-size:12.5px; display:block; margin-bottom:8px;">Filter Toolbar, Sort Options &amp; Category / Journal Copy</strong>
-                    <div class="form-row">
-                      <div><label class="muted">Filter Button</label><input id="sf-sc-filter-btn" type="text" placeholder="Filter" style="width:100%;" /></div>
-                      <div><label class="muted">Sort Label</label><input id="sf-sc-sort-lbl" type="text" placeholder="Sort" style="width:100%;" /></div>
-                      <div><label class="muted">Sort: Featured</label><input id="sf-sc-sort-feat" type="text" placeholder="Featured" style="width:100%;" /></div>
-                    </div>
-                    <div class="form-row" style="margin-top:8px;">
-                      <div><label class="muted">Sort: Price Low→High</label><input id="sf-sc-sort-asc" type="text" placeholder="Price: low to high" style="width:100%;" /></div>
-                      <div><label class="muted">Sort: Price High→Low</label><input id="sf-sc-sort-desc" type="text" placeholder="Price: high to low" style="width:100%;" /></div>
-                      <div><label class="muted">Sort: Name</label><input id="sf-sc-sort-name" type="text" placeholder="Name" style="width:100%;" /></div>
-                    </div>
-                    <div class="form-row" style="margin-top:8px;">
-                      <div><label class="muted">Facet: Category</label><input id="sf-sc-fac-cat" type="text" placeholder="Category" style="width:100%;" /></div>
-                      <div><label class="muted">Facet: Colour</label><input id="sf-sc-fac-col" type="text" placeholder="Colour" style="width:100%;" /></div>
-                      <div><label class="muted">Facet: Size</label><input id="sf-sc-fac-size" type="text" placeholder="Size" style="width:100%;" /></div>
-                    </div>
-                    <div class="form-row" style="margin-top:8px;">
-                      <div><label class="muted">Facet: Fit</label><input id="sf-sc-fac-fit" type="text" placeholder="Fit" style="width:100%;" /></div>
-                      <div><label class="muted">In Stock Toggle</label><input id="sf-sc-instock" type="text" placeholder="In stock only" style="width:100%;" /></div>
-                      <div><label class="muted">Clear / Done Buttons (comma-sep)</label><input id="sf-sc-clear-done" type="text" placeholder="Clear all, Done" style="width:100%;" /></div>
-                    </div>
-                    <div class="form-row" style="margin-top:8px;">
-                      <div><label class="muted">Category Page Default Subtitle</label><input id="sf-sc-plp-sub" type="text" style="width:100%;" /></div>
-                      <div><label class="muted">Category "New In" Subtitle</label><input id="sf-sc-plp-ni-sub" type="text" style="width:100%;" /></div>
-                      <div><label class="muted">Empty Category Heading</label><input id="sf-sc-plp-emp-t" type="text" style="width:100%;" /></div>
-                    </div>
-                    <div class="form-row" style="margin-top:8px;">
-                      <div><label class="muted">/journal Kicker</label><input id="sf-sc-j-kicker" type="text" placeholder="Stories" style="width:100%;" /></div>
-                      <div><label class="muted">/journal Heading</label><input id="sf-sc-j-hd" type="text" placeholder="Journal" style="width:100%;" /></div>
-                      <div><label class="muted">/journal Subtitle</label><input id="sf-sc-j-sub" type="text" style="width:100%;" /></div>
-                    </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Product Card Quick-Add Button</label><input id="sf-ch-qadd" type="text" placeholder="Quick add" style="width:100%;" /></div>
                   </div>
                 </div>
 
                 <div class="card">
-                  <strong style="display:block; margin-bottom:4px;">Bag Drawer, Cart &amp; Checkout Copy</strong>
-                  <div class="muted" style="margin-bottom:10px;">Control text in the slide-over bag drawer, /cart, and /checkout.</div>
+                  <strong style="display:block; margin-bottom:4px;">Slide-Over Bag Drawer Copy</strong>
+                  <div class="muted" style="margin-bottom:10px;">Control text inside the slide-over bag drawer shown when a shopper clicks Add to Bag anywhere on the site.</div>
                   <div class="form-row">
                     <div><label class="muted">Bag Drawer Title</label><input id="sf-cc-dr-title" type="text" placeholder="Item added to your cart" style="width:100%;" /></div>
                     <div><label class="muted">Drawer View Cart Button</label><input id="sf-cc-dr-cart" type="text" placeholder="View cart" style="width:100%;" /></div>
@@ -1745,72 +1719,53 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                     <div><label class="muted">Drawer Continue Link</label><input id="sf-cc-dr-cont" type="text" placeholder="Continue shopping" style="width:100%;" /></div>
                     <div><label class="muted">Drawer Upsell Heading</label><input id="sf-cc-dr-up" type="text" placeholder="Complete the look" style="width:100%;" /></div>
                   </div>
-                  <div class="form-row" style="margin-top:10px;">
-                    <div><label class="muted">/cart Kicker</label><input id="sf-cc-cart-kicker" type="text" placeholder="Your bag" style="width:100%;" /></div>
-                    <div><label class="muted">/cart Heading</label><input id="sf-cc-cart-hd" type="text" placeholder="Bag" style="width:100%;" /></div>
-                    <div><label class="muted">/cart Checkout Button</label><input id="sf-cc-cart-co" type="text" placeholder="Checkout" style="width:100%;" /></div>
+                </div>
+
+                <div class="card">
+                  <strong style="display:block; margin-bottom:4px;">Category Archive Toolbar &amp; Filter Defaults</strong>
+                  <div class="muted" style="margin-bottom:10px;">Shared filter drawer labels, sort options, and category fallback subtitles across /women/* and /men/* listings.</div>
+                  <div class="form-row">
+                    <div><label class="muted">Filter Button</label><input id="sf-sc-filter-btn" type="text" placeholder="Filter" style="width:100%;" /></div>
+                    <div><label class="muted">Sort Label</label><input id="sf-sc-sort-lbl" type="text" placeholder="Sort" style="width:100%;" /></div>
+                    <div><label class="muted">Sort: Featured</label><input id="sf-sc-sort-feat" type="text" placeholder="Featured" style="width:100%;" /></div>
                   </div>
                   <div class="form-row" style="margin-top:8px;">
-                    <div><label class="muted">/cart Save Bag Label</label><input id="sf-cc-cart-save" type="text" style="width:100%;" /></div>
-                    <div><label class="muted">/checkout Kicker</label><input id="sf-cc-co-kicker" type="text" placeholder="Checkout" style="width:100%;" /></div>
-                    <div><label class="muted">/checkout Heading</label><input id="sf-cc-co-hd" type="text" placeholder="Checkout" style="width:100%;" /></div>
+                    <div><label class="muted">Sort: Price Low→High</label><input id="sf-sc-sort-asc" type="text" placeholder="Price: low to high" style="width:100%;" /></div>
+                    <div><label class="muted">Sort: Price High→Low</label><input id="sf-sc-sort-desc" type="text" placeholder="Price: high to low" style="width:100%;" /></div>
+                    <div><label class="muted">Sort: Name</label><input id="sf-sc-sort-name" type="text" placeholder="Name" style="width:100%;" /></div>
                   </div>
-                  <div style="margin-top:8px;">
-                    <label class="muted">/checkout Intro Copy</label>
-                    <input id="sf-cc-co-lede" type="text" style="width:100%;" />
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Facet: Category</label><input id="sf-sc-fac-cat" type="text" placeholder="Category" style="width:100%;" /></div>
+                    <div><label class="muted">Facet: Colour</label><input id="sf-sc-fac-col" type="text" placeholder="Colour" style="width:100%;" /></div>
+                    <div><label class="muted">Facet: Size</label><input id="sf-sc-fac-size" type="text" placeholder="Size" style="width:100%;" /></div>
                   </div>
-                  <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--line);">
-                    <strong style="font-size:12.5px; display:block; margin-bottom:8px;">Cart Summary, Checkout Sections, Order Lookup, Wishlist &amp; 404</strong>
-                    <div class="form-row">
-                      <div><label class="muted">Empty Bag Text</label><input id="sf-cc-cart-empty" type="text" placeholder="Your bag is empty." style="width:100%;" /></div>
-                      <div><label class="muted">Empty Bag CTA</label><input id="sf-cc-cart-emp-cta" type="text" placeholder="Explore the collection" style="width:100%;" /></div>
-                      <div><label class="muted">Cart Total Label</label><input id="sf-cc-cart-total" type="text" placeholder="Estimated total" style="width:100%;" /></div>
-                    </div>
-                    <div class="form-row" style="margin-top:8px;">
-                      <div><label class="muted">Checkout Contact Legend</label><input id="sf-cc-co-det" type="text" placeholder="Your details" style="width:100%;" /></div>
-                      <div><label class="muted">Checkout Delivery Legend</label><input id="sf-cc-co-addr" type="text" placeholder="Shipping address" style="width:100%;" /></div>
-                      <div><label class="muted">Checkout Pay Button</label><input id="sf-cc-co-sub" type="text" placeholder="Place order & pay" style="width:100%;" /></div>
-                    </div>
-                    <div class="form-row" style="margin-top:8px;">
-                      <div><label class="muted">Checkout Payment Banner</label><input id="sf-cc-co-paynote" type="text" style="width:100%;" /></div>
-                      <div><label class="muted">Checkout Order Summary Title</label><input id="sf-cc-co-sum" type="text" placeholder="Order summary" style="width:100%;" /></div>
-                      <div><label class="muted">Checkout Coupon Apply Button</label><input id="sf-cc-co-apply" type="text" placeholder="Apply" style="width:100%;" /></div>
-                    </div>
-                    <div class="form-row" style="margin-top:8px;">
-                      <div><label class="muted">/order-lookup Heading</label><input id="sf-cc-lk-hd" type="text" placeholder="Order lookup" style="width:100%;" /></div>
-                      <div><label class="muted">/order-lookup Subtitle</label><input id="sf-cc-lk-sub" type="text" style="width:100%;" /></div>
-                      <div><label class="muted">/order-lookup Button</label><input id="sf-cc-lk-btn" type="text" placeholder="Look up order" style="width:100%;" /></div>
-                    </div>
-                    <div class="form-row" style="margin-top:8px;">
-                      <div><label class="muted">/order-success Heading</label><input id="sf-cc-suc-hd" type="text" placeholder="Order received" style="width:100%;" /></div>
-                      <div><label class="muted">/order-success Message</label><input id="sf-cc-suc-body" type="text" style="width:100%;" /></div>
-                      <div><label class="muted">/wishlist Heading</label><input id="sf-cc-wl-hd" type="text" placeholder="Wishlist" style="width:100%;" /></div>
-                    </div>
-                    <div class="form-row" style="margin-top:8px;">
-                      <div><label class="muted">/wishlist Empty Text</label><input id="sf-cc-wl-emp" type="text" style="width:100%;" /></div>
-                      <div><label class="muted">/404 Message</label><input id="sf-cc-404-body" type="text" placeholder="We couldn’t find that page." style="width:100%;" /></div>
-                      <div><label class="muted">/404 Back CTA</label><input id="sf-cc-404-cta" type="text" placeholder="Back to shop" style="width:100%;" /></div>
-                    </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Facet: Fit</label><input id="sf-sc-fac-fit" type="text" placeholder="Fit" style="width:100%;" /></div>
+                    <div><label class="muted">In Stock Toggle</label><input id="sf-sc-instock" type="text" placeholder="In stock only" style="width:100%;" /></div>
+                    <div><label class="muted">Clear / Done Buttons (comma-sep)</label><input id="sf-sc-clear-done" type="text" placeholder="Clear all, Done" style="width:100%;" /></div>
+                  </div>
+                  <div class="form-row" style="margin-top:8px;">
+                    <div><label class="muted">Category Page Default Subtitle</label><input id="sf-sc-plp-sub" type="text" style="width:100%;" /></div>
+                    <div><label class="muted">Category "New In" Subtitle</label><input id="sf-sc-plp-ni-sub" type="text" style="width:100%;" /></div>
+                    <div><label class="muted">Empty Category Heading</label><input id="sf-sc-plp-emp-t" type="text" style="width:100%;" /></div>
                   </div>
                 </div>
 
                 <div class="card">
-                  <strong style="display:block; margin-bottom:4px;">Header Search, Product Cards &amp; Newsletter Copy</strong>
-                  <div class="muted" style="margin-bottom:10px;">Customize navigation labels, search overlay, product card Quick Add text, and footer newsletter form copy.</div>
-                  <div class="form-row">
-                    <div><label class="muted">Women Nav Label</label><input id="sf-ch-nav-w" type="text" placeholder="Women" style="width:100%;" /></div>
-                    <div><label class="muted">Men Nav Label</label><input id="sf-ch-nav-m" type="text" placeholder="Men" style="width:100%;" /></div>
-                    <div><label class="muted">Quick Add Button Label</label><input id="sf-ch-qadd" type="text" placeholder="Quick add" style="width:100%;" /></div>
-                  </div>
-                  <div class="form-row" style="margin-top:8px;">
-                    <div><label class="muted">Search Kicker</label><input id="sf-ch-srch-k" type="text" placeholder="Search" style="width:100%;" /></div>
-                    <div><label class="muted">Search Input Placeholder</label><input id="sf-ch-srch-p" type="text" style="width:100%;" /></div>
-                    <div><label class="muted">Search Empty Result Text</label><input id="sf-ch-srch-e" type="text" style="width:100%;" /></div>
-                  </div>
-                  <div class="form-row" style="margin-top:8px;">
-                    <div><label class="muted">Newsletter Placeholder</label><input id="sf-ch-nl-p" type="text" placeholder="Email address" style="width:100%;" /></div>
-                    <div><label class="muted">Newsletter Join Button</label><input id="sf-ch-nl-b" type="text" placeholder="Join" style="width:100%;" /></div>
-                    <div><label class="muted">Newsletter Success Text</label><input id="sf-ch-nl-ok" type="text" style="width:100%;" /></div>
+                  <strong style="display:block; margin-bottom:4px;">Page-Specific Copy &amp; Interactive Size Guides</strong>
+                  <div class="muted" style="margin-bottom:10px;">Every storefront page now keeps its own headings, copy, and settings inside <strong>Pages &amp; Builder → All Pages</strong>. Click a page below to open its dedicated editor:</div>
+                  <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                    <button type="button" class="btn btn-ghost btn-sm" data-jump-page="shop">/shop</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-jump-page="new-arrivals">/new-arrivals</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-jump-page="gifts">/gifts</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-jump-page="journal">/journal</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-jump-page="cart">/cart</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-jump-page="checkout">/checkout</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-jump-page="order-lookup">/order-lookup</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-jump-page="order-success">/order-success</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-jump-page="wishlist">/wishlist</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-jump-page="size-guide">/size-guide (Interactive Size Guides)</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-jump-page="404">/404</button>
                   </div>
                 </div>
               </div>
@@ -2371,6 +2326,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
                   </label>
                 </div>
               </div>
+
+              <!-- Context-aware Page-Specific Settings & Interactive Size Guides -->
+              <div class="wp-box" id="pg-page-settings-box" hidden></div>
 
               <!-- WordPress Classic Visual / Code Content Editor -->
               <div class="wp-box" id="pg-content-box">
@@ -3877,6 +3835,16 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
             <button type="button" class="btn btn-ghost btn-sm" data-sg-preset="clear" data-sg-prefix="pe">Clear</button>
           </div>
           <input type="hidden" id="pe-sg-preset" value="" />
+          <div style="margin-bottom:8px;">
+            <label class="muted">Category Diagram Template (Outfitters Interactive Drawer)</label>
+            <select id="pe-sg-template" style="width:100%;">
+              <option value="">Auto-detect from product category</option>
+              <option value="denim">Denim &amp; Bottoms (Waist / Hip / Thigh / Inseam)</option>
+              <option value="tops">Shirts, Kurtas &amp; Knitwear (Body / Chest / Shoulder / Sleeve)</option>
+              <option value="dresses">Dresses &amp; Tunics (Length / Chest / Waist / Hip / Shoulder)</option>
+              <option value="footwear">Footwear (Foot Length / Insole Width / UK)</option>
+            </select>
+          </div>
           <div class="form-row">
             <div><label class="muted">Fit Note</label><input id="pe-sg-note" type="text" placeholder="Relaxed silhouette — take your usual size" style="width:100%;" /></div>
             <div>
@@ -4066,23 +4034,64 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (msg) { err.textContent = msg; err.hidden = false; } else { err.hidden = true; }
     }
 
+    async function handleAdminDeepLink() {
+      try {
+        const sp = new URLSearchParams(location.search || '');
+        const editProd = sp.get('edit_product');
+        const editPage = sp.get('edit_page');
+        const editPost = sp.get('edit_post');
+        const sfParam = sp.get('sf') || (location.hash?.startsWith('#sf=') ? location.hash.slice(4) : '');
+        const tabParam = sp.get('tab') || (location.hash === '#pages' ? 'pages' : '');
+
+        if (editProd) {
+          const btn = document.querySelector('#nav-tabs .tab-btn[data-tab="products"]');
+          if (btn) btn.click();
+          await loadProducts();
+          if (typeof window.openProductEditor === 'function') window.openProductEditor(editProd);
+          return;
+        }
+        if (editPage) {
+          const btn = document.querySelector('#nav-tabs .tab-btn[data-tab="pages"]');
+          if (btn) btn.click();
+          await loadPagesAdmin('list');
+          const norm = editPage.replace(/^\/+|\/+$/g, '').toLowerCase() || 'home';
+          const pg = (pagesAdminCache || []).find((p) => {
+            const pSlug = String(p.slug || '').toLowerCase();
+            const pPath = String(p.path || '').replace(/^\/+|\/+$/g, '').toLowerCase() || 'home';
+            return pSlug === editPage.toLowerCase() || pSlug === norm || pPath === norm;
+          });
+          if (pg) openPageEditor(pg);
+          else showToast(`Page "${editPage}" not found in All Pages`);
+          return;
+        }
+        if (editPost) {
+          const btn = document.querySelector('#nav-tabs .tab-btn[data-tab="posts"]');
+          if (btn) btn.click();
+          await loadPostsAdmin('list');
+          const post = (postsCache || []).find((p) => p.slug === editPost || p.id === editPost);
+          if (post) openPostEditor(post);
+          else showToast(`Post "${editPost}" not found`);
+          return;
+        }
+        if (sfParam) {
+          const btn = document.querySelector(`#nav-tabs .tab-btn[data-tab="storefront"][data-sf-view="${sfParam}"]`);
+          if (btn) btn.click();
+          return;
+        }
+        if (tabParam) {
+          const btn = document.querySelector(`#nav-tabs .tab-btn[data-tab="${tabParam}"]`);
+          if (btn) btn.click();
+        }
+      } catch {}
+    }
+
     function showApp() {
       document.getElementById('login-view').hidden = true;
       document.getElementById('app-view').hidden = false;
       try { localStorage.setItem('aasra_admin_bar', '1'); } catch {}
       loadOverview();
       api('/api/admin/pages').then((d) => { if (d?.pages) pagesAdminCache = d.pages; }).catch(() => {});
-      try {
-        const h = location.hash || '';
-        if (h.startsWith('#sf=')) {
-          const v = h.slice(4);
-          const btn = document.querySelector(`#nav-tabs .tab-btn[data-tab="storefront"][data-sf-view="${v}"]`);
-          if (btn) btn.click();
-        } else if (h === '#pages') {
-          const btn = document.querySelector('#nav-tabs .tab-btn[data-tab="pages"]');
-          if (btn) btn.click();
-        }
-      } catch {}
+      handleAdminDeepLink();
     }
 
     // ---- Auth ----
@@ -4158,7 +4167,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       whatsapp: ['WhatsApp Concierge', 'Configure the floating WhatsApp Help button number, label, and pre-filled message.'],
       viewers: ['Live Product Viewers', 'Fluctuates within your default Min–Max range and switches to real live viewers when traffic exceeds Max.'],
       seo: ['SEO & Pixels', 'Set default storefront meta tags, search verification codes, GA4, Meta, and TikTok pixels.'],
-      copy: ['Page Copy & Sections', 'Edit every text, button, accordion, and section toggle on Product Pages, Shop, Bag Drawer, Cart & Checkout.'],
+      copy: ['Product Page & Bag', 'Customize Product Page (PDP) sections, Quick Add labels, Slide-Over Bag Drawer copy, and Category Archive defaults.'],
       theme: ['Theme & Design', 'Customize storefront colors, fonts, button corner radius, and container width with live preview.'],
       settings: ['Appearance & Options', 'Configure header menus, footer, WhatsApp concierge, SEO, and analytics pixels.'],
     };
@@ -6622,19 +6631,22 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 
     function readSizeGuideFields(prefix) {
       const preset = (document.getElementById(`${prefix}-sg-preset`)?.value || '').trim();
+      const template = (document.getElementById(`${prefix}-sg-template`)?.value || '').trim();
       const note = (document.getElementById(`${prefix}-sg-note`)?.value || '').trim();
       const image = (document.getElementById(`${prefix}-sg-image`)?.value || '').trim();
       const table = (document.getElementById(`${prefix}-sg-table`)?.value || '').trim();
-      if (!preset && !note && !image && !table) return null;
-      return { preset, note, image, table };
+      if (!preset && !template && !note && !image && !table) return null;
+      return { preset, template, note, image, table };
     }
 
     function fillSizeGuideFields(prefix, sg) {
       const presetEl = document.getElementById(`${prefix}-sg-preset`);
+      const tplEl = document.getElementById(`${prefix}-sg-template`);
       const noteEl = document.getElementById(`${prefix}-sg-note`);
       const imgEl = document.getElementById(`${prefix}-sg-image`);
       const tblEl = document.getElementById(`${prefix}-sg-table`);
       if (presetEl) presetEl.value = sg?.preset || '';
+      if (tplEl) tplEl.value = sg?.template || '';
       if (noteEl) noteEl.value = sg?.note || '';
       if (imgEl) imgEl.value = sg?.image || '';
       if (tblEl) tblEl.value = sg?.table || '';
@@ -6738,7 +6750,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       if (!Array.isArray(productsList) || !productsList.length) {
         try { await loadProducts(); } catch {}
       }
-      const p = productsList.find((x) => x.id === pid);
+      const p = productsList.find((x) => x.id === pid || x.slug === pid);
       if (!p) { showToast('Product not found in catalog list'); return; }
       document.getElementById('pdrw-id').textContent = `${p.id} — ${p.name}`;
       document.getElementById('pdrw-slug').textContent = `/${p.gender}/${p.category} · slug: ${p.slug}`;
@@ -9978,73 +9990,82 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           notify_button_label: document.getElementById('sf-pdp-not-btn')?.value.trim() || 'Notify me when restocked',
         },
         shop_copy: (() => {
-          const [clrTxt, doneTxt] = (document.getElementById('sf-sc-clear-done')?.value || 'Clear all, Done').split(',').map((s) => s.trim());
+          const rd = (id, fb) => { const el = document.getElementById(id); return el ? el.value.trim() : (fb ?? ''); };
+          const scCur = cur.shop_copy || {};
+          const clearDoneEl = document.getElementById('sf-sc-clear-done');
+          const [clrTxt, doneTxt] = clearDoneEl
+            ? clearDoneEl.value.split(',').map((s) => s.trim())
+            : [scCur.clear_all_label || 'Clear all', scCur.done_label || 'Done'];
           return {
-            ...(cur.shop_copy || {}),
-            shop_kicker: document.getElementById('sf-sc-shop-kicker')?.value.trim() || 'The collection',
-            shop_heading: document.getElementById('sf-sc-shop-hd')?.value.trim() || 'Shop',
-            shop_intro: document.getElementById('sf-sc-shop-intro')?.value.trim() || '',
-            shop_empty: document.getElementById('sf-sc-shop-empty')?.value.trim() || '',
-            new_arrivals_kicker: document.getElementById('sf-sc-na-kicker')?.value.trim() || 'Just arrived',
-            new_arrivals_heading: document.getElementById('sf-sc-na-hd')?.value.trim() || 'New Arrivals',
-            new_arrivals_sub: document.getElementById('sf-sc-na-sub')?.value.trim() || '',
-            gifts_kicker: document.getElementById('sf-sc-gift-kicker')?.value.trim() || 'Curated Gifting',
-            gifts_heading: document.getElementById('sf-sc-gift-hd')?.value.trim() || 'Gift Selection',
-            gifts_intro: document.getElementById('sf-sc-gift-intro')?.value.trim() || '',
-            filter_button_label: document.getElementById('sf-sc-filter-btn')?.value.trim() || 'Filter',
-            sort_label: document.getElementById('sf-sc-sort-lbl')?.value.trim() || 'Sort',
-            sort_featured: document.getElementById('sf-sc-sort-feat')?.value.trim() || 'Featured',
-            sort_price_asc: document.getElementById('sf-sc-sort-asc')?.value.trim() || 'Price: low to high',
-            sort_price_desc: document.getElementById('sf-sc-sort-desc')?.value.trim() || 'Price: high to low',
-            sort_name: document.getElementById('sf-sc-sort-name')?.value.trim() || 'Name',
-            facet_category_label: document.getElementById('sf-sc-fac-cat')?.value.trim() || 'Category',
-            facet_color_label: document.getElementById('sf-sc-fac-col')?.value.trim() || 'Colour',
-            facet_size_label: document.getElementById('sf-sc-fac-size')?.value.trim() || 'Size',
-            facet_fit_label: document.getElementById('sf-sc-fac-fit')?.value.trim() || 'Fit',
-            in_stock_label: document.getElementById('sf-sc-instock')?.value.trim() || 'In stock only',
+            ...scCur,
+            shop_kicker: rd('sf-sc-shop-kicker', scCur.shop_kicker || 'The collection'),
+            shop_heading: rd('sf-sc-shop-hd', scCur.shop_heading || 'Shop'),
+            shop_intro: rd('sf-sc-shop-intro', scCur.shop_intro || ''),
+            shop_empty: rd('sf-sc-shop-empty', scCur.shop_empty || ''),
+            new_arrivals_kicker: rd('sf-sc-na-kicker', scCur.new_arrivals_kicker || 'Just arrived'),
+            new_arrivals_heading: rd('sf-sc-na-hd', scCur.new_arrivals_heading || 'New Arrivals'),
+            new_arrivals_sub: rd('sf-sc-na-sub', scCur.new_arrivals_sub || ''),
+            gifts_kicker: rd('sf-sc-gift-kicker', scCur.gifts_kicker || 'Curated Gifting'),
+            gifts_heading: rd('sf-sc-gift-hd', scCur.gifts_heading || 'Gift Selection'),
+            gifts_intro: rd('sf-sc-gift-intro', scCur.gifts_intro || ''),
+            filter_button_label: rd('sf-sc-filter-btn', scCur.filter_button_label || 'Filter') || 'Filter',
+            sort_label: rd('sf-sc-sort-lbl', scCur.sort_label || 'Sort') || 'Sort',
+            sort_featured: rd('sf-sc-sort-feat', scCur.sort_featured || 'Featured') || 'Featured',
+            sort_price_asc: rd('sf-sc-sort-asc', scCur.sort_price_asc || 'Price: low to high') || 'Price: low to high',
+            sort_price_desc: rd('sf-sc-sort-desc', scCur.sort_price_desc || 'Price: high to low') || 'Price: high to low',
+            sort_name: rd('sf-sc-sort-name', scCur.sort_name || 'Name') || 'Name',
+            facet_category_label: rd('sf-sc-fac-cat', scCur.facet_category_label || 'Category') || 'Category',
+            facet_color_label: rd('sf-sc-fac-col', scCur.facet_color_label || 'Colour') || 'Colour',
+            facet_size_label: rd('sf-sc-fac-size', scCur.facet_size_label || 'Size') || 'Size',
+            facet_fit_label: rd('sf-sc-fac-fit', scCur.facet_fit_label || 'Fit') || 'Fit',
+            in_stock_label: rd('sf-sc-instock', scCur.in_stock_label || 'In stock only') || 'In stock only',
             clear_all_label: clrTxt || 'Clear all',
             done_label: doneTxt || 'Done',
-            plp_default_sub: document.getElementById('sf-sc-plp-sub')?.value.trim() || '',
-            plp_new_in_sub: document.getElementById('sf-sc-plp-ni-sub')?.value.trim() || '',
-            plp_empty_drop_title: document.getElementById('sf-sc-plp-emp-t')?.value.trim() || '',
-            journal_kicker: document.getElementById('sf-sc-j-kicker')?.value.trim() || 'Stories',
-            journal_heading: document.getElementById('sf-sc-j-hd')?.value.trim() || 'Journal',
-            journal_sub: document.getElementById('sf-sc-j-sub')?.value.trim() || '',
+            plp_default_sub: rd('sf-sc-plp-sub', scCur.plp_default_sub || ''),
+            plp_new_in_sub: rd('sf-sc-plp-ni-sub', scCur.plp_new_in_sub || ''),
+            plp_empty_drop_title: rd('sf-sc-plp-emp-t', scCur.plp_empty_drop_title || ''),
+            journal_kicker: rd('sf-sc-j-kicker', scCur.journal_kicker || 'Stories'),
+            journal_heading: rd('sf-sc-j-hd', scCur.journal_heading || 'Journal'),
+            journal_sub: rd('sf-sc-j-sub', scCur.journal_sub || ''),
           };
         })(),
-        commerce_copy: {
-          ...(cur.commerce_copy || {}),
-          drawer_title: document.getElementById('sf-cc-dr-title')?.value.trim() || 'Item added to your cart',
-          drawer_view_cart_label: document.getElementById('sf-cc-dr-cart')?.value.trim() || 'View cart',
-          drawer_checkout_label: document.getElementById('sf-cc-dr-co')?.value.trim() || 'Check out',
-          drawer_continue_label: document.getElementById('sf-cc-dr-cont')?.value.trim() || 'Continue shopping',
-          drawer_upsell_heading: document.getElementById('sf-cc-dr-up')?.value.trim() || 'Complete the look',
-          cart_kicker: document.getElementById('sf-cc-cart-kicker')?.value.trim() || 'Your bag',
-          cart_heading: document.getElementById('sf-cc-cart-hd')?.value.trim() || 'Bag',
-          cart_checkout_label: document.getElementById('sf-cc-cart-co')?.value.trim() || 'Checkout',
-          cart_save_label: document.getElementById('sf-cc-cart-save')?.value.trim() || '',
-          cart_empty_text: document.getElementById('sf-cc-cart-empty')?.value.trim() || 'Your bag is empty.',
-          cart_empty_cta: document.getElementById('sf-cc-cart-emp-cta')?.value.trim() || 'Explore the collection',
-          cart_total_label: document.getElementById('sf-cc-cart-total')?.value.trim() || 'Estimated total',
-          checkout_kicker: document.getElementById('sf-cc-co-kicker')?.value.trim() || 'Checkout',
-          checkout_heading: document.getElementById('sf-cc-co-hd')?.value.trim() || 'Checkout',
-          checkout_lede: document.getElementById('sf-cc-co-lede')?.value.trim() || '',
-          checkout_details_heading: document.getElementById('sf-cc-co-det')?.value.trim() || 'Your details',
-          checkout_address_heading: document.getElementById('sf-cc-co-addr')?.value.trim() || 'Shipping address',
-          checkout_submit_label: document.getElementById('sf-cc-co-sub')?.value.trim() || 'Place order & pay',
-          checkout_payment_note: document.getElementById('sf-cc-co-paynote')?.value.trim() || '',
-          checkout_summary_heading: document.getElementById('sf-cc-co-sum')?.value.trim() || 'Order summary',
-          checkout_coupon_apply: document.getElementById('sf-cc-co-apply')?.value.trim() || 'Apply',
-          lookup_heading: document.getElementById('sf-cc-lk-hd')?.value.trim() || 'Order lookup',
-          lookup_sub: document.getElementById('sf-cc-lk-sub')?.value.trim() || '',
-          lookup_button_label: document.getElementById('sf-cc-lk-btn')?.value.trim() || 'Look up order',
-          success_heading: document.getElementById('sf-cc-suc-hd')?.value.trim() || 'Order received',
-          success_body: document.getElementById('sf-cc-suc-body')?.value.trim() || '',
-          wishlist_heading: document.getElementById('sf-cc-wl-hd')?.value.trim() || 'Wishlist',
-          wishlist_empty_text: document.getElementById('sf-cc-wl-emp')?.value.trim() || '',
-          not_found_body: document.getElementById('sf-cc-404-body')?.value.trim() || 'We couldn’t find that page.',
-          not_found_cta: document.getElementById('sf-cc-404-cta')?.value.trim() || 'Back to shop',
-        },
+        commerce_copy: (() => {
+          const rd = (id, fb) => { const el = document.getElementById(id); return el ? el.value.trim() : (fb ?? ''); };
+          const ccCur = cur.commerce_copy || {};
+          return {
+            ...ccCur,
+            drawer_title: rd('sf-cc-dr-title', ccCur.drawer_title || 'Item added to your cart') || 'Item added to your cart',
+            drawer_view_cart_label: rd('sf-cc-dr-cart', ccCur.drawer_view_cart_label || 'View cart') || 'View cart',
+            drawer_checkout_label: rd('sf-cc-dr-co', ccCur.drawer_checkout_label || 'Check out') || 'Check out',
+            drawer_continue_label: rd('sf-cc-dr-cont', ccCur.drawer_continue_label || 'Continue shopping') || 'Continue shopping',
+            drawer_upsell_heading: rd('sf-cc-dr-up', ccCur.drawer_upsell_heading || 'Complete the look') || 'Complete the look',
+            cart_kicker: rd('sf-cc-cart-kicker', ccCur.cart_kicker || 'Your bag'),
+            cart_heading: rd('sf-cc-cart-hd', ccCur.cart_heading || 'Bag'),
+            cart_checkout_label: rd('sf-cc-cart-co', ccCur.cart_checkout_label || 'Checkout'),
+            cart_save_label: rd('sf-cc-cart-save', ccCur.cart_save_label || ''),
+            cart_empty_text: rd('sf-cc-cart-empty', ccCur.cart_empty_text || 'Your bag is empty.'),
+            cart_empty_cta: rd('sf-cc-cart-emp-cta', ccCur.cart_empty_cta || 'Explore the collection'),
+            cart_total_label: rd('sf-cc-cart-total', ccCur.cart_total_label || 'Estimated total'),
+            checkout_kicker: rd('sf-cc-co-kicker', ccCur.checkout_kicker || 'Checkout'),
+            checkout_heading: rd('sf-cc-co-hd', ccCur.checkout_heading || 'Checkout'),
+            checkout_lede: rd('sf-cc-co-lede', ccCur.checkout_lede || ''),
+            checkout_details_heading: rd('sf-cc-co-det', ccCur.checkout_details_heading || 'Your details'),
+            checkout_address_heading: rd('sf-cc-co-addr', ccCur.checkout_address_heading || 'Shipping address'),
+            checkout_submit_label: rd('sf-cc-co-sub', ccCur.checkout_submit_label || 'Place order & pay'),
+            checkout_payment_note: rd('sf-cc-co-paynote', ccCur.checkout_payment_note || ''),
+            checkout_summary_heading: rd('sf-cc-co-sum', ccCur.checkout_summary_heading || 'Order summary'),
+            checkout_coupon_apply: rd('sf-cc-co-apply', ccCur.checkout_coupon_apply || 'Apply'),
+            lookup_heading: rd('sf-cc-lk-hd', ccCur.lookup_heading || 'Order lookup'),
+            lookup_sub: rd('sf-cc-lk-sub', ccCur.lookup_sub || ''),
+            lookup_button_label: rd('sf-cc-lk-btn', ccCur.lookup_button_label || 'Look up order'),
+            success_heading: rd('sf-cc-suc-hd', ccCur.success_heading || 'Order received'),
+            success_body: rd('sf-cc-suc-body', ccCur.success_body || ''),
+            wishlist_heading: rd('sf-cc-wl-hd', ccCur.wishlist_heading || 'Wishlist'),
+            wishlist_empty_text: rd('sf-cc-wl-emp', ccCur.wishlist_empty_text || ''),
+            not_found_body: rd('sf-cc-404-body', ccCur.not_found_body || 'We couldn’t find that page.'),
+            not_found_cta: rd('sf-cc-404-cta', ccCur.not_found_cta || 'Back to shop'),
+          };
+        })(),
         chrome_copy: {
           ...(cur.chrome_copy || {}),
           nav_women_label: document.getElementById('sf-ch-nav-w')?.value.trim() || 'Women',
@@ -10075,6 +10096,10 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         },
         pages: cleanPages,
         custom_pages: cleanCustomPages,
+        size_guides: {
+          note: document.getElementById('sf-sg-note')?.value.trim() || cur.size_guides?.note || '',
+          templates: cur.size_guides?.templates || {},
+        },
       };
     }
 
@@ -12059,19 +12084,26 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const pathEl = document.getElementById('pg-preview-path');
       if (pathEl) pathEl.textContent = draft.path || '/';
 
+      const sendMessages = () => {
+        try {
+          iframe.contentWindow?.postMessage({ type: 'aasra:preview-page', page: draft }, window.location.origin);
+          if (sfConfig) {
+            iframe.contentWindow?.postMessage({
+              type: 'aasra:preview-layout',
+              layout: sfConfig,
+              categories: catalogCategories,
+            }, window.location.origin);
+          }
+        } catch {}
+      };
+
       if (navigate || iframe.dataset.loadedUrl !== targetUrl) {
         iframe.dataset.loadedUrl = targetUrl;
-        iframe.onload = () => {
-          try {
-            iframe.contentWindow?.postMessage({ type: 'aasra:preview-page', page: draft }, window.location.origin);
-          } catch {}
-        };
+        iframe.onload = sendMessages;
         iframe.src = targetUrl;
         return;
       }
-      try {
-        iframe.contentWindow?.postMessage({ type: 'aasra:preview-page', page: draft }, window.location.origin);
-      } catch {}
+      sendMessages();
     }
 
     function renderPagesBlocks() {
@@ -12222,6 +12254,393 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       }).join('');
     }
 
+    let pgLayoutDirty = false;
+    const PG_LAYOUT_OWNED_SLUGS = new Set([
+      'shop', 'new-arrivals', 'gifts', 'journal',
+      'cart', 'checkout', 'order-lookup', 'order-success',
+      'wishlist', '404', 'size-guide',
+    ]);
+
+    async function pgRenderPageSpecificSettings(page) {
+      const host = document.getElementById('pg-page-settings-box');
+      if (!host) return;
+      const slug = String(page?.slug || '').toLowerCase();
+      pgLayoutDirty = false;
+      if (!page || !PG_LAYOUT_OWNED_SLUGS.has(slug)) {
+        host.hidden = true;
+        host.innerHTML = '';
+        return;
+      }
+      if (!sfConfig) {
+        host.hidden = false;
+        host.innerHTML = `<div class="wp-box-head"><span>Page Copy &amp; Interactive Settings</span></div><div class="wp-box-body"><div class="muted">Loading page settings…</div></div>`;
+        try {
+          const d = await api('/api/admin/layout');
+          sfHasDraft = !!d.has_draft;
+          sfConfig = d.draft || d.config;
+          sfActivePreset = d.active_preset || 'default';
+        } catch {}
+        if (!pgEditingPage || String(pgEditingPage.slug || '').toLowerCase() !== slug) return;
+      }
+      if (!sfConfig) return;
+      if (!sfConfig.shop_copy) sfConfig.shop_copy = {};
+      if (!sfConfig.commerce_copy) sfConfig.commerce_copy = {};
+      if (!sfConfig.size_guides || typeof sfConfig.size_guides !== 'object') sfConfig.size_guides = { note: '', templates: {} };
+      if (!sfConfig.size_guides.templates || typeof sfConfig.size_guides.templates !== 'object') sfConfig.size_guides.templates = {};
+
+      const sc = sfConfig.shop_copy;
+      const cc = sfConfig.commerce_copy;
+      const fld = (id, label, val, ph = '', type = 'text') => `
+        <div><label class="muted">${label}</label><input id="${id}" type="${type}" value="${esc(val ?? '')}" placeholder="${esc(ph)}" style="width:100%;" /></div>`;
+
+      let headTitle = `Page Settings · /${slug}`;
+      let bodyHtml = '';
+
+      if (slug === 'shop') {
+        headTitle = 'Shop Page Copy (/shop)';
+        bodyHtml = `
+          <div class="form-row">
+            ${fld('sf-sc-shop-kicker', 'Eyebrow Kicker', sc.shop_kicker || 'The collection', 'The collection')}
+            ${fld('sf-sc-shop-hd', 'Page Heading', sc.shop_heading || 'Shop', 'Shop')}
+            ${fld('sf-sc-shop-empty', 'Empty Filter Heading', sc.shop_empty || '', 'No pieces match those filters yet.')}
+          </div>
+          <div><label class="muted">Intro Copy</label><input id="sf-sc-shop-intro" type="text" value="${esc(sc.shop_intro || '')}" style="width:100%;" /></div>`;
+      } else if (slug === 'new-arrivals') {
+        headTitle = 'New Arrivals Page Copy (/new-arrivals)';
+        bodyHtml = `
+          <div class="form-row">
+            ${fld('sf-sc-na-kicker', 'Eyebrow Kicker', sc.new_arrivals_kicker || 'Just arrived', 'Just arrived')}
+            ${fld('sf-sc-na-hd', 'Page Heading', sc.new_arrivals_heading || 'New Arrivals', 'New Arrivals')}
+            ${fld('sf-sc-na-sub', 'Subtitle', sc.new_arrivals_sub || '')}
+          </div>`;
+      } else if (slug === 'gifts') {
+        headTitle = 'Gifts Page Copy (/gifts)';
+        bodyHtml = `
+          <div class="form-row">
+            ${fld('sf-sc-gift-kicker', 'Eyebrow Kicker', sc.gifts_kicker || 'Curated Gifting', 'Curated Gifting')}
+            ${fld('sf-sc-gift-hd', 'Page Heading', sc.gifts_heading || 'Gift Selection', 'Gift Selection')}
+            ${fld('sf-sc-gift-intro', 'Intro Copy', sc.gifts_intro || '')}
+          </div>`;
+      } else if (slug === 'journal') {
+        headTitle = 'Journal Page Copy (/journal)';
+        bodyHtml = `
+          <div class="form-row">
+            ${fld('sf-sc-j-kicker', 'Eyebrow Kicker', sc.journal_kicker || 'Stories', 'Stories')}
+            ${fld('sf-sc-j-hd', 'Page Heading', sc.journal_heading || 'Journal', 'Journal')}
+            ${fld('sf-sc-j-sub', 'Subtitle', sc.journal_sub || '')}
+          </div>`;
+      } else if (slug === 'cart') {
+        headTitle = 'Shopping Bag Page Copy (/cart)';
+        bodyHtml = `
+          <div class="form-row">
+            ${fld('sf-cc-cart-kicker', 'Kicker', cc.cart_kicker || 'Your bag', 'Your bag')}
+            ${fld('sf-cc-cart-hd', 'Heading', cc.cart_heading || 'Bag', 'Bag')}
+            ${fld('sf-cc-cart-co', 'Checkout Button', cc.cart_checkout_label || 'Checkout', 'Checkout')}
+          </div>
+          <div class="form-row">
+            ${fld('sf-cc-cart-save', 'Save Bag Note / Label', cc.cart_save_label || '')}
+            ${fld('sf-cc-cart-empty', 'Empty Bag Text', cc.cart_empty_text || 'Your bag is empty.', 'Your bag is empty.')}
+            ${fld('sf-cc-cart-emp-cta', 'Empty Bag CTA', cc.cart_empty_cta || 'Explore the collection', 'Explore the collection')}
+          </div>
+          <div class="form-row">
+            ${fld('sf-cc-cart-total', 'Estimated Total Label', cc.cart_total_label || 'Estimated total', 'Estimated total')}
+          </div>`;
+      } else if (slug === 'checkout') {
+        headTitle = 'Checkout Page Copy (/checkout)';
+        bodyHtml = `
+          <div class="form-row">
+            ${fld('sf-cc-co-kicker', 'Kicker', cc.checkout_kicker || 'Checkout', 'Checkout')}
+            ${fld('sf-cc-co-hd', 'Heading', cc.checkout_heading || 'Checkout', 'Checkout')}
+            ${fld('sf-cc-co-sub', 'Pay Button Label', cc.checkout_submit_label || 'Place order & pay', 'Place order & pay')}
+          </div>
+          <div><label class="muted">Checkout Intro Copy</label><input id="sf-cc-co-lede" type="text" value="${esc(cc.checkout_lede || '')}" style="width:100%;" /></div>
+          <div class="form-row">
+            ${fld('sf-cc-co-det', 'Contact Section Legend', cc.checkout_details_heading || 'Your details', 'Your details')}
+            ${fld('sf-cc-co-addr', 'Shipping Section Legend', cc.checkout_address_heading || 'Shipping address', 'Shipping address')}
+            ${fld('sf-cc-co-sum', 'Order Summary Heading', cc.checkout_summary_heading || 'Order summary', 'Order summary')}
+          </div>
+          <div class="form-row">
+            ${fld('sf-cc-co-paynote', 'Payment Method Banner', cc.checkout_payment_note || 'Pay online via Safepay')}
+            ${fld('sf-cc-co-apply', 'Coupon Apply Button', cc.checkout_coupon_apply || 'Apply', 'Apply')}
+          </div>`;
+      } else if (slug === 'order-lookup') {
+        headTitle = 'Order Lookup Page Copy (/order-lookup)';
+        bodyHtml = `
+          <div class="form-row">
+            ${fld('sf-cc-lk-hd', 'Heading', cc.lookup_heading || 'Order lookup', 'Order lookup')}
+            ${fld('sf-cc-lk-sub', 'Subtitle', cc.lookup_sub || '')}
+            ${fld('sf-cc-lk-btn', 'Lookup Button', cc.lookup_button_label || 'Look up order', 'Look up order')}
+          </div>`;
+      } else if (slug === 'order-success') {
+        headTitle = 'Order Success Page Copy (/order-success)';
+        bodyHtml = `
+          <div class="form-row">
+            ${fld('sf-cc-suc-hd', 'Heading', cc.success_heading || 'Order received', 'Order received')}
+            ${fld('sf-cc-suc-body', 'Confirmation Message', cc.success_body || '')}
+          </div>`;
+      } else if (slug === 'wishlist') {
+        headTitle = 'Wishlist Page Copy (/wishlist)';
+        bodyHtml = `
+          <div class="form-row">
+            ${fld('sf-cc-wl-hd', 'Heading', cc.wishlist_heading || 'Wishlist', 'Wishlist')}
+            ${fld('sf-cc-wl-emp', 'Empty Wishlist Text', cc.wishlist_empty_text || '')}
+          </div>`;
+      } else if (slug === '404') {
+        headTitle = '404 Not Found Page Copy (/404)';
+        bodyHtml = `
+          <div class="form-row">
+            ${fld('sf-cc-404-body', 'Message', cc.not_found_body || 'We couldn’t find that page.', 'We couldn’t find that page.')}
+            ${fld('sf-cc-404-cta', 'Back CTA Label', cc.not_found_cta || 'Back to shop', 'Back to shop')}
+          </div>`;
+      } else if (slug === 'size-guide') {
+        headTitle = 'Interactive Size Guides (Category Templates & Garment Diagrams)';
+        bodyHtml = `
+          <div class="muted">Configure the interactive size selector pills, CM / INCH measurements, garment diagram image, and A/B/C/D guide points displayed on /size-guide and inside product Size Guide drawers.</div>
+          <div class="form-row">
+            <div>
+              <label class="muted">Category Size Guide Template</label>
+              <select id="sf-sg-cat-select" style="width:100%;">
+                <option value="denim">Denim &amp; Bottoms</option>
+                <option value="tops">Shirts, Kurtas &amp; Knitwear</option>
+                <option value="dresses">Dresses &amp; Tunics</option>
+                <option value="footwear">Footwear</option>
+              </select>
+            </div>
+            <div><label class="muted">Template Display Label</label><input id="sf-sg-tpl-label" type="text" style="width:100%;" /></div>
+            <div><label class="muted">Sizes (comma-separated)</label><input id="sf-sg-tpl-sizes" type="text" placeholder="30, 32, 34, 36, 38" style="width:100%;" /></div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label class="muted">Garment Diagram Image URL (SVG / PNG / JPG)</label>
+              <div style="display:flex; gap:6px;">
+                <input id="sf-sg-tpl-diagram" type="text" style="flex:1;" />
+                <button type="button" class="btn btn-ghost btn-sm" id="sf-sg-diagram-pick">Browse</button>
+              </div>
+            </div>
+            <div><label class="muted">Global Bottom Note</label><input id="sf-sg-note" type="text" value="${esc(sfConfig.size_guides.note || '')}" placeholder="Note: The size guide refers to product measurements..." style="width:100%;" /></div>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <strong style="font-size:12.5px;">Measurements Matrix (CM / INCH per Size)</strong>
+              <button type="button" class="btn btn-ghost btn-sm" id="sf-sg-add-row">+ Add Measurement Row</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                <thead id="sf-sg-rows-thead"></thead>
+                <tbody id="sf-sg-rows-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <strong style="font-size:12.5px;">Diagram Measurement Labels (A, B, C, D…)</strong>
+              <button type="button" class="btn btn-ghost btn-sm" id="sf-sg-add-point">+ Add Point</button>
+            </div>
+            <div id="sf-sg-points-list" style="display:grid; gap:8px;"></div>
+          </div>`;
+      }
+
+      host.hidden = false;
+      host.innerHTML = `<div class="wp-box-head"><span>${esc(headTitle)}</span><span class="muted" style="font-weight:400;">Saved &amp; published together with this page</span></div><div class="wp-box-body">${bodyHtml}</div>`;
+
+      const bindField = (id, obj, key) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', () => {
+          obj[key] = el.value.trim();
+          pgLayoutDirty = true;
+          pgPushLivePreview(false);
+        });
+      };
+
+      if (slug === 'shop') {
+        bindField('sf-sc-shop-kicker', sc, 'shop_kicker');
+        bindField('sf-sc-shop-hd', sc, 'shop_heading');
+        bindField('sf-sc-shop-intro', sc, 'shop_intro');
+        bindField('sf-sc-shop-empty', sc, 'shop_empty');
+      } else if (slug === 'new-arrivals') {
+        bindField('sf-sc-na-kicker', sc, 'new_arrivals_kicker');
+        bindField('sf-sc-na-hd', sc, 'new_arrivals_heading');
+        bindField('sf-sc-na-sub', sc, 'new_arrivals_sub');
+      } else if (slug === 'gifts') {
+        bindField('sf-sc-gift-kicker', sc, 'gifts_kicker');
+        bindField('sf-sc-gift-hd', sc, 'gifts_heading');
+        bindField('sf-sc-gift-intro', sc, 'gifts_intro');
+      } else if (slug === 'journal') {
+        bindField('sf-sc-j-kicker', sc, 'journal_kicker');
+        bindField('sf-sc-j-hd', sc, 'journal_heading');
+        bindField('sf-sc-j-sub', sc, 'journal_sub');
+      } else if (slug === 'cart') {
+        bindField('sf-cc-cart-kicker', cc, 'cart_kicker');
+        bindField('sf-cc-cart-hd', cc, 'cart_heading');
+        bindField('sf-cc-cart-co', cc, 'cart_checkout_label');
+        bindField('sf-cc-cart-save', cc, 'cart_save_label');
+        bindField('sf-cc-cart-empty', cc, 'cart_empty_text');
+        bindField('sf-cc-cart-emp-cta', cc, 'cart_empty_cta');
+        bindField('sf-cc-cart-total', cc, 'cart_total_label');
+      } else if (slug === 'checkout') {
+        bindField('sf-cc-co-kicker', cc, 'checkout_kicker');
+        bindField('sf-cc-co-hd', cc, 'checkout_heading');
+        bindField('sf-cc-co-lede', cc, 'checkout_lede');
+        bindField('sf-cc-co-det', cc, 'checkout_details_heading');
+        bindField('sf-cc-co-addr', cc, 'checkout_address_heading');
+        bindField('sf-cc-co-sub', cc, 'checkout_submit_label');
+        bindField('sf-cc-co-paynote', cc, 'checkout_payment_note');
+        bindField('sf-cc-co-sum', cc, 'checkout_summary_heading');
+        bindField('sf-cc-co-apply', cc, 'checkout_coupon_apply');
+      } else if (slug === 'order-lookup') {
+        bindField('sf-cc-lk-hd', cc, 'lookup_heading');
+        bindField('sf-cc-lk-sub', cc, 'lookup_sub');
+        bindField('sf-cc-lk-btn', cc, 'lookup_button_label');
+      } else if (slug === 'order-success') {
+        bindField('sf-cc-suc-hd', cc, 'success_heading');
+        bindField('sf-cc-suc-body', cc, 'success_body');
+      } else if (slug === 'wishlist') {
+        bindField('sf-cc-wl-hd', cc, 'wishlist_heading');
+        bindField('sf-cc-wl-emp', cc, 'wishlist_empty_text');
+      } else if (slug === '404') {
+        bindField('sf-cc-404-body', cc, 'not_found_body');
+        bindField('sf-cc-404-cta', cc, 'not_found_cta');
+      } else if (slug === 'size-guide') {
+        const sgCatSelect = document.getElementById('sf-sg-cat-select');
+        const sgNoteEl = document.getElementById('sf-sg-note');
+        if (sgNoteEl) {
+          sgNoteEl.addEventListener('input', () => {
+            sfConfig.size_guides.note = sgNoteEl.value.trim();
+            pgLayoutDirty = true;
+            pgPushLivePreview(false);
+          });
+        }
+        const renderSgTemplateEditor = () => {
+          const key = sgCatSelect?.value || 'denim';
+          const tpl = sfConfig.size_guides.templates[key];
+          if (!tpl) return;
+          const setEl = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+          setEl('sf-sg-tpl-label', tpl.label || key);
+          setEl('sf-sg-tpl-sizes', (tpl.sizes || []).join(', '));
+          setEl('sf-sg-tpl-diagram', tpl.diagram || '');
+
+          const thead = document.getElementById('sf-sg-rows-thead');
+          const tbody = document.getElementById('sf-sg-rows-tbody');
+          const sizes = Array.isArray(tpl.sizes) && tpl.sizes.length ? tpl.sizes : ['S', 'M', 'L'];
+          if (thead) {
+            thead.innerHTML = `<tr style="border-bottom:1px solid var(--line);text-align:left;"><th style="padding:6px 4px;min-width:130px;">Measurement</th>${sizes.map((s) => `<th style="padding:6px 4px;min-width:110px;">${esc(s)} (CM / IN)</th>`).join('')}<th></th></tr>`;
+          }
+          if (tbody) {
+            tbody.innerHTML = '';
+            (tpl.rows || []).forEach((row, ri) => {
+              const tr = document.createElement('tr');
+              tr.style.borderBottom = '1px solid var(--line)';
+              tr.innerHTML = `
+                <td style="padding:5px 4px;"><input type="text" class="sf-sgr-lbl" value="${esc(row.label || '')}" style="width:100%;" /></td>
+                ${sizes.map((sz) => {
+                  const v = (row.values && row.values[sz]) || { cm: '', inch: '' };
+                  return `<td style="padding:5px 4px;"><div style="display:flex;gap:3px;"><input type="text" class="sf-sgr-cm" data-sz="${esc(sz)}" value="${esc(v.cm ?? '')}" placeholder="cm" style="width:50px;" /><input type="text" class="sf-sgr-in" data-sz="${esc(sz)}" value="${esc(v.inch ?? '')}" placeholder="in" style="width:50px;" /></div></td>`;
+                }).join('')}
+                <td style="padding:5px 4px;"><button type="button" class="btn btn-ghost btn-sm sf-sgr-del" style="color:var(--bad-fg);">×</button></td>`;
+              tr.querySelector('.sf-sgr-lbl')?.addEventListener('input', (e) => { row.label = e.target.value; pgLayoutDirty = true; pgPushLivePreview(false); });
+              tr.querySelectorAll('.sf-sgr-cm').forEach((inp) => inp.addEventListener('input', (e) => {
+                const sz = e.target.dataset.sz;
+                row.values = row.values || {};
+                row.values[sz] = row.values[sz] || { cm: '', inch: '' };
+                row.values[sz].cm = e.target.value;
+                pgLayoutDirty = true; pgPushLivePreview(false);
+              }));
+              tr.querySelectorAll('.sf-sgr-in').forEach((inp) => inp.addEventListener('input', (e) => {
+                const sz = e.target.dataset.sz;
+                row.values = row.values || {};
+                row.values[sz] = row.values[sz] || { cm: '', inch: '' };
+                row.values[sz].inch = e.target.value;
+                pgLayoutDirty = true; pgPushLivePreview(false);
+              }));
+              tr.querySelector('.sf-sgr-del')?.addEventListener('click', () => {
+                tpl.rows.splice(ri, 1);
+                renderSgTemplateEditor();
+                pgLayoutDirty = true; pgPushLivePreview(false);
+              });
+              tbody.appendChild(tr);
+            });
+          }
+
+          const ptsList = document.getElementById('sf-sg-points-list');
+          if (ptsList) {
+            ptsList.innerHTML = '';
+            (tpl.points || []).forEach((pt, pi) => {
+              const box = document.createElement('div');
+              box.style.cssText = 'display:grid;grid-template-columns:56px 190px 1fr auto;gap:6px;align-items:center;';
+              box.innerHTML = `
+                <input type="text" class="sf-sgp-code" value="${esc(pt.code || '')}" placeholder="A" maxlength="4" />
+                <input type="text" class="sf-sgp-title" value="${esc(pt.title || '')}" placeholder="WAIST WIDTH" />
+                <input type="text" class="sf-sgp-desc" value="${esc(pt.desc || '')}" placeholder="How to measure..." />
+                <button type="button" class="btn btn-ghost btn-sm sf-sgp-del" style="color:var(--bad-fg);">×</button>`;
+              box.querySelector('.sf-sgp-code')?.addEventListener('input', (e) => { pt.code = e.target.value; pgLayoutDirty = true; pgPushLivePreview(false); });
+              box.querySelector('.sf-sgp-title')?.addEventListener('input', (e) => { pt.title = e.target.value; pgLayoutDirty = true; pgPushLivePreview(false); });
+              box.querySelector('.sf-sgp-desc')?.addEventListener('input', (e) => { pt.desc = e.target.value; pgLayoutDirty = true; pgPushLivePreview(false); });
+              box.querySelector('.sf-sgp-del')?.addEventListener('click', () => {
+                tpl.points.splice(pi, 1);
+                renderSgTemplateEditor();
+                pgLayoutDirty = true; pgPushLivePreview(false);
+              });
+              ptsList.appendChild(box);
+            });
+          }
+        };
+        renderSgTemplateEditor();
+        sgCatSelect?.addEventListener('change', renderSgTemplateEditor);
+        document.getElementById('sf-sg-tpl-label')?.addEventListener('input', (e) => {
+          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+          if (tpl) { tpl.label = e.target.value; pgLayoutDirty = true; pgPushLivePreview(false); }
+        });
+        document.getElementById('sf-sg-tpl-sizes')?.addEventListener('change', (e) => {
+          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+          const parsed = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
+          if (tpl && parsed.length) { tpl.sizes = parsed; renderSgTemplateEditor(); pgLayoutDirty = true; pgPushLivePreview(false); }
+        });
+        document.getElementById('sf-sg-tpl-diagram')?.addEventListener('input', (e) => {
+          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+          if (tpl) { tpl.diagram = e.target.value.trim(); pgLayoutDirty = true; pgPushLivePreview(false); }
+        });
+        document.getElementById('sf-sg-diagram-pick')?.addEventListener('click', () => {
+          openSfMediaPicker((url) => {
+            const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+            const el = document.getElementById('sf-sg-tpl-diagram');
+            if (el) el.value = url;
+            if (tpl) { tpl.diagram = url; pgLayoutDirty = true; pgPushLivePreview(false); }
+          }, { type: 'image' });
+        });
+        document.getElementById('sf-sg-add-row')?.addEventListener('click', () => {
+          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+          if (!tpl) return;
+          const values = {};
+          (tpl.sizes || []).forEach((s) => { values[s] = { cm: '0', inch: '0' }; });
+          tpl.rows = tpl.rows || [];
+          tpl.rows.push({ label: 'New Measurement', values });
+          renderSgTemplateEditor();
+          pgLayoutDirty = true; pgPushLivePreview(false);
+        });
+        document.getElementById('sf-sg-add-point')?.addEventListener('click', () => {
+          const tpl = sfConfig.size_guides?.templates?.[sgCatSelect?.value || 'denim'];
+          if (!tpl) return;
+          tpl.points = tpl.points || [];
+          const code = String.fromCharCode(65 + tpl.points.length);
+          tpl.points.push({ code, title: 'MEASUREMENT', desc: 'Measure flat across garment.' });
+          renderSgTemplateEditor();
+          pgLayoutDirty = true; pgPushLivePreview(false);
+        });
+      }
+    }
+
+    document.addEventListener('click', async (e) => {
+      const jp = e.target.closest('[data-jump-page]');
+      if (!jp) return;
+      const slug = jp.dataset.jumpPage;
+      const btn = document.querySelector('#nav-tabs .tab-btn[data-tab="pages"]');
+      if (btn) btn.click();
+      await loadPagesAdmin('list');
+      const pg = (pagesAdminCache || []).find((p) => p.slug === slug);
+      if (pg) openPageEditor(pg);
+    });
+
     function openPageEditor(page = null) {
       document.getElementById('pages-list-view').hidden = true;
       document.getElementById('pages-editor-view').hidden = false;
@@ -12314,6 +12733,7 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       const wsTitle = document.getElementById('ws-title');
       if (wsTitle) wsTitle.textContent = isNew ? 'Add New Page' : `Edit Page · ${pgEditingPage.title || pgEditingPage.slug}`;
 
+      pgRenderPageSpecificSettings(pgEditingPage);
       pgUpdatePreviewLayout();
       pgPushLivePreview(true);
     }
@@ -12335,6 +12755,9 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         } else if (view === 'list') {
           document.getElementById('pages-list-view').hidden = false;
           document.getElementById('pages-editor-view').hidden = true;
+          const psBox = document.getElementById('pg-page-settings-box');
+          if (psBox) { psBox.hidden = true; psBox.innerHTML = ''; }
+          pgLayoutDirty = false;
           const wsTitle = document.getElementById('ws-title');
           if (wsTitle) wsTitle.textContent = 'All Pages';
         }
@@ -12351,6 +12774,28 @@ const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         method: 'POST',
         body: JSON.stringify({ action: 'save', page: payload }),
       });
+      if (pgLayoutDirty && sfConfig) {
+        const cleanBlock = ({ _open, ...rest }) => rest;
+        const cleanCfg = JSON.parse(JSON.stringify(sfConfig));
+        ['home', 'women', 'men'].forEach((pk) => {
+          if (Array.isArray(cleanCfg.pages?.[pk])) cleanCfg.pages[pk] = cleanCfg.pages[pk].map(cleanBlock);
+        });
+        if (Array.isArray(cleanCfg.custom_pages)) {
+          cleanCfg.custom_pages = cleanCfg.custom_pages.map((cp) => ({
+            ...cp,
+            blocks: (cp.blocks || []).map(cleanBlock),
+          }));
+        }
+        await api('/api/admin/layout', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: payload.status === 'draft' ? 'save_draft' : 'save',
+            config: cleanCfg,
+            active_preset: sfActivePreset || 'custom',
+          }),
+        });
+        pgLayoutDirty = false;
+      }
       showToast(payload.status === 'draft' ? 'Page saved as Draft' : `Published live at ${res.page?.path || payload.path}!`);
       await loadPagesAdmin('keep');
       if (res.page) openPageEditor(res.page);

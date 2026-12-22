@@ -2,57 +2,76 @@
 import Layout from '../components/Layout.astro';
 ---
 
-<Layout title="Size & Care Guide — AASRA" description="Women's and men's garment measurements (XS–XL), kurtas, dresses, shirts, denim, footwear sizing, and natural-fibre care guide in Pakistan.">
+<Layout title="Size & Care Guide — AASRA" description="Interactive size guide with cm/inch measurements, garment diagrams, and natural-fibre care for denim, shirts, kurtas, dresses, and footwear in Pakistan.">
   <div class="page-title-block">
     <div class="kicker">Guides</div>
     <h1>Size &amp; care guide</h1>
-    <p class="page-sub">Measure twice, order once — garment measurements and care for handloom cotton, linen, silk, and denim.</p>
+    <p class="page-sub">Measure twice, order once — interactive garment measurements (cm &amp; inches) and care for handloom cotton, linen, silk, and denim.</p>
   </div>
 
   <section class="section-tight">
-    <div class="container" style="max-width:820px;">
-      <div class="guide-block reveal">
-        <h2>Women's Kurtas, Dresses &amp; Tops (inches)</h2>
-        <p>Our silhouettes are cut for breathable movement in Pakistan's climate. If you sit between two sizes, choose the larger size for an easy drape.</p>
-        <ul>
-          <li><strong>XS:</strong> Chest 35" · Waist 28" · Hip 37" · Shoulder 14"</li>
-          <li><strong>S:</strong> Chest 37" · Waist 30" · Hip 39" · Shoulder 14.5"</li>
-          <li><strong>M:</strong> Chest 39" · Waist 32" · Hip 41" · Shoulder 15"</li>
-          <li><strong>L:</strong> Chest 42" · Waist 35" · Hip 44" · Shoulder 15.8"</li>
-          <li><strong>XL:</strong> Chest 45" · Waist 38" · Hip 47" · Shoulder 16.5"</li>
-        </ul>
-        <p class="guide-note">Individual product pages also include piece-specific length, sleeve, and fit notes under Size Guide.</p>
-      </div>
+    <div class="container" style="max-width:1040px;">
+      <div id="as-sg-explorer" data-size-guide-explorer></div>
 
-      <div class="guide-block reveal">
-        <h2>Men's Kurtas, Shirts &amp; Trousers (inches)</h2>
-        <ul>
-          <li><strong>S:</strong> Chest 39" · Shoulder 17" · Shirt/Kurta Length 28.5" / 39" · Waist 30"</li>
-          <li><strong>M:</strong> Chest 41" · Shoulder 17.8" · Shirt/Kurta Length 29.5" / 40.5" · Waist 32"</li>
-          <li><strong>L:</strong> Chest 43.5" · Shoulder 18.5" · Shirt/Kurta Length 30.5" / 42" · Waist 34"</li>
-          <li><strong>XL:</strong> Chest 46" · Shoulder 19.3" · Shirt/Kurta Length 31.5" / 43.5" · Waist 36"</li>
-        </ul>
-        <p class="guide-note">Denim and relaxed trousers list exact inseam and rise measurements on each product page.</p>
-      </div>
+      <div style="max-width:820px; margin:0 auto;">
+        <div class="guide-block reveal">
+          <h2>Women's Kurtas, Dresses &amp; Tops (inches)</h2>
+          <p>Our silhouettes are cut for breathable movement in Pakistan's climate. If you sit between two sizes, choose the larger size for an easy drape.</p>
+          <ul>
+            <li><strong>XS:</strong> Chest 35" · Waist 28" · Hip 37" · Shoulder 14"</li>
+            <li><strong>S:</strong> Chest 37" · Waist 30" · Hip 39" · Shoulder 14.5"</li>
+            <li><strong>M:</strong> Chest 39" · Waist 32" · Hip 41" · Shoulder 15"</li>
+            <li><strong>L:</strong> Chest 42" · Waist 35" · Hip 44" · Shoulder 15.8"</li>
+            <li><strong>XL:</strong> Chest 45" · Waist 38" · Hip 47" · Shoulder 16.5"</li>
+          </ul>
+          <p class="guide-note">Individual product pages also include piece-specific length, sleeve, and fit notes under Size Guide.</p>
+        </div>
 
-      <div class="guide-block reveal">
-        <h2>Natural-Fibre Care</h2>
-        <ul>
-          <li><strong>Handloom Linen &amp; Cotton:</strong> Wash cold (30°C) with mild liquid detergent, line-dry in shade, and press slightly damp on medium heat.</li>
-          <li><strong>Chanderi &amp; Raw Silk:</strong> Gentle hand wash cold or dry clean only; never wring or dry in direct afternoon sun.</li>
-          <li><strong>Indigo &amp; Natural-Dyed Denim:</strong> Wash separately inside out in cold water; air dry to preserve indigo depth.</li>
-          <li><strong>Handcrafted Footwear:</strong> Wipe with a dry cloth, condition leather lightly, and store away from dampness.</li>
-        </ul>
-        <p class="guide-note">Care instructions ship printed with every order.</p>
-      </div>
+        <div class="guide-block reveal">
+          <h2>Men's Kurtas, Shirts &amp; Trousers (inches)</h2>
+          <ul>
+            <li><strong>S:</strong> Chest 39" · Shoulder 17" · Shirt/Kurta Length 28.5" / 39" · Waist 30"</li>
+            <li><strong>M:</strong> Chest 41" · Shoulder 17.8" · Shirt/Kurta Length 29.5" / 40.5" · Waist 32"</li>
+            <li><strong>L:</strong> Chest 43.5" · Shoulder 18.5" · Shirt/Kurta Length 30.5" / 42" · Waist 34"</li>
+            <li><strong>XL:</strong> Chest 46" · Shoulder 19.3" · Shirt/Kurta Length 31.5" / 43.5" · Waist 36"</li>
+          </ul>
+          <p class="guide-note">Denim and relaxed trousers list exact inseam and rise measurements on each product page.</p>
+        </div>
 
-      <div class="service-links" style="justify-content:center; margin-top:3rem;">
-        <a href="/appointment">Book a video fit check</a>
-        <a href="/contact">Ask our concierge</a>
-        <a href="/faq">Read the FAQ</a>
+        <div class="guide-block reveal">
+          <h2>Natural-Fibre Care</h2>
+          <ul>
+            <li><strong>Handloom Linen &amp; Cotton:</strong> Wash cold (30°C) with mild liquid detergent, line-dry in shade, and press slightly damp on medium heat.</li>
+            <li><strong>Chanderi &amp; Raw Silk:</strong> Gentle hand wash cold or dry clean only; never wring or dry in direct afternoon sun.</li>
+            <li><strong>Indigo &amp; Natural-Dyed Denim:</strong> Wash separately inside out in cold water; air dry to preserve indigo depth.</li>
+            <li><strong>Handcrafted Footwear:</strong> Wipe with a dry cloth, condition leather lightly, and store away from dampness.</li>
+          </ul>
+          <p class="guide-note">Care instructions ship printed with every order.</p>
+        </div>
+
+        <div class="service-links" style="justify-content:center; margin-top:3rem;">
+          <a href="/appointment">Book a video fit check</a>
+          <a href="/contact">Ask our concierge</a>
+          <a href="/faq">Read the FAQ</a>
+        </div>
       </div>
     </div>
   </section>
+
+  <script data-astro-rerun>
+    (() => {
+      const mount = () => {
+        const host = document.getElementById('as-sg-explorer');
+        if (!host) return;
+        const cat = new URLSearchParams(location.search).get('category') || 'denim';
+        window.__aasra_mountSizeGuideExplorer?.(host, cat);
+      };
+      if (window.__aasra_mountSizeGuideExplorer) mount();
+      else document.addEventListener('DOMContentLoaded', mount, { once: true });
+      window.addEventListener('aasra:layout', mount);
+      document.addEventListener('astro:page-load', mount);
+    })();
+  </script>
 </Layout>
 
 <style>
